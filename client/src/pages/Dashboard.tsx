@@ -1,21 +1,17 @@
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
 import { Sidebar } from "@/components/Sidebar";
 import { Header } from "@/components/Header";
 import { ViewControls } from "@/components/ViewControls";
 import { TaskList } from "@/components/TaskList";
 import { TaskModal } from "@/components/TaskModal";
 import { ActivitySidebar } from "@/components/ActivitySidebar";
-import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Project, TaskWithDetails, User } from "@shared/schema";
 
 export default function Dashboard() {
   const [location] = useLocation();
   const { user, isAuthenticated, isLoading } = useAuth();
-  const { toast } = useToast();
   const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar">("list");
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);

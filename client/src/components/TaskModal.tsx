@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,10 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { insertTaskSchema, type InsertTask } from "@shared/schema";
 import { Plus, X, Upload } from "lucide-react";
-import { isUnauthorizedError } from "@/lib/authUtils";
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -29,9 +26,9 @@ const taskSchema = insertTaskSchema.extend({
 
 export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: TaskModalProps) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
   const [newLabel, setNewLabel] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
 
   const form = useForm<InsertTask>({
     resolver: zodResolver(taskSchema),
@@ -47,8 +44,10 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
     },
   });
 
-  const createTaskMutation = useMutation({
-    mutationFn: async (data: InsertTask) => {
+  const onSubmit = async (data: InsertTask) => {
+    setIsCreating(true);
+    
+    try {
       // Demo mode - simulate task creation
       const newTask = {
         id: Date.now(),
@@ -61,31 +60,31 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
         labels: selectedLabels.map(label => ({ id: Date.now(), name: label, color: "#3B82F6", projectId })),
         completed: false,
       };
-      return newTask;
-    },
-    onSuccess: (newTask) => {
+
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       toast({
         title: "Succès",
         description: "Tâche créée avec succès !",
       });
+      
       if (onTaskCreated) {
         onTaskCreated(newTask);
       }
+      
       onClose();
       form.reset();
       setSelectedLabels([]);
-    },
-    onError: (error) => {
+    } catch (error) {
       toast({
         title: "Erreur",
         description: "Échec de la création de la tâche. Veuillez réessayer.",
         variant: "destructive",
       });
-    },
-  });
-
-  const onSubmit = (data: InsertTask) => {
-    createTaskMutation.mutate(data);
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const addLabel = () => {
@@ -288,8 +287,8 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
               <Button type="button" variant="outline" onClick={onClose}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={createTaskMutation.isPending}>
-                {createTaskMutation.isPending ? "Création..." : "Créer la Tâche"}
+              <Button type="submit" disabled={isCreating}>
+                {isCreating ? "Création..." : "Créer la Tâche"}
               </Button>
             </div>
           </form>

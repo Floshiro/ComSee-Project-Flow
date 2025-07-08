@@ -119,10 +119,19 @@ ProjectFlow is a modern, collaborative project management platform inspired by C
 ```
 Changelog:
 - July 08, 2025. Initial setup
+- July 08, 2025. Complete French translation and demo mode implementation
+  - Translated entire application interface to French
+  - Removed authentication dependencies for immediate functionality
+  - Created demo mode with French sample data
+  - Modified useAuth hook to return demo user without API calls
+  - Updated TaskModal to work in standalone demo mode
+  - Application now fully functional without backend authentication
 ```
 
 ## User Preferences
 
 ```
 Preferred communication style: Simple, everyday language.
+Language: French interface required
+Demo mode: Application must work immediately without authentication barriers
 ```
