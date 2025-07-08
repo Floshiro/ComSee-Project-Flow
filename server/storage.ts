@@ -94,6 +94,11 @@ export class MemStorage implements IStorage {
     const existingUser = this.users.get(userData.id);
     const user: User = {
       ...userData,
+      role: userData.role || "collaborator",
+      email: userData.email || null,
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      profileImageUrl: userData.profileImageUrl || null,
       createdAt: existingUser?.createdAt || new Date(),
       updatedAt: new Date(),
     };
@@ -114,6 +119,9 @@ export class MemStorage implements IStorage {
     const project: Project = {
       ...projectData,
       id: this.currentProjectId++,
+      description: projectData.description || null,
+      color: projectData.color || "#6366F1",
+      status: projectData.status || "active",
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -184,6 +192,12 @@ export class MemStorage implements IStorage {
     const task: Task = {
       ...taskData,
       id: this.currentTaskId++,
+      description: taskData.description || null,
+      status: taskData.status || "todo",
+      priority: taskData.priority || "medium",
+      assigneeId: taskData.assigneeId || null,
+      dueDate: taskData.dueDate || null,
+      completed: taskData.completed || false,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -262,6 +276,7 @@ export class MemStorage implements IStorage {
     const label: Label = {
       ...labelData,
       id: this.currentLabelId++,
+      color: labelData.color || "#6366F1",
     };
     this.labels.set(label.id, label);
     return label;
@@ -310,6 +325,8 @@ export class MemStorage implements IStorage {
     const activity: Activity = {
       ...activityData,
       id: this.currentActivityId++,
+      taskId: activityData.taskId || null,
+      projectId: activityData.projectId || null,
       createdAt: new Date(),
     };
     this.activities.set(activity.id, activity);

@@ -45,10 +45,10 @@ export function Sidebar({ currentPath }: SidebarProps) {
   };
 
   const navItems = [
-    { href: "/", icon: Home, label: "Dashboard" },
-    { href: "/tasks", icon: CheckSquare, label: "My Tasks" },
-    { href: "/calendar", icon: Calendar, label: "Calendar" },
-    { href: "/team", icon: Users, label: "Team" },
+    { href: "/", icon: Home, label: "Tableau de Bord" },
+    { href: "/tasks", icon: CheckSquare, label: "Mes Tâches" },
+    { href: "/calendar", icon: Calendar, label: "Calendrier" },
+    { href: "/team", icon: Users, label: "Équipe" },
   ];
 
   return (
@@ -96,7 +96,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
         <div className="pt-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Projects
+              Projets
             </h3>
             <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
               <Plus className="h-3 w-3" />
@@ -113,7 +113,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
             ))}
             {projects.length === 0 && (
               <p className="text-xs text-muted-foreground px-3 py-2">
-                No projects yet
+                Aucun projet encore
               </p>
             )}
           </div>
@@ -128,7 +128,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           onClick={() => window.location.href = "/api/logout"}
         >
           <Settings className="w-4 h-4 mr-2" />
-          Settings
+          Paramètres
         </Button>
       </div>
     </div>

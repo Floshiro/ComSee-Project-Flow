@@ -17,10 +17,10 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
 
   const getStatusBadge = (status: string) => {
     const config = {
-      active: { label: "Active", variant: "default" as const },
-      in_progress: { label: "In Progress", variant: "secondary" as const },
-      completed: { label: "Completed", variant: "outline" as const },
-      archived: { label: "Archived", variant: "secondary" as const },
+      active: { label: "Actif", variant: "default" as const },
+      in_progress: { label: "En Cours", variant: "secondary" as const },
+      completed: { label: "Terminé", variant: "outline" as const },
+      archived: { label: "Archivé", variant: "secondary" as const },
     };
     
     return config[status as keyof typeof config] || config.active;
@@ -31,7 +31,7 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <h2 className="text-2xl font-bold text-foreground">
-            {project?.name || "Dashboard"}
+            {project?.name || "Tableau de Bord"}
           </h2>
           {project && (
             <Badge variant={getStatusBadge(project.status).variant}>
@@ -45,7 +45,7 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <Input
-              placeholder="Search tasks..."
+              placeholder="Rechercher des tâches..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 pr-4 py-2 w-64"
@@ -61,7 +61,7 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
           {/* Add Task Button */}
           <Button onClick={onCreateTask} className="flex items-center gap-2">
             <Plus className="h-4 w-4" />
-            Add Task
+            Ajouter une Tâche
           </Button>
         </div>
       </div>

@@ -71,20 +71,20 @@ export function TaskItem({ task, onUpdate }: TaskItemProps) {
 
   const getPriorityConfig = (priority: string) => {
     const config = {
-      low: { icon: Clock, color: "text-blue-600", bg: "bg-blue-100", text: "text-blue-800" },
-      medium: { icon: Clock, color: "text-yellow-600", bg: "bg-yellow-100", text: "text-yellow-800" },
-      high: { icon: AlertCircle, color: "text-red-600", bg: "bg-red-100", text: "text-red-800" },
-      urgent: { icon: TriangleAlert, color: "text-red-600", bg: "bg-red-100", text: "text-red-800" },
+      low: { icon: Clock, color: "text-blue-600", bg: "bg-blue-100", text: "text-blue-800", label: "Faible" },
+      medium: { icon: Clock, color: "text-yellow-600", bg: "bg-yellow-100", text: "text-yellow-800", label: "Moyenne" },
+      high: { icon: AlertCircle, color: "text-red-600", bg: "bg-red-100", text: "text-red-800", label: "Haute" },
+      urgent: { icon: TriangleAlert, color: "text-red-600", bg: "bg-red-100", text: "text-red-800", label: "Urgente" },
     };
     return config[priority as keyof typeof config] || config.medium;
   };
 
   const getStatusConfig = (status: string) => {
     const config = {
-      todo: { label: "To Do", bg: "bg-gray-100", text: "text-gray-800" },
-      in_progress: { label: "In Progress", bg: "bg-yellow-100", text: "text-yellow-800" },
-      review: { label: "Review", bg: "bg-blue-100", text: "text-blue-800" },
-      done: { label: "Done", bg: "bg-green-100", text: "text-green-800" },
+      todo: { label: "À Faire", bg: "bg-gray-100", text: "text-gray-800" },
+      in_progress: { label: "En Cours", bg: "bg-yellow-100", text: "text-yellow-800" },
+      review: { label: "En Révision", bg: "bg-blue-100", text: "text-blue-800" },
+      done: { label: "Terminé", bg: "bg-green-100", text: "text-green-800" },
     };
     return config[status as keyof typeof config] || config.todo;
   };
@@ -132,26 +132,26 @@ export function TaskItem({ task, onUpdate }: TaskItemProps) {
                 ) : (
                   <Clock className="w-3 h-3 mr-1" />
                 )}
-                {task.completed ? "Completed" : statusConfig.label}
+                {task.completed ? "Terminé" : statusConfig.label}
               </Badge>
               
               {task.dueDate && (
                 <span className="text-xs text-muted-foreground">
-                  Due: {format(new Date(task.dueDate), "MMM d, yyyy")}
+                  Échéance: {format(new Date(task.dueDate), "MMM d, yyyy")}
                 </span>
               )}
               
               {task.comments.length > 0 && (
                 <div className="flex items-center text-xs text-muted-foreground">
                   <MessageCircle className="w-3 h-3 mr-1" />
-                  {task.comments.length} comment{task.comments.length !== 1 ? 's' : ''}
+                  {task.comments.length} commentaire{task.comments.length !== 1 ? 's' : ''}
                 </div>
               )}
               
               {task.files.length > 0 && (
                 <div className="flex items-center text-xs text-muted-foreground">
                   <Paperclip className="w-3 h-3 mr-1" />
-                  {task.files.length} file{task.files.length !== 1 ? 's' : ''}
+                  {task.files.length} fichier{task.files.length !== 1 ? 's' : ''}
                 </div>
               )}
             </div>

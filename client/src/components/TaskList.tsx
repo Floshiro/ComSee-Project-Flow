@@ -42,8 +42,8 @@ export function TaskList({ tasks, isLoading, onTaskUpdate }: TaskListProps) {
         <div className="text-center py-12">
           <div className="text-muted-foreground">
             <div className="text-6xl mb-4">📋</div>
-            <h3 className="text-lg font-medium mb-2">No tasks yet</h3>
-            <p className="text-sm">Create your first task to get started</p>
+            <h3 className="text-lg font-medium mb-2">Aucune tâche encore</h3>
+            <p className="text-sm">Créez votre première tâche pour commencer</p>
           </div>
         </div>
       </div>

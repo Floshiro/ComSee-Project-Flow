@@ -6,33 +6,33 @@ export default function Landing() {
   const features = [
     {
       icon: FolderOpen,
-      title: "Project Management",
-      description: "Organize your projects with hierarchical structure and custom workflows"
+      title: "Gestion de Projets",
+      description: "Organisez vos projets avec une structure hiérarchique et des flux de travail personnalisés"
     },
     {
       icon: CheckSquare,
-      title: "Task Management",
-      description: "Create, assign, and track tasks with multiple priority levels and statuses"
+      title: "Gestion des Tâches",
+      description: "Créez, assignez et suivez les tâches avec plusieurs niveaux de priorité et statuts"
     },
     {
       icon: Users,
-      title: "Team Collaboration",
-      description: "Work together with real-time updates, comments, and file sharing"
+      title: "Collaboration d'Équipe",
+      description: "Travaillez ensemble avec des mises à jour en temps réel, commentaires et partage de fichiers"
     },
     {
       icon: Calendar,
-      title: "Multiple Views",
-      description: "Switch between list, Kanban board, and calendar views"
+      title: "Vues Multiples",
+      description: "Basculez entre les vues liste, tableau Kanban et calendrier"
     },
     {
       icon: BarChart,
-      title: "Activity Tracking",
-      description: "Monitor project progress with detailed activity logs and insights"
+      title: "Suivi d'Activité",
+      description: "Surveillez l'avancement des projets avec des journaux d'activité détaillés et des insights"
     },
     {
       icon: Shield,
-      title: "Role-Based Access",
-      description: "Secure access control with admin, collaborator, and client roles"
+      title: "Accès par Rôles",
+      description: "Contrôle d'accès sécurisé avec des rôles admin, collaborateur et client"
     }
   ];
 
@@ -47,7 +47,7 @@ export default function Landing() {
               <h1 className="text-2xl font-bold text-foreground">ProjectFlow</h1>
             </div>
             <Button onClick={() => window.location.href = "/api/login"}>
-              Get Started
+              Commencer
             </Button>
           </div>
         </div>
@@ -57,11 +57,11 @@ export default function Landing() {
       <section className="py-20">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-5xl font-bold text-foreground mb-6">
-            Streamline Your Project Management
+            Optimisez Votre Gestion de Projets
           </h2>
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            A comprehensive project management platform that helps teams collaborate effectively, 
-            track progress, and deliver projects on time.
+            Une plateforme de gestion de projets complète qui aide les équipes à collaborer efficacement, 
+            suivre les progrès et livrer les projets dans les temps.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
@@ -69,14 +69,14 @@ export default function Landing() {
               onClick={() => window.location.href = "/api/login"}
               className="text-lg px-8 py-4"
             >
-              Start Managing Projects
+              Commencer à Gérer vos Projets
             </Button>
             <Button 
               variant="outline" 
               size="lg" 
               className="text-lg px-8 py-4"
             >
-              Learn More
+              En Savoir Plus
             </Button>
           </div>
         </div>
@@ -87,11 +87,11 @@ export default function Landing() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h3 className="text-3xl font-bold text-foreground mb-4">
-              Everything You Need to Manage Projects
+              Tout ce dont Vous Avez Besoin pour Gérer vos Projets
             </h3>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              From task management to team collaboration, ProjectFlow provides all the tools 
-              you need to keep your projects on track.
+              De la gestion des tâches à la collaboration d'équipe, ProjectFlow fournit tous les outils 
+              dont vous avez besoin pour maintenir vos projets sur la bonne voie.
             </p>
           </div>
           
@@ -115,17 +115,17 @@ export default function Landing() {
       <section className="py-20">
         <div className="container mx-auto px-4 text-center">
           <h3 className="text-3xl font-bold text-foreground mb-4">
-            Ready to Transform Your Project Management?
+            Prêt à Transformer Votre Gestion de Projets ?
           </h3>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Join thousands of teams who trust ProjectFlow to deliver their projects successfully.
+            Rejoignez des milliers d'équipes qui font confiance à ProjectFlow pour livrer leurs projets avec succès.
           </p>
           <Button 
             size="lg" 
             onClick={() => window.location.href = "/api/login"}
             className="text-lg px-8 py-4"
           >
-            Get Started Now
+            Commencer Maintenant
           </Button>
         </div>
       </section>
@@ -139,8 +139,8 @@ export default function Landing() {
               <span className="text-sm text-muted-foreground">© 2024 ProjectFlow. All rights reserved.</span>
             </div>
             <div className="flex space-x-6">
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">Privacy</a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">Terms</a>
+              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">Confidentialité</a>
+              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">Conditions</a>
               <a href="#" className="text-sm text-muted-foreground hover:text-foreground">Support</a>
             </div>
           </div>

@@ -18,9 +18,9 @@ export function ViewControls({
   teamMembers 
 }: ViewControlsProps) {
   const views = [
-    { key: "list" as const, icon: List, label: "List" },
+    { key: "list" as const, icon: List, label: "Liste" },
     { key: "kanban" as const, icon: Columns, label: "Kanban" },
-    { key: "calendar" as const, icon: Calendar, label: "Calendar" },
+    { key: "calendar" as const, icon: Calendar, label: "Calendrier" },
   ];
 
   const getInitials = (firstName?: string, lastName?: string) => {
@@ -55,18 +55,18 @@ export function ViewControls({
           <div className="flex items-center space-x-2">
             <Button variant="outline" size="sm">
               <Filter className="w-4 h-4 mr-1" />
-              Filter
+              Filtrer
             </Button>
             <Button variant="outline" size="sm">
               <ArrowUpDown className="w-4 h-4 mr-1" />
-              Sort
+              Trier
             </Button>
           </div>
         </div>
         
         <div className="flex items-center space-x-3">
           <span className="text-sm text-muted-foreground">
-            {taskCount} task{taskCount !== 1 ? 's' : ''}
+            {taskCount} tâche{taskCount !== 1 ? 's' : ''}
           </span>
           <div className="flex -space-x-2">
             {teamMembers.slice(0, 3).map((member) => (

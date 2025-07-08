@@ -24,8 +24,8 @@ export default function Dashboard() {
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
+        title: "Non autorisé",
+        description: "Vous êtes déconnecté. Reconnexion en cours...",
         variant: "destructive",
       });
       setTimeout(() => {
@@ -46,8 +46,8 @@ export default function Dashboard() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Non autorisé",
+          description: "Vous êtes déconnecté. Reconnexion en cours...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -63,8 +63,8 @@ export default function Dashboard() {
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Non autorisé",
+          description: "Vous êtes déconnecté. Reconnexion en cours...",
           variant: "destructive",
         });
         setTimeout(() => {

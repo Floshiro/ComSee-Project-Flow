@@ -55,8 +55,8 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
       queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "activities"] });
       toast({
-        title: "Success",
-        description: "Task created successfully!",
+        title: "Succès",
+        description: "Tâche créée avec succès !",
       });
       onClose();
       form.reset();
@@ -65,8 +65,8 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
     onError: (error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Non autorisé",
+          description: "Vous êtes déconnecté. Reconnexion en cours...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -75,8 +75,8 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
         return;
       }
       toast({
-        title: "Error",
-        description: "Failed to create task. Please try again.",
+        title: "Erreur",
+        description: "Échec de la création de la tâche. Veuillez réessayer.",
         variant: "destructive",
       });
     },
@@ -101,7 +101,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create New Task</DialogTitle>
+          <DialogTitle>Créer une Nouvelle Tâche</DialogTitle>
         </DialogHeader>
         
         <Form {...form}>
@@ -111,9 +111,9 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Task Title</FormLabel>
+                  <FormLabel>Titre de la Tâche</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter task title..." {...field} />
+                    <Input placeholder="Entrer le titre de la tâche..." {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -128,7 +128,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                   <FormLabel>Description</FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="Enter task description..." 
+                      placeholder="Entrer la description de la tâche..." 
                       rows={3}
                       {...field}
                       value={field.value || ""}
@@ -145,15 +145,15 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                 name="assigneeId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Assignee</FormLabel>
+                    <FormLabel>Assigné à</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value || ""}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select assignee..." />
+                          <SelectValue placeholder="Sélectionner un assigné..." />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">Unassigned</SelectItem>
+                        <SelectItem value="">Non assigné</SelectItem>
                         {users.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
@@ -171,7 +171,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                 name="priority"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Priority</FormLabel>
+                    <FormLabel>Priorité</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
@@ -179,10 +179,10 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="urgent">Urgent</SelectItem>
+                        <SelectItem value="low">Faible</SelectItem>
+                        <SelectItem value="medium">Moyenne</SelectItem>
+                        <SelectItem value="high">Haute</SelectItem>
+                        <SelectItem value="urgent">Urgente</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -197,7 +197,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                 name="dueDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Due Date</FormLabel>
+                    <FormLabel>Date d'Échéance</FormLabel>
                     <FormControl>
                       <Input 
                         type="date" 
@@ -216,7 +216,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                 name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Status</FormLabel>
+                    <FormLabel>Statut</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
@@ -224,10 +224,10 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="todo">To Do</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
-                        <SelectItem value="review">Review</SelectItem>
-                        <SelectItem value="done">Done</SelectItem>
+                        <SelectItem value="todo">À Faire</SelectItem>
+                        <SelectItem value="in_progress">En Cours</SelectItem>
+                        <SelectItem value="review">En Révision</SelectItem>
+                        <SelectItem value="done">Terminé</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -237,7 +237,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
             </div>
             
             <div>
-              <FormLabel>Labels</FormLabel>
+              <FormLabel>Étiquettes</FormLabel>
               <div className="flex flex-wrap gap-2 mt-2">
                 {selectedLabels.map((label) => (
                   <Badge key={label} variant="secondary" className="flex items-center gap-1">
@@ -253,7 +253,7 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
                 ))}
                 <div className="flex items-center gap-2">
                   <Input
-                    placeholder="Add label..."
+                    placeholder="Ajouter une étiquette..."
                     value={newLabel}
                     onChange={(e) => setNewLabel(e.target.value)}
                     onKeyPress={(e) => {
@@ -272,11 +272,11 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
             </div>
             
             <div>
-              <FormLabel>Attachments</FormLabel>
+              <FormLabel>Pièces Jointes</FormLabel>
               <div className="border-2 border-dashed border-muted-foreground/25 rounded-md p-4 text-center mt-2">
                 <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                 <p className="text-sm text-muted-foreground">
-                  Drop files here or click to upload
+                  Déposer les fichiers ici ou cliquer pour télécharger
                 </p>
                 <input type="file" multiple className="hidden" />
               </div>
@@ -284,10 +284,10 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
             
             <div className="flex justify-end space-x-3 pt-4">
               <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
+                Annuler
               </Button>
               <Button type="submit" disabled={createTaskMutation.isPending}>
-                {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+                {createTaskMutation.isPending ? "Création..." : "Créer la Tâche"}
               </Button>
             </div>
           </form>
