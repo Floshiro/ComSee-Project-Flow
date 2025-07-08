@@ -1,0 +1,235 @@
+Cahier des Charges – Plateforme de Gestion de Projets (Type ClickUp)
+Architecture MVC · React + MySQL · Tests · Google API · IA · Vite · Composants réutilisables
+
+1. Présentation du projet
+Le projet consiste à créer une plateforme web de gestion de projets collaborative, inspirée de ClickUp, avec une interface moderne, modulaire, rapide et extensible. Elle permettra de gérer tâches, utilisateurs, projets, fichiers et commentaires dans un environnement centralisé.
+
+2. Objectifs
+Offrir une alternative personnalisable et performante aux outils comme ClickUp.
+
+
+Centraliser les communications, les documents et les tâches d’un projet.
+
+
+Garantir une expérience fluide et réactive sur desktop et mobile.
+
+
+Prévoir un système évolutif, modulaire, et facilement maintenable.
+
+
+
+3. Cibles
+Agences de communication, développeurs freelances, designers.
+
+
+Clients d’agences ayant besoin de suivre un projet.
+
+
+Toute structure cherchant à mieux organiser ses flux de production.
+
+
+
+4. Fonctionnalités Additionnelles (Phase 2)
+Automatisations : ex. “Si statut = Finalisée → notifier le client par mail”.
+
+
+Intégration Google : synchronisation avec Google Agenda, Google Drive, Google Cloud Console (authentification, services).
+
+
+Intégration d’outils d’IA : ChatGPT, Gemini pour la génération de résumés, suggestions automatiques, rédaction de contenu.
+
+
+Mode sombre / clair : thème adaptable aux préférences utilisateur.
+
+
+Dashboard personnalisable : possibilité de réorganiser ou cacher des widgets (ex. calendrier, tâches urgentes).
+
+
+API publique : pour intégration avec d'autres outils ou applications (mobile, SaaS).
+
+
+Support multilingue : possibilité d’ajouter plusieurs langues à l’interface.
+
+
+
+5. Fonctionnalités principales (MVP)
+Création et hiérarchisation de projets, tâches, sous-tâches.
+
+
+Attributions, statuts, étiquettes, échéances.
+
+
+Notifications en temps réel et par mail.
+
+
+Upload de fichiers et commentaires dans chaque tâche.
+
+
+Vues multiples : liste, tableau Kanban, calendrier.
+
+
+Gestion des utilisateurs et des rôles (admin, collaborateur, client).
+
+
+Journal d’activité (log de changements).
+
+
+Système de recherche et filtres avancés.
+
+
+
+6. Architecture technique et stack technologique
+Front-end
+Framework : React (dernière version).
+
+
+Compilateur : Vite.
+
+
+État : useState, useEffect, useContext, useReducer si besoin.
+
+
+Hooks personnalisés : pour factoriser les comportements récurrents.
+
+
+Composants réutilisables : boutons, modales, formulaires, etc.
+
+
+ESLint + Prettier : standardisation du code.
+
+
+Responsive Design : mobile-first, compatible desktop & tablette.
+
+
+Tests : avec Jest et React Testing Library pour les composants.
+
+
+Back-end
+Framework Node.js ou Express.js structuré.
+
+
+Architecture MVC : séparation claire Modèle / Vue / Contrôleur.
+
+
+API REST.
+
+
+Authentification : via JWT, middleware de protection.
+
+
+Gestion des rôles : middleware + base de données.
+
+
+Tests backend : tests unitaires avec Jest, tests d’intégration via Supertest.
+
+
+Base de données
+MySQL (avec Prisma ou TypeORM).
+
+
+Relations : utilisateurs → projets → tâches.
+
+
+Sécurité des requêtes (prévention injection SQL).
+
+
+
+7. Tests & Assurance qualité
+Tests unitaires pour composants React et fonctions back-end.
+
+
+Tests d’intégration pour les endpoints API.
+
+
+Tests e2e (end-to-end).
+
+
+Mise en place de CI/CD pour automatiser l’exécution des tests à chaque push.
+
+
+Couverture de tests minimale exigée : 80% du code.
+
+
+
+8. Interface utilisateur (UI/UX)
+UI intuitive, minimaliste, épurée.
+
+
+Icônes modernes, animations douces.
+
+
+Thème clair / sombre personnalisable.
+
+
+Accessibilité : clavier, contrastes, textes alternatifs.
+
+
+Expérience cohérente desktop / mobile (responsive complet).
+
+
+
+9. Livrables attendus
+Code source complet (frontend + backend).
+
+
+Scripts de migration de base de données (.sql ou ORM).
+
+
+Documentation technique (structure des dossiers, endpoints, installation).
+
+
+Accès GitHub avec historique des commits.
+
+
+Tests documentés et exécutables.
+
+
+Déploiement de démonstration (staging).
+
+
+Maquettes (si le design est inclus).
+
+
+
+10. Déploiement et architecture
+Déploiement sur cloud (VPS ou services type Railway, Render, ou GCP).
+
+
+Pipeline CI/CD pour build, test, lint et déploiement (ex : GitHub Actions).
+
+
+Hébergement possible sur Google Cloud avec authentification OAuth (Google).
+
+
+Monitoring et log des erreurs.
+
+
+Architecture MVC obligatoire, avec séparation stricte des responsabilités.
+
+11. Innovations & Différenciateurs
+Assistant IA
+
+
+GPT-based copilote : propose la découpe de projet, génère checklist à partir d’un brief, résume fil de commentaires.
+
+
+Détection automatique de risques de retard (analyse pattern temps estimé vs réalisé).
+
+
+Search & Insight 360 °
+
+
+Recherche sémantique (embedding) sur tâches + documents.
+
+
+Templates dynamiques
+
+
+Bibliothèque de templates (site vitrine, e-commerce, branding, etc.).
+
+
+
+Offline mode PWA
+
+
+Cache local IndexedDB, sync différé.
