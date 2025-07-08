@@ -1,0 +1,403 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Clients() {
+  const [clients, setClients] = useState<Client[]>([
+    {
+      id: 1,
+      name: "Jean Dupont",
+      email: "jean.dupont@exemple.com",
+      phone: "+33 6 12 34 56 78",
+      company: "TechCorp",
+      address: "123 rue de la Paix, 75001 Paris",
+      status: "active",
+      notes: "Client premium depuis 2 ans",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-15"),
+      updatedAt: new Date("2024-02-10"),
+    },
+    {
+      id: 2,
+      name: "Marie Martin",
+      email: "marie.martin@startup.com",
+      phone: "+33 1 23 45 67 89",
+      company: "StartupInc",
+      address: "45 avenue des Champs-Élysées, 75008 Paris",
+      status: "active",
+      notes: "Nouveau client très prometteur",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-02-01"),
+      updatedAt: new Date("2024-02-05"),
+    },
+    {
+      id: 3,
+      name: "Pierre Durand",
+      email: "pierre.durand@consulting.fr",
+      phone: "+33 6 98 76 54 32",
+      company: "ConsultingPro",
+      address: "78 boulevard Saint-Germain, 75005 Paris",
+      status: "inactive",
+      notes: "Contrat terminé le mois dernier",
+      ownerId: "demo-user",
+      createdAt: new Date("2023-12-01"),
+      updatedAt: new Date("2024-01-30"),
+    }
+  ]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<InsertClient>({
+    resolver: zodResolver(insertClientSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      address: "",
+      status: "active",
+      notes: "",
+      ownerId: "demo-user",
+    },
+  });
+
+  const filteredClients = clients.filter(client =>
+    client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.company?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const getInitials = (name: string) => {
+    return name.split(" ").map(n => n[0]).join("").toUpperCase();
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active":
+        return "bg-green-500";
+      case "inactive":
+        return "bg-gray-500";
+      default:
+        return "bg-blue-500";
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "active":
+        return "Actif";
+      case "inactive":
+        return "Inactif";
+      default:
+        return "Actif";
+    }
+  };
+
+  const onSubmit = async (data: InsertClient) => {
+    setIsCreating(true);
+    
+    try {
+      // Demo mode - simulate client creation
+      const newClient: Client = {
+        id: Date.now(),
+        ...data,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      setClients(prev => [...prev, newClient]);
+      
+      toast({
+        title: "Succès",
+        description: "Client créé avec succès !",
+      });
+      
+      setIsCreateModalOpen(false);
+      form.reset();
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Échec de la création du client. Veuillez réessayer.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  return (
+    <div className="flex-1 p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Clients</h1>
+          <p className="text-muted-foreground">Gérez vos clients et prospects</p>
+        </div>
+        
+        <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Nouveau Client
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Nouveau Client</DialogTitle>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nom complet *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Jean Dupont" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input type="email" placeholder="jean@exemple.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Téléphone</FormLabel>
+                        <FormControl>
+                          <Input placeholder="+33 6 12 34 56 78" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="company"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Entreprise</FormLabel>
+                        <FormControl>
+                          <Input placeholder="TechCorp" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Adresse</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="123 rue de la Paix, 75001 Paris" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Statut</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="active">Actif</SelectItem>
+                            <SelectItem value="inactive">Inactif</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notes</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Informations supplémentaires..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="flex justify-end space-x-2">
+                  <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
+                    Annuler
+                  </Button>
+                  <Button type="submit" disabled={isCreating}>
+                    {isCreating ? "Création..." : "Créer Client"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="flex items-center space-x-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Rechercher des clients..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        
+        <div className="flex items-center space-x-2">
+          <Badge variant="outline">{filteredClients.length} clients</Badge>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filteredClients.map((client) => (
+          <Card key={client.id} className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <Avatar>
+                    <AvatarImage src="" alt={client.name} />
+                    <AvatarFallback>{getInitials(client.name)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle className="text-lg">{client.name}</CardTitle>
+                    <p className="text-sm text-muted-foreground">{client.company}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Badge 
+                    variant={client.status === "active" ? "default" : "secondary"}
+                    className={`${getStatusColor(client.status)} text-white`}
+                  >
+                    {getStatusLabel(client.status)}
+                  </Badge>
+                  <Button variant="ghost" size="sm">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            
+            <CardContent className="pt-0">
+              <div className="space-y-2">
+                {client.email && (
+                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <Mail className="h-4 w-4" />
+                    <span>{client.email}</span>
+                  </div>
+                )}
+                
+                {client.phone && (
+                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <Phone className="h-4 w-4" />
+                    <span>{client.phone}</span>
+                  </div>
+                )}
+                
+                {client.address && (
+                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <MapPin className="h-4 w-4" />
+                    <span className="truncate">{client.address}</span>
+                  </div>
+                )}
+                
+                {client.notes && (
+                  <div className="mt-3 p-2 bg-muted rounded-sm">
+                    <p className="text-sm text-muted-foreground">{client.notes}</p>
+                  </div>
+                )}
+              </div>
+              
+              <div className="flex items-center justify-between mt-4">
+                <p className="text-xs text-muted-foreground">
+                  Client depuis {client.createdAt.toLocaleDateString('fr-FR', { 
+                    year: 'numeric', 
+                    month: 'short' 
+                  })}
+                </p>
+                <Button variant="outline" size="sm">
+                  <Edit className="h-4 w-4 mr-1" />
+                  Modifier
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {filteredClients.length === 0 && (
+        <div className="text-center py-12">
+          <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Aucun client trouvé</h3>
+          <p className="text-muted-foreground mb-4">
+            {searchTerm ? "Aucun client ne correspond à votre recherche" : "Commencez par ajouter votre premier client"}
+          </p>
+          {!searchTerm && (
+            <Button onClick={() => setIsCreateModalOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Ajouter un client
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

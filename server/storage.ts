@@ -21,6 +21,8 @@ import {
   type InsertLabel,
   type Activity,
   type InsertActivity,
+  type Client,
+  type InsertClient,
   type TaskWithDetails,
   type ProjectWithTasks,
   type ActivityWithUser,
@@ -65,6 +67,13 @@ export interface IStorage {
   // Activity operations
   getActivities(projectId: number): Promise<ActivityWithUser[]>;
   createActivity(activity: InsertActivity): Promise<Activity>;
+  
+  // Client operations
+  getClients(userId: string): Promise<Client[]>;
+  getClient(id: number): Promise<Client | undefined>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: number, client: Partial<InsertClient>): Promise<Client>;
+  deleteClient(id: number): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -76,6 +85,7 @@ export class MemStorage implements IStorage {
   private labels: Map<number, Label> = new Map();
   private taskLabels: Map<number, { taskId: number; labelId: number }> = new Map();
   private activities: Map<number, Activity> = new Map();
+  private clients: Map<number, Client> = new Map();
   
   private currentProjectId = 1;
   private currentTaskId = 1;
@@ -84,6 +94,7 @@ export class MemStorage implements IStorage {
   private currentLabelId = 1;
   private currentTaskLabelId = 1;
   private currentActivityId = 1;
+  private currentClientId = 1;
 
   // User operations
   async getUser(id: string): Promise<User | undefined> {
@@ -331,6 +342,52 @@ export class MemStorage implements IStorage {
     };
     this.activities.set(activity.id, activity);
     return activity;
+  }
+
+  // Client operations
+  async getClients(userId: string): Promise<Client[]> {
+    return Array.from(this.clients.values()).filter(client => client.ownerId === userId);
+  }
+
+  async getClient(id: number): Promise<Client | undefined> {
+    return this.clients.get(id);
+  }
+
+  async createClient(clientData: InsertClient): Promise<Client> {
+    const client: Client = {
+      id: this.currentClientId++,
+      name: clientData.name,
+      email: clientData.email || null,
+      phone: clientData.phone || null,
+      company: clientData.company || null,
+      address: clientData.address || null,
+      status: clientData.status || "active",
+      notes: clientData.notes || null,
+      ownerId: clientData.ownerId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.clients.set(client.id, client);
+    return client;
+  }
+
+  async updateClient(id: number, clientData: Partial<InsertClient>): Promise<Client> {
+    const existingClient = this.clients.get(id);
+    if (!existingClient) {
+      throw new Error(`Client with id ${id} not found`);
+    }
+    
+    const updated: Client = {
+      ...existingClient,
+      ...clientData,
+      updatedAt: new Date(),
+    };
+    this.clients.set(id, updated);
+    return updated;
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    this.clients.delete(id);
   }
 }
 
