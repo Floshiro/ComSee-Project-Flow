@@ -1,0 +1,145 @@
+import {
+  pgTable,
+  text,
+  varchar,
+  timestamp,
+  jsonb,
+  index,
+  serial,
+  integer,
+  boolean,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table - required for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table - required for Replit Auth
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role").notNull().default("collaborator"), // admin, collaborator, client
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const projects = pgTable("projects", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  color: varchar("color").notNull().default("#6366F1"),
+  status: varchar("status").notNull().default("active"), // active, archived, completed
+  ownerId: varchar("owner_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tasks = pgTable("tasks", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  status: varchar("status").notNull().default("todo"), // todo, in_progress, review, done
+  priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
+  assigneeId: varchar("assignee_id"),
+  projectId: integer("project_id").notNull(),
+  dueDate: timestamp("due_date"),
+  completed: boolean("completed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const comments = pgTable("comments", {
+  id: serial("id").primaryKey(),
+  content: text("content").notNull(),
+  taskId: integer("task_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const files = pgTable("files", {
+  id: serial("id").primaryKey(),
+  filename: varchar("filename").notNull(),
+  originalName: varchar("original_name").notNull(),
+  size: integer("size").notNull(),
+  mimeType: varchar("mime_type").notNull(),
+  taskId: integer("task_id").notNull(),
+  uploadedBy: varchar("uploaded_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const labels = pgTable("labels", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  color: varchar("color").notNull().default("#6366F1"),
+  projectId: integer("project_id").notNull(),
+});
+
+export const taskLabels = pgTable("task_labels", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull(),
+  labelId: integer("label_id").notNull(),
+});
+
+export const activities = pgTable("activities", {
+  id: serial("id").primaryKey(),
+  action: varchar("action").notNull(), // created, updated, completed, commented, etc.
+  description: text("description").notNull(),
+  userId: varchar("user_id").notNull(),
+  taskId: integer("task_id"),
+  projectId: integer("project_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Zod schemas for validation
+export const upsertUserSchema = createInsertSchema(users);
+export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, createdAt: true });
+export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });
+export const insertLabelSchema = createInsertSchema(labels).omit({ id: true });
+export const insertActivitySchema = createInsertSchema(activities).omit({ id: true, createdAt: true });
+
+// Types
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
+export type Project = typeof projects.$inferSelect;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+export type Task = typeof tasks.$inferSelect;
+export type InsertComment = z.infer<typeof insertCommentSchema>;
+export type Comment = typeof comments.$inferSelect;
+export type InsertFile = z.infer<typeof insertFileSchema>;
+export type File = typeof files.$inferSelect;
+export type InsertLabel = z.infer<typeof insertLabelSchema>;
+export type Label = typeof labels.$inferSelect;
+export type InsertActivity = z.infer<typeof insertActivitySchema>;
+export type Activity = typeof activities.$inferSelect;
+
+// Extended types for API responses
+export type TaskWithDetails = Task & {
+  assignee?: User;
+  comments: Comment[];
+  files: File[];
+  labels: Label[];
+};
+
+export type ProjectWithTasks = Project & {
+  tasks: TaskWithDetails[];
+  owner: User;
+};
+
+export type ActivityWithUser = Activity & {
+  user: User;
+};

@@ -1,0 +1,128 @@
+# Project Management Platform (ProjectFlow)
+
+## Overview
+
+ProjectFlow is a modern, collaborative project management platform inspired by ClickUp. It provides a comprehensive solution for teams to manage projects, tasks, and workflows with a focus on user experience and performance. The application features a React-based frontend with a Node.js/Express backend, using PostgreSQL for data persistence and Drizzle ORM for database operations.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **State Management**: TanStack Query (React Query) for server state management
+- **UI Framework**: Radix UI components with Tailwind CSS styling
+- **Routing**: Wouter for lightweight client-side routing
+- **Form Management**: React Hook Form with Zod validation
+
+### Backend Architecture
+- **Runtime**: Node.js with Express framework
+- **Language**: TypeScript with ES modules
+- **Database**: PostgreSQL with Drizzle ORM
+- **Authentication**: Replit Auth with OpenID Connect
+- **Session Management**: Express sessions with PostgreSQL store
+- **File Uploads**: Multer for handling file attachments
+
+### Database Design
+- **ORM**: Drizzle ORM with PostgreSQL dialect
+- **Schema**: Type-safe database schema with Zod validation
+- **Migrations**: Drizzle Kit for database migrations
+- **Connection**: Neon Database serverless connection
+
+## Key Components
+
+### Authentication System
+- **Provider**: Replit Auth with OpenID Connect
+- **Session Storage**: PostgreSQL-backed session store
+- **User Management**: Automatic user creation/updates from auth provider
+- **Role-Based Access**: Admin, collaborator, and client roles
+
+### Project Management
+- **Projects**: Hierarchical project structure with status tracking
+- **Tasks**: Full CRUD operations with priority levels and status management
+- **Comments**: Task-based discussion system
+- **Files**: Attachment support for tasks and projects
+- **Labels**: Categorization system for tasks
+- **Activity Tracking**: Comprehensive audit trail for all actions
+
+### User Interface
+- **Multiple Views**: List, Kanban, and Calendar views for tasks
+- **Real-time Updates**: Live updates using React Query
+- **Mobile Responsive**: Tailwind CSS for responsive design
+- **Dark/Light Mode**: Theme switching capability
+- **Component Library**: Reusable UI components based on Radix UI
+
+## Data Flow
+
+### Frontend to Backend
+1. User actions trigger API calls through React Query
+2. API requests include authentication credentials
+3. Express routes handle requests with middleware validation
+4. Database operations performed through Drizzle ORM
+5. Responses cached and updated in React Query store
+
+### Authentication Flow
+1. User redirected to Replit Auth provider
+2. Authentication callback creates/updates user record
+3. Session established with PostgreSQL store
+4. Protected routes verify session validity
+5. User context provided to React components
+
+### Real-time Updates
+1. User actions trigger optimistic updates
+2. Background refetching keeps data synchronized
+3. Error handling with automatic retry mechanisms
+4. Toast notifications for user feedback
+
+## External Dependencies
+
+### Core Dependencies
+- **@neondatabase/serverless**: PostgreSQL database connection
+- **drizzle-orm**: Type-safe database operations
+- **@tanstack/react-query**: Server state management
+- **@radix-ui/react-***: Accessible UI components
+- **tailwindcss**: Utility-first CSS framework
+
+### Development Tools
+- **tsx**: TypeScript execution for development
+- **vite**: Frontend build tool and dev server
+- **drizzle-kit**: Database migrations and schema management
+- **@replit/vite-plugin-***: Replit-specific development tools
+
+### Authentication & Security
+- **passport**: Authentication middleware
+- **openid-client**: OpenID Connect implementation
+- **express-session**: Session management
+- **connect-pg-simple**: PostgreSQL session store
+
+## Deployment Strategy
+
+### Development Environment
+- **Server**: Node.js with tsx for TypeScript execution
+- **Client**: Vite dev server with HMR
+- **Database**: Neon Database with environment-based configuration
+- **Authentication**: Replit Auth with development domains
+
+### Production Build
+- **Frontend**: Vite builds static assets to `dist/public`
+- **Backend**: ESBuild bundles server code to `dist/index.js`
+- **Database**: Drizzle migrations applied via `db:push` command
+- **Deployment**: Single Node.js process serving both static and API routes
+
+### Environment Configuration
+- **DATABASE_URL**: PostgreSQL connection string
+- **SESSION_SECRET**: Session encryption key
+- **REPLIT_DOMAINS**: Allowed domains for authentication
+- **ISSUER_URL**: OpenID Connect issuer endpoint
+
+## Changelog
+
+```
+Changelog:
+- July 08, 2025. Initial setup
+```
+
+## User Preferences
+
+```
+Preferred communication style: Simple, everyday language.
+```

@@ -1,0 +1,338 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { 
+  insertProjectSchema, 
+  insertTaskSchema, 
+  insertCommentSchema,
+  insertLabelSchema,
+  insertActivitySchema 
+} from "@shared/schema";
+import multer from "multer";
+import path from "path";
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: "uploads/",
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Project routes
+  app.get('/api/projects', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projects = await storage.getProjects(userId);
+      res.json(projects);
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+      res.status(500).json({ message: "Failed to fetch projects" });
+    }
+  });
+
+  app.get('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const project = await storage.getProject(id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      res.json(project);
+    } catch (error) {
+      console.error("Error fetching project:", error);
+      res.status(500).json({ message: "Failed to fetch project" });
+    }
+  });
+
+  app.post('/api/projects', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projectData = insertProjectSchema.parse({
+        ...req.body,
+        ownerId: userId,
+      });
+      const project = await storage.createProject(projectData);
+      
+      // Create activity
+      await storage.createActivity({
+        action: "created",
+        description: `Created project "${project.name}"`,
+        userId,
+        projectId: project.id,
+      });
+      
+      res.json(project);
+    } catch (error) {
+      console.error("Error creating project:", error);
+      res.status(500).json({ message: "Failed to create project" });
+    }
+  });
+
+  app.put('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const projectData = insertProjectSchema.partial().parse(req.body);
+      const project = await storage.updateProject(id, projectData);
+      res.json(project);
+    } catch (error) {
+      console.error("Error updating project:", error);
+      res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
+  app.delete('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteProject(id);
+      res.json({ message: "Project deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting project:", error);
+      res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+
+  // Task routes
+  app.get('/api/projects/:projectId/tasks', isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const tasks = await storage.getTasks(projectId);
+      res.json(tasks);
+    } catch (error) {
+      console.error("Error fetching tasks:", error);
+      res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+
+  app.get('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const task = await storage.getTask(id);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      res.json(task);
+    } catch (error) {
+      console.error("Error fetching task:", error);
+      res.status(500).json({ message: "Failed to fetch task" });
+    }
+  });
+
+  app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const taskData = insertTaskSchema.parse(req.body);
+      const task = await storage.createTask(taskData);
+      
+      // Create activity
+      await storage.createActivity({
+        action: "created",
+        description: `Created task "${task.title}"`,
+        userId,
+        taskId: task.id,
+        projectId: task.projectId,
+      });
+      
+      res.json(task);
+    } catch (error) {
+      console.error("Error creating task:", error);
+      res.status(500).json({ message: "Failed to create task" });
+    }
+  });
+
+  app.put('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const taskData = insertTaskSchema.partial().parse(req.body);
+      const task = await storage.updateTask(id, taskData);
+      
+      // Create activity
+      await storage.createActivity({
+        action: "updated",
+        description: `Updated task "${task.title}"`,
+        userId,
+        taskId: task.id,
+        projectId: task.projectId,
+      });
+      
+      res.json(task);
+    } catch (error) {
+      console.error("Error updating task:", error);
+      res.status(500).json({ message: "Failed to update task" });
+    }
+  });
+
+  app.delete('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteTask(id);
+      res.json({ message: "Task deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting task:", error);
+      res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+
+  // Comment routes
+  app.get('/api/tasks/:taskId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const comments = await storage.getComments(taskId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ message: "Failed to fetch comments" });
+    }
+  });
+
+  app.post('/api/tasks/:taskId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const userId = req.user.claims.sub;
+      const commentData = insertCommentSchema.parse({
+        ...req.body,
+        taskId,
+        userId,
+      });
+      const comment = await storage.createComment(commentData);
+      
+      // Create activity
+      const task = await storage.getTask(taskId);
+      await storage.createActivity({
+        action: "commented",
+        description: `Added a comment to task "${task?.title}"`,
+        userId,
+        taskId,
+        projectId: task?.projectId,
+      });
+      
+      res.json(comment);
+    } catch (error) {
+      console.error("Error creating comment:", error);
+      res.status(500).json({ message: "Failed to create comment" });
+    }
+  });
+
+  // File upload routes
+  app.post('/api/tasks/:taskId/files', isAuthenticated, upload.single('file'), async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const userId = req.user.claims.sub;
+      const file = req.file;
+      
+      if (!file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      const fileData = {
+        filename: file.filename,
+        originalName: file.originalname,
+        size: file.size,
+        mimeType: file.mimetype,
+        taskId,
+        uploadedBy: userId,
+      };
+      
+      const savedFile = await storage.createFile(fileData);
+      
+      // Create activity
+      const task = await storage.getTask(taskId);
+      await storage.createActivity({
+        action: "uploaded",
+        description: `Uploaded file "${file.originalname}" to task "${task?.title}"`,
+        userId,
+        taskId,
+        projectId: task?.projectId,
+      });
+      
+      res.json(savedFile);
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      res.status(500).json({ message: "Failed to upload file" });
+    }
+  });
+
+  // Label routes
+  app.get('/api/projects/:projectId/labels', isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const labels = await storage.getLabels(projectId);
+      res.json(labels);
+    } catch (error) {
+      console.error("Error fetching labels:", error);
+      res.status(500).json({ message: "Failed to fetch labels" });
+    }
+  });
+
+  app.post('/api/projects/:projectId/labels', isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const labelData = insertLabelSchema.parse({
+        ...req.body,
+        projectId,
+      });
+      const label = await storage.createLabel(labelData);
+      res.json(label);
+    } catch (error) {
+      console.error("Error creating label:", error);
+      res.status(500).json({ message: "Failed to create label" });
+    }
+  });
+
+  app.post('/api/tasks/:taskId/labels/:labelId', isAuthenticated, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const labelId = parseInt(req.params.labelId);
+      await storage.addLabelToTask(taskId, labelId);
+      res.json({ message: "Label added to task successfully" });
+    } catch (error) {
+      console.error("Error adding label to task:", error);
+      res.status(500).json({ message: "Failed to add label to task" });
+    }
+  });
+
+  app.delete('/api/tasks/:taskId/labels/:labelId', isAuthenticated, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const labelId = parseInt(req.params.labelId);
+      await storage.removeLabelFromTask(taskId, labelId);
+      res.json({ message: "Label removed from task successfully" });
+    } catch (error) {
+      console.error("Error removing label from task:", error);
+      res.status(500).json({ message: "Failed to remove label from task" });
+    }
+  });
+
+  // Activity routes
+  app.get('/api/projects/:projectId/activities', isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const activities = await storage.getActivities(projectId);
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching activities:", error);
+      res.status(500).json({ message: "Failed to fetch activities" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

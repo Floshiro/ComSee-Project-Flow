@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Search, Bell, Plus } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import type { Project, User } from "@shared/schema";
+
+interface HeaderProps {
+  project?: Project;
+  onCreateTask: () => void;
+  teamMembers: User[];
+}
+
+export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const getStatusBadge = (status: string) => {
+    const config = {
+      active: { label: "Active", variant: "default" as const },
+      in_progress: { label: "In Progress", variant: "secondary" as const },
+      completed: { label: "Completed", variant: "outline" as const },
+      archived: { label: "Archived", variant: "secondary" as const },
+    };
+    
+    return config[status as keyof typeof config] || config.active;
+  };
+
+  return (
+    <header className="bg-card shadow-sm border-b border-border px-6 py-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <h2 className="text-2xl font-bold text-foreground">
+            {project?.name || "Dashboard"}
+          </h2>
+          {project && (
+            <Badge variant={getStatusBadge(project.status).variant}>
+              {getStatusBadge(project.status).label}
+            </Badge>
+          )}
+        </div>
+        
+        <div className="flex items-center space-x-4">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Input
+              placeholder="Search tasks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-4 py-2 w-64"
+            />
+          </div>
+          
+          {/* Notifications */}
+          <Button variant="ghost" size="icon" className="relative">
+            <Bell className="h-4 w-4" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 bg-destructive rounded-full"></span>
+          </Button>
+          
+          {/* Add Task Button */}
+          <Button onClick={onCreateTask} className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add Task
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}

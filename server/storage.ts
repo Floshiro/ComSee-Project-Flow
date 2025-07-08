@@ -1,0 +1,320 @@
+import {
+  users,
+  projects,
+  tasks,
+  comments,
+  files,
+  labels,
+  taskLabels,
+  activities,
+  type User,
+  type UpsertUser,
+  type Project,
+  type InsertProject,
+  type Task,
+  type InsertTask,
+  type Comment,
+  type InsertComment,
+  type File,
+  type InsertFile,
+  type Label,
+  type InsertLabel,
+  type Activity,
+  type InsertActivity,
+  type TaskWithDetails,
+  type ProjectWithTasks,
+  type ActivityWithUser,
+} from "@shared/schema";
+
+export interface IStorage {
+  // User operations - required for Replit Auth
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Project operations
+  getProjects(userId: string): Promise<Project[]>;
+  getProject(id: number): Promise<Project | undefined>;
+  createProject(project: InsertProject): Promise<Project>;
+  updateProject(id: number, project: Partial<InsertProject>): Promise<Project>;
+  deleteProject(id: number): Promise<void>;
+  
+  // Task operations
+  getTasks(projectId: number): Promise<TaskWithDetails[]>;
+  getTask(id: number): Promise<TaskWithDetails | undefined>;
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(id: number, task: Partial<InsertTask>): Promise<Task>;
+  deleteTask(id: number): Promise<void>;
+  
+  // Comment operations
+  getComments(taskId: number): Promise<Comment[]>;
+  createComment(comment: InsertComment): Promise<Comment>;
+  deleteComment(id: number): Promise<void>;
+  
+  // File operations
+  getFiles(taskId: number): Promise<File[]>;
+  createFile(file: InsertFile): Promise<File>;
+  deleteFile(id: number): Promise<void>;
+  
+  // Label operations
+  getLabels(projectId: number): Promise<Label[]>;
+  createLabel(label: InsertLabel): Promise<Label>;
+  deleteLabel(id: number): Promise<void>;
+  addLabelToTask(taskId: number, labelId: number): Promise<void>;
+  removeLabelFromTask(taskId: number, labelId: number): Promise<void>;
+  
+  // Activity operations
+  getActivities(projectId: number): Promise<ActivityWithUser[]>;
+  createActivity(activity: InsertActivity): Promise<Activity>;
+}
+
+export class MemStorage implements IStorage {
+  private users: Map<string, User> = new Map();
+  private projects: Map<number, Project> = new Map();
+  private tasks: Map<number, Task> = new Map();
+  private comments: Map<number, Comment> = new Map();
+  private files: Map<number, File> = new Map();
+  private labels: Map<number, Label> = new Map();
+  private taskLabels: Map<number, { taskId: number; labelId: number }> = new Map();
+  private activities: Map<number, Activity> = new Map();
+  
+  private currentProjectId = 1;
+  private currentTaskId = 1;
+  private currentCommentId = 1;
+  private currentFileId = 1;
+  private currentLabelId = 1;
+  private currentTaskLabelId = 1;
+  private currentActivityId = 1;
+
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const existingUser = this.users.get(userData.id);
+    const user: User = {
+      ...userData,
+      createdAt: existingUser?.createdAt || new Date(),
+      updatedAt: new Date(),
+    };
+    this.users.set(userData.id, user);
+    return user;
+  }
+
+  // Project operations
+  async getProjects(userId: string): Promise<Project[]> {
+    return Array.from(this.projects.values()).filter(p => p.ownerId === userId);
+  }
+
+  async getProject(id: number): Promise<Project | undefined> {
+    return this.projects.get(id);
+  }
+
+  async createProject(projectData: InsertProject): Promise<Project> {
+    const project: Project = {
+      ...projectData,
+      id: this.currentProjectId++,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.projects.set(project.id, project);
+    return project;
+  }
+
+  async updateProject(id: number, projectData: Partial<InsertProject>): Promise<Project> {
+    const existing = this.projects.get(id);
+    if (!existing) throw new Error("Project not found");
+    
+    const updated: Project = {
+      ...existing,
+      ...projectData,
+      updatedAt: new Date(),
+    };
+    this.projects.set(id, updated);
+    return updated;
+  }
+
+  async deleteProject(id: number): Promise<void> {
+    this.projects.delete(id);
+    // Also delete related tasks, comments, files, etc.
+    Array.from(this.tasks.values())
+      .filter(t => t.projectId === id)
+      .forEach(t => this.deleteTask(t.id));
+  }
+
+  // Task operations
+  async getTasks(projectId: number): Promise<TaskWithDetails[]> {
+    const projectTasks = Array.from(this.tasks.values()).filter(t => t.projectId === projectId);
+    
+    return Promise.all(projectTasks.map(async (task) => {
+      const assignee = task.assigneeId ? await this.getUser(task.assigneeId) : undefined;
+      const comments = await this.getComments(task.id);
+      const files = await this.getFiles(task.id);
+      const labels = await this.getTaskLabels(task.id);
+      
+      return {
+        ...task,
+        assignee,
+        comments,
+        files,
+        labels,
+      };
+    }));
+  }
+
+  async getTask(id: number): Promise<TaskWithDetails | undefined> {
+    const task = this.tasks.get(id);
+    if (!task) return undefined;
+    
+    const assignee = task.assigneeId ? await this.getUser(task.assigneeId) : undefined;
+    const comments = await this.getComments(task.id);
+    const files = await this.getFiles(task.id);
+    const labels = await this.getTaskLabels(task.id);
+    
+    return {
+      ...task,
+      assignee,
+      comments,
+      files,
+      labels,
+    };
+  }
+
+  async createTask(taskData: InsertTask): Promise<Task> {
+    const task: Task = {
+      ...taskData,
+      id: this.currentTaskId++,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.tasks.set(task.id, task);
+    return task;
+  }
+
+  async updateTask(id: number, taskData: Partial<InsertTask>): Promise<Task> {
+    const existing = this.tasks.get(id);
+    if (!existing) throw new Error("Task not found");
+    
+    const updated: Task = {
+      ...existing,
+      ...taskData,
+      updatedAt: new Date(),
+    };
+    this.tasks.set(id, updated);
+    return updated;
+  }
+
+  async deleteTask(id: number): Promise<void> {
+    this.tasks.delete(id);
+    // Delete related comments and files
+    Array.from(this.comments.values())
+      .filter(c => c.taskId === id)
+      .forEach(c => this.comments.delete(c.id));
+    Array.from(this.files.values())
+      .filter(f => f.taskId === id)
+      .forEach(f => this.files.delete(f.id));
+  }
+
+  // Comment operations
+  async getComments(taskId: number): Promise<Comment[]> {
+    return Array.from(this.comments.values()).filter(c => c.taskId === taskId);
+  }
+
+  async createComment(commentData: InsertComment): Promise<Comment> {
+    const comment: Comment = {
+      ...commentData,
+      id: this.currentCommentId++,
+      createdAt: new Date(),
+    };
+    this.comments.set(comment.id, comment);
+    return comment;
+  }
+
+  async deleteComment(id: number): Promise<void> {
+    this.comments.delete(id);
+  }
+
+  // File operations
+  async getFiles(taskId: number): Promise<File[]> {
+    return Array.from(this.files.values()).filter(f => f.taskId === taskId);
+  }
+
+  async createFile(fileData: InsertFile): Promise<File> {
+    const file: File = {
+      ...fileData,
+      id: this.currentFileId++,
+      createdAt: new Date(),
+    };
+    this.files.set(file.id, file);
+    return file;
+  }
+
+  async deleteFile(id: number): Promise<void> {
+    this.files.delete(id);
+  }
+
+  // Label operations
+  async getLabels(projectId: number): Promise<Label[]> {
+    return Array.from(this.labels.values()).filter(l => l.projectId === projectId);
+  }
+
+  async createLabel(labelData: InsertLabel): Promise<Label> {
+    const label: Label = {
+      ...labelData,
+      id: this.currentLabelId++,
+    };
+    this.labels.set(label.id, label);
+    return label;
+  }
+
+  async deleteLabel(id: number): Promise<void> {
+    this.labels.delete(id);
+  }
+
+  private async getTaskLabels(taskId: number): Promise<Label[]> {
+    const taskLabelIds = Array.from(this.taskLabels.values())
+      .filter(tl => tl.taskId === taskId)
+      .map(tl => tl.labelId);
+    
+    return taskLabelIds.map(id => this.labels.get(id)).filter(Boolean) as Label[];
+  }
+
+  async addLabelToTask(taskId: number, labelId: number): Promise<void> {
+    this.taskLabels.set(this.currentTaskLabelId++, { taskId, labelId });
+  }
+
+  async removeLabelFromTask(taskId: number, labelId: number): Promise<void> {
+    const entry = Array.from(this.taskLabels.entries())
+      .find(([_, tl]) => tl.taskId === taskId && tl.labelId === labelId);
+    if (entry) {
+      this.taskLabels.delete(entry[0]);
+    }
+  }
+
+  // Activity operations
+  async getActivities(projectId: number): Promise<ActivityWithUser[]> {
+    const projectActivities = Array.from(this.activities.values())
+      .filter(a => a.projectId === projectId)
+      .sort((a, b) => b.createdAt!.getTime() - a.createdAt!.getTime());
+    
+    return Promise.all(projectActivities.map(async (activity) => {
+      const user = await this.getUser(activity.userId);
+      return {
+        ...activity,
+        user: user!,
+      };
+    }));
+  }
+
+  async createActivity(activityData: InsertActivity): Promise<Activity> {
+    const activity: Activity = {
+      ...activityData,
+      id: this.currentActivityId++,
+      createdAt: new Date(),
+    };
+    this.activities.set(activity.id, activity);
+    return activity;
+  }
+}
+
+export const storage = new MemStorage();

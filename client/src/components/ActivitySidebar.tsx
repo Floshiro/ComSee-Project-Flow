@@ -1,0 +1,80 @@
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { X } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import type { ActivityWithUser } from "@shared/schema";
+
+interface ActivitySidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+  projectId: number;
+}
+
+export function ActivitySidebar({ isOpen, onClose, projectId }: ActivitySidebarProps) {
+  const { data: activities = [], isLoading } = useQuery<ActivityWithUser[]>({
+    queryKey: ["/api/projects", projectId, "activities"],
+    enabled: !!projectId,
+  });
+
+  const getInitials = (firstName?: string, lastName?: string) => {
+    return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase() || "U";
+  };
+
+  return (
+    <div className={`fixed right-0 top-0 h-full w-80 bg-card shadow-xl border-l border-border transform transition-transform duration-300 z-50 ${
+      isOpen ? "translate-x-0" : "translate-x-full"
+    }`}>
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-lg font-semibold text-foreground">Activity Log</h3>
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+        
+        <div className="space-y-4">
+          {isLoading ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-start space-x-3">
+                <Skeleton className="w-8 h-8 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              </div>
+            ))
+          ) : activities.length === 0 ? (
+            <div className="text-center py-8">
+              <div className="text-muted-foreground">
+                <div className="text-4xl mb-2">📈</div>
+                <p className="text-sm">No activity yet</p>
+              </div>
+            </div>
+          ) : (
+            activities.map((activity) => (
+              <div key={activity.id} className="flex items-start space-x-3">
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src={activity.user.profileImageUrl || ""} alt={activity.user.firstName || ""} />
+                  <AvatarFallback>{getInitials(activity.user.firstName, activity.user.lastName)}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <p className="text-sm text-foreground">
+                    <span className="font-medium">
+                      {activity.user.firstName} {activity.user.lastName}
+                    </span>{" "}
+                    {activity.description}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {activity.createdAt && formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+                  </p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
