@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { fr } from "date-fns/locale";
 import type { ActivityWithUser } from "@shared/schema";
 
 interface ActivitySidebarProps {
@@ -13,10 +13,64 @@ interface ActivitySidebarProps {
 }
 
 export function ActivitySidebar({ isOpen, onClose, projectId }: ActivitySidebarProps) {
-  const { data: activities = [], isLoading } = useQuery<ActivityWithUser[]>({
-    queryKey: ["/api/projects", projectId, "activities"],
-    enabled: !!projectId,
-  });
+  // Demo activities data
+  const activities: ActivityWithUser[] = [
+    {
+      id: 1,
+      type: "task_created",
+      description: "Tâche 'Intégration de paiement' créée",
+      projectId,
+      userId: "demo-user",
+      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+      user: {
+        id: "demo-user",
+        firstName: "Marie",
+        lastName: "Dupont",
+        email: "marie@exemple.com",
+        profileImageUrl: null,
+        role: "admin",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+    },
+    {
+      id: 2,
+      type: "task_updated",
+      description: "Statut de 'Design interface' changé vers En cours",
+      projectId,
+      userId: "2",
+      createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
+      user: {
+        id: "2",
+        firstName: "Pierre",
+        lastName: "Martin",
+        email: "pierre@exemple.com",
+        profileImageUrl: null,
+        role: "collaborator",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+    },
+    {
+      id: 3,
+      type: "comment_added",
+      description: "Commentaire ajouté sur 'Tests unitaires'",
+      projectId,
+      userId: "demo-user",
+      createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000), // 6 hours ago
+      user: {
+        id: "demo-user",
+        firstName: "Marie",
+        lastName: "Dupont",
+        email: "marie@exemple.com",
+        profileImageUrl: null,
+        role: "admin",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+    }
+  ];
+  const isLoading = false;
 
   const getInitials = (firstName?: string, lastName?: string) => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase() || "U";
@@ -35,21 +89,11 @@ export function ActivitySidebar({ isOpen, onClose, projectId }: ActivitySidebarP
         </div>
         
         <div className="space-y-4">
-          {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-start space-x-3">
-                <Skeleton className="w-8 h-8 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
-              </div>
-            ))
-          ) : activities.length === 0 ? (
+          {activities.length === 0 ? (
             <div className="text-center py-8">
               <div className="text-muted-foreground">
                 <div className="text-4xl mb-2">📈</div>
-                <p className="text-sm">No activity yet</p>
+                <p className="text-sm">Aucune activité récente</p>
               </div>
             </div>
           ) : (
@@ -67,7 +111,7 @@ export function ActivitySidebar({ isOpen, onClose, projectId }: ActivitySidebarP
                     {activity.description}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {activity.createdAt && formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+                    {activity.createdAt && formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true, locale: fr })}
                   </p>
                 </div>
               </div>
