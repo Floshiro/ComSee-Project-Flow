@@ -20,13 +20,14 @@ interface TaskModalProps {
   onClose: () => void;
   projectId: number;
   users: Array<{ id: string; firstName: string; lastName: string }>;
+  onTaskCreated?: (task: any) => void;
 }
 
 const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
 });
 
-export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps) {
+export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: TaskModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
@@ -48,32 +49,33 @@ export function TaskModal({ isOpen, onClose, projectId, users }: TaskModalProps)
 
   const createTaskMutation = useMutation({
     mutationFn: async (data: InsertTask) => {
-      const response = await apiRequest("POST", "/api/tasks", data);
-      return response.json();
+      // Demo mode - simulate task creation
+      const newTask = {
+        id: Date.now(),
+        ...data,
+        projectId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        comments: [],
+        files: [],
+        labels: selectedLabels.map(label => ({ id: Date.now(), name: label, color: "#3B82F6", projectId })),
+        completed: false,
+      };
+      return newTask;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "activities"] });
+    onSuccess: (newTask) => {
       toast({
         title: "Succès",
         description: "Tâche créée avec succès !",
       });
+      if (onTaskCreated) {
+        onTaskCreated(newTask);
+      }
       onClose();
       form.reset();
       setSelectedLabels([]);
     },
     onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Non autorisé",
-          description: "Vous êtes déconnecté. Reconnexion en cours...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
       toast({
         title: "Erreur",
         description: "Échec de la création de la tâche. Veuillez réessayer.",

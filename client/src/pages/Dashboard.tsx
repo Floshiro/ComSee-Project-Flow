@@ -20,69 +20,83 @@ export default function Dashboard() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);
 
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Non autorisé",
-        description: "Vous êtes déconnecté. Reconnexion en cours...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, toast]);
+  // No authentication required - using demo mode
 
   // Get project ID from URL
   const projectId = location.startsWith("/projects/") 
     ? parseInt(location.split("/projects/")[1]) 
     : null;
 
-  const { data: projects = [] } = useQuery<Project[]>({
-    queryKey: ["/api/projects"],
-    enabled: !!user,
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Non autorisé",
-          description: "Vous êtes déconnecté. Reconnexion en cours...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-      }
+  // Demo projects data
+  const projects: Project[] = [
+    {
+      id: 1,
+      name: "Projet Demo",
+      description: "Un projet de démonstration pour tester l'application",
+      status: "active",
+      color: "#3B82F6",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
-  });
+    {
+      id: 2,
+      name: "Application Mobile",
+      description: "Développement d'une application mobile moderne",
+      status: "in_progress",
+      color: "#10B981",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+  ];
 
-  const { data: tasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
-    queryKey: ["/api/projects", projectId, "tasks"],
-    enabled: !!projectId,
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Non autorisé",
-          description: "Vous êtes déconnecté. Reconnexion en cours...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-      }
+  // Demo tasks data
+  const [tasks, setTasks] = useState<TaskWithDetails[]>([
+    {
+      id: 1,
+      title: "Concevoir l'interface utilisateur",
+      description: "Créer les maquettes et le design de l'application",
+      status: "in_progress",
+      priority: "high",
+      projectId: 1,
+      assigneeId: null,
+      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      completed: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      comments: [],
+      files: [],
+      labels: [],
     },
-  });
+    {
+      id: 2,
+      title: "Développer l'API backend",
+      description: "Implémenter les endpoints REST pour l'application",
+      status: "todo",
+      priority: "medium",
+      projectId: 1,
+      assigneeId: null,
+      dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+      completed: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      comments: [],
+      files: [],
+      labels: [],
+    }
+  ]);
+  const tasksLoading = false;
 
   const currentProject = projectId ? projects.find(p => p.id === projectId) : null;
 
-  // Mock team members - in a real app, this would come from the API
+  // Demo team members
   const teamMembers: User[] = [
     {
       id: "1",
-      email: "john@example.com",
-      firstName: "John",
-      lastName: "Doe",
+      email: "marie@exemple.com",
+      firstName: "Marie",
+      lastName: "Dupont",
       profileImageUrl: null,
       role: "admin",
       createdAt: new Date(),
@@ -90,9 +104,9 @@ export default function Dashboard() {
     },
     {
       id: "2",
-      email: "jane@example.com",
-      firstName: "Jane",
-      lastName: "Smith",
+      email: "pierre@exemple.com",
+      firstName: "Pierre",
+      lastName: "Martin",
       profileImageUrl: null,
       role: "collaborator",
       createdAt: new Date(),
@@ -100,9 +114,25 @@ export default function Dashboard() {
     },
   ];
 
+  // Demo user
+  const demoUser: User = {
+    id: "demo-user",
+    firstName: "Utilisateur",
+    lastName: "Demo",
+    email: "demo@exemple.com",
+    profileImageUrl: null,
+    role: "admin",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
   const handleTaskUpdate = (taskId: number, updates: Partial<TaskWithDetails>) => {
-    // This would be handled by React Query's cache updates
-    console.log("Task updated:", taskId, updates);
+    // Update tasks in demo mode
+    setTasks(prevTasks => 
+      prevTasks.map(task => 
+        task.id === taskId ? { ...task, ...updates } : task
+      )
+    );
   };
 
   if (isLoading) {
@@ -172,6 +202,9 @@ export default function Dashboard() {
           onClose={() => setIsTaskModalOpen(false)}
           projectId={currentProject.id}
           users={teamMembers}
+          onTaskCreated={(newTask) => {
+            setTasks(prevTasks => [...prevTasks, newTask]);
+          }}
         />
       )}
       

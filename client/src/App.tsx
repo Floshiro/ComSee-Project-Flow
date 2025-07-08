@@ -9,21 +9,14 @@ import Dashboard from "@/pages/Dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
-
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
-      ) : (
-        <>
-          <Route path="/" component={Dashboard} />
-          <Route path="/projects/:id" component={Dashboard} />
-          <Route path="/tasks" component={Dashboard} />
-          <Route path="/calendar" component={Dashboard} />
-          <Route path="/team" component={Dashboard} />
-        </>
-      )}
+      <Route path="/" component={Dashboard} />
+      <Route path="/projects/:id" component={Dashboard} />
+      <Route path="/tasks" component={Dashboard} />
+      <Route path="/calendar" component={Dashboard} />
+      <Route path="/team" component={Dashboard} />
+      <Route path="/landing" component={Landing} />
       <Route component={NotFound} />
     </Switch>
   );

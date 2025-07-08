@@ -1,14 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
-
 export function useAuth() {
-  const { data: user, isLoading } = useQuery({
-    queryKey: ["/api/auth/user"],
-    retry: false,
-  });
+  // Demo mode - always return authenticated state
+  const demoUser = {
+    id: "demo-user",
+    firstName: "Utilisateur",
+    lastName: "Demo",
+    email: "demo@exemple.com",
+    profileImageUrl: null,
+    role: "admin",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
 
   return {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
+    user: demoUser,
+    isLoading: false,
+    isAuthenticated: true,
   };
 }

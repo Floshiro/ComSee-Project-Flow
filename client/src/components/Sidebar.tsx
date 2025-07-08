@@ -125,7 +125,6 @@ export function Sidebar({ currentPath }: SidebarProps) {
         <Button 
           variant="ghost" 
           className="w-full justify-start"
-          onClick={() => window.location.href = "/api/logout"}
         >
           <Settings className="w-4 h-4 mr-2" />
           Paramètres

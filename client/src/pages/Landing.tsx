@@ -46,7 +46,7 @@ export default function Landing() {
               <FolderOpen className="h-8 w-8 text-primary" />
               <h1 className="text-2xl font-bold text-foreground">ProjectFlow</h1>
             </div>
-            <Button onClick={() => window.location.href = "/api/login"}>
+            <Button onClick={() => window.location.href = "/"}>
               Commencer
             </Button>
           </div>
@@ -66,7 +66,7 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
               size="lg" 
-              onClick={() => window.location.href = "/api/login"}
+              onClick={() => window.location.href = "/"}
               className="text-lg px-8 py-4"
             >
               Commencer à Gérer vos Projets
@@ -122,7 +122,7 @@ export default function Landing() {
           </p>
           <Button 
             size="lg" 
-            onClick={() => window.location.href = "/api/login"}
+            onClick={() => window.location.href = "/"}
             className="text-lg px-8 py-4"
           >
             Commencer Maintenant
