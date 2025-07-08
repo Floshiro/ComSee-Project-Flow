@@ -38,11 +38,22 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
       status: "todo",
       priority: "medium",
       projectId,
-      assigneeId: "",
+      assigneeId: "unassigned",
       dueDate: null,
       completed: false,
     },
   });
+
+  const addLabel = () => {
+    if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
+      setSelectedLabels([...selectedLabels, newLabel.trim()]);
+      setNewLabel("");
+    }
+  };
+
+  const removeLabel = (labelToRemove: string) => {
+    setSelectedLabels(selectedLabels.filter(label => label !== labelToRemove));
+  };
 
   const onSubmit = async (data: InsertTask) => {
     setIsCreating(true);
@@ -87,16 +98,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
     }
   };
 
-  const addLabel = () => {
-    if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
-      setSelectedLabels([...selectedLabels, newLabel.trim()]);
-      setNewLabel("");
-    }
-  };
 
-  const removeLabel = (label: string) => {
-    setSelectedLabels(selectedLabels.filter(l => l !== label));
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -147,14 +149,14 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Assigné à</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                    <Select onValueChange={field.onChange} value={field.value || "unassigned"}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un assigné..." />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">Non assigné</SelectItem>
+                        <SelectItem value="unassigned">Non assigné</SelectItem>
                         {users.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
