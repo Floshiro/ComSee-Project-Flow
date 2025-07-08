@@ -1,5 +1,4 @@
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -22,10 +21,36 @@ interface SidebarProps {
 export function Sidebar({ currentPath }: SidebarProps) {
   const { user } = useAuth();
   
-  const { data: projects = [] } = useQuery<Project[]>({
-    queryKey: ["/api/projects"],
-    enabled: !!user,
-  });
+  // Demo projects data
+  const projects: Project[] = [
+    {
+      id: 1,
+      name: "Site Web E-commerce",
+      description: "Développement d'une plateforme de vente en ligne moderne",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-15"),
+      updatedAt: new Date("2024-01-20"),
+    },
+    {
+      id: 2,
+      name: "Application Mobile",
+      description: "App mobile pour la gestion des tâches",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-02-01"),
+      updatedAt: new Date("2024-02-05"),
+    },
+    {
+      id: 3,
+      name: "Refonte Design",
+      description: "Modernisation de l'interface utilisateur",
+      status: "completed",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-01"),
+      updatedAt: new Date("2024-01-30"),
+    }
+  ];
 
   const getInitials = (firstName?: string, lastName?: string) => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase() || "U";
