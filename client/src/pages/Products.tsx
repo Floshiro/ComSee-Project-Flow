@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { Product, InsertProduct } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,63 +19,82 @@ export default function Products() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const { toast } = useToast();
-  const queryClient = useQueryClient();
 
-  const { data: products = [], isLoading } = useQuery({
-    queryKey: ["/api/products"],
-  });
+  // Demo data - mode frontend uniquement
+  const [products, setProducts] = useState<Product[]>([
+    {
+      id: 1,
+      name: "Site Web Corporate",
+      description: "Développement d'un site web professionnel responsive",
+      price: "2500€",
+      category: "Développement Web",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-01"),
+      updatedAt: new Date("2024-01-01"),
+    },
+    {
+      id: 2,
+      name: "Application Mobile",
+      description: "Développement d'une application mobile iOS/Android",
+      price: "5000€",
+      category: "Développement Mobile",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-15"),
+      updatedAt: new Date("2024-01-15"),
+    },
+    {
+      id: 3,
+      name: "Consulting SEO",
+      description: "Optimisation du référencement naturel",
+      price: "800€",
+      category: "Marketing Digital",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-02-01"),
+      updatedAt: new Date("2024-02-01"),
+    },
+  ]);
 
-  const createProductMutation = useMutation({
-    mutationFn: async (productData: InsertProduct) => {
-      return await apiRequest("/api/products", {
-        method: "POST",
-        body: JSON.stringify(productData),
-        headers: { "Content-Type": "application/json" },
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
-      setIsCreateDialogOpen(false);
-      toast({
-        title: "Succès",
-        description: "Le produit a été créé avec succès",
-      });
-    },
-  });
+  const isLoading = false;
 
-  const updateProductMutation = useMutation({
-    mutationFn: async ({ id, ...productData }: Partial<Product>) => {
-      return await apiRequest(`/api/products/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(productData),
-        headers: { "Content-Type": "application/json" },
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
-      setIsEditDialogOpen(false);
-      setEditingProduct(null);
-      toast({
-        title: "Succès",
-        description: "Le produit a été modifié avec succès",
-      });
-    },
-  });
+  const createProduct = async (productData: InsertProduct) => {
+    const newProduct: Product = {
+      id: Math.max(...products.map(p => p.id), 0) + 1,
+      ...productData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    setProducts([...products, newProduct]);
+    setIsCreateDialogOpen(false);
+    toast({
+      title: "Succès",
+      description: "Le produit a été créé avec succès",
+    });
+  };
 
-  const deleteProductMutation = useMutation({
-    mutationFn: async (id: number) => {
-      return await apiRequest(`/api/products/${id}`, {
-        method: "DELETE",
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
-      toast({
-        title: "Succès",
-        description: "Le produit a été supprimé avec succès",
-      });
-    },
-  });
+  const updateProduct = async (id: number, productData: Partial<InsertProduct>) => {
+    setProducts(products.map(p => 
+      p.id === id 
+        ? { ...p, ...productData, updatedAt: new Date() }
+        : p
+    ));
+    setIsEditDialogOpen(false);
+    setEditingProduct(null);
+    toast({
+      title: "Succès",
+      description: "Le produit a été modifié avec succès",
+    });
+  };
+
+  const deleteProduct = async (id: number) => {
+    setProducts(products.filter(p => p.id !== id));
+    toast({
+      title: "Succès",
+      description: "Le produit a été supprimé avec succès",
+    });
+  };
 
   const createForm = useForm<InsertProduct>({
     defaultValues: {
@@ -102,12 +119,12 @@ export default function Products() {
   });
 
   const onCreateSubmit = async (data: InsertProduct) => {
-    createProductMutation.mutate(data);
+    await createProduct(data);
   };
 
   const onEditSubmit = async (data: InsertProduct) => {
     if (editingProduct) {
-      updateProductMutation.mutate({ ...data, id: editingProduct.id });
+      await updateProduct(editingProduct.id, data);
     }
   };
 
@@ -126,7 +143,7 @@ export default function Products() {
 
   const handleDelete = (id: number) => {
     if (confirm("Êtes-vous sûr de vouloir supprimer ce produit ?")) {
-      deleteProductMutation.mutate(id);
+      deleteProduct(id);
     }
   };
 
@@ -232,8 +249,8 @@ export default function Products() {
                 <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                   Annuler
                 </Button>
-                <Button type="submit" disabled={createProductMutation.isPending}>
-                  {createProductMutation.isPending ? "Création..." : "Créer le produit"}
+                <Button type="submit">
+                  Créer le produit
                 </Button>
               </div>
             </form>
@@ -388,8 +405,8 @@ export default function Products() {
               <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={updateProductMutation.isPending}>
-                {updateProductMutation.isPending ? "Modification..." : "Modifier le produit"}
+              <Button type="submit">
+                Modifier le produit
               </Button>
             </div>
           </form>

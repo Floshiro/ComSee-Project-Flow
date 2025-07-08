@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { Client, Product } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,66 +19,75 @@ interface ProductAssignmentModalProps {
 export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssignmentModalProps) {
   const [notes, setNotes] = useState("");
   const { toast } = useToast();
-  const queryClient = useQueryClient();
 
-  const { data: allProducts = [], isLoading: isLoadingProducts } = useQuery({
-    queryKey: ["/api/products"],
-    enabled: isOpen,
-  });
-
-  const { data: clientProducts = [], isLoading: isLoadingClientProducts } = useQuery({
-    queryKey: ["/api/clients", client.id, "products"],
-    enabled: isOpen,
-  });
-
-  const assignProductMutation = useMutation({
-    mutationFn: async ({ productId, notes }: { productId: number; notes?: string }) => {
-      return await apiRequest(`/api/clients/${client.id}/products/${productId}`, {
-        method: "POST",
-        body: JSON.stringify({ notes }),
-        headers: { "Content-Type": "application/json" },
-      });
+  // Demo data - produits disponibles
+  const [allProducts] = useState<Product[]>([
+    {
+      id: 1,
+      name: "Site Web Corporate",
+      description: "Développement d'un site web professionnel responsive",
+      price: "2500€",
+      category: "Développement Web",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-01"),
+      updatedAt: new Date("2024-01-01"),
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/clients", client.id, "products"] });
+    {
+      id: 2,
+      name: "Application Mobile",
+      description: "Développement d'une application mobile iOS/Android",
+      price: "5000€",
+      category: "Développement Mobile",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-15"),
+      updatedAt: new Date("2024-01-15"),
+    },
+    {
+      id: 3,
+      name: "Consulting SEO",
+      description: "Optimisation du référencement naturel",
+      price: "800€",
+      category: "Marketing Digital",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-02-01"),
+      updatedAt: new Date("2024-02-01"),
+    },
+  ]);
+
+  // Produits assignés au client (données de démonstration)
+  const [clientProducts, setClientProducts] = useState<Product[]>([]);
+  const isLoadingProducts = false;
+  const isLoadingClientProducts = false;
+
+  const assignProduct = async (productId: number) => {
+    const product = allProducts.find(p => p.id === productId);
+    if (product && !isProductAssigned(productId)) {
+      setClientProducts([...clientProducts, product]);
+      setNotes("");
       toast({
         title: "Succès",
         description: "Produit assigné avec succès",
       });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Erreur",
-        description: error.message.includes("already assigned") 
-          ? "Ce produit est déjà assigné à ce client"
-          : "Erreur lors de l'assignation du produit",
-        variant: "destructive",
-      });
-    },
-  });
+    }
+  };
 
-  const removeProductMutation = useMutation({
-    mutationFn: async (productId: number) => {
-      return await apiRequest(`/api/clients/${client.id}/products/${productId}`, {
-        method: "DELETE",
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/clients", client.id, "products"] });
-      toast({
-        title: "Succès",
-        description: "Produit retiré avec succès",
-      });
-    },
-  });
+  const removeProduct = async (productId: number) => {
+    setClientProducts(clientProducts.filter(p => p.id !== productId));
+    toast({
+      title: "Succès",
+      description: "Produit retiré avec succès",
+    });
+  };
 
   const handleAssignProduct = (productId: number) => {
-    assignProductMutation.mutate({ productId, notes });
-    setNotes("");
+    assignProduct(productId);
   };
 
   const handleRemoveProduct = (productId: number) => {
-    removeProductMutation.mutate(productId);
+    removeProduct(productId);
   };
 
   const getStatusColor = (status: string) => {
@@ -138,7 +145,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
                           variant="ghost"
                           size="sm"
                           onClick={() => handleRemoveProduct(product.id)}
-                          disabled={removeProductMutation.isPending}
                         >
                           <X className="w-4 h-4" />
                         </Button>
@@ -188,7 +194,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
                           variant="ghost"
                           size="sm"
                           onClick={() => handleAssignProduct(product.id)}
-                          disabled={assignProductMutation.isPending}
                         >
                           <Plus className="w-4 h-4" />
                         </Button>
