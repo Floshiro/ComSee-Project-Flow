@@ -116,6 +116,26 @@ export const clients = pgTable("clients", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  price: varchar("price"), // stored as string for flexibility
+  category: varchar("category"),
+  status: varchar("status").notNull().default("active"), // active, inactive, discontinued
+  ownerId: varchar("owner_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const clientProducts = pgTable("client_products", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  productId: integer("product_id").notNull(),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  notes: text("notes"),
+});
+
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
 export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
@@ -125,6 +145,8 @@ export const insertFileSchema = createInsertSchema(files).omit({ id: true, creat
 export const insertLabelSchema = createInsertSchema(labels).omit({ id: true });
 export const insertActivitySchema = createInsertSchema(activities).omit({ id: true, createdAt: true });
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
 
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
@@ -143,6 +165,10 @@ export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Activity = typeof activities.$inferSelect;
 export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Client = typeof clients.$inferSelect;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type Product = typeof products.$inferSelect;
+export type InsertClientProduct = z.infer<typeof insertClientProductSchema>;
+export type ClientProduct = typeof clientProducts.$inferSelect;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {
@@ -159,4 +185,12 @@ export type ProjectWithTasks = Project & {
 
 export type ActivityWithUser = Activity & {
   user: User;
+};
+
+export type ClientWithProducts = Client & {
+  products: Product[];
+};
+
+export type ProductWithClients = Product & {
+  clients: Client[];
 };

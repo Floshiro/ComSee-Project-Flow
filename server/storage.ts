@@ -23,9 +23,15 @@ import {
   type InsertActivity,
   type Client,
   type InsertClient,
+  type Product,
+  type InsertProduct,
+  type ClientProduct,
+  type InsertClientProduct,
   type TaskWithDetails,
   type ProjectWithTasks,
   type ActivityWithUser,
+  type ClientWithProducts,
+  type ProductWithClients,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -71,9 +77,24 @@ export interface IStorage {
   // Client operations
   getClients(userId: string): Promise<Client[]>;
   getClient(id: number): Promise<Client | undefined>;
+  getClientWithProducts(id: number): Promise<ClientWithProducts | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client>;
   deleteClient(id: number): Promise<void>;
+  
+  // Product operations
+  getProducts(userId: string): Promise<Product[]>;
+  getProduct(id: number): Promise<Product | undefined>;
+  getProductWithClients(id: number): Promise<ProductWithClients | undefined>;
+  createProduct(product: InsertProduct): Promise<Product>;
+  updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product>;
+  deleteProduct(id: number): Promise<void>;
+  
+  // Client-Product operations
+  assignProductToClient(clientId: number, productId: number, notes?: string): Promise<void>;
+  removeProductFromClient(clientId: number, productId: number): Promise<void>;
+  getClientProducts(clientId: number): Promise<Product[]>;
+  getProductClients(productId: number): Promise<Client[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -86,6 +107,8 @@ export class MemStorage implements IStorage {
   private taskLabels: Map<number, { taskId: number; labelId: number }> = new Map();
   private activities: Map<number, Activity> = new Map();
   private clients: Map<number, Client> = new Map();
+  private products: Map<number, Product> = new Map();
+  private clientProducts: Map<number, ClientProduct> = new Map();
   
   private currentProjectId = 1;
   private currentTaskId = 1;
@@ -95,6 +118,54 @@ export class MemStorage implements IStorage {
   private currentTaskLabelId = 1;
   private currentActivityId = 1;
   private currentClientId = 1;
+  private currentProductId = 1;
+  private currentClientProductId = 1;
+
+  constructor() {
+    // Initialize with demo data
+    this.initializeDemoData();
+  }
+
+  private initializeDemoData() {
+    // Demo products
+    this.products.set(1, {
+      id: 1,
+      name: "Site Web Corporate",
+      description: "Développement d'un site web professionnel responsive",
+      price: "2500€",
+      category: "Développement Web",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.products.set(2, {
+      id: 2,
+      name: "Application Mobile",
+      description: "Développement d'une application mobile iOS/Android",
+      price: "5000€",
+      category: "Développement Mobile",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.products.set(3, {
+      id: 3,
+      name: "Consulting SEO",
+      description: "Optimisation du référencement naturel",
+      price: "800€",
+      category: "Marketing Digital",
+      status: "active",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.currentProductId = 4;
+  }
 
   // User operations
   async getUser(id: string): Promise<User | undefined> {
@@ -388,6 +459,131 @@ export class MemStorage implements IStorage {
 
   async deleteClient(id: number): Promise<void> {
     this.clients.delete(id);
+    // Also remove all client-product associations
+    const clientProductEntries = Array.from(this.clientProducts.entries());
+    for (const [cpId, cp] of clientProductEntries) {
+      if (cp.clientId === id) {
+        this.clientProducts.delete(cpId);
+      }
+    }
+  }
+
+  async getClientWithProducts(id: number): Promise<ClientWithProducts | undefined> {
+    const client = this.clients.get(id);
+    if (!client) return undefined;
+    
+    const products = await this.getClientProducts(id);
+    return {
+      ...client,
+      products,
+    };
+  }
+
+  // Product operations
+  async getProducts(userId: string): Promise<Product[]> {
+    return Array.from(this.products.values()).filter(product => product.ownerId === userId);
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    return this.products.get(id);
+  }
+
+  async getProductWithClients(id: number): Promise<ProductWithClients | undefined> {
+    const product = this.products.get(id);
+    if (!product) return undefined;
+    
+    const clients = await this.getProductClients(id);
+    return {
+      ...product,
+      clients,
+    };
+  }
+
+  async createProduct(productData: InsertProduct): Promise<Product> {
+    const product: Product = {
+      id: this.currentProductId++,
+      name: productData.name,
+      description: productData.description || null,
+      price: productData.price || null,
+      category: productData.category || null,
+      status: productData.status || "active",
+      ownerId: productData.ownerId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.products.set(product.id, product);
+    return product;
+  }
+
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product> {
+    const existingProduct = this.products.get(id);
+    if (!existingProduct) {
+      throw new Error(`Product with id ${id} not found`);
+    }
+    
+    const updated: Product = {
+      ...existingProduct,
+      ...productData,
+      updatedAt: new Date(),
+    };
+    this.products.set(id, updated);
+    return updated;
+  }
+
+  async deleteProduct(id: number): Promise<void> {
+    this.products.delete(id);
+    // Also remove all client-product associations
+    const clientProductEntries = Array.from(this.clientProducts.entries());
+    for (const [cpId, cp] of clientProductEntries) {
+      if (cp.productId === id) {
+        this.clientProducts.delete(cpId);
+      }
+    }
+  }
+
+  // Client-Product operations
+  async assignProductToClient(clientId: number, productId: number, notes?: string): Promise<void> {
+    // Check if association already exists
+    const existingAssociation = Array.from(this.clientProducts.values())
+      .find(cp => cp.clientId === clientId && cp.productId === productId);
+    
+    if (existingAssociation) {
+      throw new Error("Product already assigned to this client");
+    }
+
+    const clientProduct: ClientProduct = {
+      id: this.currentClientProductId++,
+      clientId,
+      productId,
+      notes: notes || null,
+      assignedAt: new Date(),
+    };
+    this.clientProducts.set(clientProduct.id, clientProduct);
+  }
+
+  async removeProductFromClient(clientId: number, productId: number): Promise<void> {
+    const entry = Array.from(this.clientProducts.entries())
+      .find(([_, cp]) => cp.clientId === clientId && cp.productId === productId);
+    
+    if (entry) {
+      this.clientProducts.delete(entry[0]);
+    }
+  }
+
+  async getClientProducts(clientId: number): Promise<Product[]> {
+    const clientProductIds = Array.from(this.clientProducts.values())
+      .filter(cp => cp.clientId === clientId)
+      .map(cp => cp.productId);
+    
+    return clientProductIds.map(id => this.products.get(id)).filter(Boolean) as Product[];
+  }
+
+  async getProductClients(productId: number): Promise<Client[]> {
+    const productClientIds = Array.from(this.clientProducts.values())
+      .filter(cp => cp.productId === productId)
+      .map(cp => cp.clientId);
+    
+    return productClientIds.map(id => this.clients.get(id)).filter(Boolean) as Client[];
   }
 }
 

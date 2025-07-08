@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Clients from "@/pages/Clients";
+import Products from "@/pages/Products";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/calendar" component={Dashboard} />
       <Route path="/team" component={Dashboard} />
       <Route path="/clients" component={Clients} />
+      <Route path="/products" component={Products} />
       <Route path="/landing" component={Landing} />
       <Route component={NotFound} />
     </Switch>

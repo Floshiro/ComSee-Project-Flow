@@ -8,11 +8,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
 
 export default function Clients() {
   const [clients, setClients] = useState<Client[]>([
@@ -60,6 +61,7 @@ export default function Clients() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [productAssignmentClient, setProductAssignmentClient] = useState<Client | null>(null);
   const { toast } = useToast();
 
   const form = useForm<InsertClient>({
@@ -373,10 +375,20 @@ export default function Clients() {
                     month: 'short' 
                   })}
                 </p>
-                <Button variant="outline" size="sm">
-                  <Edit className="h-4 w-4 mr-1" />
-                  Modifier
-                </Button>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm">
+                    <Edit className="h-4 w-4 mr-1" />
+                    Modifier
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setProductAssignmentClient(client)}
+                  >
+                    <Package className="h-4 w-4 mr-1" />
+                    Produits
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -397,6 +409,15 @@ export default function Clients() {
             </Button>
           )}
         </div>
+      )}
+
+      {/* Product Assignment Modal */}
+      {productAssignmentClient && (
+        <ProductAssignmentModal
+          client={productAssignmentClient}
+          isOpen={true}
+          onClose={() => setProductAssignmentClient(null)}
+        />
       )}
     </div>
   );

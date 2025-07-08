@@ -387,6 +387,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product routes
+  app.get("/api/products", async (req, res) => {
+    try {
+      const products = await storage.getProducts("demo-user");
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      res.status(500).json({ message: "Failed to fetch products" });
+    }
+  });
+
+  app.get("/api/products/:id", async (req, res) => {
+    try {
+      const product = await storage.getProduct(parseInt(req.params.id));
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      console.error("Error fetching product:", error);
+      res.status(500).json({ message: "Failed to fetch product" });
+    }
+  });
+
+  app.post("/api/products", async (req, res) => {
+    try {
+      const product = await storage.createProduct(req.body);
+      res.status(201).json(product);
+    } catch (error) {
+      console.error("Error creating product:", error);
+      res.status(500).json({ message: "Failed to create product" });
+    }
+  });
+
+  app.patch("/api/products/:id", async (req, res) => {
+    try {
+      const product = await storage.updateProduct(parseInt(req.params.id), req.body);
+      res.json(product);
+    } catch (error) {
+      console.error("Error updating product:", error);
+      res.status(500).json({ message: "Failed to update product" });
+    }
+  });
+
+  app.delete("/api/products/:id", async (req, res) => {
+    try {
+      await storage.deleteProduct(parseInt(req.params.id));
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      res.status(500).json({ message: "Failed to delete product" });
+    }
+  });
+
+  // Client-Product association routes
+  app.get("/api/clients/:id/products", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const products = await storage.getClientProducts(clientId);
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching client products:", error);
+      res.status(500).json({ message: "Failed to fetch client products" });
+    }
+  });
+
+  app.post("/api/clients/:clientId/products/:productId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const productId = parseInt(req.params.productId);
+      const { notes } = req.body;
+      
+      await storage.assignProductToClient(clientId, productId, notes);
+      res.status(201).json({ message: "Product assigned to client successfully" });
+    } catch (error) {
+      console.error("Error assigning product to client:", error);
+      res.status(500).json({ message: "Failed to assign product to client" });
+    }
+  });
+
+  app.delete("/api/clients/:clientId/products/:productId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const productId = parseInt(req.params.productId);
+      
+      await storage.removeProductFromClient(clientId, productId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error removing product from client:", error);
+      res.status(500).json({ message: "Failed to remove product from client" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -11,7 +11,8 @@ import {
   Settings,
   Plus,
   FolderOpen,
-  Building2
+  Building2,
+  Package
 } from "lucide-react";
 import type { Project } from "@shared/schema";
 
@@ -76,6 +77,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/calendar", icon: Calendar, label: "Calendrier" },
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/clients", icon: Building2, label: "Clients" },
+    { href: "/products", icon: Package, label: "Produits" },
   ];
 
   return (
