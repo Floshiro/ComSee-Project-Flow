@@ -66,6 +66,7 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
             }}
             className="flex items-center gap-2"
             disabled={!project}
+            title={!project ? "Veuillez d'abord sélectionner un projet" : ""}
           >
             <Plus className="h-4 w-4" />
             Ajouter une Tâche

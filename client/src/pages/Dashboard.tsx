@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/Header";
 import { ViewControls } from "@/components/ViewControls";
@@ -21,28 +21,41 @@ export default function Dashboard() {
   const projectId = location.startsWith("/projects/") 
     ? parseInt(location.split("/projects/")[1]) 
     : null;
+  
+  console.log("Dashboard - Current location:", location);
+  console.log("Dashboard - Project ID:", projectId);
 
-  // Demo projects data
+  // Demo projects data (synchronisé avec Sidebar)
   const projects: Project[] = [
     {
       id: 1,
-      name: "Projet Demo",
-      description: "Un projet de démonstration pour tester l'application",
+      name: "Site Web E-commerce",
+      description: "Développement d'une plateforme de vente en ligne moderne",
       status: "active",
       color: "#3B82F6",
       ownerId: "demo-user",
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date("2024-01-15"),
+      updatedAt: new Date("2024-01-20"),
     },
     {
       id: 2,
       name: "Application Mobile",
-      description: "Développement d'une application mobile moderne",
-      status: "in_progress",
+      description: "App mobile pour la gestion des tâches",
+      status: "active",
       color: "#10B981",
       ownerId: "demo-user",
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date("2024-02-01"),
+      updatedAt: new Date("2024-02-05"),
+    },
+    {
+      id: 3,
+      name: "Refonte Design",
+      description: "Modernisation de l'interface utilisateur",
+      status: "completed",
+      color: "#22C55E",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-01"),
+      updatedAt: new Date("2024-01-30"),
     }
   ];
 
@@ -86,6 +99,9 @@ export default function Dashboard() {
   const tasksLoading = false;
 
   const currentProject = projectId ? projects.find(p => p.id === projectId) : null;
+  
+  console.log("Dashboard - Current project:", currentProject);
+  console.log("Dashboard - Available projects:", projects);
 
   // Demo team members
   const teamMembers: User[] = [
@@ -199,7 +215,21 @@ export default function Dashboard() {
             <div className="text-muted-foreground">
               <div className="text-6xl mb-4">🏠</div>
               <h3 className="text-lg font-medium mb-2">Bienvenue dans ProjectFlow</h3>
-              <p className="text-sm">Sélectionnez un projet dans la barre latérale pour commencer</p>
+              <p className="text-sm mb-4">Sélectionnez un projet dans la barre latérale pour commencer</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
+                {projects.map((project) => (
+                  <Link key={project.id} href={`/projects/${project.id}`}>
+                    <div className="bg-card border border-border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
+                      <div className="flex items-center mb-2">
+                        <div className={`w-3 h-3 rounded-full mr-3 ${project.status === 'active' ? 'bg-blue-500' : project.status === 'completed' ? 'bg-green-500' : 'bg-gray-500'}`} />
+                        <h4 className="font-medium text-foreground">{project.name}</h4>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{project.description}</p>
+                      <p className="text-xs text-muted-foreground mt-2 capitalize">{project.status}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </div>
