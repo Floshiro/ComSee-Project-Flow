@@ -56,6 +56,7 @@ export default function Dashboard() {
       priority: "high",
       projectId: 1,
       assigneeId: null,
+      clientId: null,
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       completed: false,
       createdAt: new Date(),
@@ -72,6 +73,7 @@ export default function Dashboard() {
       priority: "medium",
       projectId: 1,
       assigneeId: null,
+      clientId: null,
       dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
       completed: false,
       createdAt: new Date(),
@@ -120,6 +122,36 @@ export default function Dashboard() {
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  // Demo clients data
+  const clients = [
+    {
+      id: 1,
+      name: "Entreprise ABC",
+      company: "ABC Corp",
+      email: "contact@abc.com",
+      phone: "01 23 45 67 89",
+      address: "123 Rue de la Paix, 75001 Paris",
+      status: "active" as const,
+      notes: "Client principal",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    {
+      id: 2,
+      name: "Société XYZ",
+      company: "XYZ Ltd",
+      email: "info@xyz.com",
+      phone: "01 98 76 54 32",
+      address: "456 Avenue des Champs, 75008 Paris",
+      status: "active" as const,
+      notes: "Client secondaire",
+      ownerId: "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+  ];
 
   const handleTaskUpdate = (taskId: number, updates: Partial<TaskWithDetails>) => {
     // Update tasks in demo mode
@@ -187,17 +219,16 @@ export default function Dashboard() {
       )}
       
       {/* Task Modal */}
-      {currentProject && (
-        <TaskModal
-          isOpen={isTaskModalOpen}
-          onClose={() => setIsTaskModalOpen(false)}
-          projectId={currentProject.id}
-          users={teamMembers}
-          onTaskCreated={(newTask) => {
-            setTasks(prevTasks => [...prevTasks, newTask]);
-          }}
-        />
-      )}
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        projectId={currentProject?.id || 1}
+        users={teamMembers}
+        clients={clients}
+        onTaskCreated={(newTask) => {
+          setTasks(prevTasks => [...prevTasks, newTask]);
+        }}
+      />
       
       {/* Activity Sidebar */}
       {currentProject && (

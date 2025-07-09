@@ -59,7 +59,11 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
           </Button>
           
           {/* Add Task Button */}
-          <Button onClick={onCreateTask} className="flex items-center gap-2">
+          <Button 
+            onClick={onCreateTask} 
+            className="flex items-center gap-2"
+            disabled={!project}
+          >
             <Plus className="h-4 w-4" />
             Ajouter une Tâche
           </Button>

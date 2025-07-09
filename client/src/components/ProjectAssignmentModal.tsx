@@ -61,12 +61,15 @@ export function ProjectAssignmentModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px]" aria-describedby="project-assignment-description">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="w-5 h-5" />
             Assigner le projet à un client
           </DialogTitle>
+          <p id="project-assignment-description" className="text-sm text-muted-foreground">
+            Gérer l'assignation du projet à un client spécifique
+          </p>
         </DialogHeader>
 
         <div className="space-y-4">

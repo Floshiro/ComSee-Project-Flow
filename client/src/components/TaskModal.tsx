@@ -104,9 +104,12 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="task-modal-description">
         <DialogHeader>
           <DialogTitle>Créer une Nouvelle Tâche</DialogTitle>
+          <p id="task-modal-description" className="text-sm text-muted-foreground">
+            Créer une nouvelle tâche pour le projet sélectionné
+          </p>
         </DialogHeader>
         
         <Form {...form}>
