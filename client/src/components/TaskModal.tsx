@@ -15,7 +15,8 @@ import { Plus, X, Upload } from "lucide-react";
 interface TaskModalProps {
   isOpen: boolean;
   onClose: () => void;
-  projectId: number;
+  projectId?: number;
+  projects?: Array<{ id: number; name: string; description: string; status: string }>;
   users: Array<{ id: string; firstName: string; lastName: string }>;
   clients?: Array<{ id: number; name: string; company?: string }>;
   onTaskCreated?: (task: any) => void;
@@ -25,7 +26,7 @@ const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
 });
 
-export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onTaskCreated }: TaskModalProps) {
+export function TaskModal({ isOpen, onClose, projectId, projects = [], users, clients = [], onTaskCreated }: TaskModalProps) {
   const { toast } = useToast();
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
   const [newLabel, setNewLabel] = useState("");
@@ -38,7 +39,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
       description: "",
       status: "todo",
       priority: "medium",
-      projectId,
+      projectId: projectId || (projects.length > 0 ? projects[0].id : 1),
       assigneeId: null,
       clientId: null,
       dueDate: null,
@@ -62,11 +63,13 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
     setIsCreating(true);
     
     try {
+      const finalProjectId = data.projectId || projectId || (projects.length > 0 ? projects[0].id : 1);
+      
       // Demo mode - simulate task creation
       const newTask = {
         id: Date.now(),
         ...data,
-        projectId,
+        projectId: finalProjectId,
         assigneeId: data.assigneeId || null,
         clientId: data.clientId || null,
         createdAt: new Date(),
@@ -77,7 +80,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
           id: Date.now() + index, 
           name: label, 
           color: "#3B82F6", 
-          projectId 
+          projectId: finalProjectId 
         })),
         completed: false,
       };
@@ -155,6 +158,34 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
               )}
             />
             
+            {/* Projet selector - only show if no project is pre-selected */}
+            {!projectId && projects.length > 0 && (
+              <FormField
+                control={form.control}
+                name="projectId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Projet</FormLabel>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || ""}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner un projet..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {projects.map((project) => (
+                          <SelectItem key={project.id} value={project.id.toString()}>
+                            {project.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -162,7 +193,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Assigné à</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || "unassigned"}>
+                    <Select onValueChange={field.onChange} value={field.value || ""}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un assigné..." />
@@ -190,9 +221,9 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
                     <FormLabel>Client</FormLabel>
                     <Select 
                       onValueChange={(value) => {
-                        field.onChange(value === "unassigned" ? null : parseInt(value));
+                        field.onChange(value === "" ? null : parseInt(value));
                       }} 
-                      value={field.value?.toString() || "unassigned"}
+                      value={field.value?.toString() || ""}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -200,7 +231,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="unassigned">Aucun client</SelectItem>
+                        <SelectItem value="">Aucun client</SelectItem>
                         {clients.map((client) => (
                           <SelectItem key={client.id} value={client.id.toString()}>
                             {client.name} {client.company && `(${client.company})`}

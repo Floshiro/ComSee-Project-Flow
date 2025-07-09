@@ -258,7 +258,8 @@ export default function Dashboard() {
           console.log("Closing task modal");
           setIsTaskModalOpen(false);
         }}
-        projectId={currentProject?.id || 1}
+        projectId={currentProject?.id}
+        projects={projects}
         users={teamMembers}
         clients={clients}
         onTaskCreated={(newTask) => {
