@@ -126,6 +126,14 @@ Changelog:
   - Modified useAuth hook to return demo user without API calls
   - Updated TaskModal to work in standalone demo mode
   - Application now fully functional without backend authentication
+- July 08, 2025. Product management system completion
+  - Added complete product CRUD operations in demo mode
+  - Created ProductAssignmentModal for client-product relationships
+  - Removed price field from products per user request
+  - Fixed runtime errors in Products page
+  - Converted all product functionality to local demo data
+  - Added "Produits" navigation item in sidebar
+  - Implemented product assignment/removal from clients
 ```
 
 ## User Preferences
@@ -134,4 +142,5 @@ Changelog:
 Preferred communication style: Simple, everyday language.
 Language: French interface required
 Demo mode: Application must work immediately without authentication barriers
+Product management: Products do not need price fields
 ```

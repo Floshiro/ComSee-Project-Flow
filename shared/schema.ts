@@ -120,7 +120,6 @@ export const products = pgTable("products", {
   id: serial("id").primaryKey(),
   name: varchar("name").notNull(),
   description: text("description"),
-  price: varchar("price"), // stored as string for flexibility
   category: varchar("category"),
   status: varchar("status").notNull().default("active"), // active, inactive, discontinued
   ownerId: varchar("owner_id").notNull(),

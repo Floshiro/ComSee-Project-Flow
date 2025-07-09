@@ -26,7 +26,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
       id: 1,
       name: "Site Web Corporate",
       description: "Développement d'un site web professionnel responsive",
-      price: "2500€",
       category: "Développement Web",
       status: "active",
       ownerId: "demo-user",
@@ -37,7 +36,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
       id: 2,
       name: "Application Mobile",
       description: "Développement d'une application mobile iOS/Android",
-      price: "5000€",
       category: "Développement Mobile",
       status: "active",
       ownerId: "demo-user",
@@ -48,7 +46,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
       id: 3,
       name: "Consulting SEO",
       description: "Optimisation du référencement naturel",
-      price: "800€",
       category: "Marketing Digital",
       status: "active",
       ownerId: "demo-user",
@@ -156,9 +153,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
                           <Badge className={getStatusColor(product.status)}>
                             {getStatusLabel(product.status)}
                           </Badge>
-                          {product.price && (
-                            <span className="text-sm font-bold text-green-600">{product.price}</span>
-                          )}
                         </div>
                         {product.category && (
                           <p className="text-xs text-gray-600">{product.category}</p>
@@ -205,9 +199,6 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
                           <Badge className={getStatusColor(product.status)}>
                             {getStatusLabel(product.status)}
                           </Badge>
-                          {product.price && (
-                            <span className="text-sm font-bold text-green-600">{product.price}</span>
-                          )}
                         </div>
                         {product.category && (
                           <p className="text-xs text-gray-600">{product.category}</p>

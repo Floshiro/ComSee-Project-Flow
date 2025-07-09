@@ -26,7 +26,6 @@ export default function Products() {
       id: 1,
       name: "Site Web Corporate",
       description: "Développement d'un site web professionnel responsive",
-      price: "2500€",
       category: "Développement Web",
       status: "active",
       ownerId: "demo-user",
@@ -37,7 +36,6 @@ export default function Products() {
       id: 2,
       name: "Application Mobile",
       description: "Développement d'une application mobile iOS/Android",
-      price: "5000€",
       category: "Développement Mobile",
       status: "active",
       ownerId: "demo-user",
@@ -48,7 +46,6 @@ export default function Products() {
       id: 3,
       name: "Consulting SEO",
       description: "Optimisation du référencement naturel",
-      price: "800€",
       category: "Marketing Digital",
       status: "active",
       ownerId: "demo-user",
@@ -100,7 +97,6 @@ export default function Products() {
     defaultValues: {
       name: "",
       description: "",
-      price: "",
       category: "",
       status: "active",
       ownerId: "demo-user",
@@ -111,7 +107,6 @@ export default function Products() {
     defaultValues: {
       name: "",
       description: "",
-      price: "",
       category: "",
       status: "active",
       ownerId: "demo-user",
@@ -133,7 +128,6 @@ export default function Products() {
     editForm.reset({
       name: product.name,
       description: product.description || "",
-      price: product.price || "",
       category: product.category || "",
       status: product.status,
       ownerId: product.ownerId,
@@ -219,31 +213,21 @@ export default function Products() {
                   rows={3}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="price">Prix</Label>
-                  <Input
-                    id="price"
-                    {...createForm.register("price")}
-                    placeholder="ex: 1500€"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="status">Statut</Label>
-                  <Select
-                    value={createForm.watch("status")}
-                    onValueChange={(value) => createForm.setValue("status", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">Actif</SelectItem>
-                      <SelectItem value="inactive">Inactif</SelectItem>
-                      <SelectItem value="discontinued">Discontinué</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div>
+                <Label htmlFor="status">Statut</Label>
+                <Select
+                  value={createForm.watch("status")}
+                  onValueChange={(value) => createForm.setValue("status", value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Actif</SelectItem>
+                    <SelectItem value="inactive">Inactif</SelectItem>
+                    <SelectItem value="discontinued">Discontinué</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex justify-end space-x-2">
                 <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
@@ -314,9 +298,6 @@ export default function Products() {
                     <Badge className={getStatusColor(product.status)}>
                       {getStatusLabel(product.status)}
                     </Badge>
-                    {product.price && (
-                      <span className="text-lg font-bold text-green-600">{product.price}</span>
-                    )}
                   </div>
                   {product.category && (
                     <p className="text-sm text-gray-600 flex items-center">
@@ -375,31 +356,21 @@ export default function Products() {
                 rows={3}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="edit-price">Prix</Label>
-                <Input
-                  id="edit-price"
-                  {...editForm.register("price")}
-                  placeholder="ex: 1500€"
-                />
-              </div>
-              <div>
-                <Label htmlFor="edit-status">Statut</Label>
-                <Select
-                  value={editForm.watch("status")}
-                  onValueChange={(value) => editForm.setValue("status", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Actif</SelectItem>
-                    <SelectItem value="inactive">Inactif</SelectItem>
-                    <SelectItem value="discontinued">Discontinué</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <Label htmlFor="edit-status">Statut</Label>
+              <Select
+                value={editForm.watch("status")}
+                onValueChange={(value) => editForm.setValue("status", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Actif</SelectItem>
+                  <SelectItem value="inactive">Inactif</SelectItem>
+                  <SelectItem value="discontinued">Discontinué</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex justify-end space-x-2">
               <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
