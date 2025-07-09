@@ -60,7 +60,10 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
           
           {/* Add Task Button */}
           <Button 
-            onClick={onCreateTask} 
+            onClick={() => {
+              console.log("Add Task button clicked, project:", project);
+              onCreateTask();
+            }}
             className="flex items-center gap-2"
             disabled={!project}
           >

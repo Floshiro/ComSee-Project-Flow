@@ -39,7 +39,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
       status: "todo",
       priority: "medium",
       projectId,
-      assigneeId: "unassigned",
+      assigneeId: null,
       clientId: null,
       dueDate: null,
       completed: false,
@@ -58,6 +58,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
   };
 
   const onSubmit = async (data: InsertTask) => {
+    console.log("Submitting task:", data);
     setIsCreating(true);
     
     try {
@@ -66,16 +67,22 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
         id: Date.now(),
         ...data,
         projectId,
+        assigneeId: data.assigneeId || null,
+        clientId: data.clientId || null,
         createdAt: new Date(),
         updatedAt: new Date(),
         comments: [],
         files: [],
-        labels: selectedLabels.map(label => ({ id: Date.now(), name: label, color: "#3B82F6", projectId })),
+        labels: selectedLabels.map((label, index) => ({ 
+          id: Date.now() + index, 
+          name: label, 
+          color: "#3B82F6", 
+          projectId 
+        })),
         completed: false,
       };
 
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
+      console.log("Created task:", newTask);
       
       toast({
         title: "Succès",
@@ -90,6 +97,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
       form.reset();
       setSelectedLabels([]);
     } catch (error) {
+      console.error("Error creating task:", error);
       toast({
         title: "Erreur",
         description: "Échec de la création de la tâche. Veuillez réessayer.",
@@ -161,7 +169,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onT
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="unassigned">Non assigné</SelectItem>
+                        <SelectItem value="">Non assigné</SelectItem>
                         {users.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}

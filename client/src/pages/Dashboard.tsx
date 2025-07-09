@@ -177,7 +177,10 @@ export default function Dashboard() {
     <>
       <Header
         project={currentProject}
-        onCreateTask={() => setIsTaskModalOpen(true)}
+        onCreateTask={() => {
+          console.log("Opening task modal, currentProject:", currentProject);
+          setIsTaskModalOpen(true);
+        }}
         teamMembers={teamMembers}
       />
       
@@ -221,11 +224,15 @@ export default function Dashboard() {
       {/* Task Modal */}
       <TaskModal
         isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
+        onClose={() => {
+          console.log("Closing task modal");
+          setIsTaskModalOpen(false);
+        }}
         projectId={currentProject?.id || 1}
         users={teamMembers}
         clients={clients}
         onTaskCreated={(newTask) => {
+          console.log("New task created:", newTask);
           setTasks(prevTasks => [...prevTasks, newTask]);
         }}
       />
