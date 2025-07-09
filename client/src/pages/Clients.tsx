@@ -14,49 +14,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
+import { demoClients } from "@/data/demoData";
 
 export default function Clients() {
-  const [clients, setClients] = useState<Client[]>([
-    {
-      id: 1,
-      name: "Jean Dupont",
-      email: "jean.dupont@exemple.com",
-      phone: "+33 6 12 34 56 78",
-      company: "TechCorp",
-      address: "123 rue de la Paix, 75001 Paris",
-      status: "active",
-      notes: "Client premium depuis 2 ans",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-15"),
-      updatedAt: new Date("2024-02-10"),
-    },
-    {
-      id: 2,
-      name: "Marie Martin",
-      email: "marie.martin@startup.com",
-      phone: "+33 1 23 45 67 89",
-      company: "StartupInc",
-      address: "45 avenue des Champs-Élysées, 75008 Paris",
-      status: "active",
-      notes: "Nouveau client très prometteur",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-02-01"),
-      updatedAt: new Date("2024-02-05"),
-    },
-    {
-      id: 3,
-      name: "Pierre Durand",
-      email: "pierre.durand@consulting.fr",
-      phone: "+33 6 98 76 54 32",
-      company: "ConsultingPro",
-      address: "78 boulevard Saint-Germain, 75005 Paris",
-      status: "inactive",
-      notes: "Contrat terminé le mois dernier",
-      ownerId: "demo-user",
-      createdAt: new Date("2023-12-01"),
-      updatedAt: new Date("2024-01-30"),
-    }
-  ]);
+  const [clients, setClients] = useState<Client[]>(demoClients);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
