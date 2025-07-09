@@ -42,16 +42,22 @@ export interface IStorage {
   // Project operations
   getProjects(userId: string): Promise<Project[]>;
   getProject(id: number): Promise<Project | undefined>;
+  getProjectWithClient(id: number): Promise<ProjectWithClient | undefined>;
   createProject(project: InsertProject): Promise<Project>;
   updateProject(id: number, project: Partial<InsertProject>): Promise<Project>;
   deleteProject(id: number): Promise<void>;
+  assignProjectToClient(projectId: number, clientId: number): Promise<void>;
+  removeProjectFromClient(projectId: number): Promise<void>;
   
   // Task operations
   getTasks(projectId: number): Promise<TaskWithDetails[]>;
   getTask(id: number): Promise<TaskWithDetails | undefined>;
+  getTasksByClient(clientId: number): Promise<TaskWithDetails[]>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, task: Partial<InsertTask>): Promise<Task>;
   deleteTask(id: number): Promise<void>;
+  assignTaskToClient(taskId: number, clientId: number): Promise<void>;
+  removeTaskFromClient(taskId: number): Promise<void>;
   
   // Comment operations
   getComments(taskId: number): Promise<Comment[]>;
@@ -78,6 +84,7 @@ export interface IStorage {
   getClients(userId: string): Promise<Client[]>;
   getClient(id: number): Promise<Client | undefined>;
   getClientWithProducts(id: number): Promise<ClientWithProducts | undefined>;
+  getClientWithProjects(id: number): Promise<ClientWithProjects | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: number, client: Partial<InsertClient>): Promise<Client>;
   deleteClient(id: number): Promise<void>;
@@ -232,12 +239,57 @@ export class MemStorage implements IStorage {
       .forEach(t => this.deleteTask(t.id));
   }
 
+  async getProjectWithClient(id: number): Promise<ProjectWithClient | undefined> {
+    const project = this.projects.get(id);
+    if (!project) return undefined;
+
+    let client: Client | undefined;
+    if (project.clientId) {
+      client = this.clients.get(project.clientId);
+    }
+
+    return {
+      ...project,
+      client
+    };
+  }
+
+  async assignProjectToClient(projectId: number, clientId: number): Promise<void> {
+    const project = this.projects.get(projectId);
+    if (!project) throw new Error('Projet non trouvé');
+
+    const client = this.clients.get(clientId);
+    if (!client) throw new Error('Client non trouvé');
+
+    const updatedProject = {
+      ...project,
+      clientId,
+      updatedAt: new Date()
+    };
+
+    this.projects.set(projectId, updatedProject);
+  }
+
+  async removeProjectFromClient(projectId: number): Promise<void> {
+    const project = this.projects.get(projectId);
+    if (!project) throw new Error('Projet non trouvé');
+
+    const updatedProject = {
+      ...project,
+      clientId: null,
+      updatedAt: new Date()
+    };
+
+    this.projects.set(projectId, updatedProject);
+  }
+
   // Task operations
   async getTasks(projectId: number): Promise<TaskWithDetails[]> {
     const projectTasks = Array.from(this.tasks.values()).filter(t => t.projectId === projectId);
     
     return Promise.all(projectTasks.map(async (task) => {
       const assignee = task.assigneeId ? await this.getUser(task.assigneeId) : undefined;
+      const client = task.clientId ? this.clients.get(task.clientId) : undefined;
       const comments = await this.getComments(task.id);
       const files = await this.getFiles(task.id);
       const labels = await this.getTaskLabels(task.id);
@@ -245,6 +297,7 @@ export class MemStorage implements IStorage {
       return {
         ...task,
         assignee,
+        client,
         comments,
         files,
         labels,
@@ -257,6 +310,7 @@ export class MemStorage implements IStorage {
     if (!task) return undefined;
     
     const assignee = task.assigneeId ? await this.getUser(task.assigneeId) : undefined;
+    const client = task.clientId ? this.clients.get(task.clientId) : undefined;
     const comments = await this.getComments(task.id);
     const files = await this.getFiles(task.id);
     const labels = await this.getTaskLabels(task.id);
@@ -264,6 +318,7 @@ export class MemStorage implements IStorage {
     return {
       ...task,
       assignee,
+      client,
       comments,
       files,
       labels,
@@ -278,6 +333,7 @@ export class MemStorage implements IStorage {
       status: taskData.status || "todo",
       priority: taskData.priority || "medium",
       assigneeId: taskData.assigneeId || null,
+      clientId: taskData.clientId || null,
       dueDate: taskData.dueDate || null,
       completed: taskData.completed || false,
       createdAt: new Date(),
@@ -309,6 +365,56 @@ export class MemStorage implements IStorage {
     Array.from(this.files.values())
       .filter(f => f.taskId === id)
       .forEach(f => this.files.delete(f.id));
+  }
+
+  async getTasksByClient(clientId: number): Promise<TaskWithDetails[]> {
+    const clientTasks = Array.from(this.tasks.values()).filter(t => t.clientId === clientId);
+    
+    return Promise.all(clientTasks.map(async (task) => {
+      const assignee = task.assigneeId ? await this.getUser(task.assigneeId) : undefined;
+      const client = task.clientId ? this.clients.get(task.clientId) : undefined;
+      const comments = await this.getComments(task.id);
+      const files = await this.getFiles(task.id);
+      const labels = await this.getTaskLabels(task.id);
+      
+      return {
+        ...task,
+        assignee,
+        client,
+        comments,
+        files,
+        labels,
+      };
+    }));
+  }
+
+  async assignTaskToClient(taskId: number, clientId: number): Promise<void> {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error('Tâche non trouvée');
+
+    const client = this.clients.get(clientId);
+    if (!client) throw new Error('Client non trouvé');
+
+    const updatedTask = {
+      ...task,
+      clientId,
+      updatedAt: new Date()
+    };
+
+    this.tasks.set(taskId, updatedTask);
+  }
+
+  async removeTaskFromClient(taskId: number): Promise<void> {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error('Tâche non trouvée');
+
+    const updatedTask = {
+      ...task,
+      clientId: null,
+      updatedAt: new Date()
+    };
+
+    this.tasks.set(taskId, updatedTask);
   }
 
   // Comment operations
@@ -476,6 +582,18 @@ export class MemStorage implements IStorage {
     return {
       ...client,
       products,
+    };
+  }
+
+  async getClientWithProjects(id: number): Promise<ClientWithProjects | undefined> {
+    const client = this.clients.get(id);
+    if (!client) return undefined;
+
+    const clientProjects = Array.from(this.projects.values()).filter(p => p.clientId === id);
+
+    return {
+      ...client,
+      projects: clientProjects
     };
   }
 

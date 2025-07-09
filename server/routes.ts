@@ -484,6 +484,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client-Project routes
+  app.get("/api/clients/:id/projects", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const client = await storage.getClientWithProjects(clientId);
+      res.json(client?.projects || []);
+    } catch (error) {
+      console.error("Error fetching client projects:", error);
+      res.status(500).json({ message: "Failed to fetch client projects" });
+    }
+  });
+
+  app.post("/api/projects/:id/assign-client", async (req, res) => {
+    try {
+      const projectId = parseInt(req.params.id);
+      const { clientId } = req.body;
+      
+      if (clientId) {
+        await storage.assignProjectToClient(projectId, clientId);
+      } else {
+        await storage.removeProjectFromClient(projectId);
+      }
+      
+      res.json({ message: "Project assignment updated" });
+    } catch (error) {
+      console.error("Error updating project assignment:", error);
+      res.status(500).json({ message: "Failed to update project assignment" });
+    }
+  });
+
+  // Client-Task routes
+  app.get("/api/clients/:id/tasks", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.id);
+      const tasks = await storage.getTasksByClient(clientId);
+      res.json(tasks);
+    } catch (error) {
+      console.error("Error fetching client tasks:", error);
+      res.status(500).json({ message: "Failed to fetch client tasks" });
+    }
+  });
+
+  app.post("/api/tasks/:id/assign-client", async (req, res) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const { clientId } = req.body;
+      
+      if (clientId) {
+        await storage.assignTaskToClient(taskId, clientId);
+      } else {
+        await storage.removeTaskFromClient(taskId);
+      }
+      
+      res.json({ message: "Task assignment updated" });
+    } catch (error) {
+      console.error("Error updating task assignment:", error);
+      res.status(500).json({ message: "Failed to update task assignment" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

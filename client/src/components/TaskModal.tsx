@@ -17,6 +17,7 @@ interface TaskModalProps {
   onClose: () => void;
   projectId: number;
   users: Array<{ id: string; firstName: string; lastName: string }>;
+  clients?: Array<{ id: number; name: string; company?: string }>;
   onTaskCreated?: (task: any) => void;
 }
 
@@ -24,7 +25,7 @@ const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
 });
 
-export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: TaskModalProps) {
+export function TaskModal({ isOpen, onClose, projectId, users, clients = [], onTaskCreated }: TaskModalProps) {
   const { toast } = useToast();
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
   const [newLabel, setNewLabel] = useState("");
@@ -39,6 +40,7 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
       priority: "medium",
       projectId,
       assigneeId: "unassigned",
+      clientId: null,
       dueDate: null,
       completed: false,
     },
@@ -171,6 +173,39 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
               
               <FormField
                 control={form.control}
+                name="clientId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client</FormLabel>
+                    <Select 
+                      onValueChange={(value) => {
+                        field.onChange(value === "unassigned" ? null : parseInt(value));
+                      }} 
+                      value={field.value?.toString() || "unassigned"}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner un client..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="unassigned">Aucun client</SelectItem>
+                        {clients.map((client) => (
+                          <SelectItem key={client.id} value={client.id.toString()}>
+                            {client.name} {client.company && `(${client.company})`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
                 name="priority"
                 render={({ field }) => (
                   <FormItem>
@@ -188,27 +223,6 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
                         <SelectItem value="urgent">Urgente</SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="dueDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date d'Échéance</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="date" 
-                        {...field}
-                        value={field.value ? new Date(field.value).toISOString().split('T')[0] : ""}
-                        onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : null)}
-                      />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -238,6 +252,25 @@ export function TaskModal({ isOpen, onClose, projectId, users, onTaskCreated }: 
                 )}
               />
             </div>
+            
+            <FormField
+              control={form.control}
+              name="dueDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date d'Échéance</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="date" 
+                      {...field}
+                      value={field.value ? new Date(field.value).toISOString().split('T')[0] : ""}
+                      onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : null)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
             <div>
               <FormLabel>Étiquettes</FormLabel>

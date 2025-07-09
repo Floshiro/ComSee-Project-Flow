@@ -42,6 +42,7 @@ export const projects = pgTable("projects", {
   color: varchar("color").notNull().default("#6366F1"),
   status: varchar("status").notNull().default("active"), // active, archived, completed
   ownerId: varchar("owner_id").notNull(),
+  clientId: integer("client_id"), // Nouveau: assignation des projets aux clients
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -54,6 +55,7 @@ export const tasks = pgTable("tasks", {
   priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
   assigneeId: varchar("assignee_id"),
   projectId: integer("project_id").notNull(),
+  clientId: integer("client_id"), // Nouveau: assignation des tâches aux clients
   dueDate: timestamp("due_date"),
   completed: boolean("completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
@@ -172,6 +174,7 @@ export type ClientProduct = typeof clientProducts.$inferSelect;
 // Extended types for API responses
 export type TaskWithDetails = Task & {
   assignee?: User;
+  client?: Client;
   comments: Comment[];
   files: File[];
   labels: Label[];
@@ -180,6 +183,7 @@ export type TaskWithDetails = Task & {
 export type ProjectWithTasks = Project & {
   tasks: TaskWithDetails[];
   owner: User;
+  client?: Client;
 };
 
 export type ActivityWithUser = Activity & {
@@ -192,4 +196,12 @@ export type ClientWithProducts = Client & {
 
 export type ProductWithClients = Product & {
   clients: Client[];
+};
+
+export type ClientWithProjects = Client & {
+  projects: Project[];
+};
+
+export type ProjectWithClient = Project & {
+  client?: Client;
 };

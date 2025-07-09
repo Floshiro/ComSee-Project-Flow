@@ -145,6 +145,15 @@ Changelog:
   - Configured CSS imports for calendar styling
   - Created detailed setup guide for Google Calendar integration
   - Added sidebar navigation link to Calendar page
+- July 09, 2025. Complete assignment system implementation
+  - Extended database schema to support client-project and client-task relationships
+  - Added comprehensive assignment functionality with new storage methods
+  - Implemented ProjectAssignmentModal for managing project-to-client assignments
+  - Updated TaskModal to include client assignment alongside existing project assignment
+  - Created API routes for managing client-project and client-task relationships
+  - Added methods for retrieving tasks by client and clients with associated projects
+  - Implemented full CRUD operations for assignment management
+  - Updated frontend components to handle multiple assignment types
 ```
 
 ## User Preferences
