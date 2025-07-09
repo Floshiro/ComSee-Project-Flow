@@ -70,7 +70,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
         id: Date.now(),
         ...data,
         projectId: finalProjectId,
-        assigneeId: data.assigneeId || null,
+        assigneeId: data.assigneeId === "unassigned" ? null : data.assigneeId,
         clientId: data.clientId || null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -166,7 +166,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Projet</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || ""}>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || projects[0]?.id.toString()}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un projet..." />
@@ -193,14 +193,14 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Assigné à</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                    <Select onValueChange={field.onChange} value={field.value || "unassigned"}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un assigné..." />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">Non assigné</SelectItem>
+                        <SelectItem value="unassigned">Non assigné</SelectItem>
                         {users.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
@@ -221,9 +221,9 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                     <FormLabel>Client</FormLabel>
                     <Select 
                       onValueChange={(value) => {
-                        field.onChange(value === "" ? null : parseInt(value));
+                        field.onChange(value === "unassigned" ? null : parseInt(value));
                       }} 
-                      value={field.value?.toString() || ""}
+                      value={field.value?.toString() || "unassigned"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -231,7 +231,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">Aucun client</SelectItem>
+                        <SelectItem value="unassigned">Aucun client</SelectItem>
                         {clients.map((client) => (
                           <SelectItem key={client.id} value={client.id.toString()}>
                             {client.name} {client.company && `(${client.company})`}
