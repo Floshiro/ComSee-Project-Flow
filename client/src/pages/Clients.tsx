@@ -146,20 +146,21 @@ export default function Clients() {
   };
 
   return (
-    <div className="flex-1 p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Clients</h1>
-          <p className="text-muted-foreground">Gérez vos clients et prospects</p>
-        </div>
+    <div className="flex-1 overflow-y-auto p-6">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">Clients</h1>
+            <p className="text-muted-foreground">Gérez vos clients et prospects</p>
+          </div>
         
-        <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Nouveau Client
-            </Button>
-          </DialogTrigger>
+          <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Nouveau Client
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Nouveau Client</DialogTitle>
@@ -289,11 +290,11 @@ export default function Clients() {
               </form>
             </Form>
           </DialogContent>
-        </Dialog>
-      </div>
+          </Dialog>
+        </div>
 
-      <div className="flex items-center space-x-4">
-        <div className="relative flex-1 max-w-sm">
+        <div className="flex items-center space-x-4">
+          <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Rechercher des clients..."
@@ -301,15 +302,15 @@ export default function Clients() {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
           />
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <Badge variant="outline">{filteredClients.length} clients</Badge>
+          </div>
         </div>
-        
-        <div className="flex items-center space-x-2">
-          <Badge variant="outline">{filteredClients.length} clients</Badge>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredClients.map((client) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredClients.map((client) => (
           <Card key={client.id} className="hover:shadow-md transition-shadow">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -392,11 +393,11 @@ export default function Clients() {
               </div>
             </CardContent>
           </Card>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      {filteredClients.length === 0 && (
-        <div className="text-center py-12">
+        {filteredClients.length === 0 && (
+          <div className="text-center py-12">
           <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-semibold mb-2">Aucun client trouvé</h3>
           <p className="text-muted-foreground mb-4">
@@ -408,17 +409,18 @@ export default function Clients() {
               Ajouter un client
             </Button>
           )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Product Assignment Modal */}
-      {productAssignmentClient && (
-        <ProductAssignmentModal
-          client={productAssignmentClient}
-          isOpen={true}
-          onClose={() => setProductAssignmentClient(null)}
-        />
-      )}
+        {/* Product Assignment Modal */}
+        {productAssignmentClient && (
+          <ProductAssignmentModal
+            client={productAssignmentClient}
+            isOpen={true}
+            onClose={() => setProductAssignmentClient(null)}
+          />
+        )}
+      </div>
     </div>
   );
 }

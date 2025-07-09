@@ -108,8 +108,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
       <nav className="flex-1 px-4 py-6 space-y-2">
         {navItems.map((item) => (
           <Link key={item.href} href={item.href}>
-            <a
-              className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+            <div
+              className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                 currentPath === item.href
                   ? "text-primary bg-primary/10"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -117,7 +117,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
             >
               <item.icon className="w-4 h-4 mr-3" />
               {item.label}
-            </a>
+            </div>
           </Link>
         ))}
         
@@ -134,10 +134,10 @@ export function Sidebar({ currentPath }: SidebarProps) {
           <div className="space-y-1">
             {projects.map((project) => (
               <Link key={project.id} href={`/projects/${project.id}`}>
-                <a className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md">
+                <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer">
                   <div className={`w-3 h-3 rounded-full mr-3 ${getStatusColor(project.status)}`} />
                   <span className="truncate">{project.name}</span>
-                </a>
+                </div>
               </Link>
             ))}
             {projects.length === 0 && (

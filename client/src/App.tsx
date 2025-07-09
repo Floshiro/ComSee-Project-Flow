@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Layout } from "@/components/Layout";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
@@ -12,17 +13,19 @@ import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/projects/:id" component={Dashboard} />
-      <Route path="/tasks" component={Dashboard} />
-      <Route path="/calendar" component={Dashboard} />
-      <Route path="/team" component={Dashboard} />
-      <Route path="/clients" component={Clients} />
-      <Route path="/products" component={Products} />
-      <Route path="/landing" component={Landing} />
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/projects/:id" component={Dashboard} />
+        <Route path="/tasks" component={Dashboard} />
+        <Route path="/calendar" component={Dashboard} />
+        <Route path="/team" component={Dashboard} />
+        <Route path="/clients" component={Clients} />
+        <Route path="/products" component={Products} />
+        <Route path="/landing" component={Landing} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
 }
 

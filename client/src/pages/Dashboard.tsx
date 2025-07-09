@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { Sidebar } from "@/components/Sidebar";
 import { Header } from "@/components/Header";
 import { ViewControls } from "@/components/ViewControls";
 import { TaskList } from "@/components/TaskList";
@@ -133,63 +132,59 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-background">
+      <div className="w-full flex items-center justify-center bg-background p-6">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
+          <p className="text-muted-foreground">Chargement...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-background">
-      <Sidebar currentPath={location} />
+    <>
+      <Header
+        project={currentProject}
+        onCreateTask={() => setIsTaskModalOpen(true)}
+        teamMembers={teamMembers}
+      />
       
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header
-          project={currentProject}
-          onCreateTask={() => setIsTaskModalOpen(true)}
+      {currentProject && (
+        <ViewControls
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          taskCount={tasks.length}
           teamMembers={teamMembers}
         />
-        
-        {currentProject && (
-          <ViewControls
-            currentView={currentView}
-            onViewChange={setCurrentView}
-            taskCount={tasks.length}
-            teamMembers={teamMembers}
-          />
-        )}
-        
-        {location === "/" ? (
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="text-center py-12">
-              <div className="text-muted-foreground">
-                <div className="text-6xl mb-4">🏠</div>
-                <h3 className="text-lg font-medium mb-2">Welcome to ProjectFlow</h3>
-                <p className="text-sm">Select a project from the sidebar to get started</p>
-              </div>
+      )}
+      
+      {location === "/" ? (
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="text-center py-12">
+            <div className="text-muted-foreground">
+              <div className="text-6xl mb-4">🏠</div>
+              <h3 className="text-lg font-medium mb-2">Bienvenue dans ProjectFlow</h3>
+              <p className="text-sm">Sélectionnez un projet dans la barre latérale pour commencer</p>
             </div>
           </div>
-        ) : currentProject ? (
-          <TaskList
-            tasks={tasks}
-            isLoading={tasksLoading}
-            onTaskUpdate={handleTaskUpdate}
-          />
-        ) : (
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="text-center py-12">
-              <div className="text-muted-foreground">
-                <div className="text-6xl mb-4">❌</div>
-                <h3 className="text-lg font-medium mb-2">Project Not Found</h3>
-                <p className="text-sm">The project you're looking for doesn't exist</p>
-              </div>
+        </div>
+      ) : currentProject ? (
+        <TaskList
+          tasks={tasks}
+          isLoading={tasksLoading}
+          onTaskUpdate={handleTaskUpdate}
+        />
+      ) : (
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="text-center py-12">
+            <div className="text-muted-foreground">
+              <div className="text-6xl mb-4">❌</div>
+              <h3 className="text-lg font-medium mb-2">Projet non trouvé</h3>
+              <p className="text-sm">Le projet que vous cherchez n'existe pas</p>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
       
       {/* Task Modal */}
       {currentProject && (
@@ -212,6 +207,6 @@ export default function Dashboard() {
           projectId={currentProject.id}
         />
       )}
-    </div>
+    </>
   );
 }
