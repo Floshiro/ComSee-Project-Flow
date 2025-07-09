@@ -1,0 +1,189 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { X } from "lucide-react";
+import type { Project } from "@shared/schema";
+
+interface ProjectModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onProjectCreated?: (project: Project) => void;
+  project?: Project; // Pour l'édition
+}
+
+export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: ProjectModalProps) {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [formData, setFormData] = useState({
+    name: project?.name || "",
+    description: project?.description || "",
+    status: project?.status || "active",
+    color: project?.color || "#3B82F6"
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      // Validation
+      if (!formData.name.trim()) {
+        toast({
+          title: "Erreur",
+          description: "Le nom du projet est requis",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Créer un nouveau projet (mode démo)
+      const newProject: Project = {
+        id: Date.now(), // ID temporaire pour la démo
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        status: formData.status as "active" | "completed" | "archived",
+        color: formData.color,
+        ownerId: "demo-user",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      // Notifier la création
+      onProjectCreated?.(newProject);
+
+      toast({
+        title: "Succès",
+        description: project ? "Projet modifié avec succès" : "Nouveau projet créé avec succès",
+      });
+
+      // Réinitialiser le formulaire
+      setFormData({
+        name: "",
+        description: "",
+        status: "active",
+        color: "#3B82F6"
+      });
+
+      onClose();
+    } catch (error) {
+      console.error("Erreur lors de la création du projet:", error);
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors de la création du projet",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleChange = (field: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const colors = [
+    { value: "#3B82F6", label: "Bleu" },
+    { value: "#10B981", label: "Vert" },
+    { value: "#F59E0B", label: "Jaune" },
+    { value: "#EF4444", label: "Rouge" },
+    { value: "#8B5CF6", label: "Violet" },
+    { value: "#06B6D4", label: "Cyan" },
+    { value: "#F97316", label: "Orange" },
+    { value: "#84CC16", label: "Lime" },
+  ];
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center justify-between">
+            {project ? "Modifier le projet" : "Créer un nouveau projet"}
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <X className="w-4 h-4" />
+            </Button>
+          </DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">Nom du projet *</Label>
+            <Input
+              id="name"
+              value={formData.name}
+              onChange={(e) => handleChange("name", e.target.value)}
+              placeholder="Entrez le nom du projet"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={formData.description}
+              onChange={(e) => handleChange("description", e.target.value)}
+              placeholder="Décrivez le projet en quelques mots"
+              rows={3}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="status">Statut</Label>
+              <Select value={formData.status} onValueChange={(value) => handleChange("status", value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionnez un statut" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Actif</SelectItem>
+                  <SelectItem value="completed">Terminé</SelectItem>
+                  <SelectItem value="archived">Archivé</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="color">Couleur</Label>
+              <Select value={formData.color} onValueChange={(value) => handleChange("color", value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionnez une couleur" />
+                </SelectTrigger>
+                <SelectContent>
+                  {colors.map((color) => (
+                    <SelectItem key={color.value} value={color.value}>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-4 h-4 rounded-full"
+                          style={{ backgroundColor: color.value }}
+                        />
+                        {color.label}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Annuler
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Création..." : project ? "Modifier" : "Créer le projet"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -134,6 +134,17 @@ Changelog:
   - Converted all product functionality to local demo data
   - Added "Produits" navigation item in sidebar
   - Implemented product assignment/removal from clients
+- July 09, 2025. Google Calendar integration implementation
+  - Created comprehensive Calendar page with French interface
+  - Integrated react-big-calendar for calendar visualization
+  - Added Google Calendar API service layer (client & server)
+  - Implemented OAuth 2.0 authentication flow for Google
+  - Added event creation, modification, and synchronization
+  - Created backend routes for Google Calendar operations
+  - Added demo calendar events and local event management
+  - Configured CSS imports for calendar styling
+  - Created detailed setup guide for Google Calendar integration
+  - Added sidebar navigation link to Calendar page
 ```
 
 ## User Preferences

@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { ProjectModal } from "@/components/ProjectModal";
 import { 
   Home, 
   CheckSquare, 
@@ -22,9 +24,8 @@ interface SidebarProps {
 
 export function Sidebar({ currentPath }: SidebarProps) {
   const { user } = useAuth();
-  
-  // Demo projects data
-  const projects: Project[] = [
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([
     {
       id: 1,
       name: "Site Web E-commerce",
@@ -52,7 +53,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       createdAt: new Date("2024-01-01"),
       updatedAt: new Date("2024-01-30"),
     }
-  ];
+  ]);
 
   const getInitials = (firstName?: string, lastName?: string) => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase() || "U";
@@ -127,7 +128,12 @@ export function Sidebar({ currentPath }: SidebarProps) {
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Projets
             </h3>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-6 w-6 p-0"
+              onClick={() => setIsProjectModalOpen(true)}
+            >
               <Plus className="h-3 w-3" />
             </Button>
           </div>
@@ -159,6 +165,15 @@ export function Sidebar({ currentPath }: SidebarProps) {
           Paramètres
         </Button>
       </div>
+
+      {/* Project Modal */}
+      <ProjectModal
+        isOpen={isProjectModalOpen}
+        onClose={() => setIsProjectModalOpen(false)}
+        onProjectCreated={(newProject) => {
+          setProjects(prev => [...prev, newProject]);
+        }}
+      />
     </div>
   );
 }
