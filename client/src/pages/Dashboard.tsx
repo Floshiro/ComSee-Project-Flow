@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar">("list");
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
 
   // No authentication required - using demo mode
 
@@ -87,12 +88,32 @@ export default function Dashboard() {
   };
 
   const handleTaskEdit = (task: TaskWithDetails) => {
-    // TODO: Ouvrir un modal d'édition de tâche
-    console.log("Edit task:", task);
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
   };
 
   const handleTaskDelete = (taskId: number) => {
     setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId));
+  };
+
+  const handleTaskCreated = (newTask: TaskWithDetails) => {
+    if (editingTask) {
+      // Mode édition - mise à jour de la tâche existante
+      setTasks(prevTasks => 
+        prevTasks.map(task => 
+          task.id === editingTask.id ? { ...newTask, id: editingTask.id } : task
+        )
+      );
+      setEditingTask(null);
+    } else {
+      // Mode création - ajout d'une nouvelle tâche
+      setTasks(prevTasks => [...prevTasks, newTask]);
+    }
+  };
+
+  const handleTaskModalClose = () => {
+    setIsTaskModalOpen(false);
+    setEditingTask(null);
   };
 
   if (isLoading) {
@@ -173,18 +194,13 @@ export default function Dashboard() {
       {/* Task Modal */}
       <TaskModal
         isOpen={isTaskModalOpen}
-        onClose={() => {
-          console.log("Closing task modal");
-          setIsTaskModalOpen(false);
-        }}
+        onClose={handleTaskModalClose}
         projectId={currentProject?.id}
         projects={projects}
         users={teamMembers}
         clients={clients}
-        onTaskCreated={(newTask) => {
-          console.log("New task created:", newTask);
-          setTasks(prevTasks => [...prevTasks, newTask]);
-        }}
+        onTaskCreated={handleTaskCreated}
+        task={editingTask}
       />
       
       {/* Activity Sidebar */}

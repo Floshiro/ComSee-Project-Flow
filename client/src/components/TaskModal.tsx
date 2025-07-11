@@ -20,30 +20,31 @@ interface TaskModalProps {
   users: Array<{ id: string; firstName: string; lastName: string }>;
   clients?: Array<{ id: number; name: string; company?: string }>;
   onTaskCreated?: (task: any) => void;
+  task?: any; // Pour l'édition
 }
 
 const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
 });
 
-export function TaskModal({ isOpen, onClose, projectId, projects = [], users, clients = [], onTaskCreated }: TaskModalProps) {
+export function TaskModal({ isOpen, onClose, projectId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
   const { toast } = useToast();
-  const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
+  const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map(l => l.name) || []);
   const [newLabel, setNewLabel] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
   const form = useForm<InsertTask>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
-      title: "",
-      description: "",
-      status: "todo",
-      priority: "medium",
-      projectId: projectId || (projects.length > 0 ? projects[0].id : 1),
-      assigneeId: null,
-      clientId: null,
-      dueDate: null,
-      completed: false,
+      title: task?.title || "",
+      description: task?.description || "",
+      status: task?.status || "todo",
+      priority: task?.priority || "medium",
+      projectId: task?.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
+      assigneeId: task?.assigneeId || null,
+      clientId: task?.clientId || null,
+      dueDate: task?.dueDate || null,
+      completed: task?.completed || false,
     },
   });
 
@@ -65,31 +66,31 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
     try {
       const finalProjectId = data.projectId || projectId || (projects.length > 0 ? projects[0].id : 1);
       
-      // Demo mode - simulate task creation
+      // Demo mode - simulate task creation/update
       const newTask = {
-        id: Date.now(),
+        id: task?.id || Date.now(),
         ...data,
         projectId: finalProjectId,
         assigneeId: data.assigneeId === "unassigned" ? null : data.assigneeId,
         clientId: data.clientId || null,
-        createdAt: new Date(),
+        createdAt: task?.createdAt || new Date(),
         updatedAt: new Date(),
-        comments: [],
-        files: [],
+        comments: task?.comments || [],
+        files: task?.files || [],
         labels: selectedLabels.map((label, index) => ({ 
           id: Date.now() + index, 
           name: label, 
           color: "#3B82F6", 
           projectId: finalProjectId 
         })),
-        completed: false,
+        completed: data.completed || false,
       };
 
-      console.log("Created task:", newTask);
+      console.log(task ? "Updated task:" : "Created task:", newTask);
       
       toast({
         title: "Succès",
-        description: "Tâche créée avec succès !",
+        description: task ? "Tâche mise à jour avec succès !" : "Tâche créée avec succès !",
       });
       
       if (onTaskCreated) {
@@ -117,9 +118,9 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="task-modal-description">
         <DialogHeader>
-          <DialogTitle>Créer une Nouvelle Tâche</DialogTitle>
+          <DialogTitle>{task ? "Modifier la tâche" : "Créer une nouvelle tâche"}</DialogTitle>
           <p id="task-modal-description" className="text-sm text-muted-foreground">
-            Créer une nouvelle tâche pour le projet sélectionné
+{task ? "Modifier les détails de la tâche sélectionnée" : "Créer une nouvelle tâche pour le projet sélectionné"}
           </p>
         </DialogHeader>
         
@@ -365,7 +366,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                 Annuler
               </Button>
               <Button type="submit" disabled={isCreating}>
-                {isCreating ? "Création..." : "Créer la Tâche"}
+                {isCreating ? (task ? "Modification..." : "Création...") : (task ? "Modifier la Tâche" : "Créer la Tâche")}
               </Button>
             </div>
           </form>
