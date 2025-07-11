@@ -15,7 +15,9 @@ import {
   FolderOpen,
   Building2,
   Package,
-  Grid3X3
+  Grid3X3,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import type { Project } from "@shared/schema";
 
@@ -26,6 +28,29 @@ interface SidebarProps {
 export function Sidebar({ currentPath }: SidebarProps) {
   const { user } = useAuth();
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Espace 1 ouvert par défaut
+
+  const [spaces, setSpaces] = useState([
+    {
+      id: 1,
+      name: "Espace Personnel",
+      description: "Projets personnels et tests",
+      color: "#3B82F6",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-01-15"),
+      updatedAt: new Date("2024-01-20"),
+    },
+    {
+      id: 2,
+      name: "Projets Clients",
+      description: "Travail pour les clients",
+      color: "#10B981",
+      ownerId: "demo-user",
+      createdAt: new Date("2024-02-01"),
+      updatedAt: new Date("2024-02-05"),
+    },
+  ]);
+
   const [projects, setProjects] = useState<Project[]>([
     {
       id: 1,
@@ -33,6 +58,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       description: "Développement d'une plateforme de vente en ligne moderne",
       status: "active",
       ownerId: "demo-user",
+      spaceId: 1,
       createdAt: new Date("2024-01-15"),
       updatedAt: new Date("2024-01-20"),
     },
@@ -42,6 +68,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       description: "App mobile pour la gestion des tâches",
       status: "active",
       ownerId: "demo-user",
+      spaceId: 1,
       createdAt: new Date("2024-02-01"),
       updatedAt: new Date("2024-02-05"),
     },
@@ -51,6 +78,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       description: "Modernisation de l'interface utilisateur",
       status: "completed",
       ownerId: "demo-user",
+      spaceId: 2,
       createdAt: new Date("2024-01-01"),
       updatedAt: new Date("2024-01-30"),
     }
@@ -75,13 +103,28 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
   const navItems = [
     { href: "/", icon: Home, label: "Tableau de Bord" },
-    { href: "/spaces", icon: Grid3X3, label: "Espaces" },
     { href: "/tasks", icon: CheckSquare, label: "Mes Tâches" },
     { href: "/calendar", icon: Calendar, label: "Calendrier" },
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/clients", icon: Building2, label: "Clients" },
     { href: "/products", icon: Package, label: "Produits" },
   ];
+
+  const toggleSpaceExpansion = (spaceId: number) => {
+    setExpandedSpaces(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(spaceId)) {
+        newSet.delete(spaceId);
+      } else {
+        newSet.add(spaceId);
+      }
+      return newSet;
+    });
+  };
+
+  const getProjectsBySpace = (spaceId: number) => {
+    return projects.filter(project => project.spaceId === spaceId);
+  };
 
   return (
     <div className="w-64 bg-card shadow-sm border-r border-border flex flex-col">
@@ -124,35 +167,62 @@ export function Sidebar({ currentPath }: SidebarProps) {
           </Link>
         ))}
         
-        {/* Projects Section */}
+        {/* Spaces Section */}
         <div className="pt-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Projets
+              Espaces
             </h3>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="h-6 w-6 p-0"
-              onClick={() => setIsProjectModalOpen(true)}
-            >
-              <Plus className="h-3 w-3" />
-            </Button>
           </div>
           <div className="space-y-1">
-            {projects.map((project) => (
-              <Link key={project.id} href={`/projects/${project.id}`}>
-                <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer">
-                  <div className={`w-3 h-3 rounded-full mr-3 ${getStatusColor(project.status)}`} />
-                  <span className="truncate">{project.name}</span>
+            {spaces.map((space) => {
+              const isExpanded = expandedSpaces.has(space.id);
+              const spaceProjects = getProjectsBySpace(space.id);
+              
+              return (
+                <div key={space.id}>
+                  <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-4 w-4 p-0 mr-2"
+                      onClick={() => toggleSpaceExpansion(space.id)}
+                    >
+                      {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                    </Button>
+                    <div 
+                      className="w-3 h-3 rounded-full mr-3" 
+                      style={{ backgroundColor: space.color }}
+                    />
+                    <Link href={`/spaces/${space.id}`} className="flex-1">
+                      <span className="truncate">{space.name}</span>
+                    </Link>
+                  </div>
+                  
+                  {isExpanded && (
+                    <div className="ml-6 space-y-1">
+                      {spaceProjects.map((project) => (
+                        <Link key={project.id} href={`/projects/${project.id}`}>
+                          <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer">
+                            <div className={`w-2 h-2 rounded-full mr-3 ${getStatusColor(project.status)}`} />
+                            <span className="truncate">{project.name}</span>
+                          </div>
+                        </Link>
+                      ))}
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="w-full justify-start px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+                        onClick={() => setIsProjectModalOpen(true)}
+                      >
+                        <Plus className="h-3 w-3 mr-2" />
+                        Nouveau projet
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              </Link>
-            ))}
-            {projects.length === 0 && (
-              <p className="text-xs text-muted-foreground px-3 py-2">
-                Aucun projet encore
-              </p>
-            )}
+              );
+            })}
           </div>
         </div>
       </nav>
