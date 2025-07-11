@@ -35,6 +35,17 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Spaces table - top level of hierarchy
+export const spaces = pgTable("spaces", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  color: varchar("color").notNull().default("#6366F1"),
+  ownerId: varchar("owner_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
   name: varchar("name").notNull(),
@@ -42,7 +53,20 @@ export const projects = pgTable("projects", {
   color: varchar("color").notNull().default("#6366F1"),
   status: varchar("status").notNull().default("active"), // active, archived, completed
   ownerId: varchar("owner_id").notNull(),
+  spaceId: integer("space_id").notNull(), // Appartient à un espace
   clientId: integer("client_id"), // Nouveau: assignation des projets aux clients
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Lists table - between projects and tasks
+export const lists = pgTable("lists", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  color: varchar("color").notNull().default("#6366F1"),
+  projectId: integer("project_id").notNull(),
+  position: integer("position").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -55,6 +79,8 @@ export const tasks = pgTable("tasks", {
   priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
   assigneeId: varchar("assignee_id"),
   projectId: integer("project_id").notNull(),
+  listId: integer("list_id").notNull(), // Appartient à une liste
+  parentTaskId: integer("parent_task_id"), // Pour les sous-tâches
   clientId: integer("client_id"), // Nouveau: assignation des tâches aux clients
   dueDate: timestamp("due_date"),
   completed: boolean("completed").default(false),
@@ -139,7 +165,9 @@ export const clientProducts = pgTable("client_products", {
 
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
+export const insertSpaceSchema = createInsertSchema(spaces).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertListSchema = createInsertSchema(lists).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, createdAt: true });
 export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });
@@ -152,8 +180,12 @@ export const insertClientProductSchema = createInsertSchema(clientProducts).omit
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type InsertSpace = z.infer<typeof insertSpaceSchema>;
+export type Space = typeof spaces.$inferSelect;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projects.$inferSelect;
+export type InsertList = z.infer<typeof insertListSchema>;
+export type List = typeof lists.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
 export type InsertComment = z.infer<typeof insertCommentSchema>;
@@ -178,12 +210,22 @@ export type TaskWithDetails = Task & {
   comments: Comment[];
   files: File[];
   labels: Label[];
+  subtasks?: TaskWithDetails[];
+};
+
+export type ListWithTasks = List & {
+  tasks: TaskWithDetails[];
 };
 
 export type ProjectWithTasks = Project & {
   tasks: TaskWithDetails[];
+  lists: ListWithTasks[];
   owner: User;
   client?: Client;
+};
+
+export type SpaceWithProjects = Space & {
+  projects: Project[];
 };
 
 export type ActivityWithUser = Activity & {

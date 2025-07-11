@@ -30,7 +30,7 @@ export default function Dashboard() {
   // Utilisation des données démo centralisées
   const projects = demoProjects;
 
-  // Demo tasks data
+  // Demo tasks data with subtasks
   const [tasks, setTasks] = useState<TaskWithDetails[]>([
     {
       id: 1,
@@ -48,6 +48,46 @@ export default function Dashboard() {
       comments: [],
       files: [],
       labels: [],
+      subtasks: [
+        {
+          id: 101,
+          title: "Créer les wireframes",
+          description: "Définir la structure de base des pages",
+          status: "done",
+          priority: "medium",
+          projectId: 1,
+          assigneeId: null,
+          clientId: null,
+          parentTaskId: 1,
+          dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+          completed: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          comments: [],
+          files: [],
+          labels: [],
+          subtasks: [],
+        },
+        {
+          id: 102,
+          title: "Choisir la palette de couleurs",
+          description: "Définir les couleurs principales et secondaires",
+          status: "in_progress",
+          priority: "low",
+          projectId: 1,
+          assigneeId: null,
+          clientId: null,
+          parentTaskId: 1,
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          completed: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          comments: [],
+          files: [],
+          labels: [],
+          subtasks: [],
+        }
+      ],
     },
     {
       id: 2,
@@ -65,6 +105,7 @@ export default function Dashboard() {
       comments: [],
       files: [],
       labels: [],
+      subtasks: [],
     }
   ]);
   const tasksLoading = false;
@@ -84,6 +125,43 @@ export default function Dashboard() {
       prevTasks.map(task => 
         task.id === taskId ? { ...task, ...updates } : task
       )
+    );
+  };
+
+  const handleCreateSubtask = (parentTaskId: number) => {
+    // Créer une sous-tâche avec le parent défini
+    const newSubtask: TaskWithDetails = {
+      id: Date.now(),
+      title: "Nouvelle sous-tâche",
+      description: "",
+      status: "todo",
+      priority: "medium",
+      assigneeId: null,
+      projectId: currentProject?.id || 1,
+      listId: 1, // ID de liste par défaut
+      parentTaskId: parentTaskId,
+      clientId: null,
+      dueDate: null,
+      completed: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      comments: [],
+      files: [],
+      labels: [],
+      subtasks: [],
+    };
+
+    // Ajouter la sous-tâche à la tâche parent
+    setTasks(prevTasks => 
+      prevTasks.map(task => {
+        if (task.id === parentTaskId) {
+          return {
+            ...task,
+            subtasks: [...(task.subtasks || []), newSubtask]
+          };
+        }
+        return task;
+      })
     );
   };
 
@@ -178,6 +256,7 @@ export default function Dashboard() {
           onTaskUpdate={handleTaskUpdate}
           onTaskEdit={handleTaskEdit}
           onTaskDelete={handleTaskDelete}
+          onCreateSubtask={handleCreateSubtask}
         />
       ) : (
         <div className="flex-1 overflow-y-auto p-6">

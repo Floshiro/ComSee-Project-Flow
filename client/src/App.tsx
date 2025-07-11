@@ -10,6 +10,8 @@ import Dashboard from "@/pages/Dashboard";
 import Clients from "@/pages/Clients";
 import Products from "@/pages/Products";
 import Calendar from "@/pages/Calendar";
+import { Spaces } from "@/pages/Spaces";
+import { Lists } from "@/pages/Lists";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -17,7 +19,11 @@ function Router() {
     <Layout>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/spaces" component={Spaces} />
+        <Route path="/spaces/:spaceId" component={Dashboard} />
         <Route path="/projects/:id" component={Dashboard} />
+        <Route path="/projects/:projectId/lists" component={Lists} />
+        <Route path="/projects/:projectId/lists/:listId" component={Dashboard} />
         <Route path="/tasks" component={Dashboard} />
         <Route path="/calendar" component={Calendar} />
         <Route path="/team" component={Dashboard} />

@@ -14,7 +14,8 @@ import {
   Plus,
   FolderOpen,
   Building2,
-  Package
+  Package,
+  Grid3X3
 } from "lucide-react";
 import type { Project } from "@shared/schema";
 
@@ -74,6 +75,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
   const navItems = [
     { href: "/", icon: Home, label: "Tableau de Bord" },
+    { href: "/spaces", icon: Grid3X3, label: "Espaces" },
     { href: "/tasks", icon: CheckSquare, label: "Mes Tâches" },
     { href: "/calendar", icon: Calendar, label: "Calendrier" },
     { href: "/team", icon: Users, label: "Équipe" },

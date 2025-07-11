@@ -20,7 +20,10 @@ import {
   Edit2,
   Trash2,
   Copy,
-  Archive
+  Archive,
+  Plus,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import type { TaskWithDetails } from "@shared/schema";
 
@@ -29,12 +32,17 @@ interface TaskItemProps {
   onUpdate: (taskId: number, updates: Partial<TaskWithDetails>) => void;
   onEdit?: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number) => void;
+  onCreateSubtask?: (parentTaskId: number) => void;
+  level?: number; // Pour l'indentation des sous-tâches
 }
 
-export function TaskItem({ task, onUpdate, onEdit, onDelete }: TaskItemProps) {
+export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, level = 0 }: TaskItemProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isChecked, setIsChecked] = useState(task.completed);
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  const hasSubtasks = task.subtasks && task.subtasks.length > 0;
 
   const updateTaskMutation = useMutation({
     mutationFn: async (updates: Partial<TaskWithDetails>) => {

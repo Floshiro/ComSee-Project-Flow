@@ -154,6 +154,15 @@ Changelog:
   - Added methods for retrieving tasks by client and clients with associated projects
   - Implemented full CRUD operations for assignment management
   - Updated frontend components to handle multiple assignment types
+- July 11, 2025. Hierarchical reorganization with Spaces implementation
+  - Added Spaces as top-level hierarchy: Espaces > Projets > Listes > Tâches > Sous-tâches
+  - Created comprehensive database schema for spaces, lists, and subtasks
+  - Implemented Spaces page with creation and management functionality
+  - Added Lists page to manage project task lists
+  - Enhanced task schema to support parent-child relationships for subtasks
+  - Updated sidebar navigation to include Spaces with proper routing
+  - Created French interface for all new hierarchical components
+  - Modified project and task relationships to work within the new structure
 ```
 
 ## User Preferences
