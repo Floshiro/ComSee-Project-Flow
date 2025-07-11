@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react";
-import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -242,30 +241,29 @@ export default function MyTasks() {
   };
 
   return (
-    <Layout>
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Mes Tâches</h1>
-            <p className="text-muted-foreground mt-2">
-              Toutes les tâches qui vous sont assignées
-            </p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Avatar className="w-8 h-8">
-              <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
-              <AvatarFallback>
-                {user?.firstName?.[0]}{user?.lastName?.[0]}
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-sm font-medium">
-              {user?.firstName} {user?.lastName}
-            </span>
-          </div>
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Mes Tâches</h1>
+          <p className="text-muted-foreground mt-2">
+            Toutes les tâches qui vous sont assignées
+          </p>
         </div>
+        <div className="flex items-center space-x-2">
+          <Avatar className="w-8 h-8">
+            <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
+            <AvatarFallback>
+              {user?.firstName?.[0]}{user?.lastName?.[0]}
+            </AvatarFallback>
+          </Avatar>
+          <span className="text-sm font-medium">
+            {user?.firstName} {user?.lastName}
+          </span>
+        </div>
+      </div>
 
-        {/* Statistiques */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+      {/* Statistiques */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -310,10 +308,10 @@ export default function MyTasks() {
               <div className="text-sm text-muted-foreground">tâches</div>
             </CardContent>
           </Card>
-        </div>
+      </div>
 
-        {/* Filtres */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+      {/* Filtres */}
+      <div className="flex flex-col sm:flex-row gap-4 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <Input
@@ -347,10 +345,10 @@ export default function MyTasks() {
               <SelectItem value="urgent">Urgente</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+      </div>
 
-        {/* Onglets */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      {/* Onglets */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="all">Toutes ({myTasks.length})</TabsTrigger>
             <TabsTrigger value="todo">
@@ -451,8 +449,7 @@ export default function MyTasks() {
               )}
             </div>
           </TabsContent>
-        </Tabs>
-      </div>
-    </Layout>
+      </Tabs>
+    </div>
   );
 }
