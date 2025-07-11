@@ -27,6 +27,8 @@ interface SpaceCreationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSpaceCreated: (space: any) => void;
+  onSpaceUpdated?: (space: any) => void;
+  space?: any; // Pour l'édition
 }
 
 const predefinedColors = [
@@ -42,7 +44,7 @@ const predefinedColors = [
   "#6B7280", // Gris
 ];
 
-export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated }: SpaceCreationModalProps) {
+export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated, onSpaceUpdated, space }: SpaceCreationModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -56,9 +58,9 @@ export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated }: SpaceCre
   } = useForm<CreateSpaceFormData>({
     resolver: zodResolver(createSpaceSchema),
     defaultValues: {
-      name: "",
-      description: "",
-      color: predefinedColors[0],
+      name: space?.name || "",
+      description: space?.description || "",
+      color: space?.color || predefinedColors[0],
     },
   });
 
@@ -68,30 +70,48 @@ export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated }: SpaceCre
     setIsSubmitting(true);
     
     try {
-      // Simulation de la création d'espace en mode démo
-      const newSpace = {
-        id: Date.now(), // ID temporaire pour la démo
-        name: data.name,
-        description: data.description || "",
-        color: data.color,
-        ownerId: "demo-user",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+      if (space) {
+        // Mode édition
+        const updatedSpace = {
+          ...space,
+          name: data.name,
+          description: data.description || "",
+          color: data.color,
+          updatedAt: new Date(),
+        };
 
-      onSpaceCreated(newSpace);
-      
-      toast({
-        title: "Espace créé",
-        description: `L'espace "${data.name}" a été créé avec succès.`,
-      });
+        onSpaceUpdated?.(updatedSpace);
+        
+        toast({
+          title: "Espace modifié",
+          description: `L'espace "${data.name}" a été modifié avec succès.`,
+        });
+      } else {
+        // Mode création
+        const newSpace = {
+          id: Date.now(), // ID temporaire pour la démo
+          name: data.name,
+          description: data.description || "",
+          color: data.color,
+          ownerId: "demo-user",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        onSpaceCreated(newSpace);
+        
+        toast({
+          title: "Espace créé",
+          description: `L'espace "${data.name}" a été créé avec succès.`,
+        });
+      }
 
       reset();
       onClose();
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Impossible de créer l'espace. Veuillez réessayer.",
+        description: space ? "Impossible de modifier l'espace. Veuillez réessayer." : "Impossible de créer l'espace. Veuillez réessayer.",
         variant: "destructive",
       });
     } finally {
@@ -108,7 +128,7 @@ export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated }: SpaceCre
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Créer un nouvel espace</DialogTitle>
+          <DialogTitle>{space ? "Modifier l'espace" : "Créer un nouvel espace"}</DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -165,7 +185,10 @@ export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated }: SpaceCre
               Annuler
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Création..." : "Créer l'espace"}
+              {isSubmitting ? 
+                (space ? "Modification..." : "Création...") : 
+                (space ? "Modifier l'espace" : "Créer l'espace")
+              }
             </Button>
           </DialogFooter>
         </form>

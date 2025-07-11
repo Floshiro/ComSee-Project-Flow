@@ -18,7 +18,8 @@ import {
   Package,
   Grid3X3,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Edit
 } from "lucide-react";
 import type { Project } from "@shared/schema";
 
@@ -30,6 +31,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const { user } = useAuth();
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
+  const [editingSpace, setEditingSpace] = useState<any>(null);
   const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Espace 1 ouvert par défaut
 
   const [spaces, setSpaces] = useState([
@@ -191,7 +193,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
               
               return (
                 <div key={space.id}>
-                  <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer">
+                  <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer group">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -207,6 +209,18 @@ export function Sidebar({ currentPath }: SidebarProps) {
                     <Link href={`/spaces/${space.id}`} className="flex-1">
                       <span className="truncate">{space.name}</span>
                     </Link>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setEditingSpace(space);
+                        setIsSpaceModalOpen(true);
+                      }}
+                    >
+                      <Edit className="h-3 w-3" />
+                    </Button>
                   </div>
                   
                   {isExpanded && (
@@ -257,14 +271,21 @@ export function Sidebar({ currentPath }: SidebarProps) {
         }}
       />
       
-      {/* Space Creation Modal */}
+      {/* Space Creation/Edit Modal */}
       <SpaceCreationModal
         isOpen={isSpaceModalOpen}
-        onClose={() => setIsSpaceModalOpen(false)}
+        onClose={() => {
+          setIsSpaceModalOpen(false);
+          setEditingSpace(null);
+        }}
         onSpaceCreated={(newSpace) => {
           setSpaces(prev => [...prev, newSpace]);
           setExpandedSpaces(prev => new Set([...prev, newSpace.id])); // Ouvrir automatiquement le nouvel espace
         }}
+        onSpaceUpdated={(updatedSpace) => {
+          setSpaces(prev => prev.map(s => s.id === updatedSpace.id ? updatedSpace : s));
+        }}
+        space={editingSpace}
       />
     </div>
   );
