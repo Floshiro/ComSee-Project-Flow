@@ -86,6 +86,15 @@ export default function Dashboard() {
     );
   };
 
+  const handleTaskEdit = (task: TaskWithDetails) => {
+    // TODO: Ouvrir un modal d'édition de tâche
+    console.log("Edit task:", task);
+  };
+
+  const handleTaskDelete = (taskId: number) => {
+    setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId));
+  };
+
   if (isLoading) {
     return (
       <div className="w-full flex items-center justify-center bg-background p-6">
@@ -146,6 +155,8 @@ export default function Dashboard() {
           tasks={tasks}
           isLoading={tasksLoading}
           onTaskUpdate={handleTaskUpdate}
+          onTaskEdit={handleTaskEdit}
+          onTaskDelete={handleTaskDelete}
         />
       ) : (
         <div className="flex-1 overflow-y-auto p-6">

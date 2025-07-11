@@ -6,9 +6,11 @@ interface TaskListProps {
   tasks: TaskWithDetails[];
   isLoading: boolean;
   onTaskUpdate: (taskId: number, updates: Partial<TaskWithDetails>) => void;
+  onTaskEdit?: (task: TaskWithDetails) => void;
+  onTaskDelete?: (taskId: number) => void;
 }
 
-export function TaskList({ tasks, isLoading, onTaskUpdate }: TaskListProps) {
+export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDelete }: TaskListProps) {
   if (isLoading) {
     return (
       <div className="flex-1 overflow-y-auto p-6">
@@ -58,6 +60,8 @@ export function TaskList({ tasks, isLoading, onTaskUpdate }: TaskListProps) {
             key={task.id}
             task={task}
             onUpdate={onTaskUpdate}
+            onEdit={onTaskEdit}
+            onDelete={onTaskDelete}
           />
         ))}
       </div>

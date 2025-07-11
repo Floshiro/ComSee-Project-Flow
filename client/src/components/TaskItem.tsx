@@ -4,6 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -15,49 +16,70 @@ import {
   MessageCircle, 
   Paperclip, 
   MoreHorizontal,
-  TriangleAlert
+  TriangleAlert,
+  Edit2,
+  Trash2,
+  Copy,
+  Archive
 } from "lucide-react";
 import type { TaskWithDetails } from "@shared/schema";
 
 interface TaskItemProps {
   task: TaskWithDetails;
   onUpdate: (taskId: number, updates: Partial<TaskWithDetails>) => void;
+  onEdit?: (task: TaskWithDetails) => void;
+  onDelete?: (taskId: number) => void;
 }
 
-export function TaskItem({ task, onUpdate }: TaskItemProps) {
+export function TaskItem({ task, onUpdate, onEdit, onDelete }: TaskItemProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isChecked, setIsChecked] = useState(task.completed);
 
   const updateTaskMutation = useMutation({
     mutationFn: async (updates: Partial<TaskWithDetails>) => {
-      const response = await apiRequest("PUT", `/api/tasks/${task.id}`, updates);
-      return response.json();
+      // Mode démo - simulation de mise à jour
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return { ...task, ...updates };
     },
     onSuccess: (updatedTask) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId, "tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId, "activities"] });
       onUpdate(task.id, updatedTask);
+      toast({
+        title: "Succès",
+        description: "Tâche mise à jour !",
+      });
     },
     onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
       toast({
-        title: "Error",
-        description: "Failed to update task. Please try again.",
+        title: "Erreur",
+        description: "Échec de la mise à jour. Veuillez réessayer.",
         variant: "destructive",
       });
-      // Revert the checkbox state
       setIsChecked(task.completed);
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async () => {
+      // Mode démo - simulation de suppression
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return task.id;
+    },
+    onSuccess: () => {
+      if (onDelete) {
+        onDelete(task.id);
+      }
+      toast({
+        title: "Succès",
+        description: "Tâche supprimée !",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Échec de la suppression. Veuillez réessayer.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -66,6 +88,42 @@ export function TaskItem({ task, onUpdate }: TaskItemProps) {
     updateTaskMutation.mutate({ 
       completed: checked,
       status: checked ? "done" : "todo"
+    });
+  };
+
+  const handleEdit = () => {
+    if (onEdit) {
+      onEdit(task);
+    }
+  };
+
+  const handleDelete = () => {
+    if (confirm("Êtes-vous sûr de vouloir supprimer cette tâche ?")) {
+      deleteTaskMutation.mutate();
+    }
+  };
+
+  const handleDuplicate = () => {
+    const duplicatedTask = {
+      ...task,
+      id: Date.now(),
+      title: `${task.title} (Copie)`,
+      completed: false,
+      status: "todo" as const,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    onUpdate(duplicatedTask.id, duplicatedTask);
+    toast({
+      title: "Succès",
+      description: "Tâche dupliquée !",
+    });
+  };
+
+  const handleArchive = () => {
+    updateTaskMutation.mutate({ 
+      status: "done",
+      completed: true
     });
   };
 
@@ -165,9 +223,35 @@ export function TaskItem({ task, onUpdate }: TaskItemProps) {
               <AvatarFallback>{getInitials(task.assignee.firstName, task.assignee.lastName)}</AvatarFallback>
             </Avatar>
           )}
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={handleEdit}>
+                <Edit2 className="h-4 w-4 mr-2" />
+                Modifier
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleDuplicate}>
+                <Copy className="h-4 w-4 mr-2" />
+                Dupliquer
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleArchive}>
+                <Archive className="h-4 w-4 mr-2" />
+                Archiver
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                onClick={handleDelete}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Supprimer
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </div>
