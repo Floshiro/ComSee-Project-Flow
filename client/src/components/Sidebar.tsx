@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ProjectModal } from "@/components/ProjectModal";
+import { SpaceCreationModal } from "@/components/SpaceCreationModal";
 import { 
   Home, 
   CheckSquare, 
@@ -28,6 +29,7 @@ interface SidebarProps {
 export function Sidebar({ currentPath }: SidebarProps) {
   const { user } = useAuth();
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
   const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Espace 1 ouvert par défaut
 
   const [spaces, setSpaces] = useState([
@@ -173,6 +175,14 @@ export function Sidebar({ currentPath }: SidebarProps) {
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Espaces
             </h3>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-6 w-6 p-0"
+              onClick={() => setIsSpaceModalOpen(true)}
+            >
+              <Plus className="h-3 w-3" />
+            </Button>
           </div>
           <div className="space-y-1">
             {spaces.map((space) => {
@@ -244,6 +254,16 @@ export function Sidebar({ currentPath }: SidebarProps) {
         onClose={() => setIsProjectModalOpen(false)}
         onProjectCreated={(newProject) => {
           setProjects(prev => [...prev, newProject]);
+        }}
+      />
+      
+      {/* Space Creation Modal */}
+      <SpaceCreationModal
+        isOpen={isSpaceModalOpen}
+        onClose={() => setIsSpaceModalOpen(false)}
+        onSpaceCreated={(newSpace) => {
+          setSpaces(prev => [...prev, newSpace]);
+          setExpandedSpaces(prev => new Set([...prev, newSpace.id])); // Ouvrir automatiquement le nouvel espace
         }}
       />
     </div>
