@@ -48,7 +48,7 @@ export default function Dashboard() {
       }
       return response.json();
     },
-    enabled: !!user,
+    enabled: !!user && !!projectId,
   });
 
   // Demo tasks data with subtasks (fallback for demo mode)
@@ -137,7 +137,11 @@ export default function Dashboard() {
   console.log("Dashboard - Available projects:", projects);
 
   // Utilisation des données réelles API au lieu des données de démonstration
-  const tasks = apiTasks;
+  const tasks = apiTasks.filter(task => !projectId || task.projectId === projectId);
+  
+  console.log("Dashboard - API Tasks:", apiTasks);
+  console.log("Dashboard - Filtered tasks:", tasks);
+  console.log("Dashboard - ProjectId:", projectId);
   
   // Utilisation des données démo centralisées
   const teamMembers = demoUsers;
