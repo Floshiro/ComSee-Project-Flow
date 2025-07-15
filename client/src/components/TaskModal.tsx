@@ -26,6 +26,8 @@ interface TaskModalProps {
 
 const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
+}).partial({
+  listId: true, // Rendre listId optionnel
 });
 
 export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
@@ -48,6 +50,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       clientId: task?.clientId || null,
       dueDate: task?.dueDate || null,
       completed: task?.completed || false,
+      listId: task?.listId || null, // Ajouter listId avec une valeur par défaut
+      listId: task?.listId || null, // Ajouter listId avec une valeur par défaut
     },
   });
 
