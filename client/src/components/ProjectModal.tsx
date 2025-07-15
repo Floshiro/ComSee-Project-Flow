@@ -6,10 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { X } from "lucide-react";
-import type { Project, InsertProject } from "@shared/schema";
+import type { Project, InsertProject, Space } from "@shared/schema";
 
 interface ProjectModalProps {
   isOpen: boolean;
@@ -26,7 +26,13 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
     name: project?.name || "",
     description: project?.description || "",
     status: project?.status || "active",
-    color: project?.color || "#3B82F6"
+    color: project?.color || "#3B82F6",
+    spaceId: project?.spaceId || ""
+  });
+
+  // Récupérer les espaces pour la sélection
+  const { data: spaces = [] } = useQuery<Space[]>({
+    queryKey: ["/api/spaces"],
   });
 
   const createProjectMutation = useMutation({
@@ -41,7 +47,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
         name: "",
         description: "",
         status: "active",
-        color: "#3B82F6"
+        color: "#3B82F6",
+        spaceId: ""
       });
       onClose();
       toast({
@@ -96,11 +103,22 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
       return;
     }
 
+    if (!formData.spaceId) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez sélectionner un espace",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const projectData: InsertProject = {
       name: formData.name.trim(),
       description: formData.description.trim(),
       status: formData.status as "active" | "completed" | "archived",
       color: formData.color,
+      spaceId: Number(formData.spaceId),
+      ownerId: "demo-user",
     };
 
     if (project) {
@@ -161,6 +179,28 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
               placeholder="Décrivez le projet en quelques mots"
               rows={3}
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="space">Espace *</Label>
+            <Select value={formData.spaceId} onValueChange={(value) => handleChange("spaceId", value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Sélectionnez un espace" />
+              </SelectTrigger>
+              <SelectContent>
+                {spaces.map((space) => (
+                  <SelectItem key={space.id} value={space.id.toString()}>
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: space.color }}
+                      />
+                      {space.name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
