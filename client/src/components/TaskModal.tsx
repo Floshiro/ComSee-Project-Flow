@@ -80,28 +80,48 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     try {
       const finalProjectId = data.projectId || projectId || (projects.length > 0 ? projects[0].id : 1);
       
-      // Demo mode - simulate task creation/update
-      const newTask = {
-        id: task?.id || Date.now(),
+      const taskData = {
         ...data,
         projectId: finalProjectId,
         assigneeId: data.assigneeId === "unassigned" ? null : data.assigneeId,
         clientId: data.clientId || null,
         listId: null, // Valeur par défaut pour listId
-        createdAt: task?.createdAt || new Date(),
-        updatedAt: new Date(),
-        comments: task?.comments || [],
-        files: task?.files || [],
-        labels: selectedLabels.map((label, index) => ({ 
-          id: Date.now() + index, 
-          name: label, 
-          color: "#3B82F6", 
-          projectId: finalProjectId 
-        })),
-        completed: data.completed || false,
       };
 
-      console.log(task ? "Updated task:" : "Created task:", newTask);
+      let result;
+      if (task) {
+        // Modifier une tâche existante
+        const response = await fetch(`/api/tasks/${task.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(taskData),
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        result = await response.json();
+      } else {
+        // Créer une nouvelle tâche
+        const response = await fetch("/api/tasks", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(taskData),
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        result = await response.json();
+      }
+
+      console.log(task ? "Updated task:" : "Created task:", result);
       
       toast({
         title: "Succès",
@@ -109,7 +129,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       });
       
       if (onTaskCreated) {
-        onTaskCreated(newTask);
+        onTaskCreated(result);
       }
       
       onClose();

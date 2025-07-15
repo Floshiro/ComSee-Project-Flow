@@ -206,9 +206,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tasks', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user"; // Fixed demo user ID
       const taskData = insertTaskSchema.parse(req.body);
       const task = await storage.createTask(taskData);
       
@@ -228,10 +228,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/tasks/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
+      const userId = "demo-user"; // Fixed demo user ID
       const taskData = insertTaskSchema.partial().parse(req.body);
       const task = await storage.updateTask(id, taskData);
       
