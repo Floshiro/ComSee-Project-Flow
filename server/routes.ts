@@ -275,7 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/tasks/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteTask(id);

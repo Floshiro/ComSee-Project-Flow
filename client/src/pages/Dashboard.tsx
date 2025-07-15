@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { ViewControls } from "@/components/ViewControls";
 import { TaskList } from "@/components/TaskList";
@@ -17,6 +17,7 @@ import type { Project, TaskWithDetails, User } from "@shared/schema";
 export default function Dashboard() {
   const [location] = useLocation();
   const { user, isAuthenticated, isLoading } = useAuth();
+  const queryClient = useQueryClient();
   const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar">("list");
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);
@@ -135,17 +136,32 @@ export default function Dashboard() {
   console.log("Dashboard - Current project:", currentProject);
   console.log("Dashboard - Available projects:", projects);
 
+  // Utilisation des données réelles API au lieu des données de démonstration
+  const tasks = apiTasks;
+  
   // Utilisation des données démo centralisées
   const teamMembers = demoUsers;
   const clients = demoClients;
 
-  const handleTaskUpdate = (taskId: number, updates: Partial<TaskWithDetails>) => {
-    // Update tasks in demo mode
-    setTasks(prevTasks => 
-      prevTasks.map(task => 
-        task.id === taskId ? { ...task, ...updates } : task
-      )
-    );
+  const handleTaskUpdate = async (taskId: number, updates: Partial<TaskWithDetails>) => {
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update task');
+      }
+      
+      // Invalider le cache pour recharger les données
+      await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    } catch (error) {
+      console.error('Error updating task:', error);
+    }
   };
 
   const handleCreateSubtask = (parentTaskId: number) => {
@@ -190,23 +206,27 @@ export default function Dashboard() {
     setIsTaskModalOpen(true);
   };
 
-  const handleTaskDelete = (taskId: number) => {
-    setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId));
+  const handleTaskDelete = async (taskId: number) => {
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete task');
+      }
+      
+      // Invalider le cache pour recharger les données
+      await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    } catch (error) {
+      console.error('Error deleting task:', error);
+    }
   };
 
-  const handleTaskCreated = (newTask: TaskWithDetails) => {
-    if (editingTask) {
-      // Mode édition - mise à jour de la tâche existante
-      setTasks(prevTasks => 
-        prevTasks.map(task => 
-          task.id === editingTask.id ? { ...newTask, id: editingTask.id } : task
-        )
-      );
-      setEditingTask(null);
-    } else {
-      // Mode création - ajout d'une nouvelle tâche
-      setTasks(prevTasks => [...prevTasks, newTask]);
-    }
+  const handleTaskCreated = async (newTask: TaskWithDetails) => {
+    // Les données sont maintenant automatiquement mises à jour via l'invalidation du cache
+    // dans le TaskModal, donc nous n'avons plus besoin de manipuler l'état local
+    setEditingTask(null);
   };
 
   const handleTaskModalClose = () => {

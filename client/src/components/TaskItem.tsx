@@ -46,9 +46,19 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
 
   const updateTaskMutation = useMutation({
     mutationFn: async (updates: Partial<TaskWithDetails>) => {
-      // Mode démo - simulation de mise à jour
-      await new Promise(resolve => setTimeout(resolve, 300));
-      return { ...task, ...updates };
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update task');
+      }
+      
+      return response.json();
     },
     onSuccess: (updatedTask) => {
       onUpdate(task.id, updatedTask);
@@ -69,8 +79,14 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
 
   const deleteTaskMutation = useMutation({
     mutationFn: async () => {
-      // Mode démo - simulation de suppression
-      await new Promise(resolve => setTimeout(resolve, 300));
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete task');
+      }
+      
       return task.id;
     },
     onSuccess: () => {
@@ -172,7 +188,10 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
             disabled={updateTaskMutation.isPending}
           />
           <div className="flex-1">
-            <h3 className={`text-sm font-medium ${isChecked ? "line-through text-muted-foreground" : "text-foreground"}`}>
+            <h3 
+              className={`text-sm font-medium cursor-pointer hover:text-primary transition-colors ${isChecked ? "line-through text-muted-foreground" : "text-foreground"}`}
+              onClick={handleEdit}
+            >
               {task.title}
             </h3>
             {task.description && (
