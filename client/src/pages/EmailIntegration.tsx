@@ -200,13 +200,36 @@ export default function EmailIntegration() {
             </div>
             
             <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-              <h3 className="font-semibold mb-2 text-yellow-800">Configuration requise</h3>
-              <ul className="text-sm text-yellow-700 space-y-1">
-                <li>• Créer un Google Apps Script pour transférer les emails</li>
-                <li>• Configurer un déclencheur automatique (toutes les 5 minutes)</li>
-                <li>• Ou utiliser des règles de transfert Gmail</li>
-              </ul>
+              <h3 className="font-semibold mb-2 text-yellow-800">Solutions d'intégration</h3>
+              <div className="space-y-2">
+                <div className="bg-white p-3 rounded border border-yellow-300">
+                  <h4 className="font-medium text-yellow-900 mb-1">🚀 Recommandé : Make.com</h4>
+                  <p className="text-xs text-yellow-700">Solution no-code simple et visuelle</p>
+                  <ul className="text-xs text-yellow-600 mt-1 space-y-1">
+                    <li>• Interface glisser-déposer</li>
+                    <li>• Monitoring intégré</li>
+                    <li>• Gratuit jusqu'à 1000 emails/mois</li>
+                  </ul>
+                </div>
+                <div className="bg-white p-3 rounded border border-yellow-300">
+                  <h4 className="font-medium text-yellow-900 mb-1">⚙️ Avancé : Google Apps Script</h4>
+                  <p className="text-xs text-yellow-700">Solution avec code personnalisable</p>
+                  <ul className="text-xs text-yellow-600 mt-1 space-y-1">
+                    <li>• Contrôle total du traitement</li>
+                    <li>• Gratuit mais nécessite du code</li>
+                  </ul>
+                </div>
+              </div>
               <div className="flex gap-2 mt-3">
+                <Button 
+                  size="sm" 
+                  variant="default"
+                  onClick={() => window.open('/MAKE_EMAIL_INTEGRATION.md', '_blank')}
+                  className="flex items-center gap-1"
+                >
+                  <FileText className="w-3 h-3" />
+                  Guide Make.com
+                </Button>
                 <Button 
                   size="sm" 
                   variant="outline"
@@ -215,15 +238,6 @@ export default function EmailIntegration() {
                 >
                   <Download className="w-3 h-3" />
                   Script Google Apps
-                </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => window.open('/GOOGLE_WORKSPACE_EMAIL_INTEGRATION.md', '_blank')}
-                  className="flex items-center gap-1"
-                >
-                  <FileText className="w-3 h-3" />
-                  Documentation
                 </Button>
               </div>
             </div>

@@ -32,6 +32,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   setupGoogleCalendarRoutes(app);
 
   // Documentation routes
+  app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {
+    res.setHeader('Content-Type', 'text/markdown');
+    res.sendFile(path.resolve(process.cwd(), 'MAKE_EMAIL_INTEGRATION.md'));
+  });
+
   app.get('/GOOGLE_WORKSPACE_EMAIL_INTEGRATION.md', (req, res) => {
     res.setHeader('Content-Type', 'text/markdown');
     res.sendFile(path.resolve(process.cwd(), 'GOOGLE_WORKSPACE_EMAIL_INTEGRATION.md'));
