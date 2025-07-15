@@ -13,6 +13,7 @@ export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:projectId");
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
 
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
@@ -80,6 +81,12 @@ export default function ProjectDetail() {
       default:
         return priority;
     }
+  };
+
+  const handleTaskEdit = (task: TaskWithDetails) => {
+    console.log("ProjectDetail - handleTaskEdit called, task:", task);
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
   };
 
   if (projectLoading) {
@@ -201,7 +208,7 @@ export default function ProjectDetail() {
         ) : (
           <div className="space-y-4">
             {tasks.map((task) => (
-              <Card key={task.id} className="hover:shadow-md transition-shadow">
+              <Card key={task.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => handleTaskEdit(task)}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -238,11 +245,15 @@ export default function ProjectDetail() {
       {/* Modal de création de tâche */}
       <TaskModal
         isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
+        onClose={() => {
+          setIsTaskModalOpen(false);
+          setEditingTask(null);
+        }}
         projectId={projectId}
         spaceId={project?.spaceId}
         projects={allProjects}
         users={[]}
+        task={editingTask}
         clients={[]}
         onTaskCreated={() => {
           setIsTaskModalOpen(false);
