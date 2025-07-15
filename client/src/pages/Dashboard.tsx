@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { ViewControls } from "@/components/ViewControls";
 import { TaskList } from "@/components/TaskList";
+import { TaskTableView } from "@/components/TaskTableView";
 import { TaskModal } from "@/components/TaskModal";
 import { ActivitySidebar } from "@/components/ActivitySidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,7 @@ export default function Dashboard() {
   const [location] = useLocation();
   const { user, isAuthenticated, isLoading } = useAuth();
   const queryClient = useQueryClient();
-  const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar">("list");
+  const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar" | "table">("table");
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
@@ -294,14 +295,25 @@ export default function Dashboard() {
           </div>
         </div>
       ) : currentProject ? (
-        <TaskList
-          tasks={tasks}
-          isLoading={tasksLoading}
-          onTaskUpdate={handleTaskUpdate}
-          onTaskEdit={handleTaskEdit}
-          onTaskDelete={handleTaskDelete}
-          onCreateSubtask={handleCreateSubtask}
-        />
+        <div className="flex-1 overflow-y-auto p-6">
+          {currentView === "table" ? (
+            <TaskTableView
+              tasks={tasks}
+              onTaskEdit={handleTaskEdit}
+              onTaskDelete={handleTaskDelete}
+              onTaskUpdate={handleTaskUpdate}
+            />
+          ) : (
+            <TaskList
+              tasks={tasks}
+              isLoading={tasksLoading}
+              onTaskUpdate={handleTaskUpdate}
+              onTaskEdit={handleTaskEdit}
+              onTaskDelete={handleTaskDelete}
+              onCreateSubtask={handleCreateSubtask}
+            />
+          )}
+        </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-6">
           <div className="text-center py-12">

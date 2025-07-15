@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { List, Columns, Calendar, Filter, ArrowUpDown } from "lucide-react";
+import { List, Columns, Calendar, Filter, ArrowUpDown, Table } from "lucide-react";
 import type { User } from "@shared/schema";
 
 interface ViewControlsProps {
-  currentView: "list" | "kanban" | "calendar";
-  onViewChange: (view: "list" | "kanban" | "calendar") => void;
+  currentView: "list" | "kanban" | "calendar" | "table";
+  onViewChange: (view: "list" | "kanban" | "calendar" | "table") => void;
   taskCount: number;
   teamMembers: User[];
 }
@@ -19,6 +19,7 @@ export function ViewControls({
 }: ViewControlsProps) {
   const views = [
     { key: "list" as const, icon: List, label: "Liste" },
+    { key: "table" as const, icon: Table, label: "Tableau" },
     { key: "kanban" as const, icon: Columns, label: "Kanban" },
     { key: "calendar" as const, icon: Calendar, label: "Calendrier" },
   ];
