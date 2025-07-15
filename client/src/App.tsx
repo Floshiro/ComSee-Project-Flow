@@ -11,6 +11,8 @@ import Clients from "@/pages/Clients";
 import Products from "@/pages/Products";
 import Calendar from "@/pages/Calendar";
 import { Spaces } from "@/pages/Spaces";
+import SpaceDetail from "@/pages/SpaceDetail";
+import ProjectDetail from "@/pages/ProjectDetail";
 import { Lists } from "@/pages/Lists";
 import MyTasks from "@/pages/MyTasks";
 import NotFound from "@/pages/not-found";
@@ -21,8 +23,8 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/spaces" component={Spaces} />
-        <Route path="/spaces/:spaceId" component={Dashboard} />
-        <Route path="/projects/:id" component={Dashboard} />
+        <Route path="/spaces/:spaceId" component={SpaceDetail} />
+        <Route path="/projects/:projectId" component={ProjectDetail} />
         <Route path="/projects/:projectId/lists" component={Lists} />
         <Route path="/projects/:projectId/lists/:listId" component={Dashboard} />
         <Route path="/tasks" component={MyTasks} />

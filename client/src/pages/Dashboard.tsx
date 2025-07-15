@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { ViewControls } from "@/components/ViewControls";
 import { TaskList } from "@/components/TaskList";
 import { TaskModal } from "@/components/TaskModal";
 import { ActivitySidebar } from "@/components/ActivitySidebar";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FolderOpen, Plus, Calendar, BarChart3, CheckSquare } from "lucide-react";
 import { demoClients, demoProjects, demoUsers } from "@/data/demoData";
 import type { Project, TaskWithDetails, User } from "@shared/schema";
 
@@ -17,8 +22,6 @@ export default function Dashboard() {
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
 
-  // No authentication required - using demo mode
-
   // Get project ID from URL
   const projectId = location.startsWith("/projects/") 
     ? parseInt(location.split("/projects/")[1]) 
@@ -27,11 +30,20 @@ export default function Dashboard() {
   console.log("Dashboard - Current location:", location);
   console.log("Dashboard - Project ID:", projectId);
 
-  // Utilisation des données démo centralisées
-  const projects = demoProjects;
+  // Récupérer les projets depuis l'API
+  const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+    enabled: !!user,
+  });
 
-  // Demo tasks data with subtasks
-  const [tasks, setTasks] = useState<TaskWithDetails[]>([
+  // Récupérer les tâches pour un projet spécifique
+  const { data: apiTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
+    queryKey: ["/api/tasks", projectId],
+    enabled: !!projectId,
+  });
+
+  // Demo tasks data with subtasks (fallback for demo mode)
+  const [demoTasks, setDemoTasks] = useState<TaskWithDetails[]>([
     {
       id: 1,
       title: "Concevoir l'interface utilisateur",
@@ -108,7 +120,7 @@ export default function Dashboard() {
       subtasks: [],
     }
   ]);
-  const tasksLoading = false;
+
 
   const currentProject = projectId ? projects.find(p => p.id === projectId) : null;
   
