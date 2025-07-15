@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
 import { 
+  insertSpaceSchema,
   insertProjectSchema, 
   insertTaskSchema, 
   insertCommentSchema,
@@ -37,6 +38,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Space routes
+  app.get('/api/spaces', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const spaces = await storage.getSpaces(userId);
+      res.json(spaces);
+    } catch (error) {
+      console.error("Error fetching spaces:", error);
+      res.status(500).json({ message: "Failed to fetch spaces" });
+    }
+  });
+
+  app.get('/api/spaces/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const space = await storage.getSpace(id);
+      if (!space) {
+        return res.status(404).json({ message: "Space not found" });
+      }
+      res.json(space);
+    } catch (error) {
+      console.error("Error fetching space:", error);
+      res.status(500).json({ message: "Failed to fetch space" });
+    }
+  });
+
+  app.post('/api/spaces', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const spaceData = insertSpaceSchema.parse({
+        ...req.body,
+        ownerId: userId,
+      });
+      
+      const space = await storage.createSpace(spaceData);
+      res.json(space);
+    } catch (error) {
+      console.error("Error creating space:", error);
+      res.status(500).json({ message: "Failed to create space" });
+    }
+  });
+
+  app.put('/api/spaces/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const spaceData = insertSpaceSchema.partial().parse(req.body);
+      
+      const space = await storage.updateSpace(id, spaceData);
+      res.json(space);
+    } catch (error) {
+      console.error("Error updating space:", error);
+      res.status(500).json({ message: "Failed to update space" });
+    }
+  });
+
+  app.delete('/api/spaces/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteSpace(id);
+      res.json({ message: "Space deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting space:", error);
+      res.status(500).json({ message: "Failed to delete space" });
     }
   });
 

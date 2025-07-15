@@ -39,6 +39,14 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   
+  // Space operations
+  getSpaces(userId: string): Promise<Space[]>;
+  getSpace(id: number): Promise<Space | undefined>;
+  getSpaceWithProjects(id: number): Promise<SpaceWithProjects | undefined>;
+  createSpace(space: InsertSpace): Promise<Space>;
+  updateSpace(id: number, space: Partial<InsertSpace>): Promise<Space>;
+  deleteSpace(id: number): Promise<void>;
+  
   // Project operations
   getProjects(userId: string): Promise<Project[]>;
   getProject(id: number): Promise<Project | undefined>;
@@ -48,6 +56,14 @@ export interface IStorage {
   deleteProject(id: number): Promise<void>;
   assignProjectToClient(projectId: number, clientId: number): Promise<void>;
   removeProjectFromClient(projectId: number): Promise<void>;
+  
+  // List operations
+  getLists(projectId: number): Promise<List[]>;
+  getList(id: number): Promise<List | undefined>;
+  getListWithTasks(id: number): Promise<ListWithTasks | undefined>;
+  createList(list: InsertList): Promise<List>;
+  updateList(id: number, list: Partial<InsertList>): Promise<List>;
+  deleteList(id: number): Promise<void>;
   
   // Task operations
   getTasks(projectId: number): Promise<TaskWithDetails[]>;
@@ -705,4 +721,6 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DatabaseStorage } from "./db";
+
+export const storage = new DatabaseStorage();

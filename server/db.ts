@@ -1,0 +1,588 @@
+import { Pool, neonConfig } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-serverless';
+import ws from "ws";
+import * as schema from "@shared/schema";
+import { eq } from "drizzle-orm";
+import type { IStorage } from "./storage";
+import type {
+  User,
+  UpsertUser,
+  Space,
+  InsertSpace,
+  Project,
+  InsertProject,
+  Task,
+  InsertTask,
+  TaskWithDetails,
+  Comment,
+  InsertComment,
+  File,
+  InsertFile,
+  Label,
+  InsertLabel,
+  Activity,
+  InsertActivity,
+  ActivityWithUser,
+  Client,
+  InsertClient,
+  Product,
+  InsertProduct,
+  ClientProduct,
+  SpaceWithProjects,
+  ProjectWithClient,
+  ClientWithProducts,
+  ProductWithClients,
+  ClientWithProjects,
+  List,
+  InsertList,
+  ListWithTasks
+} from "@shared/schema";
+
+neonConfig.webSocketConstructor = ws;
+
+if (!process.env.DATABASE_URL) {
+  throw new Error(
+    "DATABASE_URL must be set. Did you forget to provision a database?",
+  );
+}
+
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const db = drizzle({ client: pool, schema });
+
+export class DatabaseStorage implements IStorage {
+  // User operations - required for Replit Auth
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(schema.users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: schema.users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Space operations
+  async getSpaces(userId: string): Promise<Space[]> {
+    return await db.select().from(schema.spaces).where(eq(schema.spaces.ownerId, userId));
+  }
+
+  async getSpace(id: number): Promise<Space | undefined> {
+    const [space] = await db.select().from(schema.spaces).where(eq(schema.spaces.id, id));
+    return space;
+  }
+
+  async createSpace(spaceData: InsertSpace): Promise<Space> {
+    const [space] = await db
+      .insert(schema.spaces)
+      .values(spaceData)
+      .returning();
+    return space;
+  }
+
+  async updateSpace(id: number, spaceData: Partial<InsertSpace>): Promise<Space> {
+    const [space] = await db
+      .update(schema.spaces)
+      .set({ ...spaceData, updatedAt: new Date() })
+      .where(eq(schema.spaces.id, id))
+      .returning();
+    return space;
+  }
+
+  async deleteSpace(id: number): Promise<void> {
+    await db.delete(schema.spaces).where(eq(schema.spaces.id, id));
+  }
+
+  async getSpaceWithProjects(id: number): Promise<SpaceWithProjects | undefined> {
+    const space = await this.getSpace(id);
+    if (!space) return undefined;
+    
+    const projects = await db.select().from(schema.projects).where(eq(schema.projects.spaceId, id));
+    
+    return {
+      ...space,
+      projects
+    };
+  }
+
+  // Project operations
+  async getProjects(userId: string): Promise<Project[]> {
+    return await db.select().from(schema.projects).where(eq(schema.projects.ownerId, userId));
+  }
+
+  async getProject(id: number): Promise<Project | undefined> {
+    const [project] = await db.select().from(schema.projects).where(eq(schema.projects.id, id));
+    return project;
+  }
+
+  async createProject(projectData: InsertProject): Promise<Project> {
+    const [project] = await db
+      .insert(schema.projects)
+      .values(projectData)
+      .returning();
+    return project;
+  }
+
+  async updateProject(id: number, projectData: Partial<InsertProject>): Promise<Project> {
+    const [project] = await db
+      .update(schema.projects)
+      .set({ ...projectData, updatedAt: new Date() })
+      .where(eq(schema.projects.id, id))
+      .returning();
+    return project;
+  }
+
+  async deleteProject(id: number): Promise<void> {
+    await db.delete(schema.projects).where(eq(schema.projects.id, id));
+  }
+
+  async getProjectWithClient(id: number): Promise<ProjectWithClient | undefined> {
+    const project = await this.getProject(id);
+    if (!project) return undefined;
+    
+    let client = undefined;
+    if (project.clientId) {
+      client = await this.getClient(project.clientId);
+    }
+    
+    return {
+      ...project,
+      client
+    };
+  }
+
+  async assignProjectToClient(projectId: number, clientId: number): Promise<void> {
+    await db
+      .update(schema.projects)
+      .set({ clientId })
+      .where(eq(schema.projects.id, projectId));
+  }
+
+  async removeProjectFromClient(projectId: number): Promise<void> {
+    await db
+      .update(schema.projects)
+      .set({ clientId: null })
+      .where(eq(schema.projects.id, projectId));
+  }
+
+  // Task operations
+  async getTasks(projectId: number): Promise<TaskWithDetails[]> {
+    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.projectId, projectId));
+    
+    const tasksWithDetails = await Promise.all(
+      tasks.map(async (task) => {
+        const [assignee, client, comments, files, labels] = await Promise.all([
+          task.assigneeId ? this.getUser(task.assigneeId) : undefined,
+          task.clientId ? this.getClient(task.clientId) : undefined,
+          this.getComments(task.id),
+          this.getFiles(task.id),
+          this.getTaskLabels(task.id)
+        ]);
+        
+        return {
+          ...task,
+          assignee,
+          client,
+          comments,
+          files,
+          labels
+        };
+      })
+    );
+    
+    return tasksWithDetails;
+  }
+
+  async getTask(id: number): Promise<TaskWithDetails | undefined> {
+    const [task] = await db.select().from(schema.tasks).where(eq(schema.tasks.id, id));
+    if (!task) return undefined;
+    
+    const [assignee, client, comments, files, labels] = await Promise.all([
+      task.assigneeId ? this.getUser(task.assigneeId) : undefined,
+      task.clientId ? this.getClient(task.clientId) : undefined,
+      this.getComments(task.id),
+      this.getFiles(task.id),
+      this.getTaskLabels(task.id)
+    ]);
+    
+    return {
+      ...task,
+      assignee,
+      client,
+      comments,
+      files,
+      labels
+    };
+  }
+
+  async createTask(taskData: InsertTask): Promise<Task> {
+    const [task] = await db
+      .insert(schema.tasks)
+      .values(taskData)
+      .returning();
+    return task;
+  }
+
+  async updateTask(id: number, taskData: Partial<InsertTask>): Promise<Task> {
+    const [task] = await db
+      .update(schema.tasks)
+      .set({ ...taskData, updatedAt: new Date() })
+      .where(eq(schema.tasks.id, id))
+      .returning();
+    return task;
+  }
+
+  async deleteTask(id: number): Promise<void> {
+    await db.delete(schema.tasks).where(eq(schema.tasks.id, id));
+  }
+
+  async getTasksByClient(clientId: number): Promise<TaskWithDetails[]> {
+    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.clientId, clientId));
+    
+    const tasksWithDetails = await Promise.all(
+      tasks.map(async (task) => {
+        const [assignee, client, comments, files, labels] = await Promise.all([
+          task.assigneeId ? this.getUser(task.assigneeId) : undefined,
+          task.clientId ? this.getClient(task.clientId) : undefined,
+          this.getComments(task.id),
+          this.getFiles(task.id),
+          this.getTaskLabels(task.id)
+        ]);
+        
+        return {
+          ...task,
+          assignee,
+          client,
+          comments,
+          files,
+          labels
+        };
+      })
+    );
+    
+    return tasksWithDetails;
+  }
+
+  async assignTaskToClient(taskId: number, clientId: number): Promise<void> {
+    await db
+      .update(schema.tasks)
+      .set({ clientId })
+      .where(eq(schema.tasks.id, taskId));
+  }
+
+  async removeTaskFromClient(taskId: number): Promise<void> {
+    await db
+      .update(schema.tasks)
+      .set({ clientId: null })
+      .where(eq(schema.tasks.id, taskId));
+  }
+
+  // Comment operations
+  async getComments(taskId: number): Promise<Comment[]> {
+    return await db.select().from(schema.comments).where(eq(schema.comments.taskId, taskId));
+  }
+
+  async createComment(commentData: InsertComment): Promise<Comment> {
+    const [comment] = await db
+      .insert(schema.comments)
+      .values(commentData)
+      .returning();
+    return comment;
+  }
+
+  async deleteComment(id: number): Promise<void> {
+    await db.delete(schema.comments).where(eq(schema.comments.id, id));
+  }
+
+  // File operations
+  async getFiles(taskId: number): Promise<File[]> {
+    return await db.select().from(schema.files).where(eq(schema.files.taskId, taskId));
+  }
+
+  async createFile(fileData: InsertFile): Promise<File> {
+    const [file] = await db
+      .insert(schema.files)
+      .values(fileData)
+      .returning();
+    return file;
+  }
+
+  async deleteFile(id: number): Promise<void> {
+    await db.delete(schema.files).where(eq(schema.files.id, id));
+  }
+
+  // Label operations
+  async getLabels(projectId: number): Promise<Label[]> {
+    return await db.select().from(schema.labels).where(eq(schema.labels.projectId, projectId));
+  }
+
+  async createLabel(labelData: InsertLabel): Promise<Label> {
+    const [label] = await db
+      .insert(schema.labels)
+      .values(labelData)
+      .returning();
+    return label;
+  }
+
+  async deleteLabel(id: number): Promise<void> {
+    await db.delete(schema.labels).where(eq(schema.labels.id, id));
+  }
+
+  private async getTaskLabels(taskId: number): Promise<Label[]> {
+    const taskLabels = await db.select().from(schema.taskLabels).where(eq(schema.taskLabels.taskId, taskId));
+    const labels = await Promise.all(
+      taskLabels.map(async (tl) => {
+        const [label] = await db.select().from(schema.labels).where(eq(schema.labels.id, tl.labelId));
+        return label;
+      })
+    );
+    return labels.filter(Boolean);
+  }
+
+  async addLabelToTask(taskId: number, labelId: number): Promise<void> {
+    await db
+      .insert(schema.taskLabels)
+      .values({ taskId, labelId })
+      .onConflictDoNothing();
+  }
+
+  async removeLabelFromTask(taskId: number, labelId: number): Promise<void> {
+    await db
+      .delete(schema.taskLabels)
+      .where(eq(schema.taskLabels.taskId, taskId))
+      .where(eq(schema.taskLabels.labelId, labelId));
+  }
+
+  // Activity operations
+  async getActivities(projectId: number): Promise<ActivityWithUser[]> {
+    const activities = await db.select().from(schema.activities).where(eq(schema.activities.projectId, projectId));
+    
+    const activitiesWithUsers = await Promise.all(
+      activities.map(async (activity) => {
+        const user = await this.getUser(activity.userId);
+        return {
+          ...activity,
+          user: user!
+        };
+      })
+    );
+    
+    return activitiesWithUsers;
+  }
+
+  async createActivity(activityData: InsertActivity): Promise<Activity> {
+    const [activity] = await db
+      .insert(schema.activities)
+      .values(activityData)
+      .returning();
+    return activity;
+  }
+
+  // Client operations
+  async getClients(userId: string): Promise<Client[]> {
+    return await db.select().from(schema.clients).where(eq(schema.clients.ownerId, userId));
+  }
+
+  async getClient(id: number): Promise<Client | undefined> {
+    const [client] = await db.select().from(schema.clients).where(eq(schema.clients.id, id));
+    return client;
+  }
+
+  async createClient(clientData: InsertClient): Promise<Client> {
+    const [client] = await db
+      .insert(schema.clients)
+      .values(clientData)
+      .returning();
+    return client;
+  }
+
+  async updateClient(id: number, clientData: Partial<InsertClient>): Promise<Client> {
+    const [client] = await db
+      .update(schema.clients)
+      .set({ ...clientData, updatedAt: new Date() })
+      .where(eq(schema.clients.id, id))
+      .returning();
+    return client;
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    await db.delete(schema.clients).where(eq(schema.clients.id, id));
+  }
+
+  async getClientWithProducts(id: number): Promise<ClientWithProducts | undefined> {
+    const client = await this.getClient(id);
+    if (!client) return undefined;
+    
+    const products = await this.getClientProducts(id);
+    
+    return {
+      ...client,
+      products
+    };
+  }
+
+  async getClientWithProjects(id: number): Promise<ClientWithProjects | undefined> {
+    const client = await this.getClient(id);
+    if (!client) return undefined;
+    
+    const projects = await db.select().from(schema.projects).where(eq(schema.projects.clientId, id));
+    
+    return {
+      ...client,
+      projects
+    };
+  }
+
+  // Product operations
+  async getProducts(userId: string): Promise<Product[]> {
+    return await db.select().from(schema.products).where(eq(schema.products.ownerId, userId));
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    const [product] = await db.select().from(schema.products).where(eq(schema.products.id, id));
+    return product;
+  }
+
+  async createProduct(productData: InsertProduct): Promise<Product> {
+    const [product] = await db
+      .insert(schema.products)
+      .values(productData)
+      .returning();
+    return product;
+  }
+
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product> {
+    const [product] = await db
+      .update(schema.products)
+      .set({ ...productData, updatedAt: new Date() })
+      .where(eq(schema.products.id, id))
+      .returning();
+    return product;
+  }
+
+  async deleteProduct(id: number): Promise<void> {
+    await db.delete(schema.products).where(eq(schema.products.id, id));
+  }
+
+  async getProductWithClients(id: number): Promise<ProductWithClients | undefined> {
+    const product = await this.getProduct(id);
+    if (!product) return undefined;
+    
+    const clients = await this.getProductClients(id);
+    
+    return {
+      ...product,
+      clients
+    };
+  }
+
+  // Client-Product operations
+  async assignProductToClient(clientId: number, productId: number, notes?: string): Promise<void> {
+    await db
+      .insert(schema.clientProducts)
+      .values({ clientId, productId, notes })
+      .onConflictDoNothing();
+  }
+
+  async removeProductFromClient(clientId: number, productId: number): Promise<void> {
+    await db
+      .delete(schema.clientProducts)
+      .where(eq(schema.clientProducts.clientId, clientId))
+      .where(eq(schema.clientProducts.productId, productId));
+  }
+
+  async getClientProducts(clientId: number): Promise<Product[]> {
+    const clientProducts = await db.select().from(schema.clientProducts).where(eq(schema.clientProducts.clientId, clientId));
+    const products = await Promise.all(
+      clientProducts.map(async (cp) => {
+        const product = await this.getProduct(cp.productId);
+        return product!;
+      })
+    );
+    return products;
+  }
+
+  async getProductClients(productId: number): Promise<Client[]> {
+    const productClients = await db.select().from(schema.clientProducts).where(eq(schema.clientProducts.productId, productId));
+    const clients = await Promise.all(
+      productClients.map(async (pc) => {
+        const client = await this.getClient(pc.clientId);
+        return client!;
+      })
+    );
+    return clients;
+  }
+
+  // List operations
+  async getLists(projectId: number): Promise<List[]> {
+    return await db.select().from(schema.lists).where(eq(schema.lists.projectId, projectId));
+  }
+
+  async getList(id: number): Promise<List | undefined> {
+    const [list] = await db.select().from(schema.lists).where(eq(schema.lists.id, id));
+    return list;
+  }
+
+  async createList(listData: InsertList): Promise<List> {
+    const [list] = await db
+      .insert(schema.lists)
+      .values(listData)
+      .returning();
+    return list;
+  }
+
+  async updateList(id: number, listData: Partial<InsertList>): Promise<List> {
+    const [list] = await db
+      .update(schema.lists)
+      .set({ ...listData, updatedAt: new Date() })
+      .where(eq(schema.lists.id, id))
+      .returning();
+    return list;
+  }
+
+  async deleteList(id: number): Promise<void> {
+    await db.delete(schema.lists).where(eq(schema.lists.id, id));
+  }
+
+  async getListWithTasks(id: number): Promise<ListWithTasks | undefined> {
+    const list = await this.getList(id);
+    if (!list) return undefined;
+    
+    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.listId, id));
+    
+    const tasksWithDetails = await Promise.all(
+      tasks.map(async (task) => {
+        const [assignee, client, comments, files, labels] = await Promise.all([
+          task.assigneeId ? this.getUser(task.assigneeId) : undefined,
+          task.clientId ? this.getClient(task.clientId) : undefined,
+          this.getComments(task.id),
+          this.getFiles(task.id),
+          this.getTaskLabels(task.id)
+        ]);
+        
+        return {
+          ...task,
+          assignee,
+          client,
+          comments,
+          files,
+          labels
+        };
+      })
+    );
+    
+    return {
+      ...list,
+      tasks: tasksWithDetails
+    };
+  }
+}

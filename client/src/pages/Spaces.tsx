@@ -6,43 +6,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SpaceModal } from "@/components/SpaceModal";
 import { Plus, FolderOpen, Users, Settings } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { Space } from "@shared/schema";
 
 export function Spaces() {
-  const [spaces, setSpaces] = useState<Space[]>([
-    {
-      id: 1,
-      name: "Marketing",
-      description: "Tous les projets marketing et communication",
-      color: "#FF6B6B",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-01"),
-      updatedAt: new Date("2024-01-15"),
-    },
-    {
-      id: 2,
-      name: "Développement",
-      description: "Projets de développement logiciel",
-      color: "#4ECDC4",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-10"),
-      updatedAt: new Date("2024-01-20"),
-    },
-    {
-      id: 3,
-      name: "Design",
-      description: "Projets de design et UX/UI",
-      color: "#45B7D1",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-05"),
-      updatedAt: new Date("2024-01-25"),
-    },
-  ]);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  
+  const { data: spaces = [], isLoading } = useQuery({
+    queryKey: ["/api/spaces"],
+    enabled: !!user,
+  });
 
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
 
   const handleSpaceCreated = (newSpace: Space) => {
-    setSpaces([...spaces, newSpace]);
+    queryClient.setQueryData(["/api/spaces"], (old: Space[] = []) => [...old, newSpace]);
+    queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
   };
 
   return (
@@ -61,8 +43,14 @@ export function Spaces() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {spaces.map((space) => (
+        {isLoading ? (
+          <div className="text-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="text-muted-foreground mt-4">Chargement des espaces...</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {spaces.map((space) => (
             <Link key={space.id} href={`/spaces/${space.id}`}>
               <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
                 <CardHeader className="pb-3">
@@ -97,10 +85,11 @@ export function Spaces() {
                 </CardContent>
               </Card>
             </Link>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
-        {spaces.length === 0 && (
+        {!isLoading && spaces.length === 0 && (
           <div className="text-center py-12">
             <div className="text-muted-foreground">
               <FolderOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
@@ -116,7 +105,6 @@ export function Spaces() {
           </div>
         )}
         
-        {/* Space Modal */}
         <SpaceModal
           isOpen={isSpaceModalOpen}
           onClose={() => setIsSpaceModalOpen(false)}

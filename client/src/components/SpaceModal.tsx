@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { insertSpaceSchema, type InsertSpace } from "@shared/schema";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { insertSpaceSchema, type InsertSpace, type Space } from "@shared/schema";
 
 interface SpaceModalProps {
   isOpen: boolean;
@@ -22,7 +24,7 @@ const spaceSchema = insertSpaceSchema.extend({
 
 export function SpaceModal({ isOpen, onClose, onSpaceCreated, space }: SpaceModalProps) {
   const { toast } = useToast();
-  const [isCreating, setIsCreating] = useState(false);
+  const queryClient = useQueryClient();
 
   const form = useForm<InsertSpace>({
     resolver: zodResolver(spaceSchema),
@@ -30,44 +32,68 @@ export function SpaceModal({ isOpen, onClose, onSpaceCreated, space }: SpaceModa
       name: space?.name || "",
       description: space?.description || "",
       color: space?.color || "#6366F1",
-      ownerId: "demo-user",
+    },
+  });
+
+  const createSpaceMutation = useMutation({
+    mutationFn: async (data: InsertSpace) => {
+      return await apiRequest("/api/spaces", {
+        method: "POST",
+        body: data,
+      });
+    },
+    onSuccess: (newSpace: Space) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
+      onSpaceCreated?.(newSpace);
+      onClose();
+      form.reset();
+      toast({
+        title: "Succès",
+        description: "Espace créé avec succès !",
+      });
+    },
+    onError: (error) => {
+      console.error("Error creating space:", error);
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la création de l'espace",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateSpaceMutation = useMutation({
+    mutationFn: async (data: InsertSpace) => {
+      return await apiRequest(`/api/spaces/${space.id}`, {
+        method: "PUT",
+        body: data,
+      });
+    },
+    onSuccess: (updatedSpace: Space) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
+      onSpaceCreated?.(updatedSpace);
+      onClose();
+      form.reset();
+      toast({
+        title: "Succès",
+        description: "Espace mis à jour avec succès !",
+      });
+    },
+    onError: (error) => {
+      console.error("Error updating space:", error);
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la mise à jour de l'espace",
+        variant: "destructive",
+      });
     },
   });
 
   const onSubmit = async (data: InsertSpace) => {
-    setIsCreating(true);
-    
-    try {
-      // Demo mode - simulate space creation/update
-      const newSpace = {
-        id: space?.id || Date.now(),
-        ...data,
-        createdAt: space?.createdAt || new Date(),
-        updatedAt: new Date(),
-      };
-
-      console.log(space ? "Updated space:" : "Created space:", newSpace);
-      
-      toast({
-        title: "Succès",
-        description: space ? "Espace mis à jour avec succès !" : "Espace créé avec succès !",
-      });
-      
-      if (onSpaceCreated) {
-        onSpaceCreated(newSpace);
-      }
-      
-      onClose();
-      form.reset();
-    } catch (error) {
-      console.error("Error creating/updating space:", error);
-      toast({
-        title: "Erreur",
-        description: "Une erreur est survenue lors de la création/modification de l'espace",
-        variant: "destructive",
-      });
-    } finally {
-      setIsCreating(false);
+    if (space) {
+      updateSpaceMutation.mutate(data);
+    } else {
+      createSpaceMutation.mutate(data);
     }
   };
 
@@ -151,8 +177,8 @@ export function SpaceModal({ isOpen, onClose, onSpaceCreated, space }: SpaceModa
               <Button type="button" variant="outline" onClick={resetForm}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={isCreating}>
-                {isCreating ? (space ? "Modification..." : "Création...") : (space ? "Modifier l'Espace" : "Créer l'Espace")}
+              <Button type="submit" disabled={createSpaceMutation.isPending || updateSpaceMutation.isPending}>
+                {createSpaceMutation.isPending || updateSpaceMutation.isPending ? (space ? "Modification..." : "Création...") : (space ? "Modifier l'Espace" : "Créer l'Espace")}
               </Button>
             </div>
           </form>

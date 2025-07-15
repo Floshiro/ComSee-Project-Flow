@@ -1,5 +1,5 @@
 export function useAuth() {
-  // Demo mode - always return authenticated state
+  // Demo mode - always return authenticated state for testing database persistence
   const demoUser = {
     id: "demo-user",
     firstName: "Utilisateur",
