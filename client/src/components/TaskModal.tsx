@@ -63,6 +63,40 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     }
   }, [projectId, task, form, isOpen]);
 
+  // Réinitialiser le formulaire quand une tâche est passée pour l'édition
+  useEffect(() => {
+    if (task && isOpen) {
+      console.log("Resetting form with task data:", task);
+      form.reset({
+        title: task.title || "",
+        description: task.description || "",
+        status: task.status || "todo",
+        priority: task.priority || "medium",
+        projectId: task.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
+        assigneeId: task.assigneeId || null,
+        clientId: task.clientId || null,
+        dueDate: task.dueDate || null,
+        completed: task.completed || false,
+      });
+      setSelectedLabels(task.labels?.map(l => l.name) || []);
+    } else if (isOpen && !task) {
+      // Reset pour une nouvelle tâche
+      console.log("Resetting form for new task");
+      form.reset({
+        title: "",
+        description: "",
+        status: "todo",
+        priority: "medium",
+        projectId: projectId || (projects.length > 0 ? projects[0].id : 1),
+        assigneeId: null,
+        clientId: null,
+        dueDate: null,
+        completed: false,
+      });
+      setSelectedLabels([]);
+    }
+  }, [task, isOpen, form, projectId, projects]);
+
   const addLabel = () => {
     if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
       setSelectedLabels([...selectedLabels, newLabel.trim()]);
