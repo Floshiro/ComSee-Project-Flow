@@ -31,6 +31,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Google Calendar routes
   setupGoogleCalendarRoutes(app);
 
+  // Documentation routes
+  app.get('/GOOGLE_WORKSPACE_EMAIL_INTEGRATION.md', (req, res) => {
+    res.setHeader('Content-Type', 'text/markdown');
+    res.sendFile(path.resolve(process.cwd(), 'GOOGLE_WORKSPACE_EMAIL_INTEGRATION.md'));
+  });
+
+  app.get('/google-apps-script.js', (req, res) => {
+    res.setHeader('Content-Type', 'text/javascript');
+    res.sendFile(path.resolve(process.cwd(), 'google-apps-script.js'));
+  });
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { Mail, CheckCircle, XCircle, Send, Database, ExternalLink } from "lucide-react";
+import { Mail, CheckCircle, XCircle, Send, Database, ExternalLink, FileText, Download } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface EmailIntegration {
@@ -167,29 +167,65 @@ export default function EmailIntegration() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="w-5 h-5" />
-              Configuration
+              Configuration Google Workspace
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <h3 className="font-semibold mb-2">Email de réception</h3>
-              <p className="text-sm text-gray-600">pro@com-see.com</p>
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <h3 className="font-semibold mb-2 text-blue-800">Email de réception</h3>
+              <p className="text-sm text-blue-600">pro@com-see.com</p>
+              <p className="text-xs text-blue-500 mt-1">Liste mail Google Workspace</p>
             </div>
             
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <h3 className="font-semibold mb-2">Projet cible</h3>
-              <p className="text-sm text-gray-600">SAV</p>
+            <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+              <h3 className="font-semibold mb-2 text-green-800">Projet cible</h3>
+              <p className="text-sm text-green-600">SAV (Service Après-Vente)</p>
+              <p className="text-xs text-green-500 mt-1">Les emails deviennent des tâches automatiquement</p>
             </div>
             
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <h3 className="font-semibold mb-2">URL du webhook</h3>
-              <p className="text-sm text-gray-600 break-all">
-                {window.location.origin}/api/email/webhook
-              </p>
+            <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+              <h3 className="font-semibold mb-2 text-purple-800">URL du webhook</h3>
+              <div className="flex items-center gap-2">
+                <code className="text-sm text-purple-600 bg-purple-100 px-2 py-1 rounded flex-1 break-all">
+                  {window.location.origin}/api/email/webhook
+                </code>
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => navigator.clipboard.writeText(`${window.location.origin}/api/email/webhook`)}
+                >
+                  Copier
+                </Button>
+              </div>
             </div>
             
-            <div className="text-sm text-gray-500">
-              <p>Configurez votre service email (Mailgun, SendGrid, etc.) pour envoyer les webhooks vers cette URL.</p>
+            <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+              <h3 className="font-semibold mb-2 text-yellow-800">Configuration requise</h3>
+              <ul className="text-sm text-yellow-700 space-y-1">
+                <li>• Créer un Google Apps Script pour transférer les emails</li>
+                <li>• Configurer un déclencheur automatique (toutes les 5 minutes)</li>
+                <li>• Ou utiliser des règles de transfert Gmail</li>
+              </ul>
+              <div className="flex gap-2 mt-3">
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => window.open('/google-apps-script.js', '_blank')}
+                  className="flex items-center gap-1"
+                >
+                  <Download className="w-3 h-3" />
+                  Script Google Apps
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => window.open('/GOOGLE_WORKSPACE_EMAIL_INTEGRATION.md', '_blank')}
+                  className="flex items-center gap-1"
+                >
+                  <FileText className="w-3 h-3" />
+                  Documentation
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
