@@ -6,8 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { X } from "lucide-react";
-import type { Project } from "@shared/schema";
+import type { Project, InsertProject } from "@shared/schema";
 
 interface ProjectModalProps {
   isOpen: boolean;
@@ -18,7 +20,7 @@ interface ProjectModalProps {
 
 export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: ProjectModalProps) {
   const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
   
   const [formData, setFormData] = useState({
     name: project?.name || "",
@@ -27,59 +29,88 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
     color: project?.color || "#3B82F6"
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      // Validation
-      if (!formData.name.trim()) {
-        toast({
-          title: "Erreur",
-          description: "Le nom du projet est requis",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Créer un nouveau projet (mode démo)
-      const newProject: Project = {
-        id: Date.now(), // ID temporaire pour la démo
-        name: formData.name.trim(),
-        description: formData.description.trim(),
-        status: formData.status as "active" | "completed" | "archived",
-        color: formData.color,
-        ownerId: "demo-user",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      // Notifier la création
-      onProjectCreated?.(newProject);
-
-      toast({
-        title: "Succès",
-        description: project ? "Projet modifié avec succès" : "Nouveau projet créé avec succès",
+  const createProjectMutation = useMutation({
+    mutationFn: async (data: InsertProject) => {
+      return await apiRequest("/api/projects", {
+        method: "POST",
+        body: data,
       });
-
-      // Réinitialiser le formulaire
+    },
+    onSuccess: (newProject: Project) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      onProjectCreated?.(newProject);
       setFormData({
         name: "",
         description: "",
         status: "active",
         color: "#3B82F6"
       });
-
       onClose();
-    } catch (error) {
-      console.error("Erreur lors de la création du projet:", error);
+      toast({
+        title: "Succès",
+        description: "Nouveau projet créé avec succès",
+      });
+    },
+    onError: (error) => {
+      console.error("Error creating project:", error);
       toast({
         title: "Erreur",
-        description: "Une erreur est survenue lors de la création du projet",
+        description: "Erreur lors de la création du projet",
         variant: "destructive",
       });
-    } finally {
-      setIsSubmitting(false);
+    },
+  });
+
+  const updateProjectMutation = useMutation({
+    mutationFn: async (data: InsertProject) => {
+      return await apiRequest(`/api/projects/${project!.id}`, {
+        method: "PUT",
+        body: data,
+      });
+    },
+    onSuccess: (updatedProject: Project) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      onProjectCreated?.(updatedProject);
+      onClose();
+      toast({
+        title: "Succès",
+        description: "Projet modifié avec succès",
+      });
+    },
+    onError: (error) => {
+      console.error("Error updating project:", error);
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la modification du projet",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validation
+    if (!formData.name.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Le nom du projet est requis",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const projectData: InsertProject = {
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      status: formData.status as "active" | "completed" | "archived",
+      color: formData.color,
+    };
+
+    if (project) {
+      updateProjectMutation.mutate(projectData);
+    } else {
+      createProjectMutation.mutate(projectData);
     }
   };
 
@@ -178,8 +209,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
             <Button type="button" variant="outline" onClick={onClose}>
               Annuler
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Création..." : project ? "Modifier" : "Créer le projet"}
+            <Button type="submit" disabled={createProjectMutation.isPending || updateProjectMutation.isPending}>
+              {createProjectMutation.isPending || updateProjectMutation.isPending ? "Traitement..." : project ? "Modifier" : "Créer le projet"}
             </Button>
           </DialogFooter>
         </form>

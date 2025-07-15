@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ProjectModal } from "@/components/ProjectModal";
 import { SpaceCreationModal } from "@/components/SpaceCreationModal";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Home, 
   CheckSquare, 
@@ -21,7 +22,7 @@ import {
   ChevronRight,
   Edit
 } from "lucide-react";
-import type { Project } from "@shared/schema";
+import type { Project, Space } from "@shared/schema";
 
 interface SidebarProps {
   currentPath: string;
@@ -32,61 +33,21 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<any>(null);
-  const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Espace 1 ouvert par défaut
+  const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Premier espace ouvert par défaut
 
-  const [spaces, setSpaces] = useState([
-    {
-      id: 1,
-      name: "Espace Personnel",
-      description: "Projets personnels et tests",
-      color: "#3B82F6",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-15"),
-      updatedAt: new Date("2024-01-20"),
-    },
-    {
-      id: 2,
-      name: "Projets Clients",
-      description: "Travail pour les clients",
-      color: "#10B981",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-02-01"),
-      updatedAt: new Date("2024-02-05"),
-    },
-  ]);
+  // Fetch spaces from database
+  const { data: spaces = [], isLoading: spacesLoading } = useQuery({
+    queryKey: ["/api/spaces"],
+    enabled: !!user,
+    retry: false,
+  });
 
-  const [projects, setProjects] = useState<Project[]>([
-    {
-      id: 1,
-      name: "Site Web E-commerce",
-      description: "Développement d'une plateforme de vente en ligne moderne",
-      status: "active",
-      ownerId: "demo-user",
-      spaceId: 1,
-      createdAt: new Date("2024-01-15"),
-      updatedAt: new Date("2024-01-20"),
-    },
-    {
-      id: 2,
-      name: "Application Mobile",
-      description: "App mobile pour la gestion des tâches",
-      status: "active",
-      ownerId: "demo-user",
-      spaceId: 1,
-      createdAt: new Date("2024-02-01"),
-      updatedAt: new Date("2024-02-05"),
-    },
-    {
-      id: 3,
-      name: "Refonte Design",
-      description: "Modernisation de l'interface utilisateur",
-      status: "completed",
-      ownerId: "demo-user",
-      spaceId: 2,
-      createdAt: new Date("2024-01-01"),
-      updatedAt: new Date("2024-01-30"),
-    }
-  ]);
+  // Fetch projects from database
+  const { data: projects = [], isLoading: projectsLoading } = useQuery({
+    queryKey: ["/api/projects"],
+    enabled: !!user,
+    retry: false,
+  });
 
   const getInitials = (firstName?: string, lastName?: string) => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase() || "U";
@@ -187,7 +148,11 @@ export function Sidebar({ currentPath }: SidebarProps) {
             </Button>
           </div>
           <div className="space-y-1">
-            {spaces.map((space) => {
+            {spacesLoading ? (
+              <div className="px-3 py-2 text-sm text-muted-foreground">
+                Chargement des espaces...
+              </div>
+            ) : Array.isArray(spaces) ? spaces.map((space) => {
               const isExpanded = expandedSpaces.has(space.id);
               const spaceProjects = getProjectsBySpace(space.id);
               
@@ -246,7 +211,11 @@ export function Sidebar({ currentPath }: SidebarProps) {
                   )}
                 </div>
               );
-            })}
+            }) : (
+              <div className="px-3 py-2 text-sm text-muted-foreground">
+                Aucun espace trouvé
+              </div>
+            )}
           </div>
         </div>
       </nav>
@@ -266,8 +235,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
       <ProjectModal
         isOpen={isProjectModalOpen}
         onClose={() => setIsProjectModalOpen(false)}
-        onProjectCreated={(newProject) => {
-          setProjects(prev => [...prev, newProject]);
+        onProjectCreated={() => {
+          // Projects will be automatically refreshed by React Query
         }}
       />
       
@@ -279,11 +248,10 @@ export function Sidebar({ currentPath }: SidebarProps) {
           setEditingSpace(null);
         }}
         onSpaceCreated={(newSpace) => {
-          setSpaces(prev => [...prev, newSpace]);
           setExpandedSpaces(prev => new Set([...prev, newSpace.id])); // Ouvrir automatiquement le nouvel espace
         }}
-        onSpaceUpdated={(updatedSpace) => {
-          setSpaces(prev => prev.map(s => s.id === updatedSpace.id ? updatedSpace : s));
+        onSpaceUpdated={() => {
+          // Spaces will be automatically refreshed by React Query
         }}
         space={editingSpace}
       />
