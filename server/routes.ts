@@ -42,9 +42,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Space routes
-  app.get('/api/spaces', isAuthenticated, async (req: any, res) => {
+  app.get('/api/spaces', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user"; // Fixed demo user ID
       const spaces = await storage.getSpaces(userId);
       res.json(spaces);
     } catch (error) {
@@ -53,7 +53,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/spaces/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/spaces/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const space = await storage.getSpace(id);
@@ -67,9 +67,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/spaces', isAuthenticated, async (req: any, res) => {
+  app.post('/api/spaces', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user"; // Fixed demo user ID
       const spaceData = insertSpaceSchema.parse({
         ...req.body,
         ownerId: userId,
@@ -108,9 +108,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Project routes
-  app.get('/api/projects', isAuthenticated, async (req: any, res) => {
+  app.get('/api/projects', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user"; // Fixed demo user ID
       const projects = await storage.getProjects(userId);
       res.json(projects);
     } catch (error) {
@@ -133,9 +133,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/projects', isAuthenticated, async (req: any, res) => {
+  app.post('/api/projects', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user"; // Fixed demo user ID
       const projectData = insertProjectSchema.parse({
         ...req.body,
         ownerId: userId,

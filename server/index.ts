@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 import { setupVite, serveStatic, log } from "./vite";
+import { registerRoutes } from "./routes";
 
 const app = express();
 app.use(express.json());
@@ -36,10 +37,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Demo mode - no authentication or database needed
-app.get("/api/*", (req: Request, res: Response) => {
-  res.status(200).json({ message: "Demo mode - frontend only" });
-});
+// Register API routes
+await registerRoutes(app);
 
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   const status = err.status || err.statusCode || 500;
@@ -48,7 +47,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 (async () => {
-  const server = createServer(app);
+  const server = await registerRoutes(app);
 
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
