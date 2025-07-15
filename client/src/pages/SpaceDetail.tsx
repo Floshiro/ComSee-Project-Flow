@@ -20,6 +20,10 @@ export default function SpaceDetail() {
     enabled: !!spaceId,
   });
 
+  const { data: allSpaces = [] } = useQuery<Space[]>({
+    queryKey: ["/api/spaces"],
+  });
+
   // Récupérer les projets de l'espace
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
@@ -199,16 +203,14 @@ export default function SpaceDetail() {
       </div>
 
       {/* Modal de création de projet */}
-      {space && (
-        <ProjectModal
-          isOpen={isProjectModalOpen}
-          onClose={() => setIsProjectModalOpen(false)}
-          spaceId={space.id}
-          onProjectCreated={() => {
-            setIsProjectModalOpen(false);
-          }}
-        />
-      )}
+      <ProjectModal
+        isOpen={isProjectModalOpen}
+        onClose={() => setIsProjectModalOpen(false)}
+        spaceId={space?.id}
+        onProjectCreated={() => {
+          setIsProjectModalOpen(false);
+        }}
+      />
     </div>
   );
 }

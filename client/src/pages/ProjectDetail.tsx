@@ -20,6 +20,10 @@ export default function ProjectDetail() {
     enabled: !!projectId,
   });
 
+  const { data: allProjects = [] } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
   // Récupérer les tâches du projet
   const { data: tasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
     queryKey: ["/api/tasks", projectId],
@@ -232,20 +236,18 @@ export default function ProjectDetail() {
       </div>
 
       {/* Modal de création de tâche */}
-      {project && (
-        <TaskModal
-          isOpen={isTaskModalOpen}
-          onClose={() => setIsTaskModalOpen(false)}
-          projectId={project.id}
-          spaceId={project.spaceId}
-          projects={[project]}
-          users={[]}
-          clients={[]}
-          onTaskCreated={() => {
-            setIsTaskModalOpen(false);
-          }}
-        />
-      )}
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        projectId={project?.id}
+        spaceId={project?.spaceId}
+        projects={allProjects}
+        users={[]}
+        clients={[]}
+        onTaskCreated={() => {
+          setIsTaskModalOpen(false);
+        }}
+      />
     </div>
   );
 }
