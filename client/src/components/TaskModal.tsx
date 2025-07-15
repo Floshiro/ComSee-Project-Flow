@@ -16,6 +16,7 @@ interface TaskModalProps {
   isOpen: boolean;
   onClose: () => void;
   projectId?: number;
+  spaceId?: number;
   projects?: Array<{ id: number; name: string; description: string; status: string }>;
   users: Array<{ id: string; firstName: string; lastName: string }>;
   clients?: Array<{ id: number; name: string; company?: string }>;
@@ -27,7 +28,7 @@ const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
 });
 
-export function TaskModal({ isOpen, onClose, projectId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
+export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
   const { toast } = useToast();
   const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map(l => l.name) || []);
   const [newLabel, setNewLabel] = useState("");
@@ -185,6 +186,17 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                   </FormItem>
                 )}
               />
+            )}
+            
+            {/* Afficher le projet sélectionné si projectId est fourni */}
+            {projectId && (
+              <div className="space-y-2">
+                <FormLabel>Projet</FormLabel>
+                <div className="p-2 border rounded-md bg-muted">
+                  <p className="text-sm font-medium">{projects.find(p => p.id === projectId)?.name || "Projet sélectionné"}</p>
+                  <p className="text-xs text-muted-foreground">Projet automatiquement sélectionné</p>
+                </div>
+              </div>
             )}
             
             <div className="grid grid-cols-2 gap-4">

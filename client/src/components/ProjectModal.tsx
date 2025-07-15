@@ -16,9 +16,10 @@ interface ProjectModalProps {
   onClose: () => void;
   onProjectCreated?: (project: Project) => void;
   project?: Project; // Pour l'édition
+  spaceId?: number; // Espace pré-sélectionné
 }
 
-export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: ProjectModalProps) {
+export function ProjectModal({ isOpen, onClose, onProjectCreated, project, spaceId }: ProjectModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -27,7 +28,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
     description: project?.description || "",
     status: project?.status || "active",
     color: project?.color || "#3B82F6",
-    spaceId: project?.spaceId || ""
+    spaceId: project?.spaceId || spaceId || ""
   });
 
   // Récupérer les espaces pour la sélection
@@ -183,7 +184,11 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
 
           <div className="space-y-2">
             <Label htmlFor="space">Espace *</Label>
-            <Select value={formData.spaceId} onValueChange={(value) => handleChange("spaceId", value)}>
+            <Select 
+              value={formData.spaceId} 
+              onValueChange={(value) => handleChange("spaceId", value)}
+              disabled={!!spaceId}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Sélectionnez un espace" />
               </SelectTrigger>
@@ -201,6 +206,11 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
                 ))}
               </SelectContent>
             </Select>
+            {spaceId && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Espace automatiquement sélectionné
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
