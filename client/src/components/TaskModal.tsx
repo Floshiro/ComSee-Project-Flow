@@ -174,7 +174,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {projects.map((project) => (
+                        {projects.filter(project => project.id != null).map((project) => (
                           <SelectItem key={project.id} value={project.id.toString()}>
                             {project.name}
                           </SelectItem>
@@ -233,7 +233,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="unassigned">Aucun client</SelectItem>
-                        {clients.map((client) => (
+                        {clients.filter(client => client.id != null).map((client) => (
                           <SelectItem key={client.id} value={client.id.toString()}>
                             {client.name} {client.company && `(${client.company})`}
                           </SelectItem>
