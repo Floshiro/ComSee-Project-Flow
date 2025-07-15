@@ -180,18 +180,18 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
   const statusConfig = getStatusConfig(task.status);
 
   return (
-    <div className="bg-card rounded-lg shadow-sm border border-border p-4 hover:shadow-md transition-shadow duration-200">
+    <div className="bg-card rounded-lg shadow-sm border border-border p-4 hover:shadow-md transition-shadow duration-200 cursor-pointer" onClick={handleEdit}>
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3 flex-1">
           <Checkbox
             checked={isChecked}
             onCheckedChange={handleCheckboxChange}
             disabled={updateTaskMutation.isPending}
+            onClick={(e) => e.stopPropagation()}
           />
           <div className="flex-1">
             <h3 
-              className={`text-sm font-medium cursor-pointer hover:text-primary transition-colors ${isChecked ? "line-through text-muted-foreground" : "text-foreground"}`}
-              onClick={handleEdit}
+              className={`text-sm font-medium hover:text-primary transition-colors ${isChecked ? "line-through text-muted-foreground" : "text-foreground"}`}
             >
               {task.title}
             </h3>
@@ -253,7 +253,7 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
