@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,13 +28,23 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     description: project?.description || "",
     status: project?.status || "active",
     color: project?.color || "#3B82F6",
-    spaceId: project?.spaceId || spaceId || ""
+    spaceId: project?.spaceId?.toString() || spaceId?.toString() || ""
   });
 
   // Récupérer les espaces pour la sélection
   const { data: spaces = [] } = useQuery<Space[]>({
     queryKey: ["/api/spaces"],
   });
+
+  // Mise à jour automatique du spaceId si fourni
+  useEffect(() => {
+    if (spaceId && !project) {
+      setFormData(prev => ({
+        ...prev,
+        spaceId: spaceId.toString()
+      }));
+    }
+  }, [spaceId, project]);
 
   const createProjectMutation = useMutation({
     mutationFn: async (data: InsertProject) => {
@@ -49,7 +59,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         description: "",
         status: "active",
         color: "#3B82F6",
-        spaceId: ""
+        spaceId: spaceId?.toString() || ""
       });
       onClose();
       toast({

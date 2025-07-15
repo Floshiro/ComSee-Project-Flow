@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -48,6 +48,13 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       completed: task?.completed || false,
     },
   });
+
+  // Mise à jour automatique du projectId si fourni
+  useEffect(() => {
+    if (projectId && !task) {
+      form.setValue("projectId", projectId);
+    }
+  }, [projectId, task, form]);
 
   const addLabel = () => {
     if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
