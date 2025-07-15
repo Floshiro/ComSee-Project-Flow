@@ -72,6 +72,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
   const onSubmit = async (data: InsertTask) => {
     console.log("Submitting task:", data);
+    console.log("Form errors:", form.formState.errors);
     setIsCreating(true);
     
     try {
@@ -387,7 +388,15 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
               <Button type="button" variant="outline" onClick={onClose}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={isCreating}>
+              <Button 
+                type="submit" 
+                disabled={isCreating}
+                onClick={() => {
+                  console.log("Submit button clicked");
+                  console.log("Form valid:", form.formState.isValid);
+                  console.log("Form errors:", form.formState.errors);
+                }}
+              >
                 {isCreating ? (task ? "Modification..." : "Création...") : (task ? "Modifier la Tâche" : "Créer la Tâche")}
               </Button>
             </div>
