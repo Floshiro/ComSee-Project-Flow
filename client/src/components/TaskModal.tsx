@@ -167,7 +167,7 @@ export function TaskModal({ isOpen, onClose, projectId, projects = [], users, cl
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Projet</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || projects[0]?.id.toString()}>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || projects[0]?.id?.toString() || ""}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un projet..." />
