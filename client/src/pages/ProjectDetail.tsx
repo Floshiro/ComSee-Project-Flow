@@ -239,7 +239,7 @@ export default function ProjectDetail() {
       <TaskModal
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
-        projectId={project?.id}
+        projectId={projectId}
         spaceId={project?.spaceId}
         projects={allProjects}
         users={[]}

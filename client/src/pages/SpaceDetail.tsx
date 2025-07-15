@@ -206,7 +206,7 @@ export default function SpaceDetail() {
       <ProjectModal
         isOpen={isProjectModalOpen}
         onClose={() => setIsProjectModalOpen(false)}
-        spaceId={space?.id}
+        spaceId={spaceId}
         onProjectCreated={() => {
           setIsProjectModalOpen(false);
         }}
