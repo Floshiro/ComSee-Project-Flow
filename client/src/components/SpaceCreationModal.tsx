@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 const createSpaceSchema = z.object({
   name: z.string().min(1, "Le nom est obligatoire").max(100, "Le nom est trop long"),
@@ -45,8 +47,8 @@ const predefinedColors = [
 ];
 
 export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated, onSpaceUpdated, space }: SpaceCreationModalProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const {
     register,
@@ -66,56 +68,61 @@ export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated, onSpaceUpd
 
   const selectedColor = watch("color");
 
-  const onSubmit = async (data: CreateSpaceFormData) => {
-    setIsSubmitting(true);
-    
-    try {
-      if (space) {
-        // Mode édition
-        const updatedSpace = {
-          ...space,
-          name: data.name,
-          description: data.description || "",
-          color: data.color,
-          updatedAt: new Date(),
-        };
-
-        onSpaceUpdated?.(updatedSpace);
-        
-        toast({
-          title: "Espace modifié",
-          description: `L'espace "${data.name}" a été modifié avec succès.`,
-        });
-      } else {
-        // Mode création
-        const newSpace = {
-          id: Date.now(), // ID temporaire pour la démo
-          name: data.name,
-          description: data.description || "",
-          color: data.color,
-          ownerId: "demo-user",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
-
-        onSpaceCreated(newSpace);
-        
-        toast({
-          title: "Espace créé",
-          description: `L'espace "${data.name}" a été créé avec succès.`,
-        });
-      }
-
+  const createSpaceMutation = useMutation({
+    mutationFn: async (data: CreateSpaceFormData) => {
+      const response = await apiRequest("POST", "/api/spaces", data);
+      return await response.json();
+    },
+    onSuccess: (newSpace) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
+      onSpaceCreated(newSpace);
       reset();
       onClose();
-    } catch (error) {
+      toast({
+        title: "Espace créé",
+        description: `L'espace "${newSpace.name}" a été créé avec succès.`,
+      });
+    },
+    onError: (error) => {
+      console.error("Error creating space:", error);
       toast({
         title: "Erreur",
-        description: space ? "Impossible de modifier l'espace. Veuillez réessayer." : "Impossible de créer l'espace. Veuillez réessayer.",
+        description: "Une erreur est survenue lors de la création de l'espace.",
         variant: "destructive",
       });
-    } finally {
-      setIsSubmitting(false);
+    },
+  });
+
+  const updateSpaceMutation = useMutation({
+    mutationFn: async (data: CreateSpaceFormData) => {
+      const response = await apiRequest("PUT", `/api/spaces/${space!.id}`, data);
+      return await response.json();
+    },
+    onSuccess: (updatedSpace) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
+      onSpaceUpdated?.(updatedSpace);
+      reset();
+      onClose();
+      toast({
+        title: "Espace modifié",
+        description: `L'espace "${updatedSpace.name}" a été modifié avec succès.`,
+      });
+    },
+    onError: (error) => {
+      console.error("Error updating space:", error);
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors de la modification de l'espace.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = async (data: CreateSpaceFormData) => {
+    if (space) {
+      updateSpaceMutation.mutate(data);
+    } else {
+      createSpaceMutation.mutate(data);
     }
   };
 
@@ -184,8 +191,8 @@ export function SpaceCreationModal({ isOpen, onClose, onSpaceCreated, onSpaceUpd
             <Button type="button" variant="outline" onClick={handleClose}>
               Annuler
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 
+            <Button type="submit" disabled={createSpaceMutation.isPending || updateSpaceMutation.isPending}>
+              {createSpaceMutation.isPending || updateSpaceMutation.isPending ? 
                 (space ? "Modification..." : "Création...") : 
                 (space ? "Modifier l'espace" : "Créer l'espace")
               }

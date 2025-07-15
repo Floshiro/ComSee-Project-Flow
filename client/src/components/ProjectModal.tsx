@@ -31,10 +31,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
 
   const createProjectMutation = useMutation({
     mutationFn: async (data: InsertProject) => {
-      return await apiRequest("/api/projects", {
-        method: "POST",
-        body: data,
-      });
+      const response = await apiRequest("POST", "/api/projects", data);
+      return await response.json();
     },
     onSuccess: (newProject: Project) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
@@ -63,10 +61,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project }: Pro
 
   const updateProjectMutation = useMutation({
     mutationFn: async (data: InsertProject) => {
-      return await apiRequest(`/api/projects/${project!.id}`, {
-        method: "PUT",
-        body: data,
-      });
+      const response = await apiRequest("PUT", `/api/projects/${project!.id}`, data);
+      return await response.json();
     },
     onSuccess: (updatedProject: Project) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
