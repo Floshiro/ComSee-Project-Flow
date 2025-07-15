@@ -15,6 +15,7 @@ import SpaceDetail from "@/pages/SpaceDetail";
 import ProjectDetail from "@/pages/ProjectDetail";
 import { Lists } from "@/pages/Lists";
 import MyTasks from "@/pages/MyTasks";
+import EmailIntegration from "@/pages/EmailIntegration";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -32,6 +33,7 @@ function Router() {
         <Route path="/team" component={Dashboard} />
         <Route path="/clients" component={Clients} />
         <Route path="/products" component={Products} />
+        <Route path="/email-integration" component={EmailIntegration} />
         <Route path="/landing" component={Landing} />
         <Route component={NotFound} />
       </Switch>

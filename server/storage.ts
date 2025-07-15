@@ -32,6 +32,12 @@ import {
   type ActivityWithUser,
   type ClientWithProducts,
   type ProductWithClients,
+  type EmailIntegration,
+  type InsertEmailIntegration,
+  spaces,
+  lists,
+  type SpaceWithProjects,
+  type ListWithTasks,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -118,6 +124,14 @@ export interface IStorage {
   removeProductFromClient(clientId: number, productId: number): Promise<void>;
   getClientProducts(clientId: number): Promise<Product[]>;
   getProductClients(productId: number): Promise<Client[]>;
+  
+  // Email integration operations
+  createEmailIntegration(email: InsertEmailIntegration): Promise<EmailIntegration>;
+  getEmailIntegrations(): Promise<EmailIntegration[]>;
+  getEmailIntegrationById(id: number): Promise<EmailIntegration | undefined>;
+  updateEmailIntegration(id: number, data: Partial<InsertEmailIntegration>): Promise<EmailIntegration>;
+  markEmailAsProcessed(id: number, taskId: number): Promise<void>;
+  findSAVProject(): Promise<Project | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -132,6 +146,7 @@ export class MemStorage implements IStorage {
   private clients: Map<number, Client> = new Map();
   private products: Map<number, Product> = new Map();
   private clientProducts: Map<number, ClientProduct> = new Map();
+  private emailIntegrations: Map<number, EmailIntegration> = new Map();
   
   private currentProjectId = 1;
   private currentTaskId = 1;
@@ -143,6 +158,7 @@ export class MemStorage implements IStorage {
   private currentClientId = 1;
   private currentProductId = 1;
   private currentClientProductId = 1;
+  private currentEmailIntegrationId = 1;
 
   constructor() {
     // Initialize with demo data
@@ -718,6 +734,154 @@ export class MemStorage implements IStorage {
       .map(cp => cp.clientId);
     
     return productClientIds.map(id => this.clients.get(id)).filter(Boolean) as Client[];
+  }
+
+  // Email integration operations
+  async createEmailIntegration(emailData: InsertEmailIntegration): Promise<EmailIntegration> {
+    const emailIntegration: EmailIntegration = {
+      id: this.currentEmailIntegrationId++,
+      ...emailData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.emailIntegrations.set(emailIntegration.id, emailIntegration);
+    return emailIntegration;
+  }
+
+  async getEmailIntegrations(): Promise<EmailIntegration[]> {
+    return Array.from(this.emailIntegrations.values());
+  }
+
+  async getEmailIntegrationById(id: number): Promise<EmailIntegration | undefined> {
+    return this.emailIntegrations.get(id);
+  }
+
+  async updateEmailIntegration(id: number, data: Partial<InsertEmailIntegration>): Promise<EmailIntegration> {
+    const existing = this.emailIntegrations.get(id);
+    if (!existing) {
+      throw new Error(`Email integration with id ${id} not found`);
+    }
+    
+    const updated: EmailIntegration = {
+      ...existing,
+      ...data,
+      updatedAt: new Date(),
+    };
+    this.emailIntegrations.set(id, updated);
+    return updated;
+  }
+
+  async markEmailAsProcessed(id: number, taskId: number): Promise<void> {
+    const email = this.emailIntegrations.get(id);
+    if (email) {
+      email.processed = true;
+      email.taskId = taskId;
+      email.updatedAt = new Date();
+      this.emailIntegrations.set(id, email);
+    }
+  }
+
+  async findSAVProject(): Promise<Project | undefined> {
+    const projects = Array.from(this.projects.values());
+    return projects.find(p => p.name === "SAV");
+  }
+
+  // Space operations - required for IStorage interface
+  async getSpaces(userId: string): Promise<Space[]> {
+    // Mock implementation for MemStorage
+    return [];
+  }
+
+  async getSpace(id: number): Promise<Space | undefined> {
+    // Mock implementation for MemStorage
+    return undefined;
+  }
+
+  async getSpaceWithProjects(id: number): Promise<SpaceWithProjects | undefined> {
+    // Mock implementation for MemStorage
+    return undefined;
+  }
+
+  async createSpace(spaceData: InsertSpace): Promise<Space> {
+    // Mock implementation for MemStorage
+    const space: Space = {
+      id: 1,
+      name: spaceData.name,
+      description: spaceData.description || null,
+      color: spaceData.color || "#6366F1",
+      ownerId: spaceData.ownerId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    return space;
+  }
+
+  async updateSpace(id: number, spaceData: Partial<InsertSpace>): Promise<Space> {
+    // Mock implementation for MemStorage
+    const space: Space = {
+      id,
+      name: spaceData.name || "Updated Space",
+      description: spaceData.description || null,
+      color: spaceData.color || "#6366F1",
+      ownerId: spaceData.ownerId || "demo-user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    return space;
+  }
+
+  async deleteSpace(id: number): Promise<void> {
+    // Mock implementation for MemStorage
+  }
+
+  // List operations - required for IStorage interface
+  async getLists(projectId: number): Promise<List[]> {
+    // Mock implementation for MemStorage
+    return [];
+  }
+
+  async getList(id: number): Promise<List | undefined> {
+    // Mock implementation for MemStorage
+    return undefined;
+  }
+
+  async getListWithTasks(id: number): Promise<ListWithTasks | undefined> {
+    // Mock implementation for MemStorage
+    return undefined;
+  }
+
+  async createList(listData: InsertList): Promise<List> {
+    // Mock implementation for MemStorage
+    const list: List = {
+      id: 1,
+      name: listData.name,
+      description: listData.description || null,
+      color: listData.color || "#6366F1",
+      projectId: listData.projectId,
+      position: listData.position || 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    return list;
+  }
+
+  async updateList(id: number, listData: Partial<InsertList>): Promise<List> {
+    // Mock implementation for MemStorage
+    const list: List = {
+      id,
+      name: listData.name || "Updated List",
+      description: listData.description || null,
+      color: listData.color || "#6366F1",
+      projectId: listData.projectId || 1,
+      position: listData.position || 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    return list;
+  }
+
+  async deleteList(id: number): Promise<void> {
+    // Mock implementation for MemStorage
   }
 }
 

@@ -9,8 +9,10 @@ import {
   insertTaskSchema, 
   insertCommentSchema,
   insertLabelSchema,
-  insertActivitySchema 
+  insertActivitySchema,
+  insertEmailIntegrationSchema
 } from "@shared/schema";
+import { EmailService } from "./emailService";
 import multer from "multer";
 import path from "path";
 
@@ -632,6 +634,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating task assignment:", error);
       res.status(500).json({ message: "Failed to update task assignment" });
+    }
+  });
+
+  // Email integration routes
+  app.post("/api/email/webhook", async (req, res) => {
+    try {
+      const result = await EmailService.handleWebhook(req.body);
+      res.json(result);
+    } catch (error) {
+      console.error("Erreur webhook email:", error);
+      res.status(500).json({ success: false, message: "Erreur serveur" });
+    }
+  });
+
+  app.post("/api/email/test", async (req, res) => {
+    try {
+      const result = await EmailService.testEmailIntegration();
+      res.json(result);
+    } catch (error) {
+      console.error("Erreur test email:", error);
+      res.status(500).json({ success: false, message: "Erreur serveur" });
+    }
+  });
+
+  app.get("/api/email/integrations", async (req, res) => {
+    try {
+      const emails = await storage.getEmailIntegrations();
+      res.json(emails);
+    } catch (error) {
+      console.error("Erreur récupération emails:", error);
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  });
+
+  app.get("/api/email/integrations/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const email = await storage.getEmailIntegrationById(id);
+      if (!email) {
+        return res.status(404).json({ message: "Email non trouvé" });
+      }
+      res.json(email);
+    } catch (error) {
+      console.error("Erreur récupération email:", error);
+      res.status(500).json({ message: "Erreur serveur" });
     }
   });
 

@@ -20,7 +20,8 @@ import {
   Grid3X3,
   ChevronDown,
   ChevronRight,
-  Edit
+  Edit,
+  Mail
 } from "lucide-react";
 import type { Project, Space } from "@shared/schema";
 
@@ -73,6 +74,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/clients", icon: Building2, label: "Clients" },
     { href: "/products", icon: Package, label: "Produits" },
+    { href: "/email-integration", icon: Mail, label: "Intégration Email" },
   ];
 
   const toggleSpaceExpansion = (spaceId: number) => {

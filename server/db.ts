@@ -35,7 +35,9 @@ import type {
   ClientWithProjects,
   List,
   InsertList,
-  ListWithTasks
+  ListWithTasks,
+  EmailIntegration,
+  InsertEmailIntegration
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -584,5 +586,44 @@ export class DatabaseStorage implements IStorage {
       ...list,
       tasks: tasksWithDetails
     };
+  }
+
+  // Email integration operations
+  async createEmailIntegration(emailData: InsertEmailIntegration): Promise<EmailIntegration> {
+    const [email] = await db
+      .insert(schema.emailIntegration)
+      .values(emailData)
+      .returning();
+    return email;
+  }
+
+  async getEmailIntegrations(): Promise<EmailIntegration[]> {
+    return await db.select().from(schema.emailIntegration);
+  }
+
+  async getEmailIntegrationById(id: number): Promise<EmailIntegration | undefined> {
+    const [email] = await db.select().from(schema.emailIntegration).where(eq(schema.emailIntegration.id, id));
+    return email;
+  }
+
+  async updateEmailIntegration(id: number, data: Partial<InsertEmailIntegration>): Promise<EmailIntegration> {
+    const [email] = await db
+      .update(schema.emailIntegration)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.emailIntegration.id, id))
+      .returning();
+    return email;
+  }
+
+  async markEmailAsProcessed(id: number, taskId: number): Promise<void> {
+    await db
+      .update(schema.emailIntegration)
+      .set({ processed: true, taskId, updatedAt: new Date() })
+      .where(eq(schema.emailIntegration.id, id));
+  }
+
+  async findSAVProject(): Promise<Project | undefined> {
+    const [project] = await db.select().from(schema.projects).where(eq(schema.projects.name, "SAV"));
+    return project;
   }
 }

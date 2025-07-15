@@ -247,3 +247,29 @@ export type ClientWithProjects = Client & {
 export type ProjectWithClient = Project & {
   client?: Client;
 };
+
+// Email integration table
+export const emailIntegration = pgTable("email_integration", {
+  id: serial("id").primaryKey(),
+  fromEmail: varchar("from_email").notNull(),
+  toEmail: varchar("to_email").notNull(),
+  subject: varchar("subject").notNull(),
+  body: text("body").notNull(),
+  messageId: varchar("message_id").unique(),
+  taskId: integer("task_id"), // Lien vers la tâche créée
+  projectId: integer("project_id").notNull(), // Projet cible (SAV)
+  processed: boolean("processed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schema for email integration
+export const insertEmailIntegrationSchema = createInsertSchema(emailIntegration).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+// Type for email integration
+export type InsertEmailIntegration = z.infer<typeof insertEmailIntegrationSchema>;
+export type EmailIntegration = typeof emailIntegration.$inferSelect;
