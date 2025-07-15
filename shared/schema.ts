@@ -79,7 +79,7 @@ export const tasks = pgTable("tasks", {
   priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
   assigneeId: varchar("assignee_id"),
   projectId: integer("project_id").notNull(),
-  listId: integer("list_id").notNull(), // Appartient à une liste
+  listId: integer("list_id"), // Appartient à une liste (optionnel)
   parentTaskId: integer("parent_task_id"), // Pour les sous-tâches
   clientId: integer("client_id"), // Nouveau: assignation des tâches aux clients
   dueDate: timestamp("due_date"),
