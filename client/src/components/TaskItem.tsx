@@ -116,6 +116,7 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
   };
 
   const handleEdit = () => {
+    console.log("TaskItem - handleEdit called, task:", task);
     if (onEdit) {
       onEdit(task);
     }

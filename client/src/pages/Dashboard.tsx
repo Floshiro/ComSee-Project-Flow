@@ -207,6 +207,7 @@ export default function Dashboard() {
   };
 
   const handleTaskEdit = (task: TaskWithDetails) => {
+    console.log("Dashboard - handleTaskEdit called, task:", task);
     setEditingTask(task);
     setIsTaskModalOpen(true);
   };
@@ -305,14 +306,16 @@ export default function Dashboard() {
             />
           </div>
         ) : (
-          <TaskList
-            tasks={tasks}
-            isLoading={tasksLoading}
-            onTaskUpdate={handleTaskUpdate}
-            onTaskEdit={handleTaskEdit}
-            onTaskDelete={handleTaskDelete}
-            onCreateSubtask={handleCreateSubtask}
-          />
+          <div className="flex-1 overflow-y-auto">
+            <TaskList
+              tasks={tasks}
+              isLoading={tasksLoading}
+              onTaskUpdate={handleTaskUpdate}
+              onTaskEdit={handleTaskEdit}
+              onTaskDelete={handleTaskDelete}
+              onCreateSubtask={handleCreateSubtask}
+            />
+          </div>
         )
       ) : (
         <div className="flex-1 overflow-y-auto p-6">

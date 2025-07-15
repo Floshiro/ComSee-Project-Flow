@@ -14,7 +14,7 @@ interface TaskListProps {
 export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDelete, onCreateSubtask }: TaskListProps) {
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="p-6">
         <div className="space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="bg-card rounded-lg shadow-sm border border-border p-4">
@@ -41,7 +41,7 @@ export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDel
 
   if (tasks.length === 0) {
     return (
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="p-6">
         <div className="text-center py-12">
           <div className="text-muted-foreground">
             <div className="text-6xl mb-4">📋</div>
@@ -54,7 +54,7 @@ export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDel
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-6">
+    <div className="p-6">
       <div className="space-y-4">
         {tasks.map((task) => (
           <TaskItem
