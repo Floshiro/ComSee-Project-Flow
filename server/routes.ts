@@ -181,6 +181,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Task routes
+  app.get('/api/tasks', async (req: any, res) => {
+    try {
+      const userId = "demo-user"; // Fixed demo user ID
+      const projectId = req.query.projectId ? parseInt(req.query.projectId) : null;
+      
+      if (projectId) {
+        const tasks = await storage.getTasks(projectId);
+        res.json(tasks);
+      } else {
+        // Retourner toutes les tâches pour l'utilisateur (filtrer par projets de l'utilisateur)
+        const projects = await storage.getProjects(userId);
+        const allTasks = [];
+        for (const project of projects) {
+          const tasks = await storage.getTasks(project.id);
+          allTasks.push(...tasks);
+        }
+        res.json(allTasks);
+      }
+    } catch (error) {
+      console.error("Error fetching tasks:", error);
+      res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+
   app.get('/api/projects/:projectId/tasks', isAuthenticated, async (req: any, res) => {
     try {
       const projectId = parseInt(req.params.projectId);

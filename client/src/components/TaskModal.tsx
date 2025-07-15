@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask } from "@shared/schema";
 import { Plus, X, Upload } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ const taskSchema = insertTaskSchema.extend({
 
 export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map(l => l.name) || []);
   const [newLabel, setNewLabel] = useState("");
   const [isCreating, setIsCreating] = useState(false);
@@ -122,6 +124,10 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       }
 
       console.log(task ? "Updated task:" : "Created task:", result);
+      
+      // Invalider le cache pour rafraîchir les données
+      await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       
       toast({
         title: "Succès",

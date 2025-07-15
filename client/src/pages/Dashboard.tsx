@@ -39,7 +39,15 @@ export default function Dashboard() {
   // Récupérer les tâches pour un projet spécifique
   const { data: apiTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
     queryKey: ["/api/tasks", projectId],
-    enabled: !!projectId,
+    queryFn: async () => {
+      const url = projectId ? `/api/tasks?projectId=${projectId}` : '/api/tasks';
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Failed to fetch tasks');
+      }
+      return response.json();
+    },
+    enabled: !!user,
   });
 
   // Demo tasks data with subtasks (fallback for demo mode)
