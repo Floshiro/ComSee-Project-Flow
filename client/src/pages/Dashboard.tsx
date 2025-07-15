@@ -19,7 +19,7 @@ export default function Dashboard() {
   const [location] = useLocation();
   const { user, isAuthenticated, isLoading } = useAuth();
   const queryClient = useQueryClient();
-  const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar" | "table">("table");
+  const [currentView, setCurrentView] = useState<"list" | "kanban" | "calendar" | "table">("list");
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isActivitySidebarOpen, setIsActivitySidebarOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
@@ -49,7 +49,7 @@ export default function Dashboard() {
       }
       return response.json();
     },
-    enabled: !!user && !!projectId,
+    enabled: !!user,
   });
 
   // Demo tasks data with subtasks (fallback for demo mode)
@@ -138,7 +138,7 @@ export default function Dashboard() {
   console.log("Dashboard - Available projects:", projects);
 
   // Utilisation des données réelles API au lieu des données de démonstration
-  const tasks = apiTasks.filter(task => !projectId || task.projectId === projectId);
+  const tasks = projectId ? apiTasks.filter(task => task.projectId === projectId) : apiTasks;
   
   console.log("Dashboard - API Tasks:", apiTasks);
   console.log("Dashboard - Filtered tasks:", tasks);
