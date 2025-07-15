@@ -295,25 +295,25 @@ export default function Dashboard() {
           </div>
         </div>
       ) : currentProject ? (
-        <div className="flex-1 overflow-y-auto p-6">
-          {currentView === "table" ? (
+        currentView === "table" ? (
+          <div className="flex-1 overflow-y-auto p-6">
             <TaskTableView
               tasks={tasks}
               onTaskEdit={handleTaskEdit}
               onTaskDelete={handleTaskDelete}
               onTaskUpdate={handleTaskUpdate}
             />
-          ) : (
-            <TaskList
-              tasks={tasks}
-              isLoading={tasksLoading}
-              onTaskUpdate={handleTaskUpdate}
-              onTaskEdit={handleTaskEdit}
-              onTaskDelete={handleTaskDelete}
-              onCreateSubtask={handleCreateSubtask}
-            />
-          )}
-        </div>
+          </div>
+        ) : (
+          <TaskList
+            tasks={tasks}
+            isLoading={tasksLoading}
+            onTaskUpdate={handleTaskUpdate}
+            onTaskEdit={handleTaskEdit}
+            onTaskDelete={handleTaskDelete}
+            onCreateSubtask={handleCreateSubtask}
+          />
+        )
       ) : (
         <div className="flex-1 overflow-y-auto p-6">
           <div className="text-center py-12">
