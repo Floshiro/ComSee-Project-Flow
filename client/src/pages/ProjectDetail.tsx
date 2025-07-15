@@ -232,18 +232,20 @@ export default function ProjectDetail() {
       </div>
 
       {/* Modal de création de tâche */}
-      <TaskModal
-        isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
-        projectId={project.id}
-        spaceId={project.spaceId}
-        projects={[project]}
-        users={[]}
-        clients={[]}
-        onTaskCreated={() => {
-          setIsTaskModalOpen(false);
-        }}
-      />
+      {project && (
+        <TaskModal
+          isOpen={isTaskModalOpen}
+          onClose={() => setIsTaskModalOpen(false)}
+          projectId={project.id}
+          spaceId={project.spaceId}
+          projects={[project]}
+          users={[]}
+          clients={[]}
+          onTaskCreated={() => {
+            setIsTaskModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

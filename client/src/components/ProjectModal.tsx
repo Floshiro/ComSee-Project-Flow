@@ -23,6 +23,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
+  console.log("ProjectModal - spaceId:", spaceId, "isOpen:", isOpen, "project:", project);
+  
   const [formData, setFormData] = useState({
     name: project?.name || "",
     description: project?.description || "",
@@ -38,13 +40,14 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
 
   // Mise à jour automatique du spaceId si fourni
   useEffect(() => {
-    if (spaceId && !project) {
+    if (spaceId && !project && isOpen) {
+      console.log("Setting spaceId automatically:", spaceId);
       setFormData(prev => ({
         ...prev,
         spaceId: spaceId.toString()
       }));
     }
-  }, [spaceId, project]);
+  }, [spaceId, project, isOpen]);
 
   const createProjectMutation = useMutation({
     mutationFn: async (data: InsertProject) => {

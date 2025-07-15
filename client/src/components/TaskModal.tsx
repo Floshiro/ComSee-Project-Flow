@@ -33,6 +33,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
   const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map(l => l.name) || []);
   const [newLabel, setNewLabel] = useState("");
   const [isCreating, setIsCreating] = useState(false);
+  
+  console.log("TaskModal - projectId:", projectId, "isOpen:", isOpen, "task:", task);
 
   const form = useForm<InsertTask>({
     resolver: zodResolver(taskSchema),
@@ -51,10 +53,11 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
   // Mise à jour automatique du projectId si fourni
   useEffect(() => {
-    if (projectId && !task) {
+    if (projectId && !task && isOpen) {
+      console.log("Setting projectId automatically:", projectId);
       form.setValue("projectId", projectId);
     }
-  }, [projectId, task, form]);
+  }, [projectId, task, form, isOpen]);
 
   const addLabel = () => {
     if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {

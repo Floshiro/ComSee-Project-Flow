@@ -199,14 +199,16 @@ export default function SpaceDetail() {
       </div>
 
       {/* Modal de création de projet */}
-      <ProjectModal
-        isOpen={isProjectModalOpen}
-        onClose={() => setIsProjectModalOpen(false)}
-        spaceId={space.id}
-        onProjectCreated={() => {
-          setIsProjectModalOpen(false);
-        }}
-      />
+      {space && (
+        <ProjectModal
+          isOpen={isProjectModalOpen}
+          onClose={() => setIsProjectModalOpen(false)}
+          spaceId={space.id}
+          onProjectCreated={() => {
+            setIsProjectModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
