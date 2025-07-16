@@ -46,7 +46,7 @@ export default function Clients() {
   );
 
   const getInitials = (name: string) => {
-    return name.split(" ").map(n => n[0]).join("").toUpperCase();
+    return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
   };
 
   const getStatusColor = (status: string) => {
@@ -134,9 +134,9 @@ export default function Clients() {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Nom complet *</FormLabel>
+                        <FormLabel>Nom de l'entreprise *</FormLabel>
                         <FormControl>
-                          <Input placeholder="Jean Dupont" {...field} />
+                          <Input placeholder="TechCorp" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -282,7 +282,6 @@ export default function Clients() {
                   </Avatar>
                   <div>
                     <CardTitle className="text-lg">{client.name}</CardTitle>
-                    <p className="text-sm text-muted-foreground">{client.company}</p>
                   </div>
                 </div>
                 
