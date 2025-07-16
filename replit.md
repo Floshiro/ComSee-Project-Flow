@@ -205,4 +205,5 @@ Preferred communication style: Simple, everyday language.
 Language: French interface required
 Demo mode: Application must work immediately without authentication barriers
 Product management: Products do not need price fields
+Client management: Clients represent enterprises/companies, not individual users
 ```
