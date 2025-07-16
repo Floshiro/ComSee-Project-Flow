@@ -273,3 +273,82 @@ export const insertEmailIntegrationSchema = createInsertSchema(emailIntegration)
 // Type for email integration
 export type InsertEmailIntegration = z.infer<typeof insertEmailIntegrationSchema>;
 export type EmailIntegration = typeof emailIntegration.$inferSelect;
+
+// Team invitations table
+export const teamInvitations = pgTable("team_invitations", {
+  id: serial("id").primaryKey(),
+  email: varchar("email").notNull(),
+  role: varchar("role").notNull().default("collaborator"), // admin, collaborator, client
+  invitedBy: varchar("invited_by").notNull(),
+  token: varchar("token").notNull().unique(), // Unique token for invitation link
+  status: varchar("status").notNull().default("pending"), // pending, accepted, expired
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User project permissions table
+export const userProjectPermissions = pgTable("user_project_permissions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  projectId: integer("project_id").notNull(),
+  permission: varchar("permission").notNull().default("denied"), // allowed, denied
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User space permissions table
+export const userSpacePermissions = pgTable("user_space_permissions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  spaceId: integer("space_id").notNull(),
+  permission: varchar("permission").notNull().default("denied"), // allowed, denied
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas for team management
+export const insertTeamInvitationSchema = createInsertSchema(teamInvitations).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true,
+  token: true 
+});
+
+export const insertUserProjectPermissionSchema = createInsertSchema(userProjectPermissions).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertUserSpacePermissionSchema = createInsertSchema(userSpacePermissions).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+// Types for team management
+export type InsertTeamInvitation = z.infer<typeof insertTeamInvitationSchema>;
+export type TeamInvitation = typeof teamInvitations.$inferSelect;
+export type InsertUserProjectPermission = z.infer<typeof insertUserProjectPermissionSchema>;
+export type UserProjectPermission = typeof userProjectPermissions.$inferSelect;
+export type InsertUserSpacePermission = z.infer<typeof insertUserSpacePermissionSchema>;
+export type UserSpacePermission = typeof userSpacePermissions.$inferSelect;
+
+// Extended types for team management
+export type TeamInvitationWithInviter = TeamInvitation & {
+  inviter: User;
+};
+
+export type UserWithPermissions = User & {
+  projectPermissions: UserProjectPermission[];
+  spacePermissions: UserSpacePermission[];
+};
+
+export type ProjectWithPermissions = Project & {
+  userPermissions: UserProjectPermission[];
+};
+
+export type SpaceWithPermissions = Space & {
+  userPermissions: UserSpacePermission[];
+};

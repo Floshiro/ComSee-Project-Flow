@@ -7,6 +7,15 @@ import {
   labels,
   taskLabels,
   activities,
+  clients,
+  products,
+  clientProducts,
+  emailIntegration,
+  spaces,
+  lists,
+  teamInvitations,
+  userProjectPermissions,
+  userSpacePermissions,
   type User,
   type UpsertUser,
   type Project,
@@ -34,10 +43,20 @@ import {
   type ProductWithClients,
   type EmailIntegration,
   type InsertEmailIntegration,
-  spaces,
-  lists,
   type SpaceWithProjects,
   type ListWithTasks,
+  type Space,
+  type InsertSpace,
+  type List,
+  type InsertList,
+  type ProjectWithClient,
+  type ClientWithProjects,
+  type TeamInvitation,
+  type InsertTeamInvitation,
+  type UserProjectPermission,
+  type InsertUserProjectPermission,
+  type UserSpacePermission,
+  type InsertUserSpacePermission,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -132,6 +151,23 @@ export interface IStorage {
   updateEmailIntegration(id: number, data: Partial<InsertEmailIntegration>): Promise<EmailIntegration>;
   markEmailAsProcessed(id: number, taskId: number): Promise<void>;
   findSAVProject(): Promise<Project | undefined>;
+  
+  // Team management operations
+  getTeamMembers(ownerId: string): Promise<User[]>;
+  getTeamInvitations(ownerId: string): Promise<TeamInvitation[]>;
+  createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation>;
+  updateTeamInvitation(id: number, data: Partial<InsertTeamInvitation>): Promise<TeamInvitation>;
+  deleteTeamInvitation(id: number): Promise<void>;
+  getTeamInvitationByToken(token: string): Promise<TeamInvitation | undefined>;
+  acceptTeamInvitation(token: string, userId: string): Promise<void>;
+  
+  // Permission operations
+  getUserProjectPermissions(userId: string): Promise<UserProjectPermission[]>;
+  getUserSpacePermissions(userId: string): Promise<UserSpacePermission[]>;
+  updateUserProjectPermissions(userId: string, permissions: number[]): Promise<void>;
+  updateUserSpacePermissions(userId: string, permissions: number[]): Promise<void>;
+  checkProjectPermission(userId: string, projectId: number): Promise<boolean>;
+  checkSpacePermission(userId: string, spaceId: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
