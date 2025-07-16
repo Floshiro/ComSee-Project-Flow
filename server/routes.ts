@@ -4,6 +4,9 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
 import teamRoutes from "./teamRoutes";
+import authRoutes, { sessionConfig } from "./authRoutes";
+import session from "express-session";
+import { requireAuth, requireRole } from "./auth";
 import { 
   insertSpaceSchema,
   insertProjectSchema, 
@@ -26,7 +29,13 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
+  // Configure sessions for authentication
+  app.use(session(sessionConfig));
+
+  // Auth routes (login, logout, etc.)
+  app.use('/api/auth', authRoutes);
+
+  // Old auth middleware (keep for compatibility)
   await setupAuth(app);
 
   // Google Calendar routes

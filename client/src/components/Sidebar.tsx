@@ -21,7 +21,8 @@ import {
   ChevronDown,
   ChevronRight,
   Edit,
-  Mail
+  Mail,
+  LogOut
 } from "lucide-react";
 import type { Project, Space } from "@shared/schema";
 
@@ -30,7 +31,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ currentPath }: SidebarProps) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<any>(null);
@@ -223,13 +224,21 @@ export function Sidebar({ currentPath }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-border space-y-2">
         <Button 
           variant="ghost" 
           className="w-full justify-start"
         >
           <Settings className="w-4 h-4 mr-2" />
           Paramètres
+        </Button>
+        <Button 
+          variant="ghost" 
+          className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+          onClick={logout}
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          Déconnexion
         </Button>
       </div>
 
