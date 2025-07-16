@@ -10,8 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask } from "@shared/schema";
-import { Plus, X, Upload } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Plus, X, Upload, Trash2 } from "lucide-react";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -37,6 +37,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
   const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map(l => l.name) || []);
   const [newLabel, setNewLabel] = useState("");
   const [isCreating, setIsCreating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   console.log("TaskModal - projectId:", projectId, "isOpen:", isOpen, "task:", task);
 
@@ -187,7 +188,52 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     }
   };
 
+  // Mutation pour supprimer une tâche
+  const deleteTaskMutation = useMutation({
+    mutationFn: async () => {
+      if (!task?.id) return;
+      
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete task');
+      }
+      
+      return task.id;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({
+        title: "Succès",
+        description: "Tâche supprimée avec succès !",
+      });
+      onClose();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erreur",
+        description: "Échec de la suppression. Veuillez réessayer.",
+        variant: "destructive",
+      });
+      console.error('Error deleting task:', error);
+    },
+  });
 
+  const handleDelete = async () => {
+    if (!task?.id) return;
+    
+    if (confirm("Êtes-vous sûr de vouloir supprimer cette tâche ? Cette action est irréversible.")) {
+      setIsDeleting(true);
+      try {
+        await deleteTaskMutation.mutateAsync();
+      } finally {
+        setIsDeleting(false);
+      }
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -447,21 +493,47 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
               </div>
             </div>
             
-            <div className="flex justify-end space-x-3 pt-4">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Annuler
-              </Button>
-              <Button 
-                type="submit" 
-                disabled={isCreating}
-                onClick={() => {
-                  console.log("Submit button clicked");
-                  console.log("Form valid:", form.formState.isValid);
-                  console.log("Form errors:", form.formState.errors);
-                }}
-              >
-                {isCreating ? (task ? "Modification..." : "Création...") : (task ? "Modifier la Tâche" : "Créer la Tâche")}
-              </Button>
+            <div className="flex justify-between pt-4">
+              <div>
+                {/* Bouton de suppression uniquement pour les tâches existantes */}
+                {task && (
+                  <Button 
+                    type="button" 
+                    variant="destructive" 
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? (
+                      <>
+                        <Trash2 className="h-4 w-4 mr-2 animate-spin" />
+                        Suppression...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Supprimer
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+              
+              <div className="flex space-x-3">
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Annuler
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={isCreating || isDeleting}
+                  onClick={() => {
+                    console.log("Submit button clicked");
+                    console.log("Form valid:", form.formState.isValid);
+                    console.log("Form errors:", form.formState.errors);
+                  }}
+                >
+                  {isCreating ? (task ? "Modification..." : "Création...") : (task ? "Modifier la Tâche" : "Créer la Tâche")}
+                </Button>
+              </div>
             </div>
           </form>
         </Form>
