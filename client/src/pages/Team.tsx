@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
@@ -79,14 +79,41 @@ interface EditMemberFormProps {
 
 function EditMemberForm({ member, projects, spaces, onSave, onCancel }: EditMemberFormProps) {
   const [editData, setEditData] = useState({
+    firstName: member.firstName,
+    lastName: member.lastName,
+    email: member.email,
     role: member.role,
     projectPermissions: member.projectPermissions,
     spacePermissions: member.spacePermissions
   });
 
   const handleSave = () => {
+    // Validation des champs obligatoires
+    if (!editData.firstName.trim() || !editData.lastName.trim() || !editData.email.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Le prénom, nom et email sont obligatoires",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validation du format email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(editData.email)) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez entrer une adresse email valide",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const updatedMember: TeamMember = {
       ...member,
+      firstName: editData.firstName.trim(),
+      lastName: editData.lastName.trim(),
+      email: editData.email.trim(),
       role: editData.role,
       projectPermissions: editData.projectPermissions,
       spacePermissions: editData.spacePermissions
@@ -116,15 +143,47 @@ function EditMemberForm({ member, projects, spaces, onSave, onCancel }: EditMemb
     <div className="space-y-6">
       <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
         <Avatar>
-          <AvatarImage src={member.profileImageUrl || ""} alt={member.firstName} />
+          <AvatarImage src={member.profileImageUrl || ""} alt={editData.firstName} />
           <AvatarFallback>
-            {member.firstName.charAt(0)}{member.lastName.charAt(0)}
+            {editData.firstName.charAt(0)}{editData.lastName.charAt(0)}
           </AvatarFallback>
         </Avatar>
         <div>
-          <h3 className="font-semibold">{member.firstName} {member.lastName}</h3>
-          <p className="text-sm text-gray-600">{member.email}</p>
+          <h3 className="font-semibold">{editData.firstName} {editData.lastName}</h3>
+          <p className="text-sm text-gray-600">{editData.email}</p>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="firstName">Prénom</Label>
+          <Input
+            id="firstName"
+            value={editData.firstName}
+            onChange={(e) => setEditData(prev => ({ ...prev, firstName: e.target.value }))}
+            placeholder="Prénom"
+          />
+        </div>
+        <div>
+          <Label htmlFor="lastName">Nom</Label>
+          <Input
+            id="lastName"
+            value={editData.lastName}
+            onChange={(e) => setEditData(prev => ({ ...prev, lastName: e.target.value }))}
+            placeholder="Nom"
+          />
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          value={editData.email}
+          onChange={(e) => setEditData(prev => ({ ...prev, email: e.target.value }))}
+          placeholder="email@exemple.com"
+        />
       </div>
 
       <div>
@@ -461,6 +520,9 @@ export default function Team() {
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Inviter un nouveau membre</DialogTitle>
+              <DialogDescription>
+                Ajoutez un nouveau membre à votre équipe avec des permissions spécifiques.
+              </DialogDescription>
             </DialogHeader>
             
             <div className="space-y-6">
@@ -560,6 +622,9 @@ export default function Team() {
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Modifier le membre</DialogTitle>
+              <DialogDescription>
+                Modifiez les informations et permissions du membre de l'équipe.
+              </DialogDescription>
             </DialogHeader>
             
             {memberToEdit && (

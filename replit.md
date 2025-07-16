@@ -176,6 +176,17 @@ Changelog:
   - Added email tracking with processed status and task linking
   - Created test functions for integration validation
   - Added "Intégration Email" navigation item in sidebar
+- July 16, 2025. Enhanced team management system with full member editing capabilities
+  - Added complete member editing functionality with name and email modification
+  - Implemented member deletion with security confirmations and admin protection
+  - Enhanced invitation system with role-based permissions and project/space access control
+  - Added comprehensive validation for all member data (name, email format, required fields)
+  - Created EditMemberForm component with real-time preview of changes
+  - Added accessibility improvements with proper dialog descriptions
+  - Implemented local state management for team member CRUD operations
+  - Added toast notifications for all team management actions
+  - Protected admin account from deletion for security
+  - Enhanced UI with edit and delete buttons for each team member
 ```
 
 ## User Preferences
