@@ -698,6 +698,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Team management routes
+  app.get('/api/team/users', async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error('Erreur récupération utilisateurs:', error);
+      res.status(500).json({ message: 'Erreur serveur' });
+    }
+  });
+
+  app.put('/api/team/users/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userData = req.body;
+      
+      const updatedUser = await storage.updateUser(id, userData);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error('Erreur mise à jour utilisateur:', error);
+      res.status(500).json({ message: 'Erreur lors de la mise à jour' });
+    }
+  });
+
+  app.delete('/api/team/users/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteUser(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error('Erreur suppression utilisateur:', error);
+      res.status(500).json({ message: 'Erreur lors de la suppression' });
+    }
+  });
+
+  // Team invitations
+  app.get('/api/team/invitations', async (req, res) => {
+    try {
+      const invitations = await storage.getTeamInvitations();
+      res.json(invitations);
+    } catch (error) {
+      console.error('Erreur récupération invitations:', error);
+      res.status(500).json({ message: 'Erreur serveur' });
+    }
+  });
+
+  app.post('/api/team/invitations', async (req, res) => {
+    try {
+      const invitationData = req.body;
+      const invitation = await storage.createTeamInvitation(invitationData);
+      res.status(201).json(invitation);
+    } catch (error) {
+      console.error('Erreur création invitation:', error);
+      res.status(500).json({ message: 'Erreur lors de la création' });
+    }
+  });
+
+  app.get('/api/team/invitations/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      const invitation = await storage.getTeamInvitationByToken(token);
+      if (!invitation) {
+        return res.status(404).json({ message: 'Invitation non trouvée' });
+      }
+      res.json(invitation);
+    } catch (error) {
+      console.error('Erreur récupération invitation:', error);
+      res.status(500).json({ message: 'Erreur serveur' });
+    }
+  });
+
+  app.put('/api/team/invitations/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const invitationData = req.body;
+      const invitation = await storage.updateTeamInvitation(parseInt(id), invitationData);
+      res.json(invitation);
+    } catch (error) {
+      console.error('Erreur mise à jour invitation:', error);
+      res.status(500).json({ message: 'Erreur lors de la mise à jour' });
+    }
+  });
+
+  app.delete('/api/team/invitations/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteTeamInvitation(parseInt(id));
+      res.status(204).send();
+    } catch (error) {
+      console.error('Erreur suppression invitation:', error);
+      res.status(500).json({ message: 'Erreur lors de la suppression' });
+    }
+  });
+
   // Team invitation email route
   app.post('/api/team/send-invitation', async (req, res) => {
     try {

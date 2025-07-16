@@ -63,6 +63,16 @@ export interface IStorage {
   // User operations - required for Replit Auth
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  updateUser(id: string, user: Partial<UpsertUser>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
+  
+  // Team invitation operations
+  createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation>;
+  getTeamInvitations(): Promise<TeamInvitation[]>;
+  getTeamInvitationByToken(token: string): Promise<TeamInvitation | undefined>;
+  updateTeamInvitation(id: number, invitation: Partial<InsertTeamInvitation>): Promise<TeamInvitation>;
+  deleteTeamInvitation(id: number): Promise<void>;
   
   // Space operations
   getSpaces(userId: string): Promise<Space[]>;
@@ -183,6 +193,9 @@ export class MemStorage implements IStorage {
   private products: Map<number, Product> = new Map();
   private clientProducts: Map<number, ClientProduct> = new Map();
   private emailIntegrations: Map<number, EmailIntegration> = new Map();
+  private teamInvitations: Map<number, TeamInvitation> = new Map();
+  private spaces: Map<number, Space> = new Map();
+  private lists: Map<number, List> = new Map();
   
   private currentProjectId = 1;
   private currentTaskId = 1;
@@ -261,6 +274,91 @@ export class MemStorage implements IStorage {
     };
     this.users.set(userData.id, user);
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
+
+  async updateUser(id: string, userData: Partial<UpsertUser>): Promise<User> {
+    const existingUser = this.users.get(id);
+    if (!existingUser) {
+      throw new Error(`User with id ${id} not found`);
+    }
+    
+    const updatedUser: User = {
+      ...existingUser,
+      ...userData,
+      updatedAt: new Date(),
+    };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    this.users.delete(id);
+  }
+
+  // Team invitation operations
+  async createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation> {
+    const id = Date.now(); // Simple ID generation
+    const token = `inv_${Math.random().toString(36).substring(2, 15)}`;
+    
+    const teamInvitation: TeamInvitation = {
+      id,
+      ...invitation,
+      token,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    
+    // Store in memory (in real app, this would be in database)
+    if (!this.teamInvitations) {
+      this.teamInvitations = new Map();
+    }
+    this.teamInvitations.set(id, teamInvitation);
+    return teamInvitation;
+  }
+
+  async getTeamInvitations(): Promise<TeamInvitation[]> {
+    if (!this.teamInvitations) {
+      this.teamInvitations = new Map();
+    }
+    return Array.from(this.teamInvitations.values());
+  }
+
+  async getTeamInvitationByToken(token: string): Promise<TeamInvitation | undefined> {
+    if (!this.teamInvitations) {
+      this.teamInvitations = new Map();
+    }
+    return Array.from(this.teamInvitations.values()).find(inv => inv.token === token);
+  }
+
+  async updateTeamInvitation(id: number, invitation: Partial<InsertTeamInvitation>): Promise<TeamInvitation> {
+    if (!this.teamInvitations) {
+      this.teamInvitations = new Map();
+    }
+    
+    const existing = this.teamInvitations.get(id);
+    if (!existing) {
+      throw new Error(`Team invitation with id ${id} not found`);
+    }
+    
+    const updated: TeamInvitation = {
+      ...existing,
+      ...invitation,
+      updatedAt: new Date(),
+    };
+    
+    this.teamInvitations.set(id, updated);
+    return updated;
+  }
+
+  async deleteTeamInvitation(id: number): Promise<void> {
+    if (!this.teamInvitations) {
+      this.teamInvitations = new Map();
+    }
+    this.teamInvitations.delete(id);
   }
 
   // Project operations

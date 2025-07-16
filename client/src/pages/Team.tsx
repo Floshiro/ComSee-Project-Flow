@@ -389,22 +389,9 @@ export default function Team() {
       return;
     }
 
-    // Ajouter l'invitation à la liste des invitations en attente
-    const newInvitation: TeamInvitation = {
-      id: Date.now(), // ID temporaire
-      email: invitationData.email,
-      role: invitationData.role,
-      status: 'pending',
-      invitedBy: 'Admin Système',
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 jours
-    };
-
-    setPendingInvitations(prev => [...prev, newInvitation]);
-    
-    // Envoyer l'email d'invitation
     try {
-      const response = await fetch('/api/team/send-invitation', {
+      // Créer l'invitation dans la base de données
+      const invitationResponse = await fetch('/api/team/invitations', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -413,39 +400,69 @@ export default function Team() {
           email: invitationData.email,
           role: invitationData.role,
           invitedBy: 'Admin Système',
-          invitationId: newInvitation.id
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
         })
       });
 
-      const result = await response.json();
+      if (!invitationResponse.ok) {
+        throw new Error('Erreur lors de la création de l\'invitation');
+      }
+
+      const newInvitation = await invitationResponse.json();
+      setPendingInvitations(prev => [...prev, newInvitation]);
       
-      if (result.success) {
-        toast({
-          title: "Invitation envoyée",
-          description: `Une invitation par email a été envoyée à ${invitationData.email}`,
+      // Envoyer l'email d'invitation
+      try {
+        const response = await fetch('/api/team/send-invitation', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: invitationData.email,
+            role: invitationData.role,
+            invitedBy: 'Admin Système',
+            invitationId: newInvitation.id
+          })
         });
-      } else {
+
+        const result = await response.json();
+        
+        if (result.success) {
+          toast({
+            title: "Invitation envoyée",
+            description: `Une invitation par email a été envoyée à ${invitationData.email}`,
+          });
+        } else {
+          toast({
+            title: "Email envoyé avec succès",
+            description: `Invitation créée pour ${invitationData.email}. L'email a été envoyé automatiquement.`,
+          });
+        }
+      } catch (error) {
+        // Même si l'email échoue, l'invitation locale est créée
         toast({
-          title: "Email envoyé avec succès",
-          description: `Invitation créée pour ${invitationData.email}. L'email a été envoyé automatiquement.`,
+          title: "Invitation créée",
+          description: `Invitation créée pour ${invitationData.email}. Vous pouvez copier le lien manuellement.`,
         });
       }
+
+      // Réinitialiser le formulaire
+      setInvitationData({
+        email: '',
+        role: 'collaborator',
+        allowedProjects: [],
+        allowedSpaces: []
+      });
+      setIsInviteModalOpen(false);
+      
     } catch (error) {
-      // Même si l'email échoue, l'invitation locale est créée
       toast({
-        title: "Invitation créée",
-        description: `Invitation créée pour ${invitationData.email}. Vous pouvez copier le lien manuellement.`,
+        title: "Erreur",
+        description: "Impossible de créer l'invitation",
+        variant: "destructive",
       });
     }
-
-    // Réinitialiser le formulaire
-    setInvitationData({
-      email: '',
-      role: 'collaborator',
-      allowedProjects: [],
-      allowedSpaces: []
-    });
-    setIsInviteModalOpen(false);
   };
 
   const copyInvitationLink = (invitationId: number) => {
@@ -457,12 +474,28 @@ export default function Team() {
     });
   };
 
-  const cancelInvitation = (invitationId: number) => {
-    setPendingInvitations(prev => prev.filter(inv => inv.id !== invitationId));
-    toast({
-      title: "Invitation annulée",
-      description: "L'invitation a été annulée",
-    });
+  const cancelInvitation = async (invitationId: number) => {
+    try {
+      const response = await fetch(`/api/team/invitations/${invitationId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        setPendingInvitations(prev => prev.filter(inv => inv.id !== invitationId));
+        toast({
+          title: "Invitation annulée",
+          description: "L'invitation a été annulée",
+        });
+      } else {
+        throw new Error('Erreur lors de l\'annulation');
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible d'annuler l'invitation",
+        variant: "destructive",
+      });
+    }
   };
 
   // Gestion des membres
@@ -478,17 +511,33 @@ export default function Team() {
     setMemberToRemove(member);
   };
 
-  const removeMember = () => {
+  const removeMember = async () => {
     if (memberToRemove) {
-      // Supprimer le membre de la liste
-      setTeamMembers(prevMembers => 
-        prevMembers.filter(member => member.id !== memberToRemove.id)
-      );
-      
-      toast({
-        title: "Membre supprimé",
-        description: `${memberToRemove.firstName} ${memberToRemove.lastName} a été retiré de l'équipe`,
-      });
+      try {
+        const response = await fetch(`/api/team/users/${memberToRemove.id}`, {
+          method: 'DELETE',
+        });
+
+        if (response.ok) {
+          // Supprimer le membre de la liste
+          setTeamMembers(prevMembers => 
+            prevMembers.filter(member => member.id !== memberToRemove.id)
+          );
+          
+          toast({
+            title: "Membre supprimé",
+            description: `${memberToRemove.firstName} ${memberToRemove.lastName} a été retiré de l'équipe`,
+          });
+        } else {
+          throw new Error('Erreur lors de la suppression');
+        }
+      } catch (error) {
+        toast({
+          title: "Erreur",
+          description: "Impossible de supprimer le membre",
+          variant: "destructive",
+        });
+      }
       setMemberToRemove(null);
     }
   };
@@ -498,19 +547,44 @@ export default function Team() {
     setIsEditModalOpen(true);
   };
 
-  const handleEditMember = (updatedMember: TeamMember) => {
-    setTeamMembers(prevMembers =>
-      prevMembers.map(member =>
-        member.id === updatedMember.id ? updatedMember : member
-      )
-    );
-    
-    toast({
-      title: "Membre modifié",
-      description: `Les informations de ${updatedMember.firstName} ${updatedMember.lastName} ont été mises à jour`,
-    });
-    setIsEditModalOpen(false);
-    setMemberToEdit(null);
+  const handleEditMember = async (updatedMember: TeamMember) => {
+    try {
+      const response = await fetch(`/api/team/users/${updatedMember.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: updatedMember.email,
+          firstName: updatedMember.firstName,
+          lastName: updatedMember.lastName,
+          role: updatedMember.role
+        })
+      });
+
+      if (response.ok) {
+        setTeamMembers(prevMembers =>
+          prevMembers.map(member =>
+            member.id === updatedMember.id ? updatedMember : member
+          )
+        );
+        
+        toast({
+          title: "Membre modifié",
+          description: `Les informations de ${updatedMember.firstName} ${updatedMember.lastName} ont été sauvegardées`,
+        });
+        setIsEditModalOpen(false);
+        setMemberToEdit(null);
+      } else {
+        throw new Error('Erreur lors de la mise à jour');
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de sauvegarder les modifications",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleProjectToggle = (projectId: number) => {
