@@ -6,20 +6,50 @@ Le système d'invitation par email est actuellement en mode démonstration. Pour
 
 ## Services d'email recommandés
 
-### 1. SendGrid (Recommandé)
+### 1. Brevo (SendinBlue) - Recommandé
+- **Avantages** : Gratuit jusqu'à 300 emails/jour, interface française, facile à configurer
+- **Prix** : Gratuit pour 300 emails/jour, puis à partir de 25€/mois
+- **Documentation** : https://developers.brevo.com/
+
+### 2. SendGrid
 - **Avantages** : Gratuit jusqu'à 100 emails/jour, facile à configurer
 - **Prix** : Gratuit pour 100 emails/jour, puis à partir de 15$/mois
 - **Documentation** : https://sendgrid.com/docs/
 
-### 2. Mailgun
+### 3. Mailgun
 - **Avantages** : Gratuit pour les 3 premiers mois (5000 emails/mois)
 - **Prix** : Gratuit puis 35$/mois pour 50k emails
 - **Documentation** : https://documentation.mailgun.com/
 
-### 3. AWS SES
+### 4. AWS SES
 - **Avantages** : Très économique, intégration AWS
 - **Prix** : 0,10$ pour 1000 emails
 - **Documentation** : https://aws.amazon.com/ses/
+
+## Configuration avec Brevo (SendinBlue)
+
+### 1. Créer un compte Brevo
+1. Allez sur https://www.brevo.com/
+2. Créez votre compte gratuit
+3. Vérifiez votre email
+
+### 2. Obtenir votre clé API
+1. Connectez-vous à Brevo
+2. Allez dans votre profil (coin supérieur droit) > Clés API
+3. Cliquez sur "Générer une nouvelle clé API"
+4. Nommez-la "ProjectFlow"
+5. Copiez la clé générée (elle commence par "xkeysib-")
+
+### 3. Configurer dans Replit
+1. Dans votre projet Replit, allez dans les Secrets
+2. Ajoutez une nouvelle secret :
+   - **Nom** : `BREVO_API_KEY`
+   - **Valeur** : Votre clé API Brevo
+
+### 4. Configurer l'email d'expéditeur
+1. Dans Brevo, allez dans Expéditeurs et IP
+2. Ajoutez votre domaine ou utilisez l'adresse par défaut
+3. Vérifiez l'email `noreply@votre-domaine.com`
 
 ## Configuration avec SendGrid
 

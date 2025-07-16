@@ -240,7 +240,9 @@ export class EmailService {
       );
 
       // Configuration pour l'envoi réel d'emails
-      if (process.env.SENDGRID_API_KEY) {
+      if (process.env.BREVO_API_KEY) {
+        return await this.sendWithBrevo(email, emailContent);
+      } else if (process.env.SENDGRID_API_KEY) {
         return await this.sendWithSendGrid(email, emailContent);
       } else if (process.env.MAILGUN_API_KEY) {
         return await this.sendWithMailgun(email, emailContent);
@@ -248,7 +250,7 @@ export class EmailService {
         // Mode démonstration - afficher dans la console
         console.log('📧 [MODE DEMO] Email d\'invitation généré pour:', email);
         console.log('📧 [MODE DEMO] Contenu:', emailContent);
-        console.log('📧 [INFO] Pour envoyer de vrais emails, configurez SENDGRID_API_KEY ou MAILGUN_API_KEY');
+        console.log('📧 [INFO] Pour envoyer de vrais emails, configurez BREVO_API_KEY, SENDGRID_API_KEY ou MAILGUN_API_KEY');
         
         return {
           success: true,
@@ -321,6 +323,52 @@ export class EmailService {
         </div>
       </div>
     `;
+  }
+
+  /**
+   * Envoie un email via Brevo (SendinBlue)
+   */
+  private static async sendWithBrevo(
+    email: string,
+    htmlContent: string
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY!,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: {
+            email: process.env.FROM_EMAIL || this.FROM_EMAIL,
+            name: 'ProjectFlow'
+          },
+          to: [{
+            email: email,
+            name: email.split('@')[0]
+          }],
+          subject: 'Invitation à rejoindre ProjectFlow',
+          htmlContent: htmlContent
+        })
+      });
+
+      if (response.ok) {
+        return {
+          success: true,
+          message: `Email envoyé avec succès à ${email} via Brevo`
+        };
+      } else {
+        const errorData = await response.json();
+        throw new Error(`Brevo API Error: ${response.status} - ${errorData.message || 'Erreur inconnue'}`);
+      }
+    } catch (error) {
+      console.error('Erreur Brevo:', error);
+      return {
+        success: false,
+        message: `Erreur Brevo: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+      };
+    }
   }
 
   /**
