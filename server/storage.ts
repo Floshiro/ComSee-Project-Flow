@@ -215,6 +215,40 @@ export class MemStorage implements IStorage {
   }
 
   private initializeDemoData() {
+    // Demo users
+    this.users.set("demo-admin", {
+      id: "demo-admin",
+      firstName: "Admin",
+      lastName: "Système",
+      email: "admin@com-see.com",
+      role: "admin",
+      profileImageUrl: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.users.set("demo-collaborator", {
+      id: "demo-collaborator",
+      firstName: "Marie",
+      lastName: "Dupont",
+      email: "marie.dupont@com-see.com",
+      role: "collaborator",
+      profileImageUrl: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.users.set("demo-client", {
+      id: "demo-client",
+      firstName: "Jean",
+      lastName: "Martin",
+      email: "jean.martin@client.com",
+      role: "client",
+      profileImageUrl: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
     // Demo products
     this.products.set(1, {
       id: 1,

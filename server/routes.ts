@@ -714,6 +714,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const userData = req.body;
       
+      // Vérifier si l'utilisateur existe
+      const existingUser = await storage.getUser(id);
+      if (!existingUser) {
+        return res.status(404).json({ message: 'Utilisateur non trouvé' });
+      }
+      
       const updatedUser = await storage.updateUser(id, userData);
       res.json(updatedUser);
     } catch (error) {
@@ -725,6 +731,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/team/users/:id', async (req, res) => {
     try {
       const { id } = req.params;
+      
+      // Vérifier si l'utilisateur existe
+      const user = await storage.getUser(id);
+      if (!user) {
+        return res.status(404).json({ message: 'Utilisateur non trouvé' });
+      }
+      
+      // Empêcher la suppression de l'admin principal
+      if (user.role === 'admin' && user.email === 'admin@com-see.com') {
+        return res.status(403).json({ message: 'Suppression de l\'admin principal interdite' });
+      }
+      
       await storage.deleteUser(id);
       res.status(204).send();
     } catch (error) {
