@@ -64,8 +64,8 @@ export default function Team() {
     allowedSpaces: []
   });
 
-  // Données de démonstration
-  const teamMembers: TeamMember[] = [
+  // Données de démonstration initiales
+  const initialTeamMembers: TeamMember[] = [
     {
       id: "demo-admin",
       firstName: "Admin",
@@ -98,7 +98,9 @@ export default function Team() {
     }
   ];
 
-  const invitations: TeamInvitation[] = [
+  // État local pour gérer les membres supprimés
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(initialTeamMembers);
+  const [pendingInvitations, setPendingInvitations] = useState<TeamInvitation[]>([
     {
       id: 1,
       email: "nouveau@collaborateur.com",
@@ -117,7 +119,7 @@ export default function Team() {
       createdAt: "2025-07-14",
       expiresAt: "2025-07-21"
     }
-  ];
+  ]);
 
   const projects = [
     { id: 1, name: "Projet Test" },
@@ -139,7 +141,19 @@ export default function Team() {
       return;
     }
 
-    // Simulation d'envoi d'invitation
+    // Ajouter l'invitation à la liste des invitations en attente
+    const newInvitation: TeamInvitation = {
+      id: Date.now(), // ID temporaire
+      email: invitationData.email,
+      role: invitationData.role,
+      status: 'pending',
+      invitedBy: 'admin@com-see.com',
+      createdAt: new Date().toISOString().split('T')[0],
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 7 jours
+    };
+    
+    setPendingInvitations(prev => [...prev, newInvitation]);
+    
     toast({
       title: "Invitation envoyée",
       description: `Invitation envoyée à ${invitationData.email}`,
@@ -182,6 +196,11 @@ export default function Team() {
   };
 
   const cancelInvitation = (invitationId: number) => {
+    // Supprimer l'invitation de la liste
+    setPendingInvitations(prevInvitations => 
+      prevInvitations.filter(invitation => invitation.id !== invitationId)
+    );
+    
     toast({
       title: "Invitation annulée",
       description: "L'invitation a été annulée avec succès",
@@ -202,6 +221,11 @@ export default function Team() {
 
   const removeMember = () => {
     if (memberToRemove) {
+      // Supprimer le membre de la liste
+      setTeamMembers(prevMembers => 
+        prevMembers.filter(member => member.id !== memberToRemove.id)
+      );
+      
       toast({
         title: "Membre supprimé",
         description: `${memberToRemove.firstName} ${memberToRemove.lastName} a été retiré de l'équipe`,
@@ -415,12 +439,12 @@ export default function Team() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Mail className="w-5 h-5" />
-              Invitations en attente ({invitations.length})
+              Invitations en attente ({pendingInvitations.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {invitations.map(invitation => (
+              {pendingInvitations.map(invitation => (
                 <div key={invitation.id} className="p-4 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
                     <div>
