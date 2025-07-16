@@ -31,6 +31,30 @@ export default function ProjectDetail() {
     enabled: !!projectId,
   });
 
+  // Récupérer les membres d'équipe
+  const { data: teamMembers = [] } = useQuery({
+    queryKey: ["/api/team"],
+    queryFn: async () => {
+      const response = await fetch('/api/team');
+      if (!response.ok) {
+        throw new Error('Failed to fetch team members');
+      }
+      return response.json();
+    },
+  });
+
+  // Récupérer les clients
+  const { data: clients = [] } = useQuery({
+    queryKey: ["/api/clients"],
+    queryFn: async () => {
+      const response = await fetch('/api/clients');
+      if (!response.ok) {
+        throw new Error('Failed to fetch clients');
+      }
+      return response.json();
+    },
+  });
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "todo":
@@ -252,9 +276,9 @@ export default function ProjectDetail() {
         projectId={projectId}
         spaceId={project?.spaceId}
         projects={allProjects}
-        users={[]}
+        users={teamMembers}
         task={editingTask}
-        clients={[]}
+        clients={clients}
         onTaskCreated={() => {
           setIsTaskModalOpen(false);
         }}
