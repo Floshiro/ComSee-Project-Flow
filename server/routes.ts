@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
+import teamRoutes from "./teamRoutes";
 import { 
   insertSpaceSchema,
   insertProjectSchema, 
@@ -30,6 +31,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Google Calendar routes
   setupGoogleCalendarRoutes(app);
+
+  // Team management routes
+  app.use('/api/team', teamRoutes);
 
   // Documentation routes
   app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {

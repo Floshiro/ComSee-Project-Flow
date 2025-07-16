@@ -163,6 +163,8 @@ export const clientProducts = pgTable("client_products", {
   notes: text("notes"),
 });
 
+
+
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
 export const insertSpaceSchema = createInsertSchema(spaces).omit({ id: true, createdAt: true, updatedAt: true });
@@ -176,6 +178,7 @@ export const insertActivitySchema = createInsertSchema(activities).omit({ id: tr
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
+
 
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;

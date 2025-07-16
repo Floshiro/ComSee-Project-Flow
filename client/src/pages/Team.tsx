@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -258,6 +258,7 @@ function EditMemberForm({ member, projects, spaces, onSave, onCancel }: EditMemb
 }
 
 export default function Team() {
+  const queryClient = useQueryClient();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
@@ -328,7 +329,7 @@ export default function Team() {
   const [pendingInvitations, setPendingInvitations] = useState<TeamInvitation[]>(initialInvitations);
 
   // Récupération des utilisateurs depuis l'API
-  const { data: apiUsers = [] } = useQuery<User[]>({
+  const { data: apiUsers = [] } = useQuery<TeamMember[]>({
     queryKey: ['/api/team/users'],
     initialData: [],
     retry: false,
@@ -337,22 +338,29 @@ export default function Team() {
     }
   });
 
+  // Récupération des invitations depuis l'API
+  const { data: apiInvitations = [] } = useQuery<TeamInvitation[]>({
+    queryKey: ['/api/team/invitations'],
+    initialData: [],
+    retry: false,
+    onError: (error) => {
+      console.log('Erreur API invitations, utilisation des données locales');
+    }
+  });
+
   // Synchroniser les utilisateurs API avec les données locales
   useEffect(() => {
     if (apiUsers.length > 0) {
-      const syncedMembers = apiUsers.map(user => ({
-        id: user.id,
-        firstName: user.firstName || '',
-        lastName: user.lastName || '',
-        email: user.email || '',
-        role: user.role,
-        projectPermissions: [1], // Permissions par défaut
-        spacePermissions: [1],
-        joinedAt: user.createdAt?.toISOString().split('T')[0] || new Date().toISOString().split('T')[0]
-      }));
-      setTeamMembers(syncedMembers);
+      setTeamMembers(apiUsers);
     }
   }, [apiUsers]);
+
+  // Synchroniser les invitations API avec les données locales
+  useEffect(() => {
+    if (apiInvitations.length > 0) {
+      setPendingInvitations(apiInvitations);
+    }
+  }, [apiInvitations]);
 
   // Récupération des données de projets et espaces
   const { data: projects = [] } = useQuery<Project[]>({
