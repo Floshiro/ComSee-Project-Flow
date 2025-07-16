@@ -227,7 +227,8 @@ export class EmailService {
     invitationId: number
   ): Promise<{ success: boolean; message: string }> {
     try {
-      const invitationLink = `${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}/invite/${invitationId}`;
+      const baseUrl = process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000';
+      const invitationLink = `https://${baseUrl}/invite/${invitationId}`;
       
       const roleText = role === 'admin' ? 'Administrateur' : 
                       role === 'collaborator' ? 'Collaborateur' : 'Client';
