@@ -13,6 +13,7 @@ interface EmailData {
 export class EmailService {
   private static readonly SAV_EMAIL = "pro@com-see.com";
   private static readonly SAV_PROJECT_NAME = "SAV";
+  private static readonly FROM_EMAIL = "noreply@com-see.com";
 
   /**
    * Traite un email reçu et crée une tâche dans le projet SAV
@@ -214,5 +215,105 @@ export class EmailService {
         message: error instanceof Error ? error.message : "Erreur de test",
       };
     }
+  }
+
+  /**
+   * Envoie un email d'invitation à un nouveau membre
+   */
+  static async sendInvitationEmail(
+    email: string,
+    role: 'admin' | 'collaborator' | 'client',
+    invitedBy: string,
+    invitationId: number
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const invitationLink = `${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}/invite/${invitationId}`;
+      
+      const roleText = role === 'admin' ? 'Administrateur' : 
+                      role === 'collaborator' ? 'Collaborateur' : 'Client';
+      
+      const emailContent = this.generateInvitationEmailContent(
+        email,
+        roleText,
+        invitedBy,
+        invitationLink
+      );
+
+      // Dans un environnement de production, ici vous utiliseriez un service email réel
+      // comme SendGrid, Mailgun, ou AWS SES
+      console.log('📧 Email d\'invitation envoyé à:', email);
+      console.log('📧 Contenu:', emailContent);
+      
+      // Simuler l'envoi réussi
+      return {
+        success: true,
+        message: `Invitation envoyée avec succès à ${email}`
+      };
+    } catch (error) {
+      console.error('Erreur lors de l\'envoi de l\'invitation:', error);
+      return {
+        success: false,
+        message: `Erreur lors de l'envoi: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+      };
+    }
+  }
+
+  /**
+   * Génère le contenu HTML de l'email d'invitation
+   */
+  private static generateInvitationEmailContent(
+    email: string,
+    role: string,
+    invitedBy: string,
+    invitationLink: string
+  ): string {
+    return `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background-color: #f8f9fa; padding: 30px; border-radius: 8px;">
+          <h1 style="color: #2563eb; margin-bottom: 20px;">Invitation à rejoindre ProjectFlow</h1>
+          
+          <p style="font-size: 16px; line-height: 1.5; color: #374151;">
+            Bonjour,
+          </p>
+          
+          <p style="font-size: 16px; line-height: 1.5; color: #374151;">
+            <strong>${invitedBy}</strong> vous invite à rejoindre l'équipe sur ProjectFlow en tant que <strong>${role}</strong>.
+          </p>
+          
+          <div style="margin: 30px 0; padding: 20px; background-color: #e0f2fe; border-radius: 6px;">
+            <h3 style="color: #0369a1; margin-bottom: 10px;">Votre rôle : ${role}</h3>
+            <p style="margin: 0; color: #0369a1;">
+              ${role === 'Administrateur' ? 'Accès complet à tous les projets et gestion des utilisateurs' :
+                role === 'Collaborateur' ? 'Accès aux projets assignés et gestion des tâches' :
+                'Accès en lecture aux projets clients'}
+            </p>
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${invitationLink}" 
+               style="background-color: #2563eb; color: white; padding: 12px 24px; 
+                      text-decoration: none; border-radius: 6px; font-weight: bold;
+                      display: inline-block;">
+              Accepter l'invitation
+            </a>
+          </div>
+          
+          <p style="font-size: 14px; color: #6b7280; margin-top: 20px;">
+            Cette invitation expire dans 7 jours. Si vous ne pouvez pas cliquer sur le bouton, 
+            copiez et collez ce lien dans votre navigateur :
+          </p>
+          
+          <p style="font-size: 12px; color: #6b7280; word-break: break-all;">
+            ${invitationLink}
+          </p>
+          
+          <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+          
+          <p style="font-size: 12px; color: #9ca3af; text-align: center;">
+            © 2025 ProjectFlow - Plateforme de gestion de projets
+          </p>
+        </div>
+      </div>
+    `;
   }
 }

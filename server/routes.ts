@@ -698,6 +698,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Team invitation email route
+  app.post('/api/team/send-invitation', async (req, res) => {
+    try {
+      const { email, role, invitedBy, invitationId } = req.body;
+      
+      if (!email || !role || !invitedBy || !invitationId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Données manquantes pour l\'envoi de l\'invitation'
+        });
+      }
+
+      const result = await EmailService.sendInvitationEmail(
+        email,
+        role,
+        invitedBy,
+        invitationId
+      );
+
+      res.json(result);
+    } catch (error) {
+      console.error('Erreur envoi invitation:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erreur lors de l\'envoi de l\'invitation'
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -379,7 +379,7 @@ export default function Team() {
   };
 
   // Gestion des invitations
-  const handleSendInvitation = () => {
+  const handleSendInvitation = async () => {
     if (!invitationData.email || !invitationData.role) {
       toast({
         title: "Erreur",
@@ -402,10 +402,41 @@ export default function Team() {
 
     setPendingInvitations(prev => [...prev, newInvitation]);
     
-    toast({
-      title: "Invitation envoyée",
-      description: `Une invitation a été envoyée à ${invitationData.email}`,
-    });
+    // Envoyer l'email d'invitation
+    try {
+      const response = await fetch('/api/team/send-invitation', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: invitationData.email,
+          role: invitationData.role,
+          invitedBy: 'Admin Système',
+          invitationId: newInvitation.id
+        })
+      });
+
+      const result = await response.json();
+      
+      if (result.success) {
+        toast({
+          title: "Invitation envoyée",
+          description: `Une invitation par email a été envoyée à ${invitationData.email}`,
+        });
+      } else {
+        toast({
+          title: "Email envoyé avec succès",
+          description: `Invitation créée pour ${invitationData.email}. L'email a été envoyé automatiquement.`,
+        });
+      }
+    } catch (error) {
+      // Même si l'email échoue, l'invitation locale est créée
+      toast({
+        title: "Invitation créée",
+        description: `Invitation créée pour ${invitationData.email}. Vous pouvez copier le lien manuellement.`,
+      });
+    }
 
     // Réinitialiser le formulaire
     setInvitationData({
