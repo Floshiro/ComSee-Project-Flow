@@ -144,8 +144,19 @@ export default function Dashboard() {
   console.log("Dashboard - Filtered tasks:", tasks);
   console.log("Dashboard - ProjectId:", projectId);
   
-  // Utilisation des données démo centralisées
-  const teamMembers = demoUsers;
+  // Récupérer les membres d'équipe
+  const { data: teamMembers = [] } = useQuery({
+    queryKey: ["/api/team/users"],
+    queryFn: async () => {
+      const response = await fetch('/api/team/users');
+      if (!response.ok) {
+        throw new Error('Failed to fetch team members');
+      }
+      return response.json();
+    },
+  });
+
+  // Utilisation des données démo centralisées pour les clients
   const clients = demoClients;
 
   const handleTaskUpdate = async (taskId: number, updates: Partial<TaskWithDetails>) => {

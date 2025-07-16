@@ -33,9 +33,9 @@ export default function ProjectDetail() {
 
   // Récupérer les membres d'équipe
   const { data: teamMembers = [] } = useQuery({
-    queryKey: ["/api/team"],
+    queryKey: ["/api/team/users"],
     queryFn: async () => {
-      const response = await fetch('/api/team');
+      const response = await fetch('/api/team/users');
       if (!response.ok) {
         throw new Error('Failed to fetch team members');
       }
