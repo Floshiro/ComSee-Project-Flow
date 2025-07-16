@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,10 +23,11 @@ import {
   XCircle,
   Copy,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  Edit,
+  Save
 } from "lucide-react";
 
-// Types de démonstration pour l'équipe
 interface TeamMember {
   id: string;
   firstName: string;
@@ -35,6 +38,18 @@ interface TeamMember {
   projectPermissions: number[];
   spacePermissions: number[];
   joinedAt: string;
+}
+
+interface Project {
+  id: number;
+  name: string;
+  description: string;
+}
+
+interface Space {
+  id: number;
+  name: string;
+  description: string;
 }
 
 interface TeamInvitation {
@@ -54,9 +69,139 @@ interface InvitationData {
   allowedSpaces: number[];
 }
 
+interface EditMemberFormProps {
+  member: TeamMember;
+  projects: Project[];
+  spaces: Space[];
+  onSave: (member: TeamMember) => void;
+  onCancel: () => void;
+}
+
+function EditMemberForm({ member, projects, spaces, onSave, onCancel }: EditMemberFormProps) {
+  const [editData, setEditData] = useState({
+    role: member.role,
+    projectPermissions: member.projectPermissions,
+    spacePermissions: member.spacePermissions
+  });
+
+  const handleSave = () => {
+    const updatedMember: TeamMember = {
+      ...member,
+      role: editData.role,
+      projectPermissions: editData.projectPermissions,
+      spacePermissions: editData.spacePermissions
+    };
+    onSave(updatedMember);
+  };
+
+  const handleProjectToggle = (projectId: number) => {
+    setEditData(prev => ({
+      ...prev,
+      projectPermissions: prev.projectPermissions.includes(projectId)
+        ? prev.projectPermissions.filter(id => id !== projectId)
+        : [...prev.projectPermissions, projectId]
+    }));
+  };
+
+  const handleSpaceToggle = (spaceId: number) => {
+    setEditData(prev => ({
+      ...prev,
+      spacePermissions: prev.spacePermissions.includes(spaceId)
+        ? prev.spacePermissions.filter(id => id !== spaceId)
+        : [...prev.spacePermissions, spaceId]
+    }));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+        <Avatar>
+          <AvatarImage src={member.profileImageUrl || ""} alt={member.firstName} />
+          <AvatarFallback>
+            {member.firstName.charAt(0)}{member.lastName.charAt(0)}
+          </AvatarFallback>
+        </Avatar>
+        <div>
+          <h3 className="font-semibold">{member.firstName} {member.lastName}</h3>
+          <p className="text-sm text-gray-600">{member.email}</p>
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="role">Rôle</Label>
+        <Select value={editData.role} onValueChange={(value: 'admin' | 'collaborator' | 'client') => setEditData(prev => ({ ...prev, role: value }))}>
+          <SelectTrigger>
+            <SelectValue placeholder="Sélectionner un rôle" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="admin">Administrateur</SelectItem>
+            <SelectItem value="collaborator">Collaborateur</SelectItem>
+            <SelectItem value="client">Client</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <Label>Projets autorisés</Label>
+        <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
+          {projects.map(project => (
+            <div key={project.id} className="flex items-center space-x-2">
+              <Checkbox
+                id={`project-${project.id}`}
+                checked={editData.projectPermissions.includes(project.id)}
+                onCheckedChange={() => handleProjectToggle(project.id)}
+              />
+              <Label htmlFor={`project-${project.id}`} className="text-sm">
+                {project.name}
+              </Label>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <Label>Espaces autorisés</Label>
+        <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
+          {spaces.map(space => (
+            <div key={space.id} className="flex items-center space-x-2">
+              <Checkbox
+                id={`space-${space.id}`}
+                checked={editData.spacePermissions.includes(space.id)}
+                onCheckedChange={() => handleSpaceToggle(space.id)}
+              />
+              <Label htmlFor={`space-${space.id}`} className="text-sm">
+                {space.name}
+              </Label>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-blue-50 p-3 rounded-lg">
+        <p className="text-sm text-blue-800">
+          <strong>Note :</strong> Les permissions définissent les projets et espaces auxquels l'utilisateur aura accès. 
+          Si aucune permission n'est sélectionnée, l'utilisateur aura accès à tous les projets selon son rôle.
+        </p>
+      </div>
+
+      <div className="flex gap-2 pt-4">
+        <Button onClick={handleSave} className="flex-1">
+          <Save className="w-4 h-4 mr-2" />
+          Sauvegarder
+        </Button>
+        <Button variant="outline" onClick={onCancel} className="flex-1">
+          Annuler
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function Team() {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
+  const [memberToEdit, setMemberToEdit] = useState<TeamMember | null>(null);
   const [invitationData, setInvitationData] = useState<InvitationData>({
     email: '',
     role: 'collaborator',
@@ -93,49 +238,93 @@ export default function Team() {
       email: "jean.martin@client.com",
       role: "client",
       projectPermissions: [1],
-      spacePermissions: [1],
-      joinedAt: "2025-02-01"
+      spacePermissions: [],
+      joinedAt: "2025-01-20"
     }
   ];
 
-  // État local pour gérer les membres supprimés
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(initialTeamMembers);
-  const [pendingInvitations, setPendingInvitations] = useState<TeamInvitation[]>([
+  const initialInvitations: TeamInvitation[] = [
     {
       id: 1,
-      email: "nouveau@collaborateur.com",
+      email: "nouveau@com-see.com",
       role: "collaborator",
       status: "pending",
-      invitedBy: "admin@com-see.com",
-      createdAt: "2025-07-15",
-      expiresAt: "2025-07-22"
+      invitedBy: "Admin Système",
+      createdAt: "2025-01-25",
+      expiresAt: "2025-02-01"
     },
     {
       id: 2,
-      email: "client@entreprise.com",
+      email: "client@exemple.com",
       role: "client",
-      status: "pending",
-      invitedBy: "admin@com-see.com",
-      createdAt: "2025-07-14",
-      expiresAt: "2025-07-21"
+      status: "expired",
+      invitedBy: "Marie Dupont",
+      createdAt: "2025-01-10",
+      expiresAt: "2025-01-17"
     }
-  ]);
-
-  const projects = [
-    { id: 1, name: "Projet Test" },
-    { id: 2, name: "SAV" }
   ];
 
-  const spaces = [
-    { id: 1, name: "Espace Test" },
-    { id: 2, name: "Service Client" }
-  ];
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(initialTeamMembers);
+  const [pendingInvitations, setPendingInvitations] = useState<TeamInvitation[]>(initialInvitations);
 
+  // Récupération des données de projets et espaces
+  const { data: projects = [] } = useQuery<Project[]>({
+    queryKey: ['/api/projects'],
+    initialData: [
+      { id: 1, name: "Projet Test", description: "Description du projet test" },
+      { id: 2, name: "Site Web", description: "Site web de l'entreprise" }
+    ]
+  });
+
+  const { data: spaces = [] } = useQuery<Space[]>({
+    queryKey: ['/api/spaces'],
+    initialData: [
+      { id: 1, name: "Espace Test", description: "Description de l'espace test" },
+      { id: 2, name: "Marketing", description: "Espace marketing" }
+    ]
+  });
+
+  // Fonctions utilitaires
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('fr-FR');
+  };
+
+  const getInitials = (firstName: string, lastName: string) => {
+    return (firstName.charAt(0) + lastName.charAt(0)).toUpperCase();
+  };
+
+  const getRoleColor = (role: string) => {
+    switch (role) {
+      case 'admin':
+        return 'bg-red-100 text-red-800';
+      case 'collaborator':
+        return 'bg-blue-100 text-blue-800';
+      case 'client':
+        return 'bg-green-100 text-green-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'accepted':
+        return 'bg-green-100 text-green-800';
+      case 'expired':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  // Gestion des invitations
   const handleSendInvitation = () => {
-    if (!invitationData.email) {
+    if (!invitationData.email || !invitationData.role) {
       toast({
-        title: "Email requis",
-        description: "Veuillez saisir une adresse email",
+        title: "Erreur",
+        description: "Veuillez remplir tous les champs obligatoires",
         variant: "destructive",
       });
       return;
@@ -147,43 +336,26 @@ export default function Team() {
       email: invitationData.email,
       role: invitationData.role,
       status: 'pending',
-      invitedBy: 'admin@com-see.com',
-      createdAt: new Date().toISOString().split('T')[0],
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 7 jours
+      invitedBy: 'Admin Système',
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 jours
     };
-    
+
     setPendingInvitations(prev => [...prev, newInvitation]);
     
     toast({
       title: "Invitation envoyée",
-      description: `Invitation envoyée à ${invitationData.email}`,
+      description: `Une invitation a été envoyée à ${invitationData.email}`,
     });
-    
-    setIsInviteModalOpen(false);
+
+    // Réinitialiser le formulaire
     setInvitationData({
       email: '',
       role: 'collaborator',
       allowedProjects: [],
       allowedSpaces: []
     });
-  };
-
-  const handleProjectPermissionChange = (projectId: number, checked: boolean) => {
-    setInvitationData(prev => ({
-      ...prev,
-      allowedProjects: checked 
-        ? [...prev.allowedProjects, projectId]
-        : prev.allowedProjects.filter(id => id !== projectId)
-    }));
-  };
-
-  const handleSpacePermissionChange = (spaceId: number, checked: boolean) => {
-    setInvitationData(prev => ({
-      ...prev,
-      allowedSpaces: checked 
-        ? [...prev.allowedSpaces, spaceId]
-        : prev.allowedSpaces.filter(id => id !== spaceId)
-    }));
+    setIsInviteModalOpen(false);
   };
 
   const copyInvitationLink = (invitationId: number) => {
@@ -196,22 +368,19 @@ export default function Team() {
   };
 
   const cancelInvitation = (invitationId: number) => {
-    // Supprimer l'invitation de la liste
-    setPendingInvitations(prevInvitations => 
-      prevInvitations.filter(invitation => invitation.id !== invitationId)
-    );
-    
+    setPendingInvitations(prev => prev.filter(inv => inv.id !== invitationId));
     toast({
       title: "Invitation annulée",
-      description: "L'invitation a été annulée avec succès",
+      description: "L'invitation a été annulée",
     });
   };
 
+  // Gestion des membres
   const confirmRemoveMember = (member: TeamMember) => {
     if (member.id === "demo-admin") {
       toast({
         title: "Action non autorisée",
-        description: "Impossible de supprimer l'administrateur principal",
+        description: "Vous ne pouvez pas supprimer l'administrateur principal",
         variant: "destructive",
       });
       return;
@@ -234,38 +403,52 @@ export default function Team() {
     }
   };
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case 'admin': return 'bg-red-100 text-red-800';
-      case 'collaborator': return 'bg-blue-100 text-blue-800';
-      case 'client': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+  const openEditModal = (member: TeamMember) => {
+    setMemberToEdit(member);
+    setIsEditModalOpen(true);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800';
-      case 'accepted': return 'bg-green-100 text-green-800';
-      case 'expired': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+  const handleEditMember = (updatedMember: TeamMember) => {
+    setTeamMembers(prevMembers =>
+      prevMembers.map(member =>
+        member.id === updatedMember.id ? updatedMember : member
+      )
+    );
+    
+    toast({
+      title: "Membre modifié",
+      description: `Les informations de ${updatedMember.firstName} ${updatedMember.lastName} ont été mises à jour`,
+    });
+    setIsEditModalOpen(false);
+    setMemberToEdit(null);
   };
 
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName[0] || ""}${lastName[0] || ""}`.toUpperCase();
+  const handleProjectToggle = (projectId: number) => {
+    setInvitationData(prev => ({
+      ...prev,
+      allowedProjects: prev.allowedProjects.includes(projectId)
+        ? prev.allowedProjects.filter(id => id !== projectId)
+        : [...prev.allowedProjects, projectId]
+    }));
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('fr-FR');
+  const handleSpaceToggle = (spaceId: number) => {
+    setInvitationData(prev => ({
+      ...prev,
+      allowedSpaces: prev.allowedSpaces.includes(spaceId)
+        ? prev.allowedSpaces.filter(id => id !== spaceId)
+        : [...prev.allowedSpaces, spaceId]
+    }));
   };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Users className="w-6 h-6 text-blue-600" />
-          <h1 className="text-2xl font-bold">Gestion d'équipe</h1>
+        <div>
+          <h1 className="text-3xl font-bold">Équipe</h1>
+          <p className="text-gray-600">
+            Gérez les membres de votre équipe et leurs permissions
+          </p>
         </div>
         
         <Dialog open={isInviteModalOpen} onOpenChange={setIsInviteModalOpen}>
@@ -275,77 +458,71 @@ export default function Team() {
               Inviter un membre
             </Button>
           </DialogTrigger>
-          
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Inviter un nouveau membre</DialogTitle>
             </DialogHeader>
             
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="email">Adresse email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={invitationData.email}
-                  onChange={(e) => setInvitationData(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="exemple@email.com"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="role">Rôle</Label>
-                <Select
-                  value={invitationData.role}
-                  onValueChange={(value: 'admin' | 'collaborator' | 'client') => 
-                    setInvitationData(prev => ({ ...prev, role: value }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">Administrateur</SelectItem>
-                    <SelectItem value="collaborator">Collaborateur</SelectItem>
-                    <SelectItem value="client">Client</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div>
-                <Label>Accès aux espaces</Label>
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  {spaces.map(space => (
-                    <div key={space.id} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`space-${space.id}`}
-                        checked={invitationData.allowedSpaces.includes(space.id)}
-                        onCheckedChange={(checked) => 
-                          handleSpacePermissionChange(space.id, checked as boolean)
-                        }
-                      />
-                      <Label htmlFor={`space-${space.id}`} className="text-sm">
-                        {space.name}
-                      </Label>
-                    </div>
-                  ))}
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="email">Email *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="email@exemple.com"
+                    value={invitationData.email}
+                    onChange={(e) => setInvitationData(prev => ({ ...prev, email: e.target.value }))}
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="role">Rôle *</Label>
+                  <Select value={invitationData.role} onValueChange={(value: 'admin' | 'collaborator' | 'client') => setInvitationData(prev => ({ ...prev, role: value }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sélectionner un rôle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Administrateur</SelectItem>
+                      <SelectItem value="collaborator">Collaborateur</SelectItem>
+                      <SelectItem value="client">Client</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-              
+
+              <Separator />
+
               <div>
-                <Label>Accès aux projets</Label>
-                <div className="grid grid-cols-2 gap-2 mt-2">
+                <Label>Projets autorisés</Label>
+                <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
                   {projects.map(project => (
                     <div key={project.id} className="flex items-center space-x-2">
                       <Checkbox
                         id={`project-${project.id}`}
                         checked={invitationData.allowedProjects.includes(project.id)}
-                        onCheckedChange={(checked) => 
-                          handleProjectPermissionChange(project.id, checked as boolean)
-                        }
+                        onCheckedChange={() => handleProjectToggle(project.id)}
                       />
                       <Label htmlFor={`project-${project.id}`} className="text-sm">
                         {project.name}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label>Espaces autorisés</Label>
+                <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
+                  {spaces.map(space => (
+                    <div key={space.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`space-${space.id}`}
+                        checked={invitationData.allowedSpaces.includes(space.id)}
+                        onCheckedChange={() => handleSpaceToggle(space.id)}
+                      />
+                      <Label htmlFor={`space-${space.id}`} className="text-sm">
+                        {space.name}
                       </Label>
                     </div>
                   ))}
@@ -375,6 +552,25 @@ export default function Team() {
                 </Button>
               </div>
             </div>
+          </DialogContent>
+        </Dialog>
+        
+        {/* Modal d'édition de membre */}
+        <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Modifier le membre</DialogTitle>
+            </DialogHeader>
+            
+            {memberToEdit && (
+              <EditMemberForm 
+                member={memberToEdit}
+                projects={projects}
+                spaces={spaces}
+                onSave={handleEditMember}
+                onCancel={() => setIsEditModalOpen(false)}
+              />
+            )}
           </DialogContent>
         </Dialog>
       </div>
@@ -418,15 +614,25 @@ export default function Team() {
                       <p>Projets: {member.projectPermissions.length}</p>
                       <p>Espaces: {member.spacePermissions.length}</p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => confirmRemoveMember(member)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      disabled={member.id === "demo-admin"}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEditModal(member)}
+                        className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => confirmRemoveMember(member)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        disabled={member.id === "demo-admin"}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -535,33 +741,23 @@ export default function Team() {
         </CardContent>
       </Card>
 
-      {/* Dialogue de confirmation de suppression */}
+      {/* Dialog de confirmation de suppression */}
       <AlertDialog open={!!memberToRemove} onOpenChange={() => setMemberToRemove(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-500" />
+              <AlertTriangle className="w-5 h-5 text-red-600" />
               Confirmer la suppression
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {memberToRemove && (
-                <>
-                  Êtes-vous sûr de vouloir supprimer <strong>{memberToRemove.firstName} {memberToRemove.lastName}</strong> de l'équipe ?
-                  <br /><br />
-                  Cette action est irréversible et le membre perdra l'accès à tous ses projets et espaces assignés.
-                </>
-              )}
+              Êtes-vous sûr de vouloir supprimer {memberToRemove?.firstName} {memberToRemove?.lastName} de l'équipe ? 
+              Cette action ne peut pas être annulée.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setMemberToRemove(null)}>
-              Annuler
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={removeMember}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              Supprimer le membre
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={removeMember} className="bg-red-600 hover:bg-red-700">
+              Supprimer
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
