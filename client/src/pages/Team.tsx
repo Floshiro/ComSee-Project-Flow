@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
 import { 
@@ -19,7 +20,8 @@ import {
   CheckCircle, 
   XCircle,
   Copy,
-  Trash2
+  Trash2,
+  AlertTriangle
 } from "lucide-react";
 
 // Types de démonstration pour l'équipe
@@ -54,6 +56,7 @@ interface InvitationData {
 
 export default function Team() {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
   const [invitationData, setInvitationData] = useState<InvitationData>({
     email: '',
     role: 'collaborator',
@@ -183,6 +186,28 @@ export default function Team() {
       title: "Invitation annulée",
       description: "L'invitation a été annulée avec succès",
     });
+  };
+
+  const confirmRemoveMember = (member: TeamMember) => {
+    if (member.id === "demo-admin") {
+      toast({
+        title: "Action non autorisée",
+        description: "Impossible de supprimer l'administrateur principal",
+        variant: "destructive",
+      });
+      return;
+    }
+    setMemberToRemove(member);
+  };
+
+  const removeMember = () => {
+    if (memberToRemove) {
+      toast({
+        title: "Membre supprimé",
+        description: `${memberToRemove.firstName} ${memberToRemove.lastName} a été retiré de l'équipe`,
+      });
+      setMemberToRemove(null);
+    }
   };
 
   const getRoleColor = (role: string) => {
@@ -369,6 +394,15 @@ export default function Team() {
                       <p>Projets: {member.projectPermissions.length}</p>
                       <p>Espaces: {member.spacePermissions.length}</p>
                     </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => confirmRemoveMember(member)}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      disabled={member.id === "demo-admin"}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -476,6 +510,38 @@ export default function Team() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Dialogue de confirmation de suppression */}
+      <AlertDialog open={!!memberToRemove} onOpenChange={() => setMemberToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+              Confirmer la suppression
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {memberToRemove && (
+                <>
+                  Êtes-vous sûr de vouloir supprimer <strong>{memberToRemove.firstName} {memberToRemove.lastName}</strong> de l'équipe ?
+                  <br /><br />
+                  Cette action est irréversible et le membre perdra l'accès à tous ses projets et espaces assignés.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setMemberToRemove(null)}>
+              Annuler
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={removeMember}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Supprimer le membre
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
