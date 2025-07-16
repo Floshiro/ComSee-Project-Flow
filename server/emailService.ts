@@ -239,16 +239,22 @@ export class EmailService {
         invitationLink
       );
 
-      // Dans un environnement de production, ici vous utiliseriez un service email réel
-      // comme SendGrid, Mailgun, ou AWS SES
-      console.log('📧 Email d\'invitation envoyé à:', email);
-      console.log('📧 Contenu:', emailContent);
-      
-      // Simuler l'envoi réussi
-      return {
-        success: true,
-        message: `Invitation envoyée avec succès à ${email}`
-      };
+      // Configuration pour l'envoi réel d'emails
+      if (process.env.SENDGRID_API_KEY) {
+        return await this.sendWithSendGrid(email, emailContent);
+      } else if (process.env.MAILGUN_API_KEY) {
+        return await this.sendWithMailgun(email, emailContent);
+      } else {
+        // Mode démonstration - afficher dans la console
+        console.log('📧 [MODE DEMO] Email d\'invitation généré pour:', email);
+        console.log('📧 [MODE DEMO] Contenu:', emailContent);
+        console.log('📧 [INFO] Pour envoyer de vrais emails, configurez SENDGRID_API_KEY ou MAILGUN_API_KEY');
+        
+        return {
+          success: true,
+          message: `[MODE DEMO] Invitation générée pour ${email} - Consultez la console pour le contenu`
+        };
+      }
     } catch (error) {
       console.error('Erreur lors de l\'envoi de l\'invitation:', error);
       return {
@@ -315,5 +321,99 @@ export class EmailService {
         </div>
       </div>
     `;
+  }
+
+  /**
+   * Envoie un email via SendGrid
+   */
+  private static async sendWithSendGrid(
+    email: string,
+    htmlContent: string
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.SENDGRID_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          personalizations: [{
+            to: [{ email }],
+            subject: 'Invitation à rejoindre ProjectFlow'
+          }],
+          from: {
+            email: process.env.FROM_EMAIL || this.FROM_EMAIL,
+            name: 'ProjectFlow'
+          },
+          content: [{
+            type: 'text/html',
+            value: htmlContent
+          }]
+        })
+      });
+
+      if (response.ok) {
+        return {
+          success: true,
+          message: `Email envoyé avec succès à ${email} via SendGrid`
+        };
+      } else {
+        throw new Error(`SendGrid API Error: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('Erreur SendGrid:', error);
+      return {
+        success: false,
+        message: `Erreur SendGrid: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+      };
+    }
+  }
+
+  /**
+   * Envoie un email via Mailgun
+   */
+  private static async sendWithMailgun(
+    email: string,
+    htmlContent: string
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const domain = process.env.MAILGUN_DOMAIN;
+      const apiKey = process.env.MAILGUN_API_KEY;
+      
+      if (!domain || !apiKey) {
+        throw new Error('Configuration Mailgun incomplète');
+      }
+
+      const formData = new URLSearchParams();
+      formData.append('from', `ProjectFlow <${process.env.FROM_EMAIL || this.FROM_EMAIL}>`);
+      formData.append('to', email);
+      formData.append('subject', 'Invitation à rejoindre ProjectFlow');
+      formData.append('html', htmlContent);
+
+      const response = await fetch(`https://api.mailgun.net/v3/${domain}/messages`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${Buffer.from(`api:${apiKey}`).toString('base64')}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        return {
+          success: true,
+          message: `Email envoyé avec succès à ${email} via Mailgun`
+        };
+      } else {
+        throw new Error(`Mailgun API Error: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('Erreur Mailgun:', error);
+      return {
+        success: false,
+        message: `Erreur Mailgun: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+      };
+    }
   }
 }
