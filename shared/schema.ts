@@ -84,7 +84,9 @@ export const tasks = pgTable("tasks", {
   listId: integer("list_id"), // Appartient à une liste (optionnel)
   parentTaskId: integer("parent_task_id"), // Pour les sous-tâches
   clientId: integer("client_id"), // Nouveau: assignation des tâches aux clients
-  dueDate: timestamp("due_date"),
+  startDate: timestamp("start_date"), // Date de début de la tâche
+  duration: integer("duration"), // Durée en heures
+  dueDate: timestamp("due_date"), // Date d'échéance (calculée automatiquement)
   completed: boolean("completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
