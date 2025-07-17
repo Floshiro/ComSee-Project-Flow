@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -115,18 +115,28 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     return due.toISOString().slice(0, 16); // Format datetime-local
   };
 
-  // Surveiller les changements de date de début et durée pour calculer automatiquement la date d'échéance
+  // Surveiller les changements de date de début et durée
+  const startDate = useWatch({
+    control: form.control,
+    name: "startDate",
+  });
+  
+  const duration = useWatch({
+    control: form.control,
+    name: "duration",
+  });
+
+  // Calculer automatiquement la date d'échéance
   useEffect(() => {
-    const startDate = form.watch("startDate");
-    const duration = form.watch("duration");
-    
+    console.log("TaskModal - Calculating due date with:", { startDate, duration });
     if (startDate && duration) {
       const calculatedDueDate = calculateDueDate(startDate, duration);
+      console.log("TaskModal - Calculated due date:", calculatedDueDate);
       if (calculatedDueDate) {
         form.setValue("dueDate", calculatedDueDate);
       }
     }
-  }, [form.watch("startDate"), form.watch("duration"), form]);
+  }, [startDate, duration, form]);
 
   const addLabel = () => {
     if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
@@ -469,8 +479,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                       <Input 
                         type="datetime-local" 
                         {...field}
-                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ""}
-                        onChange={(e) => field.onChange(e.target.value ? e.target.value : null)}
+                        value={field.value ? (typeof field.value === 'string' ? field.value.slice(0, 16) : new Date(field.value).toISOString().slice(0, 16)) : ""}
+                        onChange={(e) => field.onChange(e.target.value || null)}
                       />
                     </FormControl>
                     <FormMessage />
@@ -510,8 +520,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                       <Input 
                         type="datetime-local" 
                         {...field}
-                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ""}
-                        onChange={(e) => field.onChange(e.target.value ? e.target.value : null)}
+                        value={field.value ? (typeof field.value === 'string' ? field.value.slice(0, 16) : new Date(field.value).toISOString().slice(0, 16)) : ""}
+                        onChange={(e) => field.onChange(e.target.value || null)}
                         className="bg-muted"
                         readOnly
                       />
