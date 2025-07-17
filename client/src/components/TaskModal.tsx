@@ -27,6 +27,8 @@ interface TaskModalProps {
 
 const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
+  startDate: insertTaskSchema.shape.startDate.nullable(),
+  duration: insertTaskSchema.shape.duration.nullable(),
 }).omit({
   listId: true, // Enlever listId complètement du schéma
 });
@@ -51,6 +53,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       projectId: task?.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
       assigneeId: task?.assigneeId || null,
       clientId: task?.clientId || null,
+      startDate: task?.startDate || null,
+      duration: task?.duration || null,
       dueDate: task?.dueDate || null,
       completed: task?.completed || false,
     },
@@ -76,6 +80,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         projectId: task.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
         assigneeId: task.assigneeId || null,
         clientId: task.clientId || null,
+        startDate: task.startDate || null,
+        duration: task.duration || null,
         dueDate: task.dueDate || null,
         completed: task.completed || false,
       });
@@ -91,12 +97,36 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         projectId: projectId || (projects.length > 0 ? projects[0].id : 1),
         assigneeId: null,
         clientId: null,
+        startDate: null,
+        duration: null,
         dueDate: null,
         completed: false,
       });
       setSelectedLabels([]);
     }
   }, [task, isOpen, form, projectId, projects]);
+
+  // Fonction pour calculer automatiquement la date d'échéance
+  const calculateDueDate = (startDate: string | null, duration: number | null) => {
+    if (!startDate || !duration) return null;
+    
+    const start = new Date(startDate);
+    const due = new Date(start.getTime() + (duration * 60 * 60 * 1000)); // durée en heures
+    return due.toISOString().slice(0, 16); // Format datetime-local
+  };
+
+  // Surveiller les changements de date de début et durée pour calculer automatiquement la date d'échéance
+  useEffect(() => {
+    const startDate = form.watch("startDate");
+    const duration = form.watch("duration");
+    
+    if (startDate && duration) {
+      const calculatedDueDate = calculateDueDate(startDate, duration);
+      if (calculatedDueDate) {
+        form.setValue("dueDate", calculatedDueDate);
+      }
+    }
+  }, [form.watch("startDate"), form.watch("duration"), form]);
 
   const addLabel = () => {
     if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
@@ -428,24 +458,69 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
               />
             </div>
             
-            <FormField
-              control={form.control}
-              name="dueDate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Date d'Échéance</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="date" 
-                      {...field}
-                      value={field.value ? new Date(field.value).toISOString().split('T')[0] : ""}
-                      onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : null)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="startDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date de Début</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="datetime-local" 
+                        {...field}
+                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ""}
+                        onChange={(e) => field.onChange(e.target.value ? e.target.value : null)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="duration"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Durée (heures)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="number" 
+                        min="0.5"
+                        step="0.5"
+                        placeholder="Ex: 2"
+                        {...field}
+                        value={field.value || ""}
+                        onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="dueDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date d'Échéance (calculée)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="datetime-local" 
+                        {...field}
+                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ""}
+                        onChange={(e) => field.onChange(e.target.value ? e.target.value : null)}
+                        className="bg-muted"
+                        readOnly
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             
             <div>
               <FormLabel>Étiquettes</FormLabel>
