@@ -80,9 +80,9 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         projectId: task.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
         assigneeId: task.assigneeId || null,
         clientId: task.clientId || null,
-        startDate: task.startDate || null,
+        startDate: task.startDate ? new Date(task.startDate).toISOString().slice(0, 16) : null,
         duration: task.duration || null,
-        dueDate: task.dueDate || null,
+        dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : null,
         completed: task.completed || false,
       });
       setSelectedLabels(task.labels?.map(l => l.name) || []);
@@ -163,6 +163,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         assigneeId: data.assigneeId === "unassigned" ? null : data.assigneeId,
         clientId: data.clientId || null,
         listId: null, // Valeur par défaut pour listId
+        startDate: data.startDate ? new Date(data.startDate).toISOString() : null,
+        dueDate: data.dueDate ? new Date(data.dueDate).toISOString() : null,
       };
 
       let result;

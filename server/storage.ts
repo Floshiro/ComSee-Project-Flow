@@ -287,6 +287,48 @@ export class MemStorage implements IStorage {
     });
 
     this.currentProductId = 4;
+
+    // Demo clients
+    this.clients.set(1, {
+      id: 1,
+      name: "Entreprise Alpha",
+      email: "contact@alpha.com",
+      phone: "+33 1 23 45 67 89",
+      address: "123 Rue de la Paix, 75001 Paris",
+      contactPerson: "Jean Dupont",
+      notes: "Client principal - projets web",
+      ownerId: "demo-admin",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.clients.set(2, {
+      id: 2,
+      name: "Beta Solutions",
+      email: "hello@beta-solutions.fr",
+      phone: "+33 9 87 65 43 21",
+      address: "456 Avenue des Champs, 69000 Lyon",
+      contactPerson: "Marie Martin",
+      notes: "Spécialisé en logiciels métier",
+      ownerId: "demo-admin",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.clients.set(3, {
+      id: 3,
+      name: "Gamma Tech",
+      email: "info@gamma-tech.com",
+      phone: "+33 4 11 22 33 44",
+      address: "789 Boulevard du Commerce, 13000 Marseille",
+      contactPerson: "Pierre Durand",
+      notes: "Startup technologique",
+      ownerId: "demo-admin",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.currentClientId = 4;
   }
 
   // User operations
