@@ -17,6 +17,7 @@ import {
   insertEmailIntegrationSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
+import { webhookService } from "./webhookService";
 import multer from "multer";
 import path from "path";
 
@@ -275,6 +276,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         taskId: task.id,
         projectId: task.projectId,
       });
+
+      // Send webhook notification
+      await webhookService.taskCreated(task);
       
       res.json(task);
     } catch (error) {
@@ -298,6 +302,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         taskId: task.id,
         projectId: task.projectId,
       });
+
+      // Send webhook notification
+      await webhookService.taskUpdated(task, taskData);
       
       res.json(task);
     } catch (error) {
@@ -309,6 +316,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/tasks/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      
+      // Send webhook notification before deletion
+      await webhookService.taskDeleted(id);
+      
       await storage.deleteTask(id);
       res.json({ message: "Task deleted successfully" });
     } catch (error) {
@@ -849,6 +860,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         message: 'Erreur lors de l\'envoi de l\'invitation'
       });
+    }
+  });
+
+  // Webhook configuration routes
+  app.get('/api/webhooks/config', async (req, res) => {
+    try {
+      const config = {
+        makeWebhookUrl: process.env.MAKE_WEBHOOK_URL || "",
+        webhookSecret: process.env.WEBHOOK_SECRET ? "***configuré***" : "",
+        events: ["task.created", "task.updated", "task.deleted"],
+        active: !!(process.env.MAKE_WEBHOOK_URL)
+      };
+      res.json(config);
+    } catch (error) {
+      console.error("Error fetching webhook config:", error);
+      res.status(500).json({ message: "Failed to fetch webhook config" });
+    }
+  });
+
+  app.post('/api/webhooks/test', async (req, res) => {
+    try {
+      const testData = {
+        id: 999,
+        title: "Test Webhook",
+        description: "Tâche de test pour valider le webhook Make",
+        status: "todo",
+        priority: "medium",
+        projectId: 1,
+        assigneeId: null,
+        clientId: null,
+        startDate: null,
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        duration: null,
+        completed: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        comments: [],
+        files: [],
+        labels: []
+      };
+
+      await webhookService.taskCreated(testData as any);
+      res.json({ message: "Webhook de test envoyé avec succès", data: testData });
+    } catch (error) {
+      console.error("Error sending test webhook:", error);
+      res.status(500).json({ message: "Failed to send test webhook" });
     }
   });
 

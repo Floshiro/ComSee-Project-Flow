@@ -15,7 +15,7 @@ import SpaceDetail from "@/pages/SpaceDetail";
 import ProjectDetail from "@/pages/ProjectDetail";
 import { Lists } from "@/pages/Lists";
 import MyTasks from "@/pages/MyTasks";
-import EmailIntegration from "@/pages/EmailIntegration";
+import WebhookIntegration from "@/pages/WebhookIntegration";
 import InviteAccept from "@/pages/InviteAccept";
 import Team from "@/pages/Team";
 import Login from "@/pages/Login";
@@ -50,7 +50,7 @@ function Router() {
         <Route path="/team" component={Team} />
         <Route path="/clients" component={Clients} />
         <Route path="/products" component={Products} />
-        <Route path="/email-integration" component={EmailIntegration} />
+        <Route path="/webhook-integration" component={WebhookIntegration} />
         <Route path="/invite/:invitationId" component={InviteAccept} />
         <Route path="/landing" component={Landing} />
         <Route component={NotFound} />

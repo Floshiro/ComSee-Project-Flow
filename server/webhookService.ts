@@ -1,0 +1,129 @@
+import type { TaskWithDetails } from "@shared/schema";
+
+interface WebhookConfig {
+  url: string;
+  events: string[];
+  active: boolean;
+  secret?: string;
+}
+
+// Configuration des webhooks - peut être stockée en base plus tard
+const WEBHOOK_CONFIGS: WebhookConfig[] = [
+  {
+    url: process.env.MAKE_WEBHOOK_URL || "",
+    events: ["task.created", "task.updated", "task.deleted"],
+    active: true,
+    secret: process.env.WEBHOOK_SECRET
+  }
+];
+
+export class WebhookService {
+  private static instance: WebhookService;
+
+  public static getInstance(): WebhookService {
+    if (!WebhookService.instance) {
+      WebhookService.instance = new WebhookService();
+    }
+    return WebhookService.instance;
+  }
+
+  async sendWebhook(event: string, data: any): Promise<void> {
+    const activeWebhooks = WEBHOOK_CONFIGS.filter(config => 
+      config.active && 
+      config.events.includes(event) && 
+      config.url
+    );
+
+    const promises = activeWebhooks.map(config => this.executeWebhook(config, event, data));
+    
+    try {
+      await Promise.allSettled(promises);
+    } catch (error) {
+      console.error('Erreur lors de l\'envoi des webhooks:', error);
+    }
+  }
+
+  private async executeWebhook(config: WebhookConfig, event: string, data: any): Promise<void> {
+    try {
+      const payload = {
+        event,
+        timestamp: new Date().toISOString(),
+        data
+      };
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ProjectFlow-Webhook/1.0'
+      };
+
+      // Ajouter signature si secret configuré
+      if (config.secret) {
+        const crypto = await import('crypto');
+        const signature = crypto
+          .createHmac('sha256', config.secret)
+          .update(JSON.stringify(payload))
+          .digest('hex');
+        headers['X-Webhook-Signature'] = `sha256=${signature}`;
+      }
+
+      const response = await fetch(config.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        console.error(`Webhook failed: ${response.status} ${response.statusText}`);
+      } else {
+        console.log(`Webhook envoyé avec succès: ${event} vers ${config.url}`);
+      }
+    } catch (error) {
+      console.error(`Erreur webhook vers ${config.url}:`, error);
+    }
+  }
+
+  // Méthodes spécifiques pour les événements de tâches
+  async taskCreated(task: TaskWithDetails): Promise<void> {
+    await this.sendWebhook('task.created', {
+      task: this.formatTaskForWebhook(task)
+    });
+  }
+
+  async taskUpdated(task: TaskWithDetails, changes?: Partial<TaskWithDetails>): Promise<void> {
+    await this.sendWebhook('task.updated', {
+      task: this.formatTaskForWebhook(task),
+      changes
+    });
+  }
+
+  async taskDeleted(taskId: number): Promise<void> {
+    await this.sendWebhook('task.deleted', {
+      taskId
+    });
+  }
+
+  private formatTaskForWebhook(task: TaskWithDetails) {
+    return {
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      priority: task.priority,
+      projectId: task.projectId,
+      assigneeId: task.assigneeId,
+      clientId: task.clientId,
+      startDate: task.startDate,
+      dueDate: task.dueDate,
+      duration: task.duration,
+      completed: task.completed,
+      createdAt: task.createdAt,
+      updatedAt: task.updatedAt,
+      // Informations additionnelles pour Make (à récupérer séparément si nécessaire)
+      projectName: null, // À enrichir avec les données du projet si nécessaire
+      assigneeName: null, // À enrichir avec les données de l'assigné si nécessaire
+      clientName: null // À enrichir avec les données du client si nécessaire
+    };
+  }
+}
+
+export const webhookService = WebhookService.getInstance();

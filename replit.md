@@ -196,6 +196,21 @@ Changelog:
   - Created EMAIL_SETUP.md documentation for email service configuration
   - Added API route for sending invitation emails with validation
   - Enhanced invitation workflow with automatic email notifications
+- July 22, 2025. Logo integration and brand identity implementation
+  - Integrated official logo from provided image asset
+  - Created new brand color palette based on logo (blue and coral/pink colors)
+  - Updated all CSS variables and Tailwind configuration with new brand colors
+  - Modified Logo component to use actual logo image instead of placeholder
+  - Applied consistent brand colors throughout the interface
+- July 22, 2025. Webhook integration system for Make.com automation
+  - Replaced email integration system with comprehensive webhook system
+  - Created WebhookService for automatic task event notifications
+  - Implemented webhooks for task.created, task.updated, and task.deleted events
+  - Added webhook configuration and test routes (/api/webhooks/config, /api/webhooks/test)
+  - Created WebhookIntegration admin page with configuration and testing interface
+  - Added comprehensive documentation for Make.com scenario setup
+  - Updated navigation from "Intégration Email" to "Webhooks Make"
+  - Integrated webhooks into all task CRUD operations for real-time automation
 ```
 
 ## User Preferences

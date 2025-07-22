@@ -22,7 +22,8 @@ import {
   ChevronRight,
   Edit,
   Mail,
-  LogOut
+  LogOut,
+  Webhook
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -76,7 +77,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/clients", icon: Building2, label: "Clients" },
     { href: "/products", icon: Package, label: "Produits" },
-    { href: "/email-integration", icon: Mail, label: "Intégration Email" },
+    { href: "/webhook-integration", icon: Webhook, label: "Webhooks Make" },
   ];
 
   const toggleSpaceExpansion = (spaceId: number) => {
