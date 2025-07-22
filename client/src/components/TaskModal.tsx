@@ -10,8 +10,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask } from "@shared/schema";
+import { z } from "zod";
 import { Plus, X, Upload, Trash2 } from "lucide-react";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { format } from "date-fns";
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -27,8 +29,9 @@ interface TaskModalProps {
 
 const taskSchema = insertTaskSchema.extend({
   title: insertTaskSchema.shape.title.min(1, "Title is required"),
-  startDate: insertTaskSchema.shape.startDate.nullable(),
-  duration: insertTaskSchema.shape.duration.nullable(),
+  startDate: z.string().nullable().optional(),
+  duration: z.number().nullable().optional(),
+  dueDate: z.string().nullable().optional(),
 }).omit({
   listId: true, // Enlever listId complètement du schéma
 });
@@ -36,14 +39,21 @@ const taskSchema = insertTaskSchema.extend({
 export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map(l => l.name) || []);
+  const [selectedLabels, setSelectedLabels] = useState<string[]>(task?.labels?.map((l: any) => l.name) || []);
   const [newLabel, setNewLabel] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
   console.log("TaskModal - projectId:", projectId, "isOpen:", isOpen, "task:", task);
 
-  const form = useForm<InsertTask>({
+  // Fonction utilitaire pour formater les dates pour les inputs
+  const formatDateForInput = (date: Date | string | null): string => {
+    if (!date) return "";
+    const d = typeof date === 'string' ? new Date(date) : date;
+    return format(d, "yyyy-MM-dd'T'HH:mm");
+  };
+
+  const form = useForm<z.infer<typeof taskSchema>>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
       title: task?.title || "",
@@ -80,12 +90,12 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         projectId: task.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
         assigneeId: task.assigneeId || null,
         clientId: task.clientId || null,
-        startDate: task.startDate ? new Date(task.startDate).toISOString().slice(0, 16) : null,
+        startDate: task.startDate ? formatDateForInput(task.startDate) : null,
         duration: task.duration || null,
-        dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : null,
+        dueDate: task.dueDate ? formatDateForInput(task.dueDate) : null,
         completed: task.completed || false,
       });
-      setSelectedLabels(task.labels?.map(l => l.name) || []);
+      setSelectedLabels(task.labels?.map((l: any) => l.name) || []);
     } else if (isOpen && !task) {
       // Reset pour une nouvelle tâche
       console.log("Resetting form for new task");
@@ -149,7 +159,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     setSelectedLabels(selectedLabels.filter(label => label !== labelToRemove));
   };
 
-  const onSubmit = async (data: InsertTask) => {
+  const onSubmit = async (data: z.infer<typeof taskSchema>) => {
     console.log("Submitting task:", data);
     console.log("Form errors:", form.formState.errors);
     setIsCreating(true);

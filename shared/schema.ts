@@ -174,7 +174,10 @@ export const upsertUserSchema = createInsertSchema(users);
 export const insertSpaceSchema = createInsertSchema(spaces).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertListSchema = createInsertSchema(lists).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  startDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+  dueDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+});
 export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, createdAt: true });
 export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });
 export const insertLabelSchema = createInsertSchema(labels).omit({ id: true });
