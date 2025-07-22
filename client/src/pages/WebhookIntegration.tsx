@@ -90,6 +90,41 @@ export default function WebhookIntegration() {
         </div>
       </div>
 
+      {/* Message d'aide pour la configuration */}
+      {!config?.active && (
+        <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-4 mb-6">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+            <div>
+              <h3 className="font-medium text-amber-800 dark:text-amber-200 mb-1">
+                Configuration requise
+              </h3>
+              <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
+                Pour activer les webhooks Make.com, vous devez configurer les variables d'environnement dans Replit :
+              </p>
+              <ol className="text-sm text-amber-700 dark:text-amber-300 space-y-2 pl-4">
+                <li className="flex gap-2">
+                  <span className="font-medium">1.</span>
+                  <span>Cliquez sur l'onglet <strong>"Secrets"</strong> dans le panneau de gauche de Replit</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-medium">2.</span>
+                  <span>Ajoutez la variable <code className="bg-amber-100 dark:bg-amber-900 px-1 rounded font-mono">MAKE_WEBHOOK_URL</code></span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-medium">3.</span>
+                  <span>Collez l'URL de votre webhook Make.com (commence par https://hook.eu1.make.com/...)</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-medium">4.</span>
+                  <span>Redémarrez l'application pour appliquer les changements</span>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Configuration actuelle */}
         <Card>
@@ -138,6 +173,11 @@ export default function WebhookIntegration() {
                   </Button>
                 )}
               </div>
+              {!config?.active && (
+                <p className="text-sm text-amber-600 dark:text-amber-400">
+                  ⚠️ Configurez MAKE_WEBHOOK_URL dans les variables d'environnement Replit
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -147,6 +187,9 @@ export default function WebhookIntegration() {
                 readOnly
                 type="password"
               />
+              <p className="text-xs text-muted-foreground">
+                Optionnel : Variable WEBHOOK_SECRET pour sécuriser les webhooks
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -204,10 +247,41 @@ export default function WebhookIntegration() {
                   3
                 </div>
                 <div>
-                  <strong>Variables d'environnement</strong>
-                  <div className="mt-2 p-2 bg-muted rounded text-xs font-mono">
-                    MAKE_WEBHOOK_URL=https://hook.eu1.make.com/...<br/>
-                    WEBHOOK_SECRET=votre_secret_optionnel
+                  <strong>Configuration dans Replit</strong>
+                  <p className="text-muted-foreground mb-2">
+                    Ajoutez ces variables dans l'onglet "Secrets" de Replit :
+                  </p>
+                  <div className="mt-2 p-3 bg-muted rounded">
+                    <div className="text-xs font-mono space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-blue-600 dark:text-blue-400">MAKE_WEBHOOK_URL</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copyToClipboard("MAKE_WEBHOOK_URL")}
+                          className="h-6 px-2"
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Valeur : https://hook.eu1.make.com/votre-url-webhook
+                      </div>
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-blue-600 dark:text-blue-400">WEBHOOK_SECRET</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copyToClipboard("WEBHOOK_SECRET")}
+                          className="h-6 px-2"
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Valeur : votre_secret_optionnel (pour la sécurité)
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -215,6 +289,18 @@ export default function WebhookIntegration() {
               <div className="flex gap-3">
                 <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold">
                   4
+                </div>
+                <div>
+                  <strong>Redémarrer l'application</strong>
+                  <p className="text-muted-foreground">
+                    Après avoir ajouté les variables, redémarrez l'application pour les prendre en compte
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold">
+                  5
                 </div>
                 <div>
                   <strong>Tester l'intégration</strong>
@@ -250,9 +336,12 @@ export default function WebhookIntegration() {
               </Button>
               
               {!config?.active && (
-                <p className="text-sm text-muted-foreground">
-                  Configurez d'abord l'URL du webhook dans les variables d'environnement
-                </p>
+                <div className="text-sm text-muted-foreground">
+                  <p className="mb-2">⚠️ Configuration requise :</p>
+                  <p className="text-xs">
+                    Ajoutez <code className="bg-muted px-1 rounded font-mono">MAKE_WEBHOOK_URL</code> dans l'onglet "Secrets" de Replit
+                  </p>
+                </div>
               )}
             </div>
 
