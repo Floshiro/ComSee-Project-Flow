@@ -12,7 +12,6 @@ import {
   CheckSquare, 
   Calendar, 
   Users, 
-  Settings,
   Plus,
   FolderOpen,
   Building2,
@@ -77,6 +76,9 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/clients", icon: Building2, label: "Clients" },
     { href: "/products", icon: Package, label: "Produits" },
+  ];
+
+  const settingsItems = [
     { href: "/webhook-integration", icon: Webhook, label: "Webhooks Make" },
   ];
 
@@ -226,13 +228,19 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
       {/* Footer */}
       <div className="p-4 border-t border-[hsl(var(--sidebar-border))] space-y-2">
-        <Button 
-          variant="ghost" 
-          className="w-full justify-start text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg transition-all duration-200"
-        >
-          <Settings className="w-4 h-4 mr-2" />
-          Paramètres
-        </Button>
+        <Link href="/webhook-integration">
+          <Button 
+            variant="ghost" 
+            className={`w-full justify-start rounded-lg transition-all duration-200 ${
+              currentPath === "/webhook-integration"
+                ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+            }`}
+          >
+            <Webhook className="w-4 h-4 mr-2" />
+            Webhooks Make
+          </Button>
+        </Link>
         <Button 
           variant="ghost" 
           className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
