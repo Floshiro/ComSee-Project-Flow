@@ -383,7 +383,9 @@ export default function WebhookIntegration() {
       projectId: 1,
       clientId: "Nom du Client", // ✅ Nom au lieu d'un numéro
       calendarEventId: null
-    }
+    },
+    eventType: "new", // ✅ Indicateur nouvel événement vs modification
+    isNewEvent: true
   }
 }, null, 2)}
                   </pre>

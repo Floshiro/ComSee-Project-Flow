@@ -43,7 +43,7 @@ Si OUI, le problème est dans votre configuration Make. Suivez le guide ci-desso
 
 #### 🆕 Route 1 - Nouvelles tâches
 **Filtre :**
-- `{{1.event}}` Equal to `task.created`
+- `{{1.event}}` Equal to `task.created` OR `{{1.data.eventType}}` Equal to `new`
 
 **Modules :**
 1. **Google Calendar** → Create an Event

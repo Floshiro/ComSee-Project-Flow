@@ -46,9 +46,12 @@ WEBHOOK_SECRET=votre_secret_optionnel
          "dueDate": "2025-01-07",
          "duration": 5,
          "completed": false,
+         "calendarEventId": "google-event-123",
          "createdAt": "2025-01-01T12:00:00.000Z",
          "updatedAt": "2025-01-01T12:00:00.000Z"
-       }
+       },
+       "eventType": "new",
+       "isNewEvent": true
      }
    }
    ```
@@ -57,14 +60,18 @@ WEBHOOK_SECRET=votre_secret_optionnel
 
 ### task.created
 Déclenché lors de la création d'une nouvelle tâche.
+- `eventType`: "new"
+- `isNewEvent`: true
 
 ### task.updated
 Déclenché lors de la mise à jour d'une tâche existante.
 Inclut un champ `changes` avec les modifications apportées.
+- `eventType`: "modification"
+- `isNewEvent`: false
 
 ### task.deleted
 Déclenché lors de la suppression d'une tâche.
-Contient uniquement l'ID de la tâche supprimée.
+Contient uniquement l'ID de la tâche supprimée et le `calendarEventId` pour supprimer l'événement agenda correspondant.
 
 ## 🚨 RÉSOLUTION DU PROBLÈME DE DOUBLONS AGENDA
 

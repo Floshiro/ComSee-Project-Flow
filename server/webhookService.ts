@@ -85,14 +85,18 @@ export class WebhookService {
   // Méthodes spécifiques pour les événements de tâches
   async taskCreated(task: TaskWithDetails): Promise<void> {
     await this.sendWebhook('task.created', {
-      task: this.formatTaskForWebhook(task)
+      task: this.formatTaskForWebhook(task),
+      eventType: 'new', // Nouvel événement
+      isNewEvent: true
     });
   }
 
   async taskUpdated(task: TaskWithDetails, changes?: Partial<TaskWithDetails>): Promise<void> {
     await this.sendWebhook('task.updated', {
       task: this.formatTaskForWebhook(task),
-      changes
+      changes,
+      eventType: 'modification', // Modification d'événement existant
+      isNewEvent: false
     });
   }
 
