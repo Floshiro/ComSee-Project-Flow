@@ -27,7 +27,8 @@ export default function ProjectDetail() {
 
   // Récupérer les tâches du projet
   const { data: tasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
-    queryKey: ["/api/tasks", projectId],
+    queryKey: ["/api/projects", projectId, "tasks"],
+    queryFn: () => fetch(`/api/projects/${projectId}/tasks`).then((res) => res.json()),
     enabled: !!projectId,
   });
 
@@ -167,7 +168,7 @@ export default function ProjectDetail() {
             <CheckSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{tasks.length}</div>
+            <div className="text-2xl font-bold">{Array.isArray(tasks) ? tasks.length : 0}</div>
           </CardContent>
         </Card>
 
@@ -178,7 +179,7 @@ export default function ProjectDetail() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {tasks.filter(t => t.status === "todo").length}
+              {Array.isArray(tasks) ? tasks.filter(t => t.status === "todo").length : 0}
             </div>
           </CardContent>
         </Card>
@@ -190,7 +191,7 @@ export default function ProjectDetail() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {tasks.filter(t => t.status === "in_progress").length}
+              {Array.isArray(tasks) ? tasks.filter(t => t.status === "in_progress").length : 0}
             </div>
           </CardContent>
         </Card>
@@ -202,7 +203,7 @@ export default function ProjectDetail() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {tasks.filter(t => t.status === "done").length}
+              {Array.isArray(tasks) ? tasks.filter(t => t.status === "done").length : 0}
             </div>
           </CardContent>
         </Card>
@@ -215,7 +216,7 @@ export default function ProjectDetail() {
           <div className="text-center py-8">
             <div className="text-muted-foreground">Chargement des tâches...</div>
           </div>
-        ) : tasks.length === 0 ? (
+        ) : !Array.isArray(tasks) || tasks.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <CheckSquare className="w-12 h-12 text-muted-foreground mb-4" />
@@ -231,7 +232,7 @@ export default function ProjectDetail() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {tasks.map((task) => (
+            {Array.isArray(tasks) && tasks.map((task) => (
               <Card key={task.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => handleTaskEdit(task)}>
                 <CardHeader>
                   <div className="flex items-center justify-between">

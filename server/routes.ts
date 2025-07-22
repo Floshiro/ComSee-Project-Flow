@@ -237,7 +237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/projects/:projectId/tasks', isAuthenticated, async (req: any, res) => {
+  app.get('/api/projects/:projectId/tasks', async (req: any, res) => {
     try {
       const projectId = parseInt(req.params.projectId);
       const tasks = await storage.getTasks(projectId);
