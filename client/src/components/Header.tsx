@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search, Bell, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Logo } from "@/components/ui/logo";
 import type { Project, User } from "@shared/schema";
 
 interface HeaderProps {
@@ -27,12 +28,15 @@ export function Header({ project, onCreateTask, teamMembers }: HeaderProps) {
   };
 
   return (
-    <header className="bg-card shadow-sm border-b border-border px-6 py-4">
+    <header className="bg-white dark:bg-gray-900 shadow-sm border-b border-border px-6 py-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <h2 className="text-2xl font-bold text-foreground">
-            {project?.name || "Tableau de Bord"}
-          </h2>
+          <div className="flex items-center space-x-3">
+            <Logo size="sm" showText={false} />
+            <h2 className="text-2xl font-bold text-foreground">
+              {project?.name || "Tableau de Bord"}
+            </h2>
+          </div>
           {project && (
             <Badge variant={getStatusBadge(project.status).variant}>
               {getStatusBadge(project.status).label}

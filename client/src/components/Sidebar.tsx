@@ -24,6 +24,7 @@ import {
   Mail,
   LogOut
 } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
 
 interface SidebarProps {
@@ -45,7 +46,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   });
 
   // Fetch projects from database
-  const { data: projects = [], isLoading: projectsLoading } = useQuery({
+  const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
     enabled: !!user,
     retry: false,
@@ -95,24 +96,23 @@ export function Sidebar({ currentPath }: SidebarProps) {
   };
 
   return (
-    <div className="w-64 bg-card shadow-sm border-r border-border flex flex-col">
+    <div className="w-64 bg-[hsl(var(--sidebar))] shadow-xl border-r border-[hsl(var(--sidebar-border))] flex flex-col">
       {/* Logo & User Info */}
-      <div className="p-6 border-b border-border">
+      <div className="p-6 border-b border-[hsl(var(--sidebar-border))]">
         <div className="flex items-center mb-4">
-          <FolderOpen className="text-primary text-2xl mr-3" />
-          <h1 className="text-xl font-bold text-foreground">ProjectFlow</h1>
+          <Logo size="sm" />
         </div>
         {user && (
           <div className="flex items-center">
             <Avatar className="w-8 h-8 mr-3">
-              <AvatarImage src={user.profileImageUrl || ""} alt={user.firstName || ""} />
-              <AvatarFallback>{getInitials(user.firstName, user.lastName)}</AvatarFallback>
+              <AvatarImage src="" alt={user.firstName || ""} />
+              <AvatarFallback className="bg-[hsl(var(--sidebar-primary))] text-white">{getInitials(user.firstName, user.lastName)}</AvatarFallback>
             </Avatar>
             <div>
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-sm font-medium text-[hsl(var(--sidebar-foreground))]">
                 {user.firstName} {user.lastName}
               </p>
-              <p className="text-xs text-muted-foreground capitalize">{user.role}</p>
+              <p className="text-xs text-[hsl(var(--sidebar-foreground))]/70 capitalize">{user.role}</p>
             </div>
           </div>
         )}
@@ -123,10 +123,10 @@ export function Sidebar({ currentPath }: SidebarProps) {
         {navItems.map((item) => (
           <Link key={item.href} href={item.href}>
             <div
-              className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+              className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
                 currentPath === item.href
-                  ? "text-primary bg-primary/10"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                  : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
               }`}
             >
               <item.icon className="w-4 h-4 mr-3" />
@@ -138,13 +138,13 @@ export function Sidebar({ currentPath }: SidebarProps) {
         {/* Spaces Section */}
         <div className="pt-6">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <h3 className="text-xs font-semibold text-[hsl(var(--sidebar-foreground))]/60 uppercase tracking-wide">
               Espaces
             </h3>
             <Button 
               variant="ghost" 
               size="sm" 
-              className="h-6 w-6 p-0"
+              className="h-6 w-6 p-0 text-[hsl(var(--sidebar-foreground))]/60 hover:text-[hsl(var(--sidebar-primary))] hover:bg-[hsl(var(--sidebar-accent))]/50"
               onClick={() => setIsSpaceModalOpen(true)}
             >
               <Plus className="h-3 w-3" />
@@ -152,7 +152,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           </div>
           <div className="space-y-1">
             {spacesLoading ? (
-              <div className="px-3 py-2 text-sm text-muted-foreground">
+              <div className="px-3 py-2 text-sm text-[hsl(var(--sidebar-foreground))]/60">
                 Chargement des espaces...
               </div>
             ) : Array.isArray(spaces) ? spaces.map((space) => {
@@ -161,7 +161,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
               
               return (
                 <div key={space.id}>
-                  <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer group">
+                  <div className="flex items-center px-3 py-2 text-sm text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer group transition-all duration-200">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -195,7 +195,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
                     <div className="ml-6 space-y-1">
                       {spaceProjects.map((project) => (
                         <Link key={project.id} href={`/projects/${project.id}`}>
-                          <div className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent rounded-md cursor-pointer">
+                          <div className="flex items-center px-3 py-2 text-sm text-[hsl(var(--sidebar-foreground))]/70 hover:bg-[hsl(var(--sidebar-accent))]/30 hover:text-[hsl(var(--sidebar-foreground))] rounded-lg cursor-pointer transition-all duration-200">
                             <div className={`w-2 h-2 rounded-full mr-3 ${getStatusColor(project.status)}`} />
                             <span className="truncate">{project.name}</span>
                           </div>
@@ -204,7 +204,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="w-full justify-start px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+                        className="w-full justify-start px-3 py-2 text-sm text-[hsl(var(--sidebar-foreground))]/60 hover:bg-[hsl(var(--sidebar-accent))]/30 hover:text-[hsl(var(--sidebar-primary))] rounded-lg transition-all duration-200"
                         onClick={() => setIsProjectModalOpen(true)}
                       >
                         <Plus className="h-3 w-3 mr-2" />
@@ -215,7 +215,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
                 </div>
               );
             }) : (
-              <div className="px-3 py-2 text-sm text-muted-foreground">
+              <div className="px-3 py-2 text-sm text-[hsl(var(--sidebar-foreground))]/60">
                 Aucun espace trouvé
               </div>
             )}
@@ -224,17 +224,17 @@ export function Sidebar({ currentPath }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-border space-y-2">
+      <div className="p-4 border-t border-[hsl(var(--sidebar-border))] space-y-2">
         <Button 
           variant="ghost" 
-          className="w-full justify-start"
+          className="w-full justify-start text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg transition-all duration-200"
         >
           <Settings className="w-4 h-4 mr-2" />
           Paramètres
         </Button>
         <Button 
           variant="ghost" 
-          className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+          className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
           onClick={logout}
         >
           <LogOut className="w-4 h-4 mr-2" />
@@ -259,7 +259,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           setEditingSpace(null);
         }}
         onSpaceCreated={(newSpace) => {
-          setExpandedSpaces(prev => new Set([...prev, newSpace.id])); // Ouvrir automatiquement le nouvel espace
+          setExpandedSpaces(prev => new Set(Array.from(prev).concat([newSpace.id]))); // Ouvrir automatiquement le nouvel espace
         }}
         onSpaceUpdated={() => {
           // Spaces will be automatically refreshed by React Query

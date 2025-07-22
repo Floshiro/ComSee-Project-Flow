@@ -154,20 +154,20 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
 
   const getPriorityConfig = (priority: string) => {
     const config = {
-      low: { icon: Clock, color: "text-blue-600", bg: "bg-blue-100", text: "text-blue-800", label: "Faible" },
-      medium: { icon: Clock, color: "text-yellow-600", bg: "bg-yellow-100", text: "text-yellow-800", label: "Moyenne" },
-      high: { icon: AlertCircle, color: "text-red-600", bg: "bg-red-100", text: "text-red-800", label: "Haute" },
-      urgent: { icon: TriangleAlert, color: "text-red-600", bg: "bg-red-100", text: "text-red-800", label: "Urgente" },
+      low: { icon: Clock, color: "text-green-600", className: "priority-low", label: "Faible" },
+      medium: { icon: Clock, color: "text-yellow-600", className: "priority-medium", label: "Moyenne" },
+      high: { icon: AlertCircle, color: "text-orange-600", className: "priority-high", label: "Haute" },
+      urgent: { icon: TriangleAlert, color: "text-red-600", className: "priority-urgent", label: "Urgente" },
     };
     return config[priority as keyof typeof config] || config.medium;
   };
 
   const getStatusConfig = (status: string) => {
     const config = {
-      todo: { label: "À Faire", bg: "bg-gray-100", text: "text-gray-800" },
-      in_progress: { label: "En Cours", bg: "bg-yellow-100", text: "text-yellow-800" },
-      review: { label: "En Révision", bg: "bg-blue-100", text: "text-blue-800" },
-      done: { label: "Terminé", bg: "bg-green-100", text: "text-green-800" },
+      todo: { label: "À Faire", className: "status-todo" },
+      in_progress: { label: "En Cours", className: "status-in_progress" },
+      review: { label: "En Révision", className: "status-review" },
+      done: { label: "Terminé", className: "status-done" },
     };
     return config[status as keyof typeof config] || config.todo;
   };
@@ -180,7 +180,7 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
   const statusConfig = getStatusConfig(task.status);
 
   return (
-    <div className="bg-card rounded-lg shadow-sm border border-border p-4 hover:shadow-md transition-shadow duration-200 cursor-pointer" onClick={handleEdit}>
+    <div className="task-card p-4" onClick={handleEdit}>
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3 flex-1">
           <Checkbox
@@ -203,15 +203,15 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
             <div className="flex items-center space-x-4 mt-2">
               <Badge 
                 variant="outline" 
-                className={`${priorityConfig.bg} ${priorityConfig.text} border-none`}
+                className={`${priorityConfig.className} border-none px-2 py-1 text-xs font-medium rounded-full`}
               >
                 <priorityConfig.icon className="w-3 h-3 mr-1" />
-                {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
+                {priorityConfig.label}
               </Badge>
               
               <Badge 
                 variant="outline" 
-                className={`${statusConfig.bg} ${statusConfig.text} border-none`}
+                className={`${statusConfig.className} border-none px-2 py-1 text-xs font-medium rounded-full`}
               >
                 {task.completed ? (
                   <CheckCircle className="w-3 h-3 mr-1" />
@@ -247,8 +247,10 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
         <div className="flex items-center space-x-3">
           {task.assignee && (
             <Avatar className="w-8 h-8">
-              <AvatarImage src={task.assignee.profileImageUrl || ""} alt={task.assignee.firstName || ""} />
-              <AvatarFallback>{getInitials(task.assignee.firstName, task.assignee.lastName)}</AvatarFallback>
+              <AvatarImage src="" alt={task.assignee.firstName || ""} />
+              <AvatarFallback className="bg-[hsl(var(--clickup-purple))] text-white text-xs">
+                {getInitials(task.assignee.firstName, task.assignee.lastName)}
+              </AvatarFallback>
             </Avatar>
           )}
           <DropdownMenu>

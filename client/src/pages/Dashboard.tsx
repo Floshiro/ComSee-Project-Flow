@@ -283,22 +283,36 @@ export default function Dashboard() {
       )}
       
       {location === "/" ? (
-        <div className="flex-1 overflow-y-auto p-6">
-          <div className="text-center py-12">
-            <div className="text-muted-foreground">
-              <div className="text-6xl mb-4">🏠</div>
-              <h3 className="text-lg font-medium mb-2">Bienvenue dans ProjectFlow</h3>
-              <p className="text-sm mb-4">Sélectionnez un projet dans la barre latérale pour commencer</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
+        <div className="flex-1 overflow-y-auto p-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+          <div className="text-center py-16">
+            <div className="mb-8">
+              <div className="text-7xl mb-6">🏠</div>
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Bienvenue dans ProjectFlow</h3>
+              <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto">Sélectionnez un projet dans la barre latérale pour commencer ou créez-en un nouveau</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
                 {projects.map((project) => (
                   <Link key={project.id} href={`/projects/${project.id}`}>
-                    <div className="bg-card border border-border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
-                      <div className="flex items-center mb-2">
-                        <div className={`w-3 h-3 rounded-full mr-3 ${project.status === 'active' ? 'bg-blue-500' : project.status === 'completed' ? 'bg-green-500' : 'bg-gray-500'}`} />
-                        <h4 className="font-medium text-foreground">{project.name}</h4>
+                    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 hover:shadow-xl hover:border-[hsl(var(--clickup-purple))] transition-all duration-300 cursor-pointer group transform hover:-translate-y-1">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center">
+                          <div 
+                            className="w-4 h-4 rounded-full mr-3" 
+                            style={{ backgroundColor: project.color }}
+                          />
+                          <h4 className="font-semibold text-gray-900 dark:text-white group-hover:text-[hsl(var(--clickup-purple))] transition-colors">{project.name}</h4>
+                        </div>
+                        <Badge className={`${project.status === 'active' ? 'status-in_progress' : project.status === 'completed' ? 'status-done' : 'status-todo'} px-2 py-1 text-xs rounded-full border-none`}>
+                          {project.status === 'active' ? 'Actif' : project.status === 'completed' ? 'Terminé' : 'En pause'}
+                        </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground">{project.description}</p>
-                      <p className="text-xs text-muted-foreground mt-2 capitalize">{project.status}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 line-clamp-2">{project.description || "Aucune description"}</p>
+                      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-500">
+                        <span className="flex items-center">
+                          <FolderOpen className="w-3 h-3 mr-1" />
+                          Projet
+                        </span>
+                        <span className="capitalize">{project.status}</span>
+                      </div>
                     </div>
                   </Link>
                 ))}
