@@ -61,6 +61,13 @@ export default {
           border: "var(--sidebar-border)",
           ring: "var(--sidebar-ring)",
         },
+        // Brand colors from logo
+        brand: {
+          blue: "var(--brand-blue)",
+          coral: "var(--brand-coral)",
+          pink: "var(--brand-pink)",
+          purple: "var(--brand-purple)",
+        },
       },
       keyframes: {
         "accordion-down": {

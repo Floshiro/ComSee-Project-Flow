@@ -16,7 +16,7 @@
   --card-foreground: hsl(222, 21%, 13%);
   --border: hsl(214, 32%, 91%);
   --input: hsl(214, 32%, 91%);
-  --primary: hsl(283, 39%, 53%);
+  --primary: hsl(207, 90%, 54%);
   --primary-foreground: hsl(0, 0%, 98%);
   --secondary: hsl(210, 40%, 96%);
   --secondary-foreground: hsl(222, 21%, 13%);
@@ -24,11 +24,17 @@
   --accent-foreground: hsl(222, 21%, 13%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 98%);
-  --ring: hsl(283, 39%, 53%);
+  --ring: hsl(207, 90%, 54%);
   --radius: 0.5rem;
   
-  /* ClickUp-inspired colors */
-  --clickup-purple: hsl(283, 39%, 53%);
+  /* Brand colors from logo */
+  --brand-blue: hsl(207, 90%, 54%);
+  --brand-coral: hsl(12, 95%, 65%);
+  --brand-pink: hsl(331, 85%, 70%);
+  --brand-purple: hsl(270, 50%, 60%);
+  
+  /* Legacy ClickUp colors (for compatibility) */
+  --clickup-purple: hsl(207, 90%, 54%);
   --clickup-blue: hsl(207, 90%, 54%);
   --clickup-green: hsl(159, 100%, 35%);
   --clickup-orange: hsl(25, 95%, 53%);
@@ -38,12 +44,12 @@
   /* Sidebar colors */
   --sidebar: hsl(222, 21%, 13%);
   --sidebar-foreground: hsl(213, 31%, 91%);
-  --sidebar-primary: hsl(283, 39%, 53%);
+  --sidebar-primary: hsl(207, 90%, 54%);
   --sidebar-primary-foreground: hsl(0, 0%, 98%);
   --sidebar-accent: hsl(217, 32%, 17%);
   --sidebar-accent-foreground: hsl(210, 40%, 98%);
   --sidebar-border: hsl(217, 32%, 17%);
-  --sidebar-ring: hsl(283, 39%, 53%);
+  --sidebar-ring: hsl(207, 90%, 54%);
 }
 
 .dark {
@@ -57,7 +63,7 @@
   --card-foreground: hsl(213, 31%, 91%);
   --border: hsl(217, 32%, 17%);
   --input: hsl(217, 32%, 17%);
-  --primary: hsl(283, 39%, 53%);
+  --primary: hsl(207, 90%, 54%);
   --primary-foreground: hsl(0, 0%, 98%);
   --secondary: hsl(217, 32%, 17%);
   --secondary-foreground: hsl(213, 31%, 91%);
@@ -65,17 +71,17 @@
   --accent-foreground: hsl(213, 31%, 91%);
   --destructive: hsl(0, 62%, 30%);
   --destructive-foreground: hsl(213, 31%, 91%);
-  --ring: hsl(283, 39%, 53%);
+  --ring: hsl(207, 90%, 54%);
   
   /* Dark mode sidebar */
   --sidebar: hsl(224, 71%, 4%);
   --sidebar-foreground: hsl(213, 31%, 91%);
-  --sidebar-primary: hsl(283, 39%, 53%);
+  --sidebar-primary: hsl(207, 90%, 54%);
   --sidebar-primary-foreground: hsl(0, 0%, 98%);
   --sidebar-accent: hsl(217, 32%, 17%);
   --sidebar-accent-foreground: hsl(213, 31%, 91%);
   --sidebar-border: hsl(217, 32%, 17%);
-  --sidebar-ring: hsl(283, 39%, 53%);
+  --sidebar-ring: hsl(207, 90%, 54%);
 }
 
 @layer base {
