@@ -96,9 +96,10 @@ export class WebhookService {
     });
   }
 
-  async taskDeleted(taskId: number): Promise<void> {
+  async taskDeleted(taskId: number, calendarEventId?: string): Promise<void> {
     await this.sendWebhook('task.deleted', {
-      taskId
+      taskId,
+      calendarEventId: calendarEventId || null // ID de l'événement agenda à supprimer
     });
   }
 
@@ -116,12 +117,13 @@ export class WebhookService {
       dueDate: task.dueDate,
       duration: task.duration,
       completed: task.completed,
+      calendarEventId: (task as any).calendarEventId || null, // ID de l'événement agenda
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
       // Informations additionnelles pour Make (à récupérer séparément si nécessaire)
       projectName: null, // À enrichir avec les données du projet si nécessaire
       assigneeName: null, // À enrichir avec les données de l'assigné si nécessaire
-      clientName: null // À enrichir avec les données du client si nécessaire
+      clientName: task.client?.name || null // Nom du client assigné
     };
   }
 }

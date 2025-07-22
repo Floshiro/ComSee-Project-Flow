@@ -317,8 +317,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       
-      // Send webhook notification before deletion
-      await webhookService.taskDeleted(id);
+      // Get task before deletion to retrieve calendarEventId
+      const existingTask = await storage.getTask(id);
+      const calendarEventId = existingTask ? (existingTask as any).calendarEventId : null;
+      
+      // Send webhook notification before deletion with calendar event ID
+      await webhookService.taskDeleted(id, calendarEventId);
       
       await storage.deleteTask(id);
       res.json({ message: "Task deleted successfully" });

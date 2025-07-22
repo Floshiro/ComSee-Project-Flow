@@ -66,19 +66,50 @@ Inclut un champ `changes` avec les modifications apportées.
 Déclenché lors de la suppression d'une tâche.
 Contient uniquement l'ID de la tâche supprimée.
 
-## Exemples d'utilisation
+## Gestion des Événements Agenda (IMPORTANT)
 
-### 1. Ajouter une tâche au calendrier Google
+⚠️ **Problème résolu** : L'application inclut maintenant le champ `calendarEventId` pour éviter la création d'événements en double dans l'agenda.
 
+### Configuration Intelligente pour Google Calendar
+
+#### 1. Pour les nouvelles tâches (`task.created`)
 ```
-Webhook → Router → Google Calendar (Create Event)
+Webhook → Google Calendar (Create Event) → HTTP (Save Event ID)
 ```
 
-Mappez les champs :
-- Titre : `data.task.title`
-- Description : `data.task.description`
-- Date de début : `data.task.startDate`
-- Date de fin : `data.task.dueDate`
+**Étapes :**
+1. **Module Google Calendar - Créer événement**
+   - Titre : `{{data.task.title}}`
+   - Description : `{{data.task.description}}`  
+   - Date début : `{{data.task.startDate}}`
+   - Durée : `{{data.task.duration}}` heures
+
+2. **Module HTTP - Sauvegarder l'ID événement**
+   - URL : `PUT https://votre-app.replit.app/api/tasks/{{data.task.id}}`
+   - Headers : `Content-Type: application/json`
+   - Body : `{"calendarEventId": "{{google_calendar_event_id}}"}`
+
+#### 2. Pour les mises à jour (`task.updated`)
+```
+Webhook → Filtre → Google Calendar (Update/Create Event)
+```
+
+**Configuration du filtre :**
+- Si `{{data.task.calendarEventId}}` existe ET n'est pas vide
+  → **Mettre à jour** l'événement existant
+- Sinon → **Créer** un nouvel événement (puis sauvegarder l'ID)
+
+#### 3. Pour les suppressions (`task.deleted`)  
+```
+Webhook → Filtre → Google Calendar (Delete Event)
+```
+
+**Configuration :**
+- Si `{{data.calendarEventId}}` existe → Supprimer l'événement
+
+### Autres Exemples d'utilisation
+
+### 1. Notification par email prioritaire
 
 ### 2. Envoyer une notification par email
 

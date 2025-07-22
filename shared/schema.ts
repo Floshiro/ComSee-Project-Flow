@@ -88,6 +88,7 @@ export const tasks = pgTable("tasks", {
   duration: integer("duration"), // Durée en heures
   dueDate: timestamp("due_date"), // Date d'échéance (calculée automatiquement)
   completed: boolean("completed").default(false),
+  calendarEventId: varchar("calendar_event_id"), // ID de l'événement dans l'agenda externe
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
