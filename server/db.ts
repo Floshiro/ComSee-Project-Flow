@@ -391,7 +391,7 @@ export class DatabaseStorage implements IStorage {
 
   // Client operations
   async getClients(userId: string): Promise<Client[]> {
-    return await db.select().from(schema.clients).where(eq(schema.clients.ownerId, userId));
+    return await db.select().from(schema.clients);
   }
 
   async getClient(id: number): Promise<Client | undefined> {

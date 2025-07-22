@@ -215,6 +215,7 @@ export class MemStorage implements IStorage {
   }
 
   private initializeDemoData() {
+    console.log('Initializing demo data...');
     // Demo users
     this.users.set("demo-admin", {
       id: "demo-admin",
@@ -329,6 +330,7 @@ export class MemStorage implements IStorage {
     });
 
     this.currentClientId = 4;
+    console.log('Demo data initialized. Clients count:', this.clients.size);
   }
 
   // User operations
@@ -765,7 +767,7 @@ export class MemStorage implements IStorage {
 
   // Client operations
   async getClients(userId: string): Promise<Client[]> {
-    return Array.from(this.clients.values()).filter(client => client.ownerId === userId);
+    return Array.from(this.clients.values());
   }
 
   async getClient(id: number): Promise<Client | undefined> {

@@ -473,7 +473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client routes
   app.get("/api/clients", async (req, res) => {
     try {
-      const clients = await storage.getClients("demo-user");
+      const clients = await storage.getClients("admin-user");
       res.json(clients);
     } catch (error) {
       console.error("Error fetching clients:", error);
