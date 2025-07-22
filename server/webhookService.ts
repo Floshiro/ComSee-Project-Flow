@@ -112,7 +112,7 @@ export class WebhookService {
       priority: task.priority,
       projectId: task.projectId,
       assigneeId: task.assigneeId,
-      clientId: task.clientId,
+      clientId: task.client?.name || null, // Nom du client au lieu de l'ID numérique
       startDate: task.startDate,
       dueDate: task.dueDate,
       duration: task.duration,
@@ -120,10 +120,10 @@ export class WebhookService {
       calendarEventId: (task as any).calendarEventId || null, // ID de l'événement agenda
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
-      // Informations additionnelles pour Make (à récupérer séparément si nécessaire)
+      // Informations additionnelles pour Make
       projectName: null, // À enrichir avec les données du projet si nécessaire
       assigneeName: null, // À enrichir avec les données de l'assigné si nécessaire
-      clientName: task.client?.name || null // Nom du client assigné
+      clientName: task.client?.name || null // Nom du client (pour compatibilité)
     };
   }
 }

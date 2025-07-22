@@ -381,6 +381,7 @@ export default function WebhookIntegration() {
       status: "todo",
       priority: "medium",
       projectId: 1,
+      clientId: "Nom du Client", // ✅ Nom au lieu d'un numéro
       calendarEventId: null
     }
   }

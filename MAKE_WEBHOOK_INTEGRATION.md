@@ -41,7 +41,7 @@ WEBHOOK_SECRET=votre_secret_optionnel
          "priority": "medium",
          "projectId": 1,
          "assigneeId": "user-123",
-         "clientId": 456,
+         "clientId": "Entreprise Alpha",
          "startDate": "2025-01-01",
          "dueDate": "2025-01-07",
          "duration": 5,
