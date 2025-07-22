@@ -92,6 +92,8 @@ export class WebhookService {
   }
 
   async taskUpdated(task: TaskWithDetails, changes?: Partial<TaskWithDetails>): Promise<void> {
+    console.log('✅ WEBHOOK TASK.UPDATED ENVOYÉ - Task ID:', task.id, 'Title:', task.title);
+    
     await this.sendWebhook('task.updated', {
       task: this.formatTaskForWebhook(task),
       changes,
@@ -101,6 +103,9 @@ export class WebhookService {
   }
 
   async taskDeleted(taskId: number, calendarEventId?: string): Promise<void> {
+    console.log('🚨 WEBHOOK TASK.DELETED ENVOYÉ - Task ID:', taskId, 'Calendar ID:', calendarEventId);
+    console.trace('📍 Stack trace du webhook task.deleted');
+    
     await this.sendWebhook('task.deleted', {
       taskId,
       calendarEventId: calendarEventId || null // ID de l'événement agenda à supprimer

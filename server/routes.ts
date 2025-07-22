@@ -277,8 +277,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         projectId: task.projectId,
       });
 
-      // Send webhook notification
-      await webhookService.taskCreated(task);
+      // Get task with full details for webhook
+      const taskWithDetails = await storage.getTask(task.id);
+      if (taskWithDetails) {
+        // Send webhook notification
+        await webhookService.taskCreated(taskWithDetails);
+      }
       
       res.json(task);
     } catch (error) {
@@ -303,8 +307,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         projectId: task.projectId,
       });
 
-      // Send webhook notification
-      await webhookService.taskUpdated(task, taskData);
+      // Get task with full details for webhook
+      const taskWithDetails = await storage.getTask(id);
+      if (taskWithDetails) {
+        // Send webhook notification
+        await webhookService.taskUpdated(taskWithDetails, taskData);
+      }
       
       res.json(task);
     } catch (error) {
