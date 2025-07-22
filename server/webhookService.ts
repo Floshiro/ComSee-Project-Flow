@@ -50,6 +50,8 @@ export class WebhookService {
         timestamp: new Date().toISOString(),
         data
       };
+      
+      console.log(`📤 WEBHOOK ${event.toUpperCase()} - Payload vers ${config.url}:`, JSON.stringify(payload, null, 2));
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -75,7 +77,7 @@ export class WebhookService {
       if (!response.ok) {
         console.error(`Webhook failed: ${response.status} ${response.statusText}`);
       } else {
-        console.log(`Webhook envoyé avec succès: ${event} vers ${config.url}`);
+        console.log(`✅ Webhook envoyé avec succès: ${event} vers ${config.url}`);
       }
     } catch (error) {
       console.error(`Erreur webhook vers ${config.url}:`, error);
@@ -117,7 +119,11 @@ export class WebhookService {
   }
 
   private formatTaskForWebhook(task: TaskWithDetails) {
-    return {
+    console.log('🔍 DEBUG formatTaskForWebhook - Task complète:', JSON.stringify(task, null, 2));
+    console.log('🔍 DEBUG formatTaskForWebhook - Client dans task:', task.client);
+    console.log('🔍 DEBUG formatTaskForWebhook - ClientId:', task.clientId);
+    
+    const formattedTask = {
       id: task.id,
       title: task.title,
       description: task.description,
@@ -138,6 +144,9 @@ export class WebhookService {
       assigneeName: null, // À enrichir avec les données de l'assigné si nécessaire
       clientName: task.client?.name || null // Nom du client (pour compatibilité)
     };
+    
+    console.log('🔍 DEBUG formatTaskForWebhook - Tâche formatée:', JSON.stringify(formattedTask, null, 2));
+    return formattedTask;
   }
 }
 
