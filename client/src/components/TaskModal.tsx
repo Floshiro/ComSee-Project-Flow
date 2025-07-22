@@ -118,11 +118,40 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
   // Fonction pour calculer automatiquement la date d'échéance
   const calculateDueDate = (startDate: string | null, duration: number | null) => {
-    if (!startDate || !duration) return null;
+    console.log("calculateDueDate called with:", { startDate, duration });
     
-    const start = new Date(startDate);
-    const due = new Date(start.getTime() + (duration * 60 * 60 * 1000)); // durée en heures
-    return due.toISOString().slice(0, 16); // Format datetime-local
+    if (!startDate || !duration || duration <= 0) {
+      console.log("calculateDueDate: Invalid parameters");
+      return null;
+    }
+    
+    try {
+      const start = new Date(startDate);
+      console.log("calculateDueDate: start date object =", start);
+      
+      if (isNaN(start.getTime())) {
+        console.log("calculateDueDate: Invalid start date");
+        return null;
+      }
+      
+      const durationMs = duration * 60 * 60 * 1000; // durée en heures convertie en millisecondes
+      console.log("calculateDueDate: duration in ms =", durationMs);
+      
+      const due = new Date(start.getTime() + durationMs);
+      console.log("calculateDueDate: due date object =", due);
+      
+      if (isNaN(due.getTime())) {
+        console.log("calculateDueDate: Invalid due date");
+        return null;
+      }
+      
+      const result = due.toISOString().slice(0, 16); // Format datetime-local (YYYY-MM-DDTHH:MM)
+      console.log("calculateDueDate: final result =", result);
+      return result;
+    } catch (error) {
+      console.error("Error calculating due date:", error);
+      return null;
+    }
   };
 
   // Surveiller les changements de date de début et durée
@@ -139,14 +168,24 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
   // Calculer automatiquement la date d'échéance
   useEffect(() => {
     console.log("TaskModal - Calculating due date with:", { startDate, duration });
-    if (startDate && duration) {
+    if (startDate && duration && duration > 0) {
       const calculatedDueDate = calculateDueDate(startDate, duration);
       console.log("TaskModal - Calculated due date:", calculatedDueDate);
-      if (calculatedDueDate) {
-        form.setValue("dueDate", calculatedDueDate);
+      console.log("TaskModal - Current dueDate value:", form.getValues("dueDate"));
+      
+      if (calculatedDueDate && calculatedDueDate !== form.getValues("dueDate")) {
+        console.log("TaskModal - Updating dueDate to:", calculatedDueDate);
+        form.setValue("dueDate", calculatedDueDate, { shouldValidate: true, shouldDirty: true });
+      }
+    } else if ((!startDate || !duration) && !task) {
+      // Réinitialiser la date d'échéance si pas de date de début ou durée (seulement pour nouvelles tâches)
+      const currentDueDate = form.getValues("dueDate");
+      if (currentDueDate) {
+        console.log("TaskModal - Clearing dueDate");
+        form.setValue("dueDate", null);
       }
     }
-  }, [startDate, duration, form]);
+  }, [startDate, duration, form, task]);
 
   const addLabel = () => {
     if (newLabel.trim() && !selectedLabels.includes(newLabel.trim())) {
