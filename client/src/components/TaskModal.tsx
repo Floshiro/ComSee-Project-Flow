@@ -121,15 +121,24 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     if (!startDate || !duration || duration <= 0) return null;
     
     try {
-      const start = new Date(startDate);
+      // Parse la date en tant que datetime-local (pas UTC)
+      const start = new Date(startDate + ':00'); // Ajouter les secondes si manquantes
       if (isNaN(start.getTime())) return null;
       
-      const durationMs = duration * 60 * 60 * 1000; // durée en heures convertie en millisecondes
-      const due = new Date(start.getTime() + durationMs);
+      // Calculer la date de fin en ajoutant les heures
+      const due = new Date(start);
+      due.setHours(due.getHours() + duration);
       
       if (isNaN(due.getTime())) return null;
       
-      return due.toISOString().slice(0, 16); // Format datetime-local (YYYY-MM-DDTHH:MM)
+      // Retourner au format datetime-local
+      const year = due.getFullYear();
+      const month = String(due.getMonth() + 1).padStart(2, '0');
+      const day = String(due.getDate()).padStart(2, '0');
+      const hours = String(due.getHours()).padStart(2, '0');
+      const minutes = String(due.getMinutes()).padStart(2, '0');
+      
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
     } catch (error) {
       console.error("Error calculating due date:", error);
       return null;
