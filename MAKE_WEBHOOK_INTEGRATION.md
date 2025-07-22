@@ -66,46 +66,72 @@ Inclut un champ `changes` avec les modifications apportées.
 Déclenché lors de la suppression d'une tâche.
 Contient uniquement l'ID de la tâche supprimée.
 
-## Gestion des Événements Agenda (IMPORTANT)
+## 🚨 RÉSOLUTION DU PROBLÈME DE DOUBLONS AGENDA
 
-⚠️ **Problème résolu** : L'application inclut maintenant le champ `calendarEventId` pour éviter la création d'événements en double dans l'agenda.
+**SYMPTÔME** : Les mises à jour de tâches créent de nouveaux événements au lieu de modifier l'existant  
+**CAUSE** : Le scénario Make.com n'utilise pas le champ `calendarEventId` pour identifier l'événement existant  
+**SOLUTION** : Configuration correcte du Router et des filtres dans Make.com
 
-### Configuration Intelligente pour Google Calendar
+### 🔧 Configuration Make.com ÉTAPE PAR ÉTAPE
 
-#### 1. Pour les nouvelles tâches (`task.created`)
+#### ÉTAPE 1 : Structure du Scénario
 ```
-Webhook → Google Calendar (Create Event) → HTTP (Save Event ID)
-```
-
-**Étapes :**
-1. **Module Google Calendar - Créer événement**
-   - Titre : `{{data.task.title}}`
-   - Description : `{{data.task.description}}`  
-   - Date début : `{{data.task.startDate}}`
-   - Durée : `{{data.task.duration}}` heures
-
-2. **Module HTTP - Sauvegarder l'ID événement**
-   - URL : `PUT https://votre-app.replit.app/api/tasks/{{data.task.id}}`
-   - Headers : `Content-Type: application/json`
-   - Body : `{"calendarEventId": "{{google_calendar_event_id}}"}`
-
-#### 2. Pour les mises à jour (`task.updated`)
-```
-Webhook → Filtre → Google Calendar (Update/Create Event)
+Webhook → Router (3 routes) → Google Calendar + HTTP
 ```
 
-**Configuration du filtre :**
-- Si `{{data.task.calendarEventId}}` existe ET n'est pas vide
-  → **Mettre à jour** l'événement existant
-- Sinon → **Créer** un nouvel événement (puis sauvegarder l'ID)
+#### ÉTAPE 2 : Configuration du Router
+Créez **3 routes** avec ces filtres :
 
-#### 3. Pour les suppressions (`task.deleted`)  
-```
-Webhook → Filtre → Google Calendar (Delete Event)
-```
+**Route 1 - Nouvelles tâches**
+- Filtre : `{{event}} = "task.created"`
+- Action : Créer événement + Sauvegarder ID
 
-**Configuration :**
-- Si `{{data.calendarEventId}}` existe → Supprimer l'événement
+**Route 2A - Mise à jour (événement existe)**  
+- Filtre : `{{event}} = "task.updated"` ET `{{data.task.calendarEventId}}` n'est pas vide
+- Action : **Mettre à jour** l'événement existant
+
+**Route 2B - Mise à jour (pas d'événement)**
+- Filtre : `{{event}} = "task.updated"` ET `{{data.task.calendarEventId}}` est vide  
+- Action : Créer nouvel événement + Sauvegarder ID
+
+**Route 3 - Suppression**
+- Filtre : `{{event}} = "task.deleted"` ET `{{data.calendarEventId}}` n'est pas vide
+- Action : Supprimer l'événement
+
+#### ÉTAPE 3 : Modules Google Calendar
+
+**Pour Route 1 et 2B (Créer événement) :**
+1. Module : "Google Calendar" → "Create an Event"
+2. Champs :
+   - Calendar ID : Votre calendrier
+   - Summary : `{{data.task.title}}`
+   - Description : `{{data.task.description}}`
+   - Start Date/Time : `{{data.task.startDate}}`  
+   - End Date/Time : Calculé avec `{{data.task.startDate}}` + `{{data.task.duration}}` heures
+
+**Pour Route 2A (Mettre à jour événement) :**
+1. Module : "Google Calendar" → "Update an Event"  
+2. Champs :
+   - Calendar ID : Votre calendrier
+   - **Event ID** : `{{data.task.calendarEventId}}` ⚠️ **CRUCIAL**
+   - Summary : `{{data.task.title}}`
+   - Description : `{{data.task.description}}`
+   - Start Date/Time : `{{data.task.startDate}}`
+   - End Date/Time : Calculé avec durée
+
+**Pour Route 3 (Supprimer événement) :**
+1. Module : "Google Calendar" → "Delete an Event"
+2. Champs :
+   - Calendar ID : Votre calendrier
+   - **Event ID** : `{{data.calendarEventId}}` ⚠️ **CRUCIAL**
+
+#### ÉTAPE 4 : Sauvegarder l'ID (Routes 1 et 2B)
+Après création d'événement, ajouter :
+1. Module : "HTTP" → "Make a Request"
+2. URL : `https://votre-app.replit.app/api/tasks/{{data.task.id}}`
+3. Method : PUT  
+4. Headers : `Content-Type: application/json`
+5. Body : `{"calendarEventId": "{{EVENT_ID_FROM_GOOGLE}}"}`
 
 ### Autres Exemples d'utilisation
 

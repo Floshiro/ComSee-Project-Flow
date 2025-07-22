@@ -211,6 +211,14 @@ Changelog:
   - Added comprehensive documentation for Make.com scenario setup
   - Updated navigation from "Intégration Email" to "Webhooks Make"
   - Integrated webhooks into all task CRUD operations for real-time automation
+- July 22, 2025. Calendar event duplicate prevention solution
+  - Added calendarEventId field to tasks table to track external calendar events
+  - Modified WebhookService to include calendar event IDs in webhook payloads
+  - Updated task deletion route to pass calendar event ID for proper cleanup
+  - Created comprehensive Make.com configuration guide to prevent duplicate events
+  - Added step-by-step documentation (MAKE_CONFIGURATION_STEP_BY_STEP.md)
+  - Enhanced webhook integration page with duplicate prevention warnings
+  - System now supports proper calendar event lifecycle management
 ```
 
 ## User Preferences

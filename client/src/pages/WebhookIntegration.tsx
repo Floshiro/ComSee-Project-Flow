@@ -346,9 +346,30 @@ export default function WebhookIntegration() {
             </div>
 
             {config?.active && (
-              <div className="mt-4 p-4 bg-muted rounded-lg">
-                <h4 className="font-medium mb-2">Données de test envoyées :</h4>
-                <pre className="text-xs overflow-x-auto">
+              <>
+                <div className="mt-4 bg-red-50 dark:bg-red-900/20 p-4 rounded-lg border border-red-200 dark:border-red-800">
+                  <h4 className="font-medium text-red-800 dark:text-red-200 mb-2 flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4" />
+                    🚨 Votre scénario Make crée des doublons ?
+                  </h4>
+                  <div className="text-sm text-red-700 dark:text-red-300 space-y-2">
+                    <p><strong>Problème :</strong> Vos mises à jour de tâches créent de nouveaux événements au lieu de modifier l'existant.</p>
+                    <p><strong>Cause :</strong> Votre scénario Make n'utilise pas le champ <code className="bg-red-100 dark:bg-red-800 px-1 rounded">calendarEventId</code> pour identifier l'événement existant.</p>
+                    <div className="bg-red-100 dark:bg-red-800/50 p-3 rounded mt-2">
+                      <p className="font-medium mb-1">Solution :</p>
+                      <ol className="space-y-1 text-xs list-decimal list-inside">
+                        <li>Ajoutez un <strong>Router</strong> avec 4 routes dans Make.com</li>
+                        <li>Route "task.updated" avec filtre sur <code>calendarEventId</code> existant → <strong>Update Event</strong></li>
+                        <li>Route "task.updated" avec <code>calendarEventId</code> vide → <strong>Create Event</strong></li>
+                        <li>Consultez le fichier <code>MAKE_CONFIGURATION_STEP_BY_STEP.md</code></li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 p-4 bg-muted rounded-lg">
+                  <h4 className="font-medium mb-2">Données de test envoyées :</h4>
+                  <pre className="text-xs overflow-x-auto">
 {JSON.stringify({
   event: "task.created",
   timestamp: new Date().toISOString(),
@@ -359,12 +380,14 @@ export default function WebhookIntegration() {
       description: "Tâche de test pour valider le webhook Make",
       status: "todo",
       priority: "medium",
-      projectId: 1
+      projectId: 1,
+      calendarEventId: null
     }
   }
 }, null, 2)}
-                </pre>
-              </div>
+                  </pre>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
