@@ -84,6 +84,9 @@ export class WebhookService {
 
   // Méthodes spécifiques pour les événements de tâches
   async taskCreated(task: TaskWithDetails): Promise<void> {
+    console.log('🆕 WEBHOOK TASK.CREATED ENVOYÉ - Task ID:', task.id, 'Title:', task.title);
+    console.log('🔍 Client dans la tâche:', task.client ? `${task.client.name} (ID: ${task.clientId})` : 'Aucun client');
+    
     await this.sendWebhook('task.created', {
       task: this.formatTaskForWebhook(task),
       eventType: 'new', // Nouvel événement
@@ -93,6 +96,7 @@ export class WebhookService {
 
   async taskUpdated(task: TaskWithDetails, changes?: Partial<TaskWithDetails>): Promise<void> {
     console.log('✅ WEBHOOK TASK.UPDATED ENVOYÉ - Task ID:', task.id, 'Title:', task.title);
+    console.log('🔍 Client dans la tâche:', task.client ? `${task.client.name} (ID: ${task.clientId})` : 'Aucun client');
     
     await this.sendWebhook('task.updated', {
       task: this.formatTaskForWebhook(task),
