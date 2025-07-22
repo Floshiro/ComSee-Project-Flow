@@ -23,7 +23,7 @@ export function Logo({ className, size = "md", showText = true }: LogoProps) {
     <div className={cn("flex items-center gap-2", className)}>
       <div className={cn("relative flex items-center justify-center", sizeClasses[size])}>
         <img 
-          src="@assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1753178336182.png"
+          src="/logo.png"
           alt="ProjectFlow Logo"
           className="w-full h-full object-contain"
         />
