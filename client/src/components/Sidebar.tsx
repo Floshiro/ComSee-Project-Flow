@@ -22,7 +22,8 @@ import {
   Edit,
   Mail,
   LogOut,
-  Webhook
+  Webhook,
+  Settings
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -76,6 +77,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/clients", icon: Building2, label: "Clients" },
     { href: "/products", icon: Package, label: "Produits" },
+    { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
   ];
 
   const settingsItems = [

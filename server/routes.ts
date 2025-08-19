@@ -945,6 +945,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Custom Status Routes pour la gestion des statuts personnalisés
+  app.get("/api/custom-statuses", async (req, res) => {
+    try {
+      // Pour l'instant, on retourne des statuts de démonstration
+      const demoStatuses = [
+        {
+          id: 1,
+          name: "En attente client",
+          color: "#f59e0b",
+          position: 3,
+          isDefault: false,
+          spaceId: 1,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: 2,
+          name: "Validation",
+          color: "#8b5cf6",
+          position: 4,
+          isDefault: false,
+          projectId: 2,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      res.json(demoStatuses);
+    } catch (error) {
+      console.error("Error fetching custom statuses:", error);
+      res.status(500).json({ error: "Failed to fetch custom statuses" });
+    }
+  });
+
+  app.post("/api/custom-statuses", async (req, res) => {
+    try {
+      console.log("Creating custom status:", req.body);
+      
+      // Simuler la création d'un nouveau statut
+      const newStatus = {
+        id: Date.now(), // ID temporaire
+        name: req.body.name,
+        color: req.body.color,
+        position: req.body.position || 0,
+        isDefault: false,
+        spaceId: req.body.spaceId || null,
+        projectId: req.body.projectId || null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      console.log("Created status:", newStatus);
+      res.status(201).json(newStatus);
+    } catch (error) {
+      console.error("Error creating custom status:", error);
+      res.status(500).json({ error: "Failed to create custom status" });
+    }
+  });
+
+  app.delete("/api/custom-statuses/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      console.log("Deleting custom status:", id);
+      
+      // Simuler la suppression
+      res.json({ message: "Status deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting custom status:", error);
+      res.status(500).json({ error: "Failed to delete custom status" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

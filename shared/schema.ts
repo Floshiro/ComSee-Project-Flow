@@ -274,16 +274,32 @@ export const emailIntegration = pgTable("email_integration", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Custom status configurations per space/project
+export const customStatuses = pgTable("custom_statuses", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(), // e.g., "En attente client", "Validation"
+  color: varchar("color").notNull().default("#6366F1"), // Couleur hex
+  position: integer("position").default(0), // Ordre d'affichage
+  isDefault: boolean("is_default").default(false), // Statut par défaut
+  spaceId: integer("space_id"), // Si défini au niveau espace (global pour tous les projets de l'espace)
+  projectId: integer("project_id"), // Si défini au niveau projet (spécifique au projet)
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schema for email integration
 export const insertEmailIntegrationSchema = createInsertSchema(emailIntegration).omit({ 
   id: true, 
   createdAt: true, 
   updatedAt: true 
 });
+export const insertCustomStatusSchema = createInsertSchema(customStatuses).omit({ id: true, createdAt: true, updatedAt: true });
 
 // Type for email integration
 export type InsertEmailIntegration = z.infer<typeof insertEmailIntegrationSchema>;
 export type EmailIntegration = typeof emailIntegration.$inferSelect;
+export type InsertCustomStatus = z.infer<typeof insertCustomStatusSchema>;
+export type CustomStatus = typeof customStatuses.$inferSelect;
 
 // Team invitations table
 export const teamInvitations = pgTable("team_invitations", {

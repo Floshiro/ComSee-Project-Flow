@@ -16,6 +16,7 @@ import {
   teamInvitations,
   userProjectPermissions,
   userSpacePermissions,
+  customStatuses,
   type User,
   type UpsertUser,
   type Project,
@@ -57,6 +58,8 @@ import {
   type InsertUserProjectPermission,
   type UserSpacePermission,
   type InsertUserSpacePermission,
+  type CustomStatus,
+  type InsertCustomStatus,
 } from "@shared/schema";
 
 export interface IStorage {
