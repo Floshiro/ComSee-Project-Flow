@@ -6,7 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { Project, TaskWithDetails } from "@shared/schema";
 
 export default function ProjectDetail() {
@@ -118,6 +124,67 @@ export default function ProjectDetail() {
   const getDueDateStyle = (dueDate: string) => {
     return isOverdue(dueDate) ? 'text-red-500 font-medium' : 'text-muted-foreground';
   };
+
+  const updateTaskStatus = async (taskId: number, newStatus: string) => {
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update task status');
+      }
+
+      // Refetch tasks to update the UI
+      window.location.reload();
+    } catch (error) {
+      console.error('Error updating task status:', error);
+    }
+  };
+
+  const StatusBadge = ({ task }: { task: TaskWithDetails }) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <div className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-muted cursor-pointer gap-1">
+          {getStatusLabel(task.status)}
+          <ChevronDown className="w-3 h-3" />
+        </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={(e) => {
+          e.stopPropagation();
+          updateTaskStatus(task.id, 'todo');
+        }}>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-gray-500" />
+            À faire
+          </div>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={(e) => {
+          e.stopPropagation();
+          updateTaskStatus(task.id, 'in_progress');
+        }}>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-blue-500" />
+            En cours
+          </div>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={(e) => {
+          e.stopPropagation();
+          updateTaskStatus(task.id, 'done');
+        }}>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-green-500" />
+            Terminé
+          </div>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   const handleTaskEdit = (task: TaskWithDetails) => {
     console.log("ProjectDetail - handleTaskEdit called, task:", task);
@@ -280,10 +347,10 @@ export default function ProjectDetail() {
             {viewMode === "grid" && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {Array.isArray(tasks) && tasks.map((task) => (
-                  <Card key={task.id} className="group hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4" 
-                        style={{ borderLeftColor: task.priority === 'high' ? '#ef4444' : task.priority === 'medium' ? '#f59e0b' : '#10b981' }}
-                        onClick={() => handleTaskEdit(task)}>
+                  <Card key={task.id} className="group hover:shadow-lg transition-all duration-200 border-l-4" 
+                        style={{ borderLeftColor: task.priority === 'high' ? '#ef4444' : task.priority === 'medium' ? '#f59e0b' : '#10b981' }}>
                     <CardContent className="p-4">
+                      <div className="cursor-pointer" onClick={() => handleTaskEdit(task)}>
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
                           <h3 className="font-semibold text-sm mb-1 group-hover:text-primary transition-colors">
@@ -304,15 +371,14 @@ export default function ProjectDetail() {
                       )}
                       
                       <div className="flex items-center justify-between">
-                        <Badge variant="outline" className="text-xs">
-                          {getStatusLabel(task.status)}
-                        </Badge>
+                        <StatusBadge task={task} />
                         {task.dueDate && (
                           <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)}`}>
                             <Calendar className="w-3 h-3" />
                             {new Date(task.dueDate).toLocaleDateString('fr-FR')}
                           </div>
                         )}
+                      </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -332,9 +398,7 @@ export default function ProjectDetail() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <h3 className="font-medium truncate">{task.title}</h3>
-                            <Badge variant="outline" className="text-xs">
-                              {getStatusLabel(task.status)}
-                            </Badge>
+                            <StatusBadge task={task} />
                           </div>
                           {task.description && (
                             <p className="text-sm text-muted-foreground truncate">{task.description}</p>
