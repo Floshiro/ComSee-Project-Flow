@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,16 +14,67 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
-import { demoClients } from "@/data/demoData";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Clients() {
-  const [clients, setClients] = useState<Client[]>(demoClients);
+  const queryClient = useQueryClient();
+  
+  // Récupérer les clients depuis l'API
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+    queryFn: async () => {
+      const response = await fetch('/api/clients');
+      if (!response.ok) {
+        throw new Error('Failed to fetch clients');
+      }
+      return response.json();
+    },
+  });
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
   const [productAssignmentClient, setProductAssignmentClient] = useState<Client | null>(null);
   const { toast } = useToast();
+
+  // Mutation pour créer un nouveau client
+  const createClientMutation = useMutation({
+    mutationFn: async (clientData: InsertClient) => {
+      const response = await fetch('/api/clients', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...clientData,
+          ownerId: "admin-user",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create client');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalider le cache pour recharger les données
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setIsCreateModalOpen(false);
+      form.reset();
+      toast({
+        title: "Succès",
+        description: "Client créé avec succès !",
+      });
+    },
+    onError: (error) => {
+      console.error('Error creating client:', error);
+      toast({
+        title: "Erreur",
+        description: "Échec de la création du client. Veuillez réessayer.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const form = useForm<InsertClient>({
     resolver: zodResolver(insertClientSchema),
@@ -35,7 +86,7 @@ export default function Clients() {
       address: "",
       status: "active",
       notes: "",
-      ownerId: "demo-user",
+      ownerId: "admin-user",
     },
   });
 
@@ -71,39 +122,8 @@ export default function Clients() {
     }
   };
 
-  const onSubmit = async (data: InsertClient) => {
-    setIsCreating(true);
-    
-    try {
-      // Demo mode - simulate client creation
-      const newClient: Client = {
-        id: Date.now(),
-        ...data,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      setClients(prev => [...prev, newClient]);
-      
-      toast({
-        title: "Succès",
-        description: "Client créé avec succès !",
-      });
-      
-      setIsCreateModalOpen(false);
-      form.reset();
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Échec de la création du client. Veuillez réessayer.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsCreating(false);
-    }
+  const onSubmit = (data: InsertClient) => {
+    createClientMutation.mutate(data);
   };
 
   return (
@@ -244,8 +264,8 @@ export default function Clients() {
                   <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
                     Annuler
                   </Button>
-                  <Button type="submit" disabled={isCreating}>
-                    {isCreating ? "Création..." : "Créer Client"}
+                  <Button type="submit" disabled={createClientMutation.isPending}>
+                    {createClientMutation.isPending ? "Création..." : "Créer Client"}
                   </Button>
                 </div>
               </form>

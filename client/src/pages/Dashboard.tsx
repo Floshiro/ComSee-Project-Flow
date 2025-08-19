@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FolderOpen, Plus, Calendar, BarChart3, CheckSquare } from "lucide-react";
-import { demoClients, demoProjects, demoUsers } from "@/data/demoData";
+import { demoProjects, demoUsers } from "@/data/demoData";
 import type { Project, TaskWithDetails, User } from "@shared/schema";
 
 export default function Dashboard() {
@@ -154,10 +154,21 @@ export default function Dashboard() {
       }
       return response.json();
     },
+    enabled: !!user,
   });
 
-  // Utilisation des données démo centralisées pour les clients
-  const clients = demoClients;
+  // Récupérer les clients depuis l'API
+  const { data: clients = [] } = useQuery({
+    queryKey: ["/api/clients"],
+    queryFn: async () => {
+      const response = await fetch('/api/clients');
+      if (!response.ok) {
+        throw new Error('Failed to fetch clients');
+      }
+      return response.json();
+    },
+    enabled: !!user,
+  });
 
   const handleTaskUpdate = async (taskId: number, updates: Partial<TaskWithDetails>) => {
     try {
