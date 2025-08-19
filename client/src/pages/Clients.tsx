@@ -33,6 +33,8 @@ export default function Clients() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [productAssignmentClient, setProductAssignmentClient] = useState<Client | null>(null);
   const { toast } = useToast();
 
@@ -57,7 +59,6 @@ export default function Clients() {
       return response.json();
     },
     onSuccess: () => {
-      // Invalider le cache pour recharger les données
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       setIsCreateModalOpen(false);
       form.reset();
@@ -76,7 +77,58 @@ export default function Clients() {
     },
   });
 
+  // Mutation pour modifier un client existant
+  const updateClientMutation = useMutation({
+    mutationFn: async ({ id, clientData }: { id: number; clientData: InsertClient }) => {
+      const response = await fetch(`/api/clients/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(clientData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update client');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setIsEditModalOpen(false);
+      setEditingClient(null);
+      editForm.reset();
+      toast({
+        title: "Succès",
+        description: "Client modifié avec succès !",
+      });
+    },
+    onError: (error) => {
+      console.error('Error updating client:', error);
+      toast({
+        title: "Erreur",
+        description: "Échec de la modification du client. Veuillez réessayer.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const form = useForm<InsertClient>({
+    resolver: zodResolver(insertClientSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      address: "",
+      status: "active",
+      notes: "",
+      ownerId: "admin-user",
+    },
+  });
+
+  const editForm = useForm<InsertClient>({
     resolver: zodResolver(insertClientSchema),
     defaultValues: {
       name: "",
@@ -124,6 +176,27 @@ export default function Clients() {
 
   const onSubmit = (data: InsertClient) => {
     createClientMutation.mutate(data);
+  };
+
+  const onEditSubmit = (data: InsertClient) => {
+    if (editingClient) {
+      updateClientMutation.mutate({ id: editingClient.id, clientData: data });
+    }
+  };
+
+  const handleEditClient = (client: Client) => {
+    setEditingClient(client);
+    editForm.reset({
+      name: client.name,
+      email: client.email || "",
+      phone: client.phone || "",
+      company: client.company || "",
+      address: client.address || "",
+      status: client.status,
+      notes: client.notes || "",
+      ownerId: client.ownerId,
+    });
+    setIsEditModalOpen(true);
   };
 
   return (
@@ -272,6 +345,139 @@ export default function Clients() {
             </Form>
           </DialogContent>
           </Dialog>
+          
+          {/* Modal d'édition de client */}
+          <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Modifier Client</DialogTitle>
+            </DialogHeader>
+            <Form {...editForm}>
+              <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={editForm.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nom complet *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Jean Dupont" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={editForm.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="jean.dupont@example.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={editForm.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Téléphone</FormLabel>
+                        <FormControl>
+                          <Input placeholder="+33 6 12 34 56 78" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={editForm.control}
+                    name="company"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Entreprise</FormLabel>
+                        <FormControl>
+                          <Input placeholder="TechCorp" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <FormField
+                  control={editForm.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Adresse</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="123 rue de la Paix, 75001 Paris" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={editForm.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Statut</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="active">Actif</SelectItem>
+                            <SelectItem value="inactive">Inactif</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <FormField
+                  control={editForm.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notes</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Informations supplémentaires..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="flex justify-end space-x-2">
+                  <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>
+                    Annuler
+                  </Button>
+                  <Button type="submit" disabled={updateClientMutation.isPending}>
+                    {updateClientMutation.isPending ? "Modification..." : "Modifier Client"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+          </Dialog>
         </div>
 
         <div className="flex items-center space-x-4">
@@ -357,7 +563,11 @@ export default function Clients() {
                   })}
                 </p>
                 <div className="flex space-x-2">
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleEditClient(client)}
+                  >
                     <Edit className="h-4 w-4 mr-1" />
                     Modifier
                   </Button>
