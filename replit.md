@@ -229,6 +229,13 @@ Changelog:
   - Added drag-and-drop visual feedback for status reordering
   - Implemented validation and error handling for status management
   - System allows organizations to customize task workflows per business context
+- January 19, 2025. Client data synchronization fix
+  - Resolved client data inconsistency between Clients page and TaskModal dropdowns
+  - Migrated Clients page from local demoClients to unified /api/clients API
+  - Implemented React Query mutations with proper cache invalidation
+  - Fixed date formatting error for client.createdAt in UI display
+  - All components now use consistent client data source ensuring real-time synchronization
+  - Clients created in Clients page now immediately appear in task assignment dropdowns
 ```
 
 ## User Preferences

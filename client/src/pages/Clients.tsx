@@ -351,7 +351,7 @@ export default function Clients() {
               
               <div className="flex items-center justify-between mt-4">
                 <p className="text-xs text-muted-foreground">
-                  Client depuis {client.createdAt.toLocaleDateString('fr-FR', { 
+                  Client depuis {new Date(client.createdAt).toLocaleDateString('fr-FR', { 
                     year: 'numeric', 
                     month: 'short' 
                   })}
