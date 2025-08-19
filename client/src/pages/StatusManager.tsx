@@ -65,11 +65,11 @@ export default function StatusManager() {
   });
 
   // Récupérer les espaces et projets
-  const { data: spaces = [] } = useQuery({
+  const { data: spaces = [] } = useQuery<any[]>({
     queryKey: ["/api/spaces"],
   });
 
-  const { data: projects = [] } = useQuery({
+  const { data: projects = [] } = useQuery<any[]>({
     queryKey: ["/api/projects"],
   });
 
@@ -146,6 +146,29 @@ export default function StatusManager() {
     }
   };
 
+  // Mutation pour modifier un statut
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: Partial<CustomStatus> }) => {
+      const response = await apiRequest("PUT", `/api/custom-statuses/${id}`, status);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/custom-statuses"] });
+      toast({
+        title: "Statut modifié",
+        description: "Le statut a été mis à jour avec succès.",
+      });
+      setEditingStatus(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erreur",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const getContextLabel = (status: CustomStatus) => {
     if (status.spaceId) {
       const space = spaces.find((s: any) => s.id === status.spaceId);
@@ -156,6 +179,33 @@ export default function StatusManager() {
       return `Projet: ${project?.name || 'Inconnu'}`;
     }
     return 'Global';
+  };
+
+  const handleEditStatus = (status: CustomStatus) => {
+    setEditingStatus(status);
+    setNewStatus({
+      name: status.name,
+      color: status.color,
+      spaceId: status.spaceId,
+      projectId: status.projectId,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleUpdateStatus = () => {
+    if (!editingStatus || !newStatus.name.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez saisir un nom pour le statut.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    updateStatusMutation.mutate({
+      id: editingStatus.id,
+      status: newStatus
+    });
   };
 
   return (
@@ -172,7 +222,13 @@ export default function StatusManager() {
           </p>
         </div>
         
-        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <Dialog open={isModalOpen} onOpenChange={(open) => {
+          setIsModalOpen(open);
+          if (!open) {
+            setEditingStatus(null);
+            setNewStatus({ name: '', color: STATUS_COLORS[0], spaceId: undefined, projectId: undefined });
+          }
+        }}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
@@ -181,9 +237,14 @@ export default function StatusManager() {
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Créer un nouveau statut</DialogTitle>
+              <DialogTitle>
+                {editingStatus ? "Modifier le statut" : "Créer un nouveau statut"}
+              </DialogTitle>
               <DialogDescription>
-                Ajoutez un statut personnalisé pour vos tâches
+                {editingStatus 
+                  ? "Modifiez les propriétés du statut personnalisé"
+                  : "Ajoutez un statut personnalisé pour vos tâches"
+                }
               </DialogDescription>
             </DialogHeader>
             
@@ -271,10 +332,13 @@ export default function StatusManager() {
                   Annuler
                 </Button>
                 <Button 
-                  onClick={handleCreateStatus} 
-                  disabled={!newStatus.name || createStatusMutation.isPending}
+                  onClick={editingStatus ? handleUpdateStatus : handleCreateStatus} 
+                  disabled={!newStatus.name || createStatusMutation.isPending || updateStatusMutation.isPending}
                 >
-                  {createStatusMutation.isPending ? "Création..." : "Créer"}
+                  {editingStatus 
+                    ? (updateStatusMutation.isPending ? "Modification..." : "Modifier")
+                    : (createStatusMutation.isPending ? "Création..." : "Créer")
+                  }
                 </Button>
               </div>
             </div>
@@ -364,7 +428,12 @@ export default function StatusManager() {
                   </div>
 
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 w-8 p-0"
+                      onClick={() => handleEditStatus(status)}
+                    >
                       <Edit className="w-4 h-4" />
                     </Button>
                     <Button 

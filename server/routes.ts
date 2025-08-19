@@ -1003,6 +1003,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/custom-statuses/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      console.log("Updating custom status:", id, req.body);
+      
+      // Simuler la modification d'un statut existant
+      const updatedStatus = {
+        id: id,
+        name: req.body.name,
+        color: req.body.color,
+        position: req.body.position || 0,
+        isDefault: false,
+        spaceId: req.body.spaceId || null,
+        projectId: req.body.projectId || null,
+        createdAt: new Date("2025-01-01"), // Date factice
+        updatedAt: new Date(),
+      };
+
+      console.log("Updated status:", updatedStatus);
+      res.json(updatedStatus);
+    } catch (error) {
+      console.error("Error updating custom status:", error);
+      res.status(500).json({ error: "Failed to update custom status" });
+    }
+  });
+
   app.delete("/api/custom-statuses/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
