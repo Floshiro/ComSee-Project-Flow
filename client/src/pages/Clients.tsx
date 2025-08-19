@@ -188,12 +188,12 @@ export default function Clients() {
     setEditingClient(client);
     editForm.reset({
       name: client.name,
-      email: client.email || "",
-      phone: client.phone || "",
-      company: client.company || "",
-      address: client.address || "",
+      email: client.email ?? "",
+      phone: client.phone ?? "",
+      company: client.company ?? "",
+      address: client.address ?? "",
       status: client.status,
-      notes: client.notes || "",
+      notes: client.notes ?? "",
       ownerId: client.ownerId,
     });
     setIsEditModalOpen(true);
@@ -243,7 +243,7 @@ export default function Clients() {
                       <FormItem>
                         <FormLabel>Email principal</FormLabel>
                         <FormControl>
-                          <Input type="email" placeholder="contact@techcorp.fr" {...field} />
+                          <Input type="email" placeholder="contact@techcorp.fr" {...field} value={field.value || ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -259,7 +259,7 @@ export default function Clients() {
                       <FormItem>
                         <FormLabel>Téléphone principal</FormLabel>
                         <FormControl>
-                          <Input placeholder="+33 1 23 45 67 89" {...field} />
+                          <Input placeholder="+33 1 23 45 67 89" {...field} value={field.value || ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -273,7 +273,7 @@ export default function Clients() {
                       <FormItem>
                         <FormLabel>Nom de l'entreprise *</FormLabel>
                         <FormControl>
-                          <Input placeholder="TechCorp SAS" {...field} />
+                          <Input placeholder="TechCorp SAS" {...field} value={field.value || ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -557,10 +557,10 @@ export default function Clients() {
               
               <div className="flex items-center justify-between mt-4">
                 <p className="text-xs text-muted-foreground">
-                  Client depuis {new Date(client.createdAt).toLocaleDateString('fr-FR', { 
+                  Client depuis {client.createdAt ? new Date(client.createdAt).toLocaleDateString('fr-FR', { 
                     year: 'numeric', 
                     month: 'short' 
-                  })}
+                  }) : 'Date inconnue'}
                 </p>
                 <div className="flex space-x-2">
                   <Button 

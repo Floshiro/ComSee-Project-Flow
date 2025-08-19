@@ -222,6 +222,8 @@ export class MemStorage implements IStorage {
     // Demo users
     this.users.set("demo-admin", {
       id: "demo-admin",
+      username: "admin",
+      passwordHash: "$2b$10$dummy.hash.for.demo",
       firstName: "Admin",
       lastName: "Système",
       email: "admin@com-see.com",
@@ -233,6 +235,8 @@ export class MemStorage implements IStorage {
 
     this.users.set("demo-collaborator", {
       id: "demo-collaborator",
+      username: "marie.dupont",
+      passwordHash: "$2b$10$dummy.hash.for.demo",
       firstName: "Marie",
       lastName: "Dupont",
       email: "marie.dupont@com-see.com",
@@ -244,6 +248,8 @@ export class MemStorage implements IStorage {
 
     this.users.set("demo-client", {
       id: "demo-client",
+      username: "jean.martin",
+      passwordHash: "$2b$10$dummy.hash.for.demo",
       firstName: "Jean",
       lastName: "Martin",
       email: "jean.martin@client.com",
@@ -258,7 +264,6 @@ export class MemStorage implements IStorage {
       id: 1,
       name: "Site Web Corporate",
       description: "Développement d'un site web professionnel responsive",
-      price: "2500€",
       category: "Développement Web",
       status: "active",
       ownerId: "demo-user",
@@ -270,7 +275,6 @@ export class MemStorage implements IStorage {
       id: 2,
       name: "Application Mobile",
       description: "Développement d'une application mobile iOS/Android",
-      price: "5000€",
       category: "Développement Mobile",
       status: "active",
       ownerId: "demo-user",
@@ -282,7 +286,6 @@ export class MemStorage implements IStorage {
       id: 3,
       name: "Consulting SEO",
       description: "Optimisation du référencement naturel",
-      price: "800€",
       category: "Marketing Digital",
       status: "active",
       ownerId: "demo-user",
@@ -295,13 +298,14 @@ export class MemStorage implements IStorage {
     // Demo clients
     this.clients.set(1, {
       id: 1,
-      name: "Entreprise Alpha",
-      email: "contact@alpha.com",
+      name: "Govart",
+      email: "florian@com-see.com",
       phone: "+33 1 23 45 67 89",
+      company: "Mondia Déménagement",
       address: "123 Rue de la Paix, 75001 Paris",
-      contactPerson: "Jean Dupont",
+      status: "active",
       notes: "Client principal - projets web",
-      ownerId: "demo-admin",
+      ownerId: "admin-user",
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -311,8 +315,9 @@ export class MemStorage implements IStorage {
       name: "Beta Solutions",
       email: "hello@beta-solutions.fr",
       phone: "+33 9 87 65 43 21",
+      company: "Beta Solutions SARL",
       address: "456 Avenue des Champs, 69000 Lyon",
-      contactPerson: "Marie Martin",
+      status: "active",
       notes: "Spécialisé en logiciels métier",
       ownerId: "demo-admin",
       createdAt: new Date(),
@@ -324,8 +329,9 @@ export class MemStorage implements IStorage {
       name: "Gamma Tech",
       email: "info@gamma-tech.com",
       phone: "+33 4 11 22 33 44",
+      company: "Gamma Tech SAS",
       address: "789 Boulevard du Commerce, 13000 Marseille",
-      contactPerson: "Pierre Durand",
+      status: "active",
       notes: "Startup technologique",
       ownerId: "demo-admin",
       createdAt: new Date(),
@@ -388,6 +394,8 @@ export class MemStorage implements IStorage {
     const teamInvitation: TeamInvitation = {
       id,
       ...invitation,
+      status: invitation.status || "pending",
+      role: invitation.role || "collaborator",
       token,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -458,6 +466,7 @@ export class MemStorage implements IStorage {
       description: projectData.description || null,
       color: projectData.color || "#6366F1",
       status: projectData.status || "active",
+      clientId: projectData.clientId || null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -1097,6 +1106,45 @@ export class MemStorage implements IStorage {
 
   async deleteList(id: number): Promise<void> {
     // Mock implementation for MemStorage
+  }
+
+  // Team management operations - required methods
+  async getTeamMembers(ownerId: string): Promise<User[]> {
+    // Mock implementation - return users for demo
+    return Array.from(this.users.values()).filter(u => u.id !== ownerId);
+  }
+
+  async acceptTeamInvitation(token: string, userId: string): Promise<void> {
+    // Mock implementation for MemStorage
+  }
+
+  // Permission operations - required methods  
+  async getUserProjectPermissions(userId: string): Promise<UserProjectPermission[]> {
+    // Mock implementation for MemStorage
+    return [];
+  }
+
+  async getUserSpacePermissions(userId: string): Promise<UserSpacePermission[]> {
+    // Mock implementation for MemStorage
+    return [];
+  }
+
+  async updateUserProjectPermissions(userId: string, permissions: number[]): Promise<void> {
+    // Mock implementation for MemStorage
+  }
+
+  async updateUserSpacePermissions(userId: string, permissions: number[]): Promise<void> {
+    // Mock implementation for MemStorage
+  }
+
+  async checkProjectPermission(userId: string, projectId: number): Promise<boolean> {
+    // Mock implementation for MemStorage - allow all permissions
+    return true;
+  }
+
+  async checkSpacePermission(userId: string, spaceId: number): Promise<boolean> {
+    // Mock implementation for MemStorage - allow all permissions
+    return true;
   }
 }
 
