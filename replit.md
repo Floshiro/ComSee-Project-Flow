@@ -219,6 +219,16 @@ Changelog:
   - Added step-by-step documentation (MAKE_CONFIGURATION_STEP_BY_STEP.md)
   - Enhanced webhook integration page with duplicate prevention warnings
   - System now supports proper calendar event lifecycle management
+- January 19, 2025. Complete custom status management system implementation
+  - Added customStatuses table to database schema for space/project-level status workflows
+  - Created comprehensive StatusManager page with French interface
+  - Implemented custom status creation with color selection and context assignment
+  - Added support for space-level (global to all projects) and project-specific statuses
+  - Created API routes for CRUD operations on custom statuses (/api/custom-statuses)
+  - Enhanced navigation with "Gestion des Statuts" menu item
+  - Added drag-and-drop visual feedback for status reordering
+  - Implemented validation and error handling for status management
+  - System allows organizations to customize task workflows per business context
 ```
 
 ## User Preferences

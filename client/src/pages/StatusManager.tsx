@@ -221,14 +221,14 @@ export default function StatusManager() {
                     <Label htmlFor="space-select">Espace</Label>
                     <Select onValueChange={(value) => setNewStatus(prev => ({ 
                       ...prev, 
-                      spaceId: value ? parseInt(value) : undefined,
+                      spaceId: value === "global" ? undefined : parseInt(value),
                       projectId: undefined // Reset project si espace sélectionné
                     }))}>
                       <SelectTrigger>
                         <SelectValue placeholder="Choisir un espace" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Global</SelectItem>
+                        <SelectItem value="global">Global</SelectItem>
                         {spaces.map((space: any) => (
                           <SelectItem key={space.id} value={space.id.toString()}>
                             {space.name}
@@ -244,14 +244,14 @@ export default function StatusManager() {
                       disabled={!!newStatus.spaceId}
                       onValueChange={(value) => setNewStatus(prev => ({ 
                         ...prev, 
-                        projectId: value ? parseInt(value) : undefined
+                        projectId: value === "global" ? undefined : parseInt(value)
                       }))}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Choisir un projet" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Global</SelectItem>
+                        <SelectItem value="global">Global</SelectItem>
                         {projects.map((project: any) => (
                           <SelectItem key={project.id} value={project.id.toString()}>
                             {project.name}
