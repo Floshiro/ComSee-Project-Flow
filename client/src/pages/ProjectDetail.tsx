@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban } from "lucide-react";
 import type { Project, TaskWithDetails } from "@shared/schema";
 
 export default function ProjectDetail() {
@@ -14,6 +14,7 @@ export default function ProjectDetail() {
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("grid");
 
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
@@ -154,10 +155,43 @@ export default function ProjectDetail() {
             )}
           </div>
         </div>
-        <Button onClick={() => setIsTaskModalOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Nouvelle tâche
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Sélecteur de vue */}
+          <div className="flex items-center bg-muted rounded-lg p-1">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`p-2 rounded-md transition-colors ${
+                viewMode === "grid" ? "bg-background shadow-sm" : "hover:bg-background/50"
+              }`}
+              title="Vue grille"
+            >
+              <Grid3X3 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode("list")}
+              className={`p-2 rounded-md transition-colors ${
+                viewMode === "list" ? "bg-background shadow-sm" : "hover:bg-background/50"
+              }`}
+              title="Vue liste"
+            >
+              <List className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode("kanban")}
+              className={`p-2 rounded-md transition-colors ${
+                viewMode === "kanban" ? "bg-background shadow-sm" : "hover:bg-background/50"
+              }`}
+              title="Vue Kanban"
+            >
+              <Kanban className="w-4 h-4" />
+            </button>
+          </div>
+          
+          <Button onClick={() => setIsTaskModalOpen(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Nouvelle tâche
+          </Button>
+        </div>
       </div>
 
       {/* Statistiques */}
@@ -231,39 +265,156 @@ export default function ProjectDetail() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-4">
-            {Array.isArray(tasks) && tasks.map((task) => (
-              <Card key={task.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => handleTaskEdit(task)}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-3 h-3 rounded-full ${getStatusColor(task.status)}`} />
-                      <CardTitle className="text-lg">{task.title}</CardTitle>
+          <>
+            {/* Vue Grille (par défaut) */}
+            {viewMode === "grid" && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Array.isArray(tasks) && tasks.map((task) => (
+                  <Card key={task.id} className="group hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4" 
+                        style={{ borderLeftColor: task.priority === 'high' ? '#ef4444' : task.priority === 'medium' ? '#f59e0b' : '#10b981' }}
+                        onClick={() => handleTaskEdit(task)}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-sm mb-1 group-hover:text-primary transition-colors">
+                            {task.title}
+                          </h3>
+                          {task.client && (
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
+                              <Users className="w-3 h-3" />
+                              {task.client.name}
+                            </div>
+                          )}
+                        </div>
+                        <div className={`w-2 h-2 rounded-full ${getStatusColor(task.status)}`} />
+                      </div>
+                      
+                      {task.description && (
+                        <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{task.description}</p>
+                      )}
+                      
+                      <div className="flex items-center justify-between">
+                        <Badge variant="outline" className="text-xs">
+                          {getStatusLabel(task.status)}
+                        </Badge>
+                        {task.dueDate && (
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(task.dueDate).toLocaleDateString('fr-FR')}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {/* Vue Liste */}
+            {viewMode === "list" && (
+              <div className="space-y-2">
+                {Array.isArray(tasks) && tasks.map((task) => (
+                  <Card key={task.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => handleTaskEdit(task)}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-3 h-3 rounded-full ${getStatusColor(task.status)} flex-shrink-0`} />
+                        
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-medium truncate">{task.title}</h3>
+                            <Badge variant="outline" className="text-xs">
+                              {getStatusLabel(task.status)}
+                            </Badge>
+                          </div>
+                          {task.description && (
+                            <p className="text-sm text-muted-foreground truncate">{task.description}</p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-4 flex-shrink-0">
+                          {task.client && (
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <Users className="w-4 h-4" />
+                              <span className="hidden sm:inline">{task.client.name}</span>
+                            </div>
+                          )}
+                          
+                          <Badge variant="secondary" className={`${getPriorityColor(task.priority)} text-white text-xs`}>
+                            {getPriorityLabel(task.priority)}
+                          </Badge>
+                          
+                          {task.dueDate && (
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <Calendar className="w-4 h-4" />
+                              <span className="hidden md:inline">{new Date(task.dueDate).toLocaleDateString('fr-FR')}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {/* Vue Kanban */}
+            {viewMode === "kanban" && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {["todo", "in_progress", "done"].map((status) => (
+                  <div key={status} className="space-y-3">
+                    <div className="flex items-center gap-2 mb-4">
+                      <div className={`w-3 h-3 rounded-full ${getStatusColor(status)}`} />
+                      <h3 className="font-semibold text-sm">{getStatusLabel(status)}</h3>
+                      <Badge variant="secondary" className="text-xs">
+                        {Array.isArray(tasks) ? tasks.filter(t => t.status === status).length : 0}
+                      </Badge>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className={`${getPriorityColor(task.priority)} text-white`}>
-                        {getPriorityLabel(task.priority)}
-                      </Badge>
-                      <Badge variant="outline">
-                        {getStatusLabel(task.status)}
-                      </Badge>
+                    
+                    <div className="space-y-3 min-h-[200px] bg-muted/30 rounded-lg p-3">
+                      {Array.isArray(tasks) && tasks
+                        .filter(task => task.status === status)
+                        .map((task) => (
+                          <Card key={task.id} className="group hover:shadow-md transition-all cursor-pointer bg-background" 
+                                onClick={() => handleTaskEdit(task)}>
+                            <CardContent className="p-3">
+                              <h4 className="font-medium text-sm mb-2 group-hover:text-primary transition-colors">
+                                {task.title}
+                              </h4>
+                              
+                              {task.description && (
+                                <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
+                                  {task.description}
+                                </p>
+                              )}
+                              
+                              <div className="flex items-center justify-between">
+                                <Badge variant="outline" className={`${getPriorityColor(task.priority)} text-xs`}>
+                                  {getPriorityLabel(task.priority)}
+                                </Badge>
+                                
+                                {task.client && (
+                                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                    <Users className="w-3 h-3" />
+                                    <span className="truncate max-w-20">{task.client.name}</span>
+                                  </div>
+                                )}
+                              </div>
+                              
+                              {task.dueDate && (
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                                  <Calendar className="w-3 h-3" />
+                                  {new Date(task.dueDate).toLocaleDateString('fr-FR')}
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        ))}
                     </div>
                   </div>
-                  {task.description && (
-                    <CardDescription>{task.description}</CardDescription>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <span>Créé le {new Date(task.createdAt).toLocaleDateString()}</span>
-                    {task.dueDate && (
-                      <span>Échéance : {new Date(task.dueDate).toLocaleDateString()}</span>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
