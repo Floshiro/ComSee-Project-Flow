@@ -212,6 +212,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client routes
+  app.get('/api/clients', async (req: any, res) => {
+    try {
+      const userId = "demo-user"; // Fixed demo user ID
+      const clients = await storage.getClients(userId);
+      res.json(clients);
+    } catch (error) {
+      console.error("Error fetching clients:", error);
+      res.status(500).json({ message: "Failed to fetch clients" });
+    }
+  });
+
+  app.post('/api/clients', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || "demo-user";
+      const clientData = { ...req.body, ownerId: userId };
+      const client = await storage.createClient(clientData);
+      res.json(client);
+    } catch (error) {
+      console.error("Error creating client:", error);
+      res.status(500).json({ message: "Failed to create client" });
+    }
+  });
+
   // Task routes
   app.get('/api/tasks', async (req: any, res) => {
     try {
