@@ -109,6 +109,16 @@ export default function ProjectDetail() {
     }
   };
 
+  const isOverdue = (dueDate: string) => {
+    const now = new Date();
+    const due = new Date(dueDate);
+    return due < now;
+  };
+
+  const getDueDateStyle = (dueDate: string) => {
+    return isOverdue(dueDate) ? 'text-red-500 font-medium' : 'text-muted-foreground';
+  };
+
   const handleTaskEdit = (task: TaskWithDetails) => {
     console.log("ProjectDetail - handleTaskEdit called, task:", task);
     setEditingTask(task);
@@ -298,7 +308,7 @@ export default function ProjectDetail() {
                           {getStatusLabel(task.status)}
                         </Badge>
                         {task.dueDate && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)}`}>
                             <Calendar className="w-3 h-3" />
                             {new Date(task.dueDate).toLocaleDateString('fr-FR')}
                           </div>
@@ -344,7 +354,7 @@ export default function ProjectDetail() {
                           </Badge>
                           
                           {task.dueDate && (
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <div className={`flex items-center gap-1 text-sm ${getDueDateStyle(task.dueDate)}`}>
                               <Calendar className="w-4 h-4" />
                               <span className="hidden md:inline">{new Date(task.dueDate).toLocaleDateString('fr-FR')}</span>
                             </div>
@@ -401,7 +411,7 @@ export default function ProjectDetail() {
                               </div>
                               
                               {task.dueDate && (
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                                <div className={`flex items-center gap-1 text-xs mt-2 ${getDueDateStyle(task.dueDate)}`}>
                                   <Calendar className="w-3 h-3" />
                                   {new Date(task.dueDate).toLocaleDateString('fr-FR')}
                                 </div>
