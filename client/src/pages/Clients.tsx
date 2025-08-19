@@ -227,9 +227,9 @@ export default function Clients() {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Nom de l'entreprise *</FormLabel>
+                        <FormLabel>Contact principal *</FormLabel>
                         <FormControl>
-                          <Input placeholder="TechCorp" {...field} />
+                          <Input placeholder="Jean Dupont" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -241,9 +241,9 @@ export default function Clients() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>Email principal</FormLabel>
                         <FormControl>
-                          <Input type="email" placeholder="jean@exemple.com" {...field} />
+                          <Input type="email" placeholder="contact@techcorp.fr" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -257,9 +257,9 @@ export default function Clients() {
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Téléphone</FormLabel>
+                        <FormLabel>Téléphone principal</FormLabel>
                         <FormControl>
-                          <Input placeholder="+33 6 12 34 56 78" {...field} />
+                          <Input placeholder="+33 1 23 45 67 89" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -271,9 +271,9 @@ export default function Clients() {
                     name="company"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Entreprise</FormLabel>
+                        <FormLabel>Nom de l'entreprise *</FormLabel>
                         <FormControl>
-                          <Input placeholder="TechCorp" {...field} />
+                          <Input placeholder="TechCorp SAS" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

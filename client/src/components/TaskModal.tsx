@@ -444,7 +444,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                         <SelectItem value="unassigned">Aucun client</SelectItem>
                         {clients.filter(client => client.id != null).map((client) => (
                           <SelectItem key={client.id} value={client.id.toString()}>
-                            {client.name} {client.company && `(${client.company})`}
+                            {client.company || client.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
