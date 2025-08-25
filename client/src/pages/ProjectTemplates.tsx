@@ -67,20 +67,18 @@ export default function ProjectTemplates() {
   // Query pour récupérer les modèles
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ["/api/project-templates"],
-    queryFn: () => apiRequest("/api/project-templates"),
   });
 
   // Query pour récupérer un modèle avec ses tâches
   const { data: templateWithTasks } = useQuery({
     queryKey: ["/api/project-templates", selectedTemplate?.id],
-    queryFn: () => apiRequest(`/api/project-templates/${selectedTemplate?.id}`),
     enabled: !!selectedTemplate,
   });
 
   // Mutation pour créer un modèle
   const createTemplateMutation = useMutation({
     mutationFn: (data: ProjectTemplateForm) => 
-      apiRequest("/api/project-templates", "POST", data),
+      apiRequest("POST", "/api/project-templates", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
       setIsCreateModalOpen(false);
@@ -94,7 +92,7 @@ export default function ProjectTemplates() {
   // Mutation pour modifier un modèle
   const updateTemplateMutation = useMutation({
     mutationFn: ({ id, ...data }: { id: number } & Partial<ProjectTemplateForm>) =>
-      apiRequest(`/api/project-templates/${id}`, "PUT", data),
+      apiRequest("PUT", `/api/project-templates/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
       setIsEditModalOpen(false);
@@ -108,7 +106,7 @@ export default function ProjectTemplates() {
 
   // Mutation pour supprimer un modèle
   const deleteTemplateMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/project-templates/${id}`, "DELETE"),
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/project-templates/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
       if (selectedTemplate) {

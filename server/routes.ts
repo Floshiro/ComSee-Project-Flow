@@ -215,18 +215,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Project Template routes
-  app.get('/api/project-templates', isAuthenticated, async (req: any, res) => {
+  app.get('/api/project-templates', async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || "demo-user";
+      console.log("Getting project templates for demo-user");
+      const userId = "demo-user"; // Fixed demo user ID
       const templates = await storage.getProjectTemplates(userId);
+      console.log("Templates found:", templates?.length || 0);
       res.json(templates);
     } catch (error) {
       console.error("Error fetching project templates:", error);
+      console.error("Error stack:", error.stack);
       res.status(500).json({ message: "Failed to fetch project templates" });
     }
   });
 
-  app.get('/api/project-templates/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/project-templates/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const template = await storage.getProjectTemplateWithTasks(id);

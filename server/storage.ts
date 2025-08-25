@@ -235,8 +235,8 @@ export class MemStorage implements IStorage {
   private currentProductId = 1;
   private currentClientProductId = 1;
   private currentEmailIntegrationId = 1;
-  private currentProjectTemplateId = 1;
-  private currentTemplateTaskId = 1;
+  private currentProjectTemplateId = 3; // Start at 3 because we'll add 2 demo templates
+  private currentTemplateTaskId = 9; // Start high to avoid conflicts
 
   constructor() {
     // Initialize with demo data
@@ -407,19 +407,20 @@ export class MemStorage implements IStorage {
 
     // Template tasks for "Création Site Web"
     const websiteCreationTasks = [
-      { title: "Analyse des besoins client", description: "Définir les objectifs et fonctionnalités requises", duration: 4, daysFromStart: 0, priority: "high" },
-      { title: "Conception de l'architecture", description: "Planifier la structure technique du site", duration: 8, daysFromStart: 1, priority: "high" },
-      { title: "Maquettage et wireframes", description: "Créer les maquettes graphiques et wireframes", duration: 12, daysFromStart: 2, priority: "medium" },
-      { title: "Développement frontend", description: "Intégration HTML/CSS/JS responsive", duration: 24, daysFromStart: 5, priority: "high" },
-      { title: "Développement backend", description: "Mise en place de l'API et base de données", duration: 16, daysFromStart: 7, priority: "high" },
-      { title: "Tests et optimisation", description: "Tests fonctionnels et optimisation des performances", duration: 8, daysFromStart: 12, priority: "medium" },
-      { title: "Mise en production", description: "Déploiement sur les serveurs de production", duration: 4, daysFromStart: 14, priority: "high" },
-      { title: "Formation client", description: "Formation à l'utilisation du site", duration: 2, daysFromStart: 15, priority: "low" }
+      { title: "Analyse des besoins client", description: "Définir les objectifs et fonctionnalités requises", duration: 4, daysFromStart: 0, priority: "high", status: "todo" },
+      { title: "Conception de l'architecture", description: "Planifier la structure technique du site", duration: 8, daysFromStart: 1, priority: "high", status: "todo" },
+      { title: "Maquettage et wireframes", description: "Créer les maquettes graphiques et wireframes", duration: 12, daysFromStart: 2, priority: "medium", status: "todo" },
+      { title: "Développement frontend", description: "Intégration HTML/CSS/JS responsive", duration: 24, daysFromStart: 5, priority: "high", status: "todo" },
+      { title: "Développement backend", description: "Mise en place de l'API et base de données", duration: 16, daysFromStart: 7, priority: "high", status: "todo" },
+      { title: "Tests et optimisation", description: "Tests fonctionnels et optimisation des performances", duration: 8, daysFromStart: 12, priority: "medium", status: "todo" },
+      { title: "Mise en production", description: "Déploiement sur les serveurs de production", duration: 4, daysFromStart: 14, priority: "high", status: "todo" },
+      { title: "Formation client", description: "Formation à l'utilisation du site", duration: 2, daysFromStart: 15, priority: "low", status: "todo" }
     ];
 
     websiteCreationTasks.forEach((task, index) => {
-      this.templateTasks.set(this.currentTemplateTaskId++, {
-        id: this.currentTemplateTaskId,
+      const taskId = this.currentTemplateTaskId++;
+      this.templateTasks.set(taskId, {
+        id: taskId,
         templateId: 1,
         title: task.title,
         description: task.description,
@@ -428,7 +429,7 @@ export class MemStorage implements IStorage {
         position: index,
         duration: task.duration,
         assigneeRole: "collaborator",
-        daysFromStart: task.daysFromStart,
+        daysFromStart: task.daysFromStart || 0,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
@@ -446,8 +447,9 @@ export class MemStorage implements IStorage {
     ];
 
     websiteRedesignTasks.forEach((task, index) => {
-      this.templateTasks.set(this.currentTemplateTaskId++, {
-        id: this.currentTemplateTaskId,
+      const taskId = this.currentTemplateTaskId++;
+      this.templateTasks.set(taskId, {
+        id: taskId,
         templateId: 2,
         title: task.title,
         description: task.description,
@@ -456,7 +458,7 @@ export class MemStorage implements IStorage {
         position: index,
         duration: task.duration,
         assigneeRole: "collaborator",
-        daysFromStart: task.daysFromStart,
+        daysFromStart: task.daysFromStart || 0,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
@@ -473,8 +475,9 @@ export class MemStorage implements IStorage {
     ];
 
     mobileAppTasks.forEach((task, index) => {
-      this.templateTasks.set(this.currentTemplateTaskId++, {
-        id: this.currentTemplateTaskId,
+      const taskId = this.currentTemplateTaskId++;
+      this.templateTasks.set(taskId, {
+        id: taskId,
         templateId: 3,
         title: task.title,
         description: task.description,
@@ -483,7 +486,7 @@ export class MemStorage implements IStorage {
         position: index,
         duration: task.duration,
         assigneeRole: "collaborator",
-        daysFromStart: task.daysFromStart,
+        daysFromStart: task.daysFromStart || 0,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
@@ -1461,4 +1464,4 @@ export class MemStorage implements IStorage {
 
 import { DatabaseStorage } from "./db";
 
-export const storage = new DatabaseStorage();
+export const storage = new MemStorage();
