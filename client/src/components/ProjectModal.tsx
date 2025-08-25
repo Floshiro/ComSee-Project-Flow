@@ -30,12 +30,21 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     description: project?.description || "",
     status: project?.status || "active",
     color: project?.color || "#3B82F6",
-    spaceId: project?.spaceId?.toString() || spaceId?.toString() || ""
+    spaceId: project?.spaceId?.toString() || spaceId?.toString() || "",
+    templateId: ""
   });
+
+  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
 
   // Récupérer les espaces pour la sélection
   const { data: spaces = [] } = useQuery<Space[]>({
     queryKey: ["/api/spaces"],
+  });
+
+  // Récupérer les modèles de projets pour la sélection (seulement lors de la création)
+  const { data: templates = [] } = useQuery({
+    queryKey: ["/api/project-templates"],
+    enabled: !project, // Seulement lors de la création, pas de l'édition
   });
 
   // Mise à jour automatique du spaceId si fourni
@@ -48,6 +57,26 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       }));
     }
   }, [spaceId, project, isOpen]);
+
+  // Mise à jour automatique des champs selon le modèle sélectionné
+  useEffect(() => {
+    if (selectedTemplate && !project) {
+      setFormData(prev => ({
+        ...prev,
+        description: selectedTemplate.description || "",
+        color: selectedTemplate.color || "#3B82F6",
+      }));
+    }
+  }, [selectedTemplate, project]);
+
+  const handleTemplateChange = (templateId: string) => {
+    const template = templates.find((t: any) => t.id.toString() === templateId);
+    setSelectedTemplate(template || null);
+    setFormData(prev => ({
+      ...prev,
+      templateId: templateId
+    }));
+  };
 
   const createProjectMutation = useMutation({
     mutationFn: async (data: InsertProject) => {
@@ -104,6 +133,46 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     },
   });
 
+  // Mutation pour déployer un projet à partir d'un modèle
+  const deployFromTemplateMutation = useMutation({
+    mutationFn: async (data: { templateId: number; name: string; spaceId: number; clientId?: number }) => {
+      const response = await apiRequest("POST", `/api/project-templates/${data.templateId}/deploy`, {
+        name: data.name,
+        spaceId: data.spaceId,
+        clientId: data.clientId,
+      });
+      return await response.json();
+    },
+    onSuccess: (newProject: Project) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      onProjectCreated?.(newProject);
+      setFormData({
+        name: "",
+        description: "",
+        status: "active",
+        color: "#3B82F6",
+        spaceId: spaceId?.toString() || "",
+        templateId: ""
+      });
+      setSelectedTemplate(null);
+      onClose();
+      toast({
+        title: "Succès",
+        description: `Projet créé avec succès à partir du modèle "${selectedTemplate?.name}". Toutes les tâches ont été automatiquement ajoutées.`,
+        duration: 5000,
+      });
+    },
+    onError: (error) => {
+      console.error("Error deploying project from template:", error);
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la création du projet à partir du modèle",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -126,18 +195,34 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       return;
     }
 
-    const projectData: InsertProject = {
-      name: formData.name.trim(),
-      description: formData.description.trim(),
-      status: formData.status as "active" | "completed" | "archived",
-      color: formData.color,
-      spaceId: Number(formData.spaceId),
-      ownerId: "demo-user",
-    };
-
     if (project) {
+      // Mode édition - utiliser la mutation classique
+      const projectData: InsertProject = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        status: formData.status as "active" | "completed" | "archived",
+        color: formData.color,
+        spaceId: Number(formData.spaceId),
+        ownerId: "demo-user",
+      };
       updateProjectMutation.mutate(projectData);
+    } else if (formData.templateId && selectedTemplate) {
+      // Mode création avec modèle - utiliser la mutation de déploiement
+      deployFromTemplateMutation.mutate({
+        templateId: Number(formData.templateId),
+        name: formData.name.trim(),
+        spaceId: Number(formData.spaceId),
+      });
     } else {
+      // Mode création normale - utiliser la mutation classique
+      const projectData: InsertProject = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        status: formData.status as "active" | "completed" | "archived",
+        color: formData.color,
+        spaceId: Number(formData.spaceId),
+        ownerId: "demo-user",
+      };
       createProjectMutation.mutate(projectData);
     }
   };
@@ -194,6 +279,54 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
               rows={3}
             />
           </div>
+
+          {!project && (
+            <div className="space-y-2">
+              <Label htmlFor="template">Modèle de projet (optionnel)</Label>
+              <Select 
+                value={formData.templateId} 
+                onValueChange={handleTemplateChange}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Créer à partir d'un modèle..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Aucun modèle (projet vide)</SelectItem>
+                  {templates.map((template: any) => (
+                    <SelectItem key={template.id} value={template.id.toString()}>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: template.color }}
+                        />
+                        <div>
+                          <div className="font-medium">{template.name}</div>
+                          {template.category && (
+                            <div className="text-xs text-muted-foreground">{template.category}</div>
+                          )}
+                        </div>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedTemplate && (
+                <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                    <strong>Ce modèle inclut :</strong>
+                  </p>
+                  <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">
+                    {selectedTemplate.description || "Aucune description"}
+                  </p>
+                  {selectedTemplate.tasks && (
+                    <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">
+                      • {selectedTemplate.tasks.length} tâches préconfigurées seront automatiquement créées
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="space">Espace *</Label>

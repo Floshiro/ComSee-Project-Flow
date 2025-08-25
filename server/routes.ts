@@ -14,7 +14,9 @@ import {
   insertCommentSchema,
   insertLabelSchema,
   insertActivitySchema,
-  insertEmailIntegrationSchema
+  insertEmailIntegrationSchema,
+  insertProjectTemplateSchema,
+  insertTemplateTaskSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
 import { webhookService } from "./webhookService";
@@ -209,6 +211,147 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting project:", error);
       res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+
+  // Project Template routes
+  app.get('/api/project-templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || "demo-user";
+      const templates = await storage.getProjectTemplates(userId);
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching project templates:", error);
+      res.status(500).json({ message: "Failed to fetch project templates" });
+    }
+  });
+
+  app.get('/api/project-templates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const template = await storage.getProjectTemplateWithTasks(id);
+      if (!template) {
+        return res.status(404).json({ message: "Project template not found" });
+      }
+      res.json(template);
+    } catch (error) {
+      console.error("Error fetching project template:", error);
+      res.status(500).json({ message: "Failed to fetch project template" });
+    }
+  });
+
+  app.post('/api/project-templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || "demo-user";
+      const templateData = insertProjectTemplateSchema.parse({
+        ...req.body,
+        ownerId: userId,
+      });
+      
+      const template = await storage.createProjectTemplate(templateData);
+      res.json(template);
+    } catch (error) {
+      console.error("Error creating project template:", error);
+      res.status(500).json({ message: "Failed to create project template" });
+    }
+  });
+
+  app.put('/api/project-templates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const templateData = insertProjectTemplateSchema.partial().parse(req.body);
+      
+      const template = await storage.updateProjectTemplate(id, templateData);
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating project template:", error);
+      res.status(500).json({ message: "Failed to update project template" });
+    }
+  });
+
+  app.delete('/api/project-templates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteProjectTemplate(id);
+      res.json({ message: "Project template deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting project template:", error);
+      res.status(500).json({ message: "Failed to delete project template" });
+    }
+  });
+
+  // Deploy project from template
+  app.post('/api/project-templates/:id/deploy', isAuthenticated, async (req: any, res) => {
+    try {
+      const templateId = parseInt(req.params.id);
+      const { name, spaceId, clientId } = req.body;
+      
+      if (!name || !spaceId) {
+        return res.status(400).json({ message: "Name and spaceId are required" });
+      }
+      
+      const project = await storage.createProjectFromTemplate(templateId, {
+        name,
+        spaceId: parseInt(spaceId),
+        clientId: clientId ? parseInt(clientId) : undefined,
+      });
+      
+      res.json(project);
+    } catch (error) {
+      console.error("Error deploying project from template:", error);
+      res.status(500).json({ message: "Failed to deploy project from template" });
+    }
+  });
+
+  // Template Task routes
+  app.get('/api/project-templates/:templateId/tasks', isAuthenticated, async (req: any, res) => {
+    try {
+      const templateId = parseInt(req.params.templateId);
+      const tasks = await storage.getTemplateTasks(templateId);
+      res.json(tasks);
+    } catch (error) {
+      console.error("Error fetching template tasks:", error);
+      res.status(500).json({ message: "Failed to fetch template tasks" });
+    }
+  });
+
+  app.post('/api/project-templates/:templateId/tasks', isAuthenticated, async (req: any, res) => {
+    try {
+      const templateId = parseInt(req.params.templateId);
+      const taskData = insertTemplateTaskSchema.parse({
+        ...req.body,
+        templateId,
+      });
+      
+      const task = await storage.createTemplateTask(taskData);
+      res.json(task);
+    } catch (error) {
+      console.error("Error creating template task:", error);
+      res.status(500).json({ message: "Failed to create template task" });
+    }
+  });
+
+  app.put('/api/template-tasks/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const taskData = insertTemplateTaskSchema.partial().parse(req.body);
+      
+      const task = await storage.updateTemplateTask(id, taskData);
+      res.json(task);
+    } catch (error) {
+      console.error("Error updating template task:", error);
+      res.status(500).json({ message: "Failed to update template task" });
+    }
+  });
+
+  app.delete('/api/template-tasks/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteTemplateTask(id);
+      res.json({ message: "Template task deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting template task:", error);
+      res.status(500).json({ message: "Failed to delete template task" });
     }
   });
 

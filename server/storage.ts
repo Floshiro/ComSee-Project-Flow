@@ -17,6 +17,8 @@ import {
   userProjectPermissions,
   userSpacePermissions,
   customStatuses,
+  projectTemplates,
+  templateTasks,
   type User,
   type UpsertUser,
   type Project,
@@ -60,6 +62,11 @@ import {
   type InsertUserSpacePermission,
   type CustomStatus,
   type InsertCustomStatus,
+  type ProjectTemplate,
+  type InsertProjectTemplate,
+  type TemplateTask,
+  type InsertTemplateTask,
+  type ProjectTemplateWithTasks,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -181,6 +188,21 @@ export interface IStorage {
   updateUserSpacePermissions(userId: string, permissions: number[]): Promise<void>;
   checkProjectPermission(userId: string, projectId: number): Promise<boolean>;
   checkSpacePermission(userId: string, spaceId: number): Promise<boolean>;
+  
+  // Project template operations
+  getProjectTemplates(userId: string): Promise<ProjectTemplate[]>;
+  getProjectTemplate(id: number): Promise<ProjectTemplate | undefined>;
+  getProjectTemplateWithTasks(id: number): Promise<ProjectTemplateWithTasks | undefined>;
+  createProjectTemplate(template: InsertProjectTemplate): Promise<ProjectTemplate>;
+  updateProjectTemplate(id: number, template: Partial<InsertProjectTemplate>): Promise<ProjectTemplate>;
+  deleteProjectTemplate(id: number): Promise<void>;
+  createProjectFromTemplate(templateId: number, projectData: { name: string; spaceId: number; clientId?: number }): Promise<Project>;
+  
+  // Template task operations
+  getTemplateTasks(templateId: number): Promise<TemplateTask[]>;
+  createTemplateTask(task: InsertTemplateTask): Promise<TemplateTask>;
+  updateTemplateTask(id: number, task: Partial<InsertTemplateTask>): Promise<TemplateTask>;
+  deleteTemplateTask(id: number): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -199,6 +221,8 @@ export class MemStorage implements IStorage {
   private teamInvitations: Map<number, TeamInvitation> = new Map();
   private spaces: Map<number, Space> = new Map();
   private lists: Map<number, List> = new Map();
+  private projectTemplates: Map<number, ProjectTemplate> = new Map();
+  private templateTasks: Map<number, TemplateTask> = new Map();
   
   private currentProjectId = 1;
   private currentTaskId = 1;
@@ -211,6 +235,8 @@ export class MemStorage implements IStorage {
   private currentProductId = 1;
   private currentClientProductId = 1;
   private currentEmailIntegrationId = 1;
+  private currentProjectTemplateId = 1;
+  private currentTemplateTaskId = 1;
 
   constructor() {
     // Initialize with demo data
@@ -339,7 +365,131 @@ export class MemStorage implements IStorage {
     });
 
     this.currentClientId = 4;
-    console.log('Demo data initialized. Clients count:', this.clients.size);
+
+    // Demo project templates
+    this.projectTemplates.set(1, {
+      id: 1,
+      name: "Création Site Web",
+      description: "Modèle complet pour la création d'un site web professionnel responsive",
+      color: "#3B82F6",
+      category: "Développement Web",
+      ownerId: "admin-user",
+      isPublic: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.projectTemplates.set(2, {
+      id: 2,
+      name: "Refonte Site Web",
+      description: "Modèle pour la refonte complète d'un site web existant",
+      color: "#F59E0B",
+      category: "Design & UX",
+      ownerId: "admin-user",
+      isPublic: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.projectTemplates.set(3, {
+      id: 3,
+      name: "Application Mobile",
+      description: "Modèle pour le développement d'une application mobile iOS/Android",
+      color: "#10B981",
+      category: "Développement Mobile",
+      ownerId: "admin-user",
+      isPublic: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.currentProjectTemplateId = 4;
+
+    // Template tasks for "Création Site Web"
+    const websiteCreationTasks = [
+      { title: "Analyse des besoins client", description: "Définir les objectifs et fonctionnalités requises", duration: 4, daysFromStart: 0, priority: "high" },
+      { title: "Conception de l'architecture", description: "Planifier la structure technique du site", duration: 8, daysFromStart: 1, priority: "high" },
+      { title: "Maquettage et wireframes", description: "Créer les maquettes graphiques et wireframes", duration: 12, daysFromStart: 2, priority: "medium" },
+      { title: "Développement frontend", description: "Intégration HTML/CSS/JS responsive", duration: 24, daysFromStart: 5, priority: "high" },
+      { title: "Développement backend", description: "Mise en place de l'API et base de données", duration: 16, daysFromStart: 7, priority: "high" },
+      { title: "Tests et optimisation", description: "Tests fonctionnels et optimisation des performances", duration: 8, daysFromStart: 12, priority: "medium" },
+      { title: "Mise en production", description: "Déploiement sur les serveurs de production", duration: 4, daysFromStart: 14, priority: "high" },
+      { title: "Formation client", description: "Formation à l'utilisation du site", duration: 2, daysFromStart: 15, priority: "low" }
+    ];
+
+    websiteCreationTasks.forEach((task, index) => {
+      this.templateTasks.set(this.currentTemplateTaskId++, {
+        id: this.currentTemplateTaskId,
+        templateId: 1,
+        title: task.title,
+        description: task.description,
+        status: "todo",
+        priority: task.priority as "low" | "medium" | "high",
+        position: index,
+        duration: task.duration,
+        assigneeRole: "collaborator",
+        daysFromStart: task.daysFromStart,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    });
+
+    // Template tasks for "Refonte Site Web"
+    const websiteRedesignTasks = [
+      { title: "Audit du site existant", description: "Analyse complète du site actuel et de ses performances", duration: 6, daysFromStart: 0, priority: "high" },
+      { title: "Nouvelle stratégie UX/UI", description: "Définir la nouvelle expérience utilisateur", duration: 8, daysFromStart: 1, priority: "high" },
+      { title: "Migration des contenus", description: "Récupération et migration des contenus existants", duration: 12, daysFromStart: 3, priority: "medium" },
+      { title: "Nouveau design responsive", description: "Création du nouveau design adaptatif", duration: 16, daysFromStart: 4, priority: "high" },
+      { title: "Optimisation SEO", description: "Amélioration du référencement naturel", duration: 8, daysFromStart: 8, priority: "medium" },
+      { title: "Tests de performance", description: "Tests de vitesse et optimisation", duration: 4, daysFromStart: 10, priority: "medium" },
+      { title: "Mise en ligne", description: "Basculement vers le nouveau site", duration: 4, daysFromStart: 12, priority: "high" }
+    ];
+
+    websiteRedesignTasks.forEach((task, index) => {
+      this.templateTasks.set(this.currentTemplateTaskId++, {
+        id: this.currentTemplateTaskId,
+        templateId: 2,
+        title: task.title,
+        description: task.description,
+        status: "todo",
+        priority: task.priority as "low" | "medium" | "high",
+        position: index,
+        duration: task.duration,
+        assigneeRole: "collaborator",
+        daysFromStart: task.daysFromStart,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    });
+
+    // Template tasks for "Application Mobile"
+    const mobileAppTasks = [
+      { title: "Spécifications fonctionnelles", description: "Définir les fonctionnalités de l'application", duration: 8, daysFromStart: 0, priority: "high" },
+      { title: "Design de l'interface", description: "Création des écrans et parcours utilisateur", duration: 16, daysFromStart: 2, priority: "high" },
+      { title: "Développement iOS", description: "Développement natif iOS avec Swift", duration: 40, daysFromStart: 5, priority: "high" },
+      { title: "Développement Android", description: "Développement natif Android avec Kotlin", duration: 40, daysFromStart: 5, priority: "high" },
+      { title: "Tests utilisateurs", description: "Tests avec un groupe d'utilisateurs beta", duration: 8, daysFromStart: 15, priority: "medium" },
+      { title: "Publication stores", description: "Soumission sur App Store et Google Play", duration: 4, daysFromStart: 18, priority: "medium" }
+    ];
+
+    mobileAppTasks.forEach((task, index) => {
+      this.templateTasks.set(this.currentTemplateTaskId++, {
+        id: this.currentTemplateTaskId,
+        templateId: 3,
+        title: task.title,
+        description: task.description,
+        status: "todo",
+        priority: task.priority as "low" | "medium" | "high",
+        position: index,
+        duration: task.duration,
+        assigneeRole: "collaborator",
+        daysFromStart: task.daysFromStart,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    });
+
+    console.log('Demo data initialized. Clients count:', this.clients.size, 'Templates count:', this.projectTemplates.size);
   }
 
   // User operations
@@ -1145,6 +1295,167 @@ export class MemStorage implements IStorage {
   async checkSpacePermission(userId: string, spaceId: number): Promise<boolean> {
     // Mock implementation for MemStorage - allow all permissions
     return true;
+  }
+
+  // Project template operations
+  async getProjectTemplates(userId: string): Promise<ProjectTemplate[]> {
+    // Return all public templates or templates owned by the user
+    return Array.from(this.projectTemplates.values()).filter(
+      template => template.isPublic || template.ownerId === userId
+    );
+  }
+
+  async getProjectTemplate(id: number): Promise<ProjectTemplate | undefined> {
+    return this.projectTemplates.get(id);
+  }
+
+  async getProjectTemplateWithTasks(id: number): Promise<ProjectTemplateWithTasks | undefined> {
+    const template = this.projectTemplates.get(id);
+    if (!template) return undefined;
+
+    const tasks = Array.from(this.templateTasks.values())
+      .filter(task => task.templateId === id)
+      .sort((a, b) => a.position - b.position);
+
+    return {
+      ...template,
+      tasks,
+    };
+  }
+
+  async createProjectTemplate(templateData: InsertProjectTemplate): Promise<ProjectTemplate> {
+    const template: ProjectTemplate = {
+      ...templateData,
+      id: this.currentProjectTemplateId++,
+      isPublic: templateData.isPublic || false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.projectTemplates.set(template.id, template);
+    return template;
+  }
+
+  async updateProjectTemplate(id: number, templateData: Partial<InsertProjectTemplate>): Promise<ProjectTemplate> {
+    const existing = this.projectTemplates.get(id);
+    if (!existing) throw new Error("Project template not found");
+    
+    const updated: ProjectTemplate = {
+      ...existing,
+      ...templateData,
+      updatedAt: new Date(),
+    };
+    this.projectTemplates.set(id, updated);
+    return updated;
+  }
+
+  async deleteProjectTemplate(id: number): Promise<void> {
+    this.projectTemplates.delete(id);
+    // Delete related template tasks
+    Array.from(this.templateTasks.values())
+      .filter(task => task.templateId === id)
+      .forEach(task => this.templateTasks.delete(task.id));
+  }
+
+  async createProjectFromTemplate(
+    templateId: number, 
+    projectData: { name: string; spaceId: number; clientId?: number }
+  ): Promise<Project> {
+    const template = await this.getProjectTemplateWithTasks(templateId);
+    if (!template) throw new Error("Template not found");
+
+    // Create the project
+    const project: Project = {
+      id: this.currentProjectId++,
+      name: projectData.name,
+      description: template.description,
+      color: template.color,
+      status: "active",
+      ownerId: template.ownerId,
+      spaceId: projectData.spaceId,
+      clientId: projectData.clientId || null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.projects.set(project.id, project);
+
+    // Create tasks from template
+    const projectStartDate = new Date();
+    for (const templateTask of template.tasks) {
+      const taskStartDate = new Date(projectStartDate);
+      taskStartDate.setDate(taskStartDate.getDate() + templateTask.daysFromStart);
+      
+      const taskDueDate = templateTask.duration 
+        ? new Date(taskStartDate.getTime() + templateTask.duration * 60 * 60 * 1000)
+        : null;
+
+      // Find assignee based on role
+      let assigneeId: string | null = null;
+      if (templateTask.assigneeRole) {
+        const users = Array.from(this.users.values());
+        const assignee = users.find(u => u.role === templateTask.assigneeRole);
+        assigneeId = assignee?.id || null;
+      }
+
+      const task: Task = {
+        id: this.currentTaskId++,
+        title: templateTask.title,
+        description: templateTask.description,
+        status: templateTask.status,
+        priority: templateTask.priority,
+        assigneeId,
+        projectId: project.id,
+        listId: null,
+        parentTaskId: null,
+        clientId: projectData.clientId || null,
+        startDate: taskStartDate,
+        duration: templateTask.duration,
+        dueDate: taskDueDate,
+        completed: false,
+        calendarEventId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      this.tasks.set(task.id, task);
+    }
+
+    return project;
+  }
+
+  // Template task operations
+  async getTemplateTasks(templateId: number): Promise<TemplateTask[]> {
+    return Array.from(this.templateTasks.values())
+      .filter(task => task.templateId === templateId)
+      .sort((a, b) => a.position - b.position);
+  }
+
+  async createTemplateTask(taskData: InsertTemplateTask): Promise<TemplateTask> {
+    const task: TemplateTask = {
+      ...taskData,
+      id: this.currentTemplateTaskId++,
+      position: taskData.position || 0,
+      daysFromStart: taskData.daysFromStart || 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.templateTasks.set(task.id, task);
+    return task;
+  }
+
+  async updateTemplateTask(id: number, taskData: Partial<InsertTemplateTask>): Promise<TemplateTask> {
+    const existing = this.templateTasks.get(id);
+    if (!existing) throw new Error("Template task not found");
+    
+    const updated: TemplateTask = {
+      ...existing,
+      ...taskData,
+      updatedAt: new Date(),
+    };
+    this.templateTasks.set(id, updated);
+    return updated;
+  }
+
+  async deleteTemplateTask(id: number): Promise<void> {
+    this.templateTasks.delete(id);
   }
 }
 

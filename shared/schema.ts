@@ -379,3 +379,60 @@ export type ProjectWithPermissions = Project & {
 export type SpaceWithPermissions = Space & {
   userPermissions: UserSpacePermission[];
 };
+
+// Project templates table - for reusable project structures
+export const projectTemplates = pgTable("project_templates", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  color: varchar("color").notNull().default("#6366F1"),
+  category: varchar("category"), // e.g., "web", "marketing", "development"
+  ownerId: varchar("owner_id").notNull(),
+  isPublic: boolean("is_public").default(false), // Templates can be shared across organization
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Template tasks table - pre-configured tasks for each template
+export const templateTasks = pgTable("template_tasks", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  status: varchar("status").notNull().default("todo"), // todo, in_progress, review, done
+  priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
+  position: integer("position").default(0), // Order within template
+  duration: integer("duration"), // Durée en heures
+  assigneeRole: varchar("assignee_role"), // Role to assign task to when deployed (admin, collaborator, etc.)
+  daysFromStart: integer("days_from_start").default(0), // Days after project start to schedule this task
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas for templates
+export const insertProjectTemplateSchema = createInsertSchema(projectTemplates).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertTemplateTaskSchema = createInsertSchema(templateTasks).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+// Types for templates
+export type InsertProjectTemplate = z.infer<typeof insertProjectTemplateSchema>;
+export type ProjectTemplate = typeof projectTemplates.$inferSelect;
+export type InsertTemplateTask = z.infer<typeof insertTemplateTaskSchema>;
+export type TemplateTask = typeof templateTasks.$inferSelect;
+
+// Extended types for templates
+export type ProjectTemplateWithTasks = ProjectTemplate & {
+  tasks: TemplateTask[];
+};
+
+export type TemplateTaskWithTemplate = TemplateTask & {
+  template: ProjectTemplate;
+};
