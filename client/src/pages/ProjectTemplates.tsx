@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Settings, Play, Edit, Trash2, Clock, Users } from "lucide-react";
+import { Plus, Settings, Play, Edit, Trash2, Clock, Users, List, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,19 @@ const projectTemplateSchema = z.object({
   isPublic: z.boolean().default(false),
 });
 
+const templateTaskSchema = z.object({
+  title: z.string().min(1, "Le titre est requis"),
+  description: z.string().optional(),
+  status: z.string().default("todo"),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  duration: z.number().min(0).optional(),
+  assigneeRole: z.string().optional(),
+  daysFromStart: z.number().min(0).default(0),
+  position: z.number().min(0).default(0),
+});
+
 type ProjectTemplateForm = z.infer<typeof projectTemplateSchema>;
+type TemplateTaskForm = z.infer<typeof templateTaskSchema>;
 
 interface ProjectTemplate {
   id: number;
@@ -61,6 +73,9 @@ export default function ProjectTemplates() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ProjectTemplate | null>(null);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TemplateTask | null>(null);
+  const [showTasksManager, setShowTasksManager] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -73,6 +88,13 @@ export default function ProjectTemplates() {
   const { data: templateWithTasks } = useQuery({
     queryKey: ["/api/project-templates", selectedTemplate?.id],
     enabled: !!selectedTemplate,
+  });
+
+  // Query pour récupérer les tâches d'un modèle
+  const { data: templateTasks = [] } = useQuery({
+    queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"],
+    queryFn: () => selectedTemplate ? fetch(`/api/project-templates/${selectedTemplate.id}/tasks`, { credentials: 'include' }).then(res => res.json()) : [],
+    enabled: !!selectedTemplate && showTasksManager,
   });
 
   // Mutation pour créer un modèle
@@ -119,12 +141,80 @@ export default function ProjectTemplates() {
     },
   });
 
+  // Mutations pour les tâches de modèle
+  const createTaskMutation = useMutation({
+    mutationFn: (data: TemplateTaskForm & { templateId: number }) => 
+      apiRequest("POST", `/api/project-templates/${data.templateId}/tasks`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id] });
+      setIsTaskModalOpen(false);
+      setEditingTask(null);
+      toast({ title: "Tâche créée avec succès" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la création de la tâche", variant: "destructive" });
+    },
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: ({ id, ...data }: { id: number } & Partial<TemplateTaskForm>) =>
+      apiRequest("PUT", `/api/template-tasks/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id] });
+      setIsTaskModalOpen(false);
+      setEditingTask(null);
+      toast({ title: "Tâche modifiée avec succès" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la modification de la tâche", variant: "destructive" });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/template-tasks/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id] });
+      toast({ title: "Tâche supprimée avec succès" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la suppression de la tâche", variant: "destructive" });
+    },
+  });
+
   // Form pour créer/modifier un modèle
   const form = useForm<ProjectTemplateForm>({
     resolver: zodResolver(projectTemplateSchema),
     defaultValues: {
       name: "",
       description: "",
+      color: "#3B82F6",
+      category: "",
+      isPublic: false,
+    },
+  });
+
+  // Form pour créer/modifier une tâche
+  const taskForm = useForm<TemplateTaskForm>({
+    resolver: zodResolver(templateTaskSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      status: "todo",
+      priority: "medium",
+      duration: 0,
+      assigneeRole: "",
+      daysFromStart: 0,
+      position: 0,
+    },
+  });
+
+  // Form pour les modèles (renommé pour éviter la confusion)
+  const templateForm = useForm<ProjectTemplateForm>({
+    resolver: zodResolver(projectTemplateSchema),
+    defaultValues: {
       color: "#3B82F6",
       category: "",
       isPublic: false,
@@ -141,7 +231,7 @@ export default function ProjectTemplates() {
 
   const handleEdit = (template: ProjectTemplate) => {
     setEditingTemplate(template);
-    form.reset({
+    templateForm.reset({
       name: template.name,
       description: template.description || "",
       color: template.color,
@@ -149,6 +239,69 @@ export default function ProjectTemplates() {
       isPublic: template.isPublic,
     });
     setIsEditModalOpen(true);
+  };
+
+  const handleEditTask = (task: TemplateTask) => {
+    setEditingTask(task);
+    taskForm.reset({
+      title: task.title,
+      description: task.description || "",
+      status: task.status,
+      priority: task.priority as "low" | "medium" | "high",
+      duration: task.duration || 0,
+      assigneeRole: task.assigneeRole || "",
+      daysFromStart: task.daysFromStart,
+      position: task.position,
+    });
+    setIsTaskModalOpen(true);
+  };
+
+  const handleCreateTask = () => {
+    setEditingTask(null);
+    taskForm.reset({
+      title: "",
+      description: "",
+      status: "todo",
+      priority: "medium",
+      duration: 0,
+      assigneeRole: "",
+      daysFromStart: 0,
+      position: templateTasks.length,
+    });
+    setIsTaskModalOpen(true);
+  };
+
+  const onTaskSubmit = (data: TemplateTaskForm) => {
+    if (editingTask) {
+      updateTaskMutation.mutate({ id: editingTask.id, ...data });
+    } else if (selectedTemplate) {
+      createTaskMutation.mutate({ ...data, templateId: selectedTemplate.id });
+    }
+  };
+
+  const resetForm = () => {
+    templateForm.reset({
+      name: "",
+      description: "",
+      color: "#3B82F6",
+      category: "",
+      isPublic: false,
+    });
+    setEditingTemplate(null);
+  };
+
+  const resetTaskForm = () => {
+    taskForm.reset({
+      title: "",
+      description: "",
+      status: "todo",
+      priority: "medium",
+      duration: 0,
+      assigneeRole: "",
+      daysFromStart: 0,
+      position: 0,
+    });
+    setEditingTask(null);
   };
 
   const handleDelete = (template: ProjectTemplate) => {
@@ -416,30 +569,122 @@ export default function ProjectTemplates() {
                           <Clock size={16} />
                           Tâches ({templateWithTasks.tasks.length})
                         </h4>
-                        <span className="text-sm text-gray-500">
-                          {calculateTotalDuration(templateWithTasks.tasks)}h total
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={handleCreateTask}
+                            className="text-xs h-7"
+                          >
+                            <Plus size={12} className="mr-1" />
+                            Ajouter
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShowTasksManager(!showTasksManager)}
+                            className="text-xs h-7"
+                          >
+                            <List size={12} className="mr-1" />
+                            {showTasksManager ? "Aperçu" : "Gérer"}
+                          </Button>
+                        </div>
                       </div>
-                      
-                      <div className="space-y-2 max-h-64 overflow-y-auto">
-                        {templateWithTasks.tasks.map((task: TemplateTask) => (
-                          <div key={task.id} className="p-2 bg-gray-50 rounded-lg">
-                            <div className="flex justify-between items-start">
-                              <h5 className="font-medium text-sm">{task.title}</h5>
-                              <Badge variant="outline" className="text-xs">
-                                {task.priority}
-                              </Badge>
+
+                      {!showTasksManager ? (
+                        <div className="space-y-2 max-h-64 overflow-y-auto">
+                          {templateWithTasks.tasks.map((task: TemplateTask) => (
+                            <div key={task.id} className="p-2 bg-gray-50 rounded-lg group hover:bg-gray-100 transition-colors">
+                              <div className="flex justify-between items-start">
+                                <h5 className="font-medium text-sm">{task.title}</h5>
+                                <div className="flex items-center gap-1">
+                                  <Badge variant="outline" className="text-xs">
+                                    {task.priority}
+                                  </Badge>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleEditTask(task)}
+                                    className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0"
+                                  >
+                                    <Edit size={12} />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => {
+                                      if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
+                                        deleteTaskMutation.mutate(task.id);
+                                      }
+                                    }}
+                                    className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-red-600 hover:text-red-800"
+                                  >
+                                    <Trash2 size={12} />
+                                  </Button>
+                                </div>
+                              </div>
+                              <p className="text-xs text-gray-600 mt-1">
+                                {task.description}
+                              </p>
+                              <div className="flex justify-between items-center mt-2 text-xs text-gray-500">
+                                <span>J+{task.daysFromStart}</span>
+                                {task.duration && <span>{task.duration}h</span>}
+                              </div>
                             </div>
-                            <p className="text-xs text-gray-600 mt-1">
-                              {task.description}
-                            </p>
-                            <div className="flex justify-between items-center mt-2 text-xs text-gray-500">
-                              <span>J+{task.daysFromStart}</span>
-                              {task.duration && <span>{task.duration}h</span>}
-                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="space-y-2 max-h-64 overflow-y-auto">
+                          <div className="text-xs text-gray-500 mb-2 font-medium">
+                            Total : {calculateTotalDuration(templateWithTasks.tasks)}h
                           </div>
-                        ))}
-                      </div>
+                          {templateTasks.map((task: TemplateTask, index: number) => (
+                            <div key={task.id} className="p-3 border rounded-lg bg-white">
+                              <div className="flex justify-between items-start mb-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs bg-gray-100 px-2 py-1 rounded">
+                                    #{index + 1}
+                                  </span>
+                                  <h5 className="font-medium text-sm">{task.title}</h5>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => handleEditTask(task)}
+                                    className="h-7 px-2"
+                                  >
+                                    <Edit size={12} />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
+                                        deleteTaskMutation.mutate(task.id);
+                                      }
+                                    }}
+                                    className="h-7 px-2 text-red-600 hover:text-red-800"
+                                  >
+                                    <Trash2 size={12} />
+                                  </Button>
+                                </div>
+                              </div>
+                              <p className="text-xs text-gray-600 mb-2">
+                                {task.description || "Aucune description"}
+                              </p>
+                              <div className="flex items-center gap-4 text-xs text-gray-500">
+                                <Badge variant="outline" className="text-xs">
+                                  {task.priority}
+                                </Badge>
+                                <span>J+{task.daysFromStart}</span>
+                                {task.duration && <span>{task.duration}h</span>}
+                                {task.assigneeRole && <span>Rôle: {task.assigneeRole}</span>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </>
                   )}
                   
@@ -489,10 +734,10 @@ export default function ProjectTemplates() {
             <DialogHeader>
               <DialogTitle>Modifier le modèle</DialogTitle>
             </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <Form {...templateForm}>
+              <form onSubmit={templateForm.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
-                  control={form.control}
+                  control={templateForm.control}
                   name="name"
                   render={({ field }) => (
                     <FormItem>
@@ -506,7 +751,7 @@ export default function ProjectTemplates() {
                 />
                 
                 <FormField
-                  control={form.control}
+                  control={templateForm.control}
                   name="description"
                   render={({ field }) => (
                     <FormItem>
@@ -524,7 +769,7 @@ export default function ProjectTemplates() {
                 />
                 
                 <FormField
-                  control={form.control}
+                  control={templateForm.control}
                   name="category"
                   render={({ field }) => (
                     <FormItem>
@@ -549,7 +794,7 @@ export default function ProjectTemplates() {
                 />
                 
                 <FormField
-                  control={form.control}
+                  control={templateForm.control}
                   name="color"
                   render={({ field }) => (
                     <FormItem>
@@ -585,6 +830,182 @@ export default function ProjectTemplates() {
                     disabled={updateTemplateMutation.isPending}
                   >
                     {updateTemplateMutation.isPending ? "Modification..." : "Modifier"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Modal de gestion des tâches */}
+        <Dialog open={isTaskModalOpen} onOpenChange={setIsTaskModalOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>
+                {editingTask ? "Modifier la tâche" : "Créer une tâche"}
+              </DialogTitle>
+            </DialogHeader>
+            <Form {...taskForm}>
+              <form onSubmit={taskForm.handleSubmit(onTaskSubmit)} className="space-y-4">
+                <FormField
+                  control={taskForm.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Titre de la tâche</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Ex: Analyse des besoins client" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={taskForm.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Décrivez cette tâche..." 
+                          {...field} 
+                          value={field.value || ""} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={taskForm.control}
+                    name="priority"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Priorité</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Priorité" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="low">Basse</SelectItem>
+                              <SelectItem value="medium">Moyenne</SelectItem>
+                              <SelectItem value="high">Haute</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={taskForm.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Statut</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Statut" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="todo">À faire</SelectItem>
+                              <SelectItem value="in_progress">En cours</SelectItem>
+                              <SelectItem value="completed">Terminé</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={taskForm.control}
+                    name="duration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Durée (heures)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="0" 
+                            {...field} 
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                            value={field.value || ""} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={taskForm.control}
+                    name="daysFromStart"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Jour de début (J+)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="0" 
+                            {...field} 
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                            value={field.value || ""} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={taskForm.control}
+                  name="assigneeRole"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Rôle assigné</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Ex: Développeur, Designer, Chef de projet" 
+                          {...field} 
+                          value={field.value || ""} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => {
+                      setIsTaskModalOpen(false);
+                      setEditingTask(null);
+                      resetTaskForm();
+                    }}
+                  >
+                    Annuler
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createTaskMutation.isPending || updateTaskMutation.isPending}
+                  >
+                    {(createTaskMutation.isPending || updateTaskMutation.isPending) 
+                      ? (editingTask ? "Modification..." : "Création...") 
+                      : (editingTask ? "Modifier" : "Créer")}
                   </Button>
                 </div>
               </form>
