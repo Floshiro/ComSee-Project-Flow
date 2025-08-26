@@ -259,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/project-templates/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/project-templates/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const templateData = insertProjectTemplateSchema.partial().parse(req.body);
@@ -284,7 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Deploy project from template
-  app.post('/api/project-templates/:id/deploy', isAuthenticated, async (req: any, res) => {
+  app.post('/api/project-templates/:id/deploy', async (req: any, res) => {
     try {
       const templateId = parseInt(req.params.id);
       const { name, spaceId, clientId } = req.body;
@@ -307,7 +307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Template Task routes
-  app.get('/api/project-templates/:templateId/tasks', isAuthenticated, async (req: any, res) => {
+  app.get('/api/project-templates/:templateId/tasks', async (req: any, res) => {
     try {
       const templateId = parseInt(req.params.templateId);
       const tasks = await storage.getTemplateTasks(templateId);
@@ -318,7 +318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/project-templates/:templateId/tasks', isAuthenticated, async (req: any, res) => {
+  app.post('/api/project-templates/:templateId/tasks', async (req: any, res) => {
     try {
       const templateId = parseInt(req.params.templateId);
       const taskData = insertTemplateTaskSchema.parse({
@@ -334,7 +334,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/template-tasks/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/template-tasks/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const taskData = insertTemplateTaskSchema.partial().parse(req.body);
@@ -347,7 +347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/template-tasks/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/template-tasks/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteTemplateTask(id);
