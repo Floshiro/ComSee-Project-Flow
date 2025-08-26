@@ -368,6 +368,19 @@ export class MemStorage implements IStorage {
 
     this.currentClientId = 4;
 
+    // Demo spaces
+    this.spaces.set(1, {
+      id: 1,
+      name: "Espace principal",
+      description: "L'espace par défaut pour vos projets",
+      color: "#3B82F6",
+      ownerId: "demo-admin",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    this.currentSpaceId = 2;
+
     // Demo project templates
     this.projectTemplates.set(1, {
       id: 1,

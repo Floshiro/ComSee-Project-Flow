@@ -118,8 +118,15 @@ const templateTaskSchema = z.object({
   parentId: z.number().optional(),
 });
 
+const deployProjectSchema = z.object({
+  name: z.string().min(1, "Le nom du projet est requis"),
+  spaceId: z.string().min(1, "L'espace est requis"),
+  clientId: z.string().optional(),
+});
+
 type ProjectTemplateForm = z.infer<typeof projectTemplateSchema>;
 type TemplateTaskForm = z.infer<typeof templateTaskSchema>;
+type DeployProjectForm = z.infer<typeof deployProjectSchema>;
 
 interface ProjectTemplate {
   id: number;
@@ -157,6 +164,7 @@ export default function ProjectTemplates() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TemplateTask | null>(null);
   const [showTasksManager, setShowTasksManager] = useState(false);
+  const [isDeployModalOpen, setIsDeployModalOpen] = useState(false);
   const [parentTaskForSubtask, setParentTaskForSubtask] = useState<TemplateTask | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -164,6 +172,14 @@ export default function ProjectTemplates() {
   // Query pour récupérer les modèles
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ["/api/project-templates"],
+  });
+
+  const { data: spaces } = useQuery({
+    queryKey: ['/api/spaces'],
+  });
+
+  const { data: clients } = useQuery({
+    queryKey: ['/api/clients'],
   });
 
   // Query pour récupérer un modèle avec ses tâches
@@ -272,6 +288,31 @@ export default function ProjectTemplates() {
     },
   });
 
+  const deployMutation = useMutation({
+    mutationFn: (data: { templateId: number; projectData: DeployProjectForm }) => 
+      apiRequest("POST", `/api/project-templates/${data.templateId}/deploy`, {
+        name: data.projectData.name,
+        spaceId: data.projectData.spaceId,
+        clientId: data.projectData.clientId || undefined,
+      }),
+    onSuccess: (project: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      setIsDeployModalOpen(false);
+      deployForm.reset();
+      toast({
+        title: "Projet déployé",
+        description: `Le projet "${project.name}" a été créé avec succès à partir du modèle`,
+      });
+    },
+    onError: (error: any) => {
+      console.error("Erreur lors du déploiement :", error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de déployer le modèle",
+        variant: "destructive",
+      });
+    },
+  });
 
   // Form pour créer/modifier une tâche
   const taskForm = useForm<TemplateTaskForm>({
@@ -285,6 +326,15 @@ export default function ProjectTemplates() {
       assigneeRole: "",
       daysFromStart: 0,
       position: 0,
+    },
+  });
+
+  const deployForm = useForm<DeployProjectForm>({
+    resolver: zodResolver(deployProjectSchema),
+    defaultValues: {
+      name: "",
+      spaceId: "",
+      clientId: "",
     },
   });
 
@@ -333,6 +383,19 @@ export default function ProjectTemplates() {
       position: task.position,
     });
     setIsTaskModalOpen(true);
+  };
+
+  const onDeploySubmit = async (data: DeployProjectForm) => {
+    if (!selectedTemplate) return;
+
+    try {
+      await deployMutation.mutateAsync({
+        templateId: selectedTemplate.id,
+        projectData: data,
+      });
+    } catch (error) {
+      console.error("Erreur lors du déploiement:", error);
+    }
   };
 
   const handleCreateTask = (parentTask?: TemplateTask) => {
@@ -651,6 +714,15 @@ export default function ProjectTemplates() {
                           Tâches ({templateWithTasks?.tasks?.length || 0})
                         </h4>
                         <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => setIsDeployModalOpen(true)}
+                            className="text-xs h-7 bg-green-600 hover:bg-green-700"
+                          >
+                            <Play size={12} className="mr-1" />
+                            Déployer
+                          </Button>
                           <Button
                             size="sm"
                             variant="outline"
@@ -1083,6 +1155,105 @@ export default function ProjectTemplates() {
                     {(createTaskMutation.isPending || updateTaskMutation.isPending) 
                       ? (editingTask ? "Modification..." : "Création...") 
                       : (editingTask ? "Modifier" : "Créer")}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Modal de déploiement */}
+        <Dialog open={isDeployModalOpen} onOpenChange={setIsDeployModalOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                Déployer le modèle "{selectedTemplate?.name}"
+              </DialogTitle>
+            </DialogHeader>
+            <Form {...deployForm}>
+              <form onSubmit={deployForm.handleSubmit(onDeploySubmit)} className="space-y-4">
+                <FormField
+                  control={deployForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nom du projet</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Mon nouveau projet" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={deployForm.control}
+                  name="spaceId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Espace</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner un espace" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {spaces?.map((space: any) => (
+                              <SelectItem key={space.id} value={space.id.toString()}>
+                                {space.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={deployForm.control}
+                  name="clientId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client (optionnel)</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner un client" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">Aucun client</SelectItem>
+                            {clients?.map((client: any) => (
+                              <SelectItem key={client.id} value={client.id.toString()}>
+                                {client.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setIsDeployModalOpen(false);
+                      deployForm.reset();
+                    }}
+                  >
+                    Annuler
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={deployMutation.isPending}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    {deployMutation.isPending ? "Déploiement..." : "Déployer"}
                   </Button>
                 </div>
               </form>
