@@ -243,7 +243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/project-templates', isAuthenticated, async (req: any, res) => {
+  app.post('/api/project-templates', async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || "demo-user";
       const templateData = insertProjectTemplateSchema.parse({
@@ -272,7 +272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/project-templates/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/project-templates/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteProjectTemplate(id);
