@@ -184,17 +184,6 @@ export default function ProjectTemplates() {
     },
   });
 
-  // Form pour créer/modifier un modèle
-  const form = useForm<ProjectTemplateForm>({
-    resolver: zodResolver(projectTemplateSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      color: "#3B82F6",
-      category: "",
-      isPublic: false,
-    },
-  });
 
   // Form pour créer/modifier une tâche
   const taskForm = useForm<TemplateTaskForm>({
@@ -215,6 +204,8 @@ export default function ProjectTemplates() {
   const templateForm = useForm<ProjectTemplateForm>({
     resolver: zodResolver(projectTemplateSchema),
     defaultValues: {
+      name: "",
+      description: "",
       color: "#3B82F6",
       category: "",
       isPublic: false,
@@ -369,10 +360,10 @@ export default function ProjectTemplates() {
               <DialogHeader>
                 <DialogTitle>Créer un nouveau modèle</DialogTitle>
               </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <Form {...templateForm}>
+                <form onSubmit={templateForm.handleSubmit(onSubmit)} className="space-y-4">
                   <FormField
-                    control={form.control}
+                    control={templateForm.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem>
@@ -386,7 +377,7 @@ export default function ProjectTemplates() {
                   />
                   
                   <FormField
-                    control={form.control}
+                    control={templateForm.control}
                     name="description"
                     render={({ field }) => (
                       <FormItem>
@@ -404,7 +395,7 @@ export default function ProjectTemplates() {
                   />
                   
                   <FormField
-                    control={form.control}
+                    control={templateForm.control}
                     name="category"
                     render={({ field }) => (
                       <FormItem>
@@ -429,7 +420,7 @@ export default function ProjectTemplates() {
                   />
                   
                   <FormField
-                    control={form.control}
+                    control={templateForm.control}
                     name="color"
                     render={({ field }) => (
                       <FormItem>
