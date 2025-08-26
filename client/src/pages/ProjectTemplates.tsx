@@ -146,10 +146,12 @@ export default function ProjectTemplates() {
     mutationFn: (data: TemplateTaskForm & { templateId: number }) => 
       apiRequest("POST", `/api/project-templates/${data.templateId}/tasks`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
       setIsTaskModalOpen(false);
       setEditingTask(null);
+      resetTaskForm();
       toast({ title: "Tâche créée avec succès" });
     },
     onError: () => {
@@ -161,10 +163,12 @@ export default function ProjectTemplates() {
     mutationFn: ({ id, ...data }: { id: number } & Partial<TemplateTaskForm>) =>
       apiRequest("PUT", `/api/template-tasks/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
       setIsTaskModalOpen(false);
       setEditingTask(null);
+      resetTaskForm();
       toast({ title: "Tâche modifiée avec succès" });
     },
     onError: () => {
@@ -175,8 +179,9 @@ export default function ProjectTemplates() {
   const deleteTaskMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/template-tasks/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate?.id, "tasks"] });
       toast({ title: "Tâche supprimée avec succès" });
     },
     onError: () => {
