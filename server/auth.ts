@@ -16,13 +16,32 @@ export interface AuthUser {
 }
 
 export class AuthService {
-  private pool: Pool;
+  private demoUsers: Map<string, AuthUser & { password: string }>;
 
   constructor() {
-    if (!process.env.DATABASE_URL) {
-      throw new Error('DATABASE_URL non définie');
-    }
-    this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    // Mode démonstration avec utilisateurs en mémoire
+    this.demoUsers = new Map();
+    
+    // Créer les utilisateurs de démonstration
+    this.demoUsers.set('admin', {
+      id: 'admin-user',
+      username: 'admin',
+      email: 'admin@com-see.com',
+      firstName: 'Admin',
+      lastName: 'User',
+      role: 'admin',
+      password: 'admin123'
+    });
+    
+    this.demoUsers.set('demo', {
+      id: 'demo-user',
+      username: 'demo',
+      email: 'demo@com-see.com',
+      firstName: 'Demo',
+      lastName: 'User',
+      role: 'collaborator',
+      password: 'demo123'
+    });
   }
 
   // Hacher un mot de passe
@@ -40,40 +59,25 @@ export class AuthService {
     return timingSafeEqual(hashedBuf, suppliedBuf);
   }
 
-  // Connexion utilisateur
+  // Connexion utilisateur (mode démonstration)
   async loginUser(username: string, password: string): Promise<AuthUser | null> {
     try {
-      const result = await this.pool.query(
-        'SELECT * FROM users WHERE username = $1',
-        [username]
-      );
-
-      if (result.rows.length === 0) {
+      const user = this.demoUsers.get(username);
+      
+      if (!user || user.password !== password) {
         return null;
       }
 
-      const user = result.rows[0];
-      const passwordValid = await this.comparePasswords(password, user.password_hash);
-
-      if (!passwordValid) {
-        return null;
-      }
-
-      return {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        firstName: user.first_name || '',
-        lastName: user.last_name || '',
-        role: user.role
-      };
+      // Retourner l'utilisateur sans le mot de passe
+      const { password: _, ...userData } = user;
+      return userData;
     } catch (error) {
       console.error('Erreur lors de la connexion:', error);
       return null;
     }
   }
 
-  // Créer un utilisateur
+  // Créer un utilisateur (mode démonstration)
   async createUser(userData: {
     username: string;
     email: string;
@@ -83,58 +87,37 @@ export class AuthService {
     role?: 'admin' | 'collaborator' | 'client';
   }): Promise<AuthUser | null> {
     try {
-      const hashedPassword = await this.hashPassword(userData.password);
-      const userId = `user_${Date.now()}`;
-
-      const result = await this.pool.query(
-        'INSERT INTO users (id, username, email, password_hash, first_name, last_name, role) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
-        [
-          userId,
-          userData.username,
-          userData.email,
-          hashedPassword,
-          userData.firstName || '',
-          userData.lastName || '',
-          userData.role || 'collaborator'
-        ]
-      );
-
-      const user = result.rows[0];
-      return {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        firstName: user.first_name || '',
-        lastName: user.last_name || '',
-        role: user.role
+      const newUser = {
+        id: `user-${Date.now()}`,
+        username: userData.username,
+        email: userData.email,
+        firstName: userData.firstName || '',
+        lastName: userData.lastName || '',
+        role: userData.role || 'collaborator' as const,
+        password: userData.password
       };
+      
+      this.demoUsers.set(userData.username, newUser);
+      
+      // Retourner l'utilisateur sans le mot de passe
+      const { password: _, ...userResponse } = newUser;
+      return userResponse;
     } catch (error) {
       console.error('Erreur lors de la création d\'utilisateur:', error);
       return null;
     }
   }
 
-  // Récupérer un utilisateur par ID
+  // Récupérer un utilisateur par ID (mode démonstration)
   async getUserById(id: string): Promise<AuthUser | null> {
     try {
-      const result = await this.pool.query(
-        'SELECT * FROM users WHERE id = $1',
-        [id]
-      );
-
-      if (result.rows.length === 0) {
-        return null;
+      for (const user of this.demoUsers.values()) {
+        if (user.id === id) {
+          const { password: _, ...userData } = user;
+          return userData;
+        }
       }
-
-      const user = result.rows[0];
-      return {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        firstName: user.first_name || '',
-        lastName: user.last_name || '',
-        role: user.role
-      };
+      return null;
     } catch (error) {
       console.error('Erreur lors de la récupération d\'utilisateur:', error);
       return null;
