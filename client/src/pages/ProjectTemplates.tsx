@@ -87,6 +87,7 @@ export default function ProjectTemplates() {
   // Query pour récupérer un modèle avec ses tâches
   const { data: templateWithTasks } = useQuery({
     queryKey: ["/api/project-templates", selectedTemplate?.id],
+    queryFn: () => selectedTemplate ? fetch(`/api/project-templates/${selectedTemplate.id}`, { credentials: 'include' }).then(res => res.json()) : null,
     enabled: !!selectedTemplate,
   });
 
