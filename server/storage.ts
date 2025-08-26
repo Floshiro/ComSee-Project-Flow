@@ -1318,9 +1318,7 @@ export class MemStorage implements IStorage {
     const template = this.projectTemplates.get(id);
     if (!template) return undefined;
 
-    const tasks = Array.from(this.templateTasks.values())
-      .filter(task => task.templateId === id)
-      .sort((a, b) => a.position - b.position);
+    const tasks = await this.getTemplateTasksWithSubtasks(id);
 
     return {
       ...template,
@@ -1437,19 +1435,19 @@ export class MemStorage implements IStorage {
     const allTasks = Array.from(this.templateTasks.values())
       .filter(task => task.templateId === templateId)
       .sort((a, b) => a.position - b.position);
-
+    
     // Separate main tasks and subtasks
-    const mainTasks = allTasks.filter(task => !task.parentId);
+    const mainTasks = allTasks.filter(task => !task.parentId || task.parentId === null);
     const subtasksMap = new Map<number, TemplateTask[]>();
 
-    allTasks.filter(task => task.parentId).forEach(subtask => {
+    allTasks.filter(task => task.parentId && task.parentId !== null).forEach(subtask => {
       if (!subtasksMap.has(subtask.parentId!)) {
         subtasksMap.set(subtask.parentId!, []);
       }
       subtasksMap.get(subtask.parentId!)!.push(subtask);
     });
 
-    // Build hierarchy
+    // Build hierarchy recursively
     const buildWithSubtasks = (task: TemplateTask): TemplateTaskWithSubtasks => {
       const subtasks = subtasksMap.get(task.id) || [];
       return {
