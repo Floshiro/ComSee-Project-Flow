@@ -553,12 +553,12 @@ export default function ProjectTemplates() {
                   
                   <Separator />
                   
-                  {templateWithTasks?.tasks && (
+                  {selectedTemplate && (
                     <>
                       <div className="flex items-center justify-between">
                         <h4 className="font-medium flex items-center gap-2">
                           <Clock size={16} />
-                          Tâches ({templateWithTasks.tasks.length})
+                          Tâches ({templateWithTasks?.tasks?.length || 0})
                         </h4>
                         <div className="flex items-center gap-2">
                           <Button
@@ -584,7 +584,7 @@ export default function ProjectTemplates() {
 
                       {!showTasksManager ? (
                         <div className="space-y-2 max-h-64 overflow-y-auto">
-                          {templateWithTasks.tasks.map((task: TemplateTask) => (
+                          {templateWithTasks?.tasks?.length > 0 ? templateWithTasks.tasks.map((task: TemplateTask) => (
                             <div key={task.id} className="p-2 bg-gray-50 rounded-lg group hover:bg-gray-100 transition-colors">
                               <div className="flex justify-between items-start">
                                 <h5 className="font-medium text-sm">{task.title}</h5>
@@ -622,14 +622,24 @@ export default function ProjectTemplates() {
                                 {task.duration && <span>{task.duration}h</span>}
                               </div>
                             </div>
-                          ))}
+                          )) : (
+                            <div className="text-center py-8 text-gray-500">
+                              <Clock className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                                Aucune tâche
+                              </h3>
+                              <p className="text-gray-500">
+                                Cliquez sur "Ajouter" pour créer votre première tâche
+                              </p>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <div className="space-y-2 max-h-64 overflow-y-auto">
                           <div className="text-xs text-gray-500 mb-2 font-medium">
-                            Total : {calculateTotalDuration(templateWithTasks.tasks)}h
+                            Total : {calculateTotalDuration(templateWithTasks?.tasks || [])}h
                           </div>
-                          {templateTasks.map((task: TemplateTask, index: number) => (
+                          {(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || []).map((task: TemplateTask, index: number) => (
                             <div key={task.id} className="p-3 border rounded-lg bg-white">
                               <div className="flex justify-between items-start mb-2">
                                 <div className="flex items-center gap-2">
