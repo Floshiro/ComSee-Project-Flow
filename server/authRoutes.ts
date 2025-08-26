@@ -1,20 +1,16 @@
 import { Router } from 'express';
 import { authService } from './auth';
 import session from 'express-session';
-import connectPgSimple from 'connect-pg-simple';
-import { Pool } from '@neondatabase/serverless';
+import MemoryStore from 'memorystore';
 
 const router = Router();
 
-// Configuration des sessions
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const PgStore = connectPgSimple(session);
+// Configuration des sessions en mémoire pour le mode démonstration
+const MemStore = MemoryStore(session);
 
 export const sessionConfig = {
-  store: new PgStore({
-    pool: pool,
-    tableName: 'sessions',
-    createTableIfMissing: true
+  store: new MemStore({
+    checkPeriod: 86400000 // prune expired entries every 24h
   }),
   secret: process.env.SESSION_SECRET || 'your-secret-key-here',
   resave: false,
