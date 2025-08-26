@@ -66,6 +66,7 @@ import {
   type InsertProjectTemplate,
   type TemplateTask,
   type InsertTemplateTask,
+  type TemplateTaskWithSubtasks,
   type ProjectTemplateWithTasks,
 } from "@shared/schema";
 
@@ -203,6 +204,7 @@ export interface IStorage {
   createTemplateTask(task: InsertTemplateTask): Promise<TemplateTask>;
   updateTemplateTask(id: number, task: Partial<InsertTemplateTask>): Promise<TemplateTask>;
   deleteTemplateTask(id: number): Promise<void>;
+  getTemplateTasksWithSubtasks(templateId: number): Promise<TemplateTaskWithSubtasks[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -1431,10 +1433,39 @@ export class MemStorage implements IStorage {
       .sort((a, b) => a.position - b.position);
   }
 
+  async getTemplateTasksWithSubtasks(templateId: number): Promise<TemplateTaskWithSubtasks[]> {
+    const allTasks = Array.from(this.templateTasks.values())
+      .filter(task => task.templateId === templateId)
+      .sort((a, b) => a.position - b.position);
+
+    // Separate main tasks and subtasks
+    const mainTasks = allTasks.filter(task => !task.parentId);
+    const subtasksMap = new Map<number, TemplateTask[]>();
+
+    allTasks.filter(task => task.parentId).forEach(subtask => {
+      if (!subtasksMap.has(subtask.parentId!)) {
+        subtasksMap.set(subtask.parentId!, []);
+      }
+      subtasksMap.get(subtask.parentId!)!.push(subtask);
+    });
+
+    // Build hierarchy
+    const buildWithSubtasks = (task: TemplateTask): TemplateTaskWithSubtasks => {
+      const subtasks = subtasksMap.get(task.id) || [];
+      return {
+        ...task,
+        subtasks: subtasks.map(buildWithSubtasks)
+      };
+    };
+
+    return mainTasks.map(buildWithSubtasks);
+  }
+
   async createTemplateTask(taskData: InsertTemplateTask): Promise<TemplateTask> {
     const task: TemplateTask = {
       ...taskData,
       id: this.currentTemplateTaskId++,
+      parentId: taskData.parentId || null,
       position: taskData.position || 0,
       daysFromStart: taskData.daysFromStart || 0,
       createdAt: new Date(),

@@ -17,6 +17,83 @@ import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 
+// Component for displaying tasks in a tree structure with subtasks
+const TaskTree = ({ tasks, onEdit, onDelete, onCreateSubtask, level = 0 }: {
+  tasks: any[];
+  onEdit: (task: any) => void;
+  onDelete: (task: any) => void;
+  onCreateSubtask: (task: any) => void;
+  level?: number;
+}) => {
+  return (
+    <>
+      {tasks.map((task) => (
+        <div key={task.id} className={`${level > 0 ? 'ml-4 border-l-2 border-gray-200 pl-2' : ''}`}>
+          <div className="p-2 bg-gray-50 rounded-lg group hover:bg-gray-100 transition-colors">
+            <div className="flex justify-between items-start">
+              <h5 className="font-medium text-sm">{task.title}</h5>
+              <div className="flex items-center gap-1">
+                <Badge variant="outline" className="text-xs">
+                  {task.priority}
+                </Badge>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onCreateSubtask(task)}
+                  className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0"
+                  title="Ajouter une sous-tâche"
+                >
+                  <Plus size={12} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onEdit(task)}
+                  className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0"
+                >
+                  <Edit size={12} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onDelete(task)}
+                  className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-red-600 hover:text-red-800"
+                >
+                  <Trash2 size={12} />
+                </Button>
+              </div>
+            </div>
+            {task.description && (
+              <p className="text-xs text-gray-600 mt-1">{task.description}</p>
+            )}
+            <div className="flex items-center gap-2 mt-1">
+              <Badge variant="outline" className="text-xs">
+                {task.status}
+              </Badge>
+              {task.duration && (
+                <span className="text-xs text-gray-500">
+                  {task.duration}h
+                </span>
+              )}
+            </div>
+          </div>
+          {task.subtasks && task.subtasks.length > 0 && (
+            <div className="mt-2 space-y-2">
+              <TaskTree 
+                tasks={task.subtasks} 
+                onEdit={onEdit} 
+                onDelete={onDelete} 
+                onCreateSubtask={onCreateSubtask}
+                level={level + 1}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+};
+
 // Types et schémas
 const projectTemplateSchema = z.object({
   name: z.string().min(1, "Le nom est requis"),
@@ -35,6 +112,7 @@ const templateTaskSchema = z.object({
   assigneeRole: z.string().optional(),
   daysFromStart: z.number().min(0).default(0),
   position: z.number().min(0).default(0),
+  parentId: z.number().optional(),
 });
 
 type ProjectTemplateForm = z.infer<typeof projectTemplateSchema>;
@@ -76,6 +154,7 @@ export default function ProjectTemplates() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TemplateTask | null>(null);
   const [showTasksManager, setShowTasksManager] = useState(false);
+  const [parentTaskForSubtask, setParentTaskForSubtask] = useState<TemplateTask | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -253,8 +332,9 @@ export default function ProjectTemplates() {
     setIsTaskModalOpen(true);
   };
 
-  const handleCreateTask = () => {
+  const handleCreateTask = (parentTask?: TemplateTask) => {
     setEditingTask(null);
+    setParentTaskForSubtask(parentTask || null);
     taskForm.reset({
       title: "",
       description: "",
@@ -264,6 +344,7 @@ export default function ProjectTemplates() {
       assigneeRole: "",
       daysFromStart: 0,
       position: templateTasks.length,
+      parentId: parentTask?.id,
     });
     setIsTaskModalOpen(true);
   };
@@ -590,54 +671,21 @@ export default function ProjectTemplates() {
 
                       {!showTasksManager ? (
                         <div className="space-y-2 max-h-64 overflow-y-auto">
-                          {templateWithTasks?.tasks?.length > 0 ? templateWithTasks.tasks.map((task: TemplateTask) => (
-                            <div key={task.id} className="p-2 bg-gray-50 rounded-lg group hover:bg-gray-100 transition-colors">
-                              <div className="flex justify-between items-start">
-                                <h5 className="font-medium text-sm">{task.title}</h5>
-                                <div className="flex items-center gap-1">
-                                  <Badge variant="outline" className="text-xs">
-                                    {task.priority}
-                                  </Badge>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => handleEditTask(task)}
-                                    className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0"
-                                  >
-                                    <Edit size={12} />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => {
-                                      if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
-                                        deleteTaskMutation.mutate(task.id);
-                                      }
-                                    }}
-                                    className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-red-600 hover:text-red-800"
-                                  >
-                                    <Trash2 size={12} />
-                                  </Button>
-                                </div>
-                              </div>
-                              <p className="text-xs text-gray-600 mt-1">
-                                {task.description}
-                              </p>
-                              <div className="flex justify-between items-center mt-2 text-xs text-gray-500">
-                                <span>J+{task.daysFromStart}</span>
-                                {task.duration && <span>{task.duration}h</span>}
-                              </div>
-                            </div>
-                          )) : (
-                            <div className="text-center py-8 text-gray-500">
-                              <Clock className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                                Aucune tâche
-                              </h3>
-                              <p className="text-gray-500">
-                                Cliquez sur "Ajouter" pour créer votre première tâche
-                              </p>
-                            </div>
+                          {templateWithTasks?.tasks?.length > 0 ? (
+                            <TaskTree 
+                              tasks={templateWithTasks.tasks} 
+                              onEdit={handleEditTask} 
+                              onDelete={(task) => {
+                                if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
+                                  deleteTaskMutation.mutate(task.id);
+                                }
+                              }} 
+                              onCreateSubtask={handleCreateTask} 
+                            />
+                          ) : (
+                            <p className="text-sm text-gray-500 text-center py-4">
+                              Aucune tâche dans ce modèle
+                            </p>
                           )}
                         </div>
                       ) : (
@@ -849,7 +897,7 @@ export default function ProjectTemplates() {
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                {editingTask ? "Modifier la tâche" : "Créer une tâche"}
+                {editingTask ? "Modifier la tâche" : parentTaskForSubtask ? `Créer une sous-tâche de "${parentTaskForSubtask.title}"` : "Créer une tâche"}
               </DialogTitle>
             </DialogHeader>
             <Form {...taskForm}>

@@ -310,7 +310,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/project-templates/:templateId/tasks', async (req: any, res) => {
     try {
       const templateId = parseInt(req.params.templateId);
-      const tasks = await storage.getTemplateTasks(templateId);
+      const tasks = await storage.getTemplateTasksWithSubtasks(templateId);
       res.json(tasks);
     } catch (error) {
       console.error("Error fetching template tasks:", error);

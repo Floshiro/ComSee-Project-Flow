@@ -397,6 +397,7 @@ export const projectTemplates = pgTable("project_templates", {
 export const templateTasks = pgTable("template_tasks", {
   id: serial("id").primaryKey(),
   templateId: integer("template_id").notNull(),
+  parentId: integer("parent_id"), // Reference to parent task for subtasks
   title: varchar("title").notNull(),
   description: text("description"),
   status: varchar("status").notNull().default("todo"), // todo, in_progress, review, done
@@ -421,6 +422,11 @@ export const insertTemplateTaskSchema = createInsertSchema(templateTasks).omit({
   createdAt: true, 
   updatedAt: true 
 });
+
+// Extended type for template tasks with subtasks
+export type TemplateTaskWithSubtasks = TemplateTask & {
+  subtasks: TemplateTaskWithSubtasks[];
+};
 
 // Types for templates
 export type InsertProjectTemplate = z.infer<typeof insertProjectTemplateSchema>;
