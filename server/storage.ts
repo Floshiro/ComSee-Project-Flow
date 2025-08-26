@@ -1472,7 +1472,42 @@ export class MemStorage implements IStorage {
       updatedAt: new Date(),
     };
     this.templateTasks.set(task.id, task);
+
+    // Met à jour les durées des tâches parentes si c'est une sous-tâche
+    if (task.parentId || task.duration) {
+      await this.updateParentDurations(task.templateId);
+    }
+
     return task;
+  }
+
+  // Calcule la durée d'une tâche parent basée sur ses sous-tâches
+  private calculateParentDuration(parentId: number): number {
+    const subtasks = Array.from(this.templateTasks.values()).filter(task => task.parentId === parentId);
+    return subtasks.reduce((total, subtask) => total + (subtask.duration || 0), 0);
+  }
+
+  // Met à jour les durées des tâches parentes de manière récursive
+  private async updateParentDurations(templateId: number, changedTaskId?: number): Promise<void> {
+    const allTasks = Array.from(this.templateTasks.values()).filter(task => task.templateId === templateId);
+    
+    // Trouve toutes les tâches parentes qui ont des sous-tâches
+    const parentTasks = allTasks.filter(task => 
+      allTasks.some(subtask => subtask.parentId === task.id)
+    );
+
+    // Met à jour la durée de chaque tâche parent
+    for (const parent of parentTasks) {
+      const calculatedDuration = this.calculateParentDuration(parent.id);
+      if (parent.duration !== calculatedDuration) {
+        const updated: TemplateTask = {
+          ...parent,
+          duration: calculatedDuration,
+          updatedAt: new Date(),
+        };
+        this.templateTasks.set(parent.id, updated);
+      }
+    }
   }
 
   async updateTemplateTask(id: number, taskData: Partial<InsertTemplateTask>): Promise<TemplateTask> {
@@ -1485,11 +1520,24 @@ export class MemStorage implements IStorage {
       updatedAt: new Date(),
     };
     this.templateTasks.set(id, updated);
+
+    // Met à jour les durées des tâches parentes si la durée a changé
+    if (taskData.duration !== undefined || taskData.parentId !== undefined) {
+      await this.updateParentDurations(updated.templateId, id);
+    }
+
     return updated;
   }
 
   async deleteTemplateTask(id: number): Promise<void> {
+    const task = this.templateTasks.get(id);
+    if (!task) throw new Error("Template task not found");
+    
+    const templateId = task.templateId;
     this.templateTasks.delete(id);
+
+    // Met à jour les durées des tâches parentes après suppression
+    await this.updateParentDurations(templateId);
   }
 }
 

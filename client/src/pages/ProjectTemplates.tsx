@@ -71,8 +71,11 @@ const TaskTree = ({ tasks, onEdit, onDelete, onCreateSubtask, level = 0 }: {
                 {task.status}
               </Badge>
               {task.duration && (
-                <span className="text-xs text-gray-500">
+                <span className={`text-xs ${task.subtasks && task.subtasks.length > 0 ? 'text-orange-600 font-medium' : 'text-gray-500'}`}>
                   {task.duration}h
+                  {task.subtasks && task.subtasks.length > 0 && (
+                    <span className="ml-1" title="Durée calculée automatiquement">📊</span>
+                  )}
                 </span>
               )}
             </div>
@@ -986,21 +989,40 @@ export default function ProjectTemplates() {
                   <FormField
                     control={taskForm.control}
                     name="duration"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Durée (heures)</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="number" 
-                            placeholder="0" 
-                            {...field} 
-                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                            value={field.value || ""} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    render={({ field }) => {
+                      // Vérifie si la tâche en cours d'édition a des sous-tâches
+                      const hasSubtasks = editingTask && templateWithTasks?.tasks?.some((task: any) => task.parentId === editingTask.id);
+                      
+                      return (
+                        <FormItem>
+                          <FormLabel>
+                            Durée (heures)
+                            {hasSubtasks && (
+                              <span className="text-xs text-orange-600 ml-2">
+                                (Calculée automatiquement)
+                              </span>
+                            )}
+                          </FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              placeholder="0" 
+                              {...field} 
+                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              value={field.value || ""} 
+                              disabled={hasSubtasks}
+                              className={hasSubtasks ? "bg-gray-100 cursor-not-allowed" : ""}
+                            />
+                          </FormControl>
+                          {hasSubtasks && (
+                            <p className="text-xs text-gray-500">
+                              La durée est calculée automatiquement en fonction des sous-tâches
+                            </p>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                   />
 
                   <FormField
