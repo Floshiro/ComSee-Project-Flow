@@ -193,6 +193,7 @@ export default function ProjectTemplates() {
   const [showTasksManager, setShowTasksManager] = useState(false);
   const [isDeployModalOpen, setIsDeployModalOpen] = useState(false);
   const [parentTaskForSubtask, setParentTaskForSubtask] = useState<TemplateTask | null>(null);
+  const [isTemplateDetailModalOpen, setIsTemplateDetailModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -641,220 +642,207 @@ export default function ProjectTemplates() {
           </Dialog>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Liste des modèles */}
-          <div className="lg:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {(templates as ProjectTemplate[]).map((template: ProjectTemplate) => (
-                <Card 
-                  key={template.id} 
-                  className={`cursor-pointer transition-all hover:shadow-lg ${
-                    selectedTemplate?.id === template.id ? "ring-2 ring-blue-500" : ""
-                  }`}
-                  onClick={() => setSelectedTemplate(template)}
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div 
-                          className="w-4 h-4 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: template.color }}
-                        />
-                        <CardTitle className="text-lg">{template.name}</CardTitle>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEdit(template);
-                          }}
-                        >
-                          <Edit size={16} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDelete(template);
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </div>
-                    </div>
-                    {template.category && (
-                      <Badge className={getCategoryColor(template.category)}>
-                        {template.category}
-                      </Badge>
-                    )}
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription className="text-sm mb-3">
-                      {template.description || "Aucune description"}
-                    </CardDescription>
-                    <div className="flex items-center justify-between text-sm text-gray-500">
-                      <span>{template.isPublic ? "Public" : "Privé"}</span>
-                      <span>ID: {template.id}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          {/* Détails du modèle sélectionné */}
-          <div className="lg:col-span-1">
-            {selectedTemplate ? (
-              <Card className="sticky top-6">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2">
-                      <div 
-                        className="w-4 h-4 rounded-full"
-                        style={{ backgroundColor: selectedTemplate.color }}
-                      />
-                      {selectedTemplate.name}
-                    </CardTitle>
-                    <Settings size={20} className="text-gray-400" />
+        {/* Liste des modèles */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {(templates as ProjectTemplate[]).map((template: ProjectTemplate) => (
+            <Card 
+              key={template.id} 
+              className="cursor-pointer transition-all hover:shadow-lg"
+              onClick={() => {
+                setSelectedTemplate(template);
+                setIsTemplateDetailModalOpen(true);
+              }}
+            >
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div 
+                      className="w-4 h-4 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: template.color }}
+                    />
+                    <CardTitle className="text-lg">{template.name}</CardTitle>
                   </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEdit(template);
+                      }}
+                    >
+                      <Edit size={16} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(template);
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                </div>
+                {template.category && (
+                  <Badge className={getCategoryColor(template.category)}>
+                    {template.category}
+                  </Badge>
+                )}
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="text-sm mb-3">
+                  {template.description || "Aucune description"}
+                </CardDescription>
+                <div className="flex items-center justify-between text-sm text-gray-500">
+                  <span>{template.isPublic ? "Public" : "Privé"}</span>
+                  <span>ID: {template.id}</span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Modale des détails du modèle */}
+        <Dialog open={isTemplateDetailModalOpen} onOpenChange={setIsTemplateDetailModalOpen}>
+          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {selectedTemplate && (
+                  <>
+                    <div 
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: selectedTemplate.color }}
+                    />
+                    {selectedTemplate.name}
+                  </>
+                )}
+              </DialogTitle>
+            </DialogHeader>
+            
+            {selectedTemplate && (
+              <div className="space-y-6">
+                {/* Informations du modèle */}
+                <div className="space-y-4">
                   {selectedTemplate.category && (
                     <Badge className={getCategoryColor(selectedTemplate.category)}>
                       {selectedTemplate.category}
                     </Badge>
                   )}
-                </CardHeader>
-                <CardContent className="space-y-4">
                   <p className="text-sm text-gray-600">
                     {selectedTemplate.description || "Aucune description"}
                   </p>
-                  
-                  <Separator />
-                  
-                  {selectedTemplate && (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-medium flex items-center gap-2">
-                          <Clock size={16} />
-                          Tâches ({templateWithTasks?.tasks?.length || 0})
-                        </h4>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="default"
-                            onClick={() => setIsDeployModalOpen(true)}
-                            className="text-xs h-7 bg-green-600 hover:bg-green-700"
-                          >
-                            <Play size={12} className="mr-1" />
-                            Déployer
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleCreateTask()}
-                            className="text-xs h-7"
-                          >
-                            <Plus size={12} className="mr-1" />
-                            Ajouter
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setShowTasksManager(!showTasksManager)}
-                            className="text-xs h-7"
-                          >
-                            <List size={12} className="mr-1" />
-                            {showTasksManager ? "Aperçu" : "Gérer"}
-                          </Button>
-                        </div>
-                      </div>
-
-                      {!showTasksManager ? (
-                        <div className="space-y-2 max-h-64 overflow-y-auto">
-                          {templateWithTasks?.tasks?.length > 0 ? (
-                            <TaskTree 
-                              tasks={organizeTasksAsTree(templateWithTasks.tasks)} 
-                              onEdit={handleEditTask} 
-                              onDelete={(task) => {
-                                if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
-                                  deleteTaskMutation.mutate(task.id);
-                                }
-                              }} 
-                              onCreateSubtask={handleCreateTask} 
-                            />
-                          ) : (
-                            <p className="text-sm text-gray-500 text-center py-4">
-                              Aucune tâche dans ce modèle
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="space-y-2 max-h-64 overflow-y-auto">
-                          <div className="text-xs text-gray-500 mb-2 font-medium">
-                            Total : {calculateTotalDuration(templateWithTasks?.tasks || [])}h
-                          </div>
-                          {(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || []).length > 0 ? (
-                            <TaskTree 
-                              tasks={organizeTasksAsTree(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || [])} 
-                              onEdit={handleEditTask} 
-                              onDelete={(task) => {
-                                if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
-                                  deleteTaskMutation.mutate(task.id);
-                                }
-                              }} 
-                              onCreateSubtask={handleCreateTask} 
-                            />
-                          ) : (
-                            <p className="text-sm text-gray-500 text-center py-4">
-                              Aucune tâche dans ce modèle
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  
-                  <Separator />
-                  
-                  <div className="space-y-2">
-                    <Button 
-                      className="w-full flex items-center gap-2"
-                      onClick={() => {
-                        // TODO: Implémenter le déploiement
-                        toast({ title: "Déploiement bientôt disponible !" });
-                      }}
-                    >
-                      <Play size={16} />
-                      Déployer ce modèle
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      className="w-full flex items-center gap-2"
-                      onClick={() => handleEdit(selectedTemplate)}
-                    >
-                      <Edit size={16} />
-                      Modifier
-                    </Button>
+                </div>
+                
+                <Separator />
+                
+                {/* Section des tâches */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium flex items-center gap-2">
+                      <Clock size={16} />
+                      Tâches ({templateWithTasks?.tasks?.length || 0})
+                    </h4>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="default"
+                        onClick={() => setIsDeployModalOpen(true)}
+                        className="text-xs h-7 bg-green-600 hover:bg-green-700"
+                      >
+                        <Play size={12} className="mr-1" />
+                        Déployer
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCreateTask()}
+                        className="text-xs h-7"
+                      >
+                        <Plus size={12} className="mr-1" />
+                        Ajouter
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowTasksManager(!showTasksManager)}
+                        className="text-xs h-7"
+                      >
+                        <List size={12} className="mr-1" />
+                        {showTasksManager ? "Aperçu" : "Gérer"}
+                      </Button>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardContent className="text-center p-8">
-                  <Users className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                    Sélectionnez un modèle
-                  </h3>
-                  <p className="text-gray-500">
-                    Cliquez sur un modèle pour voir ses détails et tâches
-                  </p>
-                </CardContent>
-              </Card>
+
+                  {!showTasksManager ? (
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      {templateWithTasks?.tasks?.length > 0 ? (
+                        <TaskTree 
+                          tasks={organizeTasksAsTree(templateWithTasks.tasks)} 
+                          onEdit={handleEditTask} 
+                          onDelete={(task) => {
+                            if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
+                              deleteTaskMutation.mutate(task.id);
+                            }
+                          }} 
+                          onCreateSubtask={handleCreateTask} 
+                        />
+                      ) : (
+                        <p className="text-sm text-gray-500 text-center py-8">
+                          Aucune tâche dans ce modèle
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      <div className="text-xs text-gray-500 mb-2 font-medium">
+                        Total : {calculateTotalDuration(templateWithTasks?.tasks || [])}h
+                      </div>
+                      {(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || []).length > 0 ? (
+                        <TaskTree 
+                          tasks={organizeTasksAsTree(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || [])} 
+                          onEdit={handleEditTask} 
+                          onDelete={(task) => {
+                            if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
+                              deleteTaskMutation.mutate(task.id);
+                            }
+                          }} 
+                          onCreateSubtask={handleCreateTask} 
+                        />
+                      ) : (
+                        <p className="text-sm text-gray-500 text-center py-8">
+                          Aucune tâche dans ce modèle
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+                
+                <Separator />
+                
+                {/* Actions */}
+                <div className="flex items-center gap-3">
+                  <Button 
+                    className="flex items-center gap-2"
+                    onClick={() => setIsDeployModalOpen(true)}
+                  >
+                    <Play size={16} />
+                    Déployer ce modèle
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center gap-2"
+                    onClick={() => handleEdit(selectedTemplate)}
+                  >
+                    <Edit size={16} />
+                    Modifier
+                  </Button>
+                </div>
+              </div>
             )}
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Modal d'édition */}
         <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
