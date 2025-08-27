@@ -37,7 +37,12 @@ import type {
   InsertList,
   ListWithTasks,
   EmailIntegration,
-  InsertEmailIntegration
+  InsertEmailIntegration,
+  ProjectTemplate,
+  InsertProjectTemplate,
+  TemplateTask,
+  InsertTemplateTask,
+  TemplateTaskWithSubtasks
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -625,5 +630,176 @@ export class DatabaseStorage implements IStorage {
   async findSAVProject(): Promise<Project | undefined> {
     const [project] = await db.select().from(schema.projects).where(eq(schema.projects.name, "SAV"));
     return project;
+  }
+
+  // Project Template operations
+  async getProjectTemplates(userId: string): Promise<ProjectTemplate[]> {
+    return await db.select().from(schema.projectTemplates).where(eq(schema.projectTemplates.ownerId, userId));
+  }
+
+  async getProjectTemplate(id: number): Promise<ProjectTemplate | undefined> {
+    const [template] = await db.select().from(schema.projectTemplates).where(eq(schema.projectTemplates.id, id));
+    return template;
+  }
+
+  async createProjectTemplate(templateData: InsertProjectTemplate): Promise<ProjectTemplate> {
+    const [template] = await db
+      .insert(schema.projectTemplates)
+      .values(templateData)
+      .returning();
+    return template;
+  }
+
+  async updateProjectTemplate(id: number, templateData: Partial<InsertProjectTemplate>): Promise<ProjectTemplate> {
+    const [template] = await db
+      .update(schema.projectTemplates)
+      .set({ ...templateData, updatedAt: new Date() })
+      .where(eq(schema.projectTemplates.id, id))
+      .returning();
+    return template;
+  }
+
+  async deleteProjectTemplate(id: number): Promise<void> {
+    await db.delete(schema.projectTemplates).where(eq(schema.projectTemplates.id, id));
+    // Delete related template tasks
+    await db.delete(schema.templateTasks).where(eq(schema.templateTasks.templateId, id));
+  }
+
+  async createProjectFromTemplate(templateId: number, projectData: { name: string; spaceId: number; clientId?: number }): Promise<Project> {
+    // Get template details
+    const template = await this.getProjectTemplate(templateId);
+    if (!template) throw new Error("Template not found");
+
+    // Create project
+    const [project] = await db
+      .insert(schema.projects)
+      .values({
+        name: projectData.name,
+        description: template.description,
+        spaceId: projectData.spaceId,
+        clientId: projectData.clientId,
+        status: "active",
+        priority: "medium",
+        ownerId: template.ownerId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+
+    // Get template tasks and create corresponding project tasks
+    const templateTasks = await this.getTemplateTasksWithSubtasks(templateId);
+    const taskMap = new Map<number, number>(); // templateTaskId -> projectTaskId
+
+    // Sort tasks by parentId to create parent tasks first
+    const parentTasks = templateTasks.filter(task => !task.parentId);
+    const childTasks = templateTasks.filter(task => task.parentId);
+
+    // Create parent tasks first
+    for (const templateTask of parentTasks) {
+      const [projectTask] = await db
+        .insert(schema.tasks)
+        .values({
+          title: templateTask.title,
+          description: templateTask.description,
+          status: templateTask.status,
+          priority: templateTask.priority,
+          projectId: project.id,
+          listId: null,
+          assigneeId: null,
+          clientId: projectData.clientId,
+          dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
+          position: templateTask.position,
+          parentId: null,
+          ownerId: template.ownerId,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      
+      taskMap.set(templateTask.id, projectTask.id);
+    }
+
+    // Create child tasks
+    for (const templateTask of childTasks) {
+      const parentProjectTaskId = templateTask.parentId ? taskMap.get(templateTask.parentId) : null;
+      
+      const [projectTask] = await db
+        .insert(schema.tasks)
+        .values({
+          title: templateTask.title,
+          description: templateTask.description,
+          status: templateTask.status,
+          priority: templateTask.priority,
+          projectId: project.id,
+          listId: null,
+          assigneeId: null,
+          clientId: projectData.clientId,
+          dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
+          position: templateTask.position,
+          parentId: parentProjectTaskId,
+          ownerId: template.ownerId,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      
+      taskMap.set(templateTask.id, projectTask.id);
+    }
+
+    return project;
+  }
+
+  // Template task operations
+  async getTemplateTasks(templateId: number): Promise<TemplateTask[]> {
+    return await db.select().from(schema.templateTasks).where(eq(schema.templateTasks.templateId, templateId));
+  }
+
+  async createTemplateTask(task: InsertTemplateTask): Promise<TemplateTask> {
+    const [templateTask] = await db
+      .insert(schema.templateTasks)
+      .values(task)
+      .returning();
+    return templateTask;
+  }
+
+  async updateTemplateTask(id: number, task: Partial<InsertTemplateTask>): Promise<TemplateTask> {
+    const [templateTask] = await db
+      .update(schema.templateTasks)
+      .set({ ...task, updatedAt: new Date() })
+      .where(eq(schema.templateTasks.id, id))
+      .returning();
+    return templateTask;
+  }
+
+  async deleteTemplateTask(id: number): Promise<void> {
+    await db.delete(schema.templateTasks).where(eq(schema.templateTasks.id, id));
+  }
+
+  async getTemplateTasksWithSubtasks(templateId: number): Promise<TemplateTaskWithSubtasks[]> {
+    const tasks = await db.select().from(schema.templateTasks).where(eq(schema.templateTasks.templateId, templateId));
+    
+    // Build hierarchy
+    const taskMap = new Map<number, TemplateTaskWithSubtasks>();
+    const rootTasks: TemplateTaskWithSubtasks[] = [];
+
+    // Initialize all tasks
+    tasks.forEach(task => {
+      taskMap.set(task.id, { ...task, subtasks: [] });
+    });
+
+    // Build hierarchy
+    tasks.forEach(task => {
+      const taskWithSubtasks = taskMap.get(task.id)!;
+      if (task.parentId) {
+        const parent = taskMap.get(task.parentId);
+        if (parent) {
+          parent.subtasks.push(taskWithSubtasks);
+        }
+      } else {
+        rootTasks.push(taskWithSubtasks);
+      }
+    });
+
+    return rootTasks;
   }
 }
