@@ -15,12 +15,154 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Project, TaskWithDetails } from "@shared/schema";
 
+// Component for displaying tasks in a tree structure with subtasks
+const TaskTree = ({ tasks, onEdit, level = 0 }: {
+  tasks: any[];
+  onEdit: (task: TaskWithDetails) => void;
+  level?: number;
+}) => {
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "todo":
+        return "bg-gray-500";
+      case "in_progress":
+        return "bg-blue-500";
+      case "done":
+        return "bg-green-500";
+      default:
+        return "bg-gray-500";
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "todo":
+        return "À faire";
+      case "in_progress":
+        return "En cours";
+      case "done":
+        return "Terminé";
+      default:
+        return status;
+    }
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "high":
+        return "bg-red-500";
+      case "medium":
+        return "bg-orange-500";
+      case "low":
+        return "bg-green-500";
+      default:
+        return "bg-gray-500";
+    }
+  };
+
+  const getPriorityLabel = (priority: string) => {
+    switch (priority) {
+      case "high":
+        return "Haute";
+      case "medium":
+        return "Moyenne";
+      case "low":
+        return "Basse";
+      default:
+        return priority;
+    }
+  };
+
+  return (
+    <>
+      {tasks.map((task) => (
+        <div key={task.id} className={`${level > 0 ? 'ml-6 border-l-2 border-gray-200 pl-4' : ''}`}>
+          <Card className="hover:shadow-md transition-shadow cursor-pointer mb-2" onClick={() => onEdit(task)}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-4">
+                <div className={`w-3 h-3 rounded-full ${getStatusColor(task.status)} flex-shrink-0`} />
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="font-medium truncate">{task.title}</h3>
+                    <Badge variant="outline" className="text-xs">
+                      {getStatusLabel(task.status)}
+                    </Badge>
+                  </div>
+                  {task.description && (
+                    <p className="text-sm text-muted-foreground truncate">{task.description}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-4 flex-shrink-0">
+                  {task.client && (
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <Users className="w-4 h-4" />
+                      <span className="hidden sm:inline">{task.client.name}</span>
+                    </div>
+                  )}
+                  
+                  <Badge variant="secondary" className={`${getPriorityColor(task.priority)} text-white text-xs`}>
+                    {getPriorityLabel(task.priority)}
+                  </Badge>
+                  
+                  {task.dueDate && (
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <Calendar className="w-4 h-4" />
+                      <span className="hidden md:inline">{new Date(task.dueDate).toLocaleDateString('fr-FR')}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          {task.subtasks && task.subtasks.length > 0 && (
+            <div className="mt-2">
+              <TaskTree 
+                tasks={task.subtasks} 
+                onEdit={onEdit} 
+                level={level + 1}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+};
+
+// Fonction pour organiser les tâches en arborescence
+const organizeTasksAsTree = (tasks: TaskWithDetails[]) => {
+  const taskMap = new Map();
+  const rootTasks: any[] = [];
+
+  // Première passe : créer la map des tâches
+  tasks.forEach(task => {
+    taskMap.set(task.id, { ...task, subtasks: [] });
+  });
+
+  // Deuxième passe : construire la hiérarchie
+  tasks.forEach(task => {
+    const taskWithSubtasks = taskMap.get(task.id);
+    if (task.parentTaskId) {
+      const parent = taskMap.get(task.parentTaskId);
+      if (parent) {
+        parent.subtasks.push(taskWithSubtasks);
+      }
+    } else {
+      rootTasks.push(taskWithSubtasks);
+    }
+  });
+
+  return rootTasks;
+};
+
 export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:projectId");
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
-  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
 
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
@@ -389,45 +531,7 @@ export default function ProjectDetail() {
             {/* Vue Liste */}
             {viewMode === "list" && (
               <div className="space-y-2">
-                {Array.isArray(tasks) && tasks.map((task) => (
-                  <Card key={task.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => handleTaskEdit(task)}>
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-4">
-                        <div className={`w-3 h-3 rounded-full ${getStatusColor(task.status)} flex-shrink-0`} />
-                        
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-medium truncate">{task.title}</h3>
-                            <StatusBadge task={task} />
-                          </div>
-                          {task.description && (
-                            <p className="text-sm text-muted-foreground truncate">{task.description}</p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-4 flex-shrink-0">
-                          {task.client && (
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                              <Users className="w-4 h-4" />
-                              <span className="hidden sm:inline">{task.client.name}</span>
-                            </div>
-                          )}
-                          
-                          <Badge variant="secondary" className={`${getPriorityColor(task.priority)} text-white text-xs`}>
-                            {getPriorityLabel(task.priority)}
-                          </Badge>
-                          
-                          {task.dueDate && (
-                            <div className={`flex items-center gap-1 text-sm ${getDueDateStyle(task.dueDate)}`}>
-                              <Calendar className="w-4 h-4" />
-                              <span className="hidden md:inline">{new Date(task.dueDate).toLocaleDateString('fr-FR')}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                <TaskTree tasks={organizeTasksAsTree(tasks)} onEdit={handleTaskEdit} />
               </div>
             )}
 
