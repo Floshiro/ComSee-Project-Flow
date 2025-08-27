@@ -323,6 +323,7 @@ export default function ProjectTemplates() {
         name: data.projectData.name,
         spaceId: data.projectData.spaceId,
         clientId: data.projectData.clientId === "none" ? undefined : data.projectData.clientId,
+        startDate: data.projectData.startDate,
       }),
     onSuccess: (project: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
