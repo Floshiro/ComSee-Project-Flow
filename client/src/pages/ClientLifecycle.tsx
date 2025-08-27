@@ -13,7 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
@@ -430,6 +431,23 @@ export default function ClientLifecycle() {
   const handleEdit = (lifecycle: ClientLifecycle) => {
     setEditingLifecycle(lifecycle);
     form.reset(lifecycle);
+    
+    // Charger les produits sélectionnés si disponibles
+    if (lifecycle.selectedProducts) {
+      try {
+        const productsData = JSON.parse(lifecycle.selectedProducts);
+        setSelectedProducts(productsData.products || []);
+        setSelectedSubOptions(productsData.subOptions || []);
+      } catch (e) {
+        // Si erreur de parsing, réinitialiser
+        setSelectedProducts([]);
+        setSelectedSubOptions([]);
+      }
+    } else {
+      setSelectedProducts([]);
+      setSelectedSubOptions([]);
+    }
+    
     setIsEditModalOpen(true);
   };
 
@@ -1551,6 +1569,396 @@ export default function ClientLifecycle() {
                   )}
                 />
               </div>
+
+              {/* Interface découverte client - visible seulement pour l'étape discovery */}
+              {form.watch("stage") === "discovery" && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Informations de découverte client</h3>
+                  <Tabs defaultValue="context" className="w-full">
+                    <TabsList className="grid grid-cols-5 w-full">
+                      <TabsTrigger value="context">Contexte</TabsTrigger>
+                      <TabsTrigger value="targets">Cibles</TabsTrigger>
+                      <TabsTrigger value="branding">Branding</TabsTrigger>
+                      <TabsTrigger value="digital">Digital</TabsTrigger>
+                      <TabsTrigger value="validation">Validation</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="context" className="space-y-4 mt-4">
+                      <div className="grid grid-cols-1 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="companyPresentation"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Présentation de l'entreprise</FormLabel>
+                              <FormControl>
+                                <Textarea 
+                                  placeholder="Activité, taille, historique, valeurs, positionnement..."
+                                  rows={3}
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="businessObjectives"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Objectifs business</FormLabel>
+                              <FormControl>
+                                <Textarea 
+                                  placeholder="CA, notoriété, génération de leads, e-commerce, image..."
+                                  rows={3}
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="currentProblem"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Problématique actuelle</FormLabel>
+                              <FormControl>
+                                <Textarea 
+                                  placeholder="Ce qui bloque ou limite actuellement..."
+                                  rows={3}
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <FormField
+                            control={form.control}
+                            name="budgetRange"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Budget envisagé</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Ex: 10 000€ - 25 000€" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="timelineExpected"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Timeline</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Ex: 3-6 mois" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="targets" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="mainTargets"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Cibles principales</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="B2B/B2C, profils types, âges, localisations..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="clientPainPoints"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Points de douleur clients</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Ce qui empêche vos clients d'avancer ou de choisir vos services..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="mainProductsServices"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Produits/Services principaux</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Votre offre principale..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="uniqueDifferentiators"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Différenciateurs uniques</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Qu'est-ce qui vous rend unique ? USP..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    <TabsContent value="branding" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="communicationTone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Ton de communication</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="Sérieux, fun, premium, institutionnel..."
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="visualUniverse"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Univers visuel souhaité</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Références visuelles, sites aimés, style graphique..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="socialProof"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Preuves sociales</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Avis clients, témoignages, références..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    <TabsContent value="digital" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="currentWebState"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>État web actuel</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Site actuel, ce qui fonctionne, ce qui ne fonctionne pas..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="expectedFeatures"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Fonctionnalités attendues</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="E-commerce, réservation, espace client, newsletter..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Section Sélection de produits */}
+                      <div className="space-y-4">
+                        <h4 className="text-md font-semibold">Produits & Services</h4>
+                        {availableProducts.map((product) => (
+                          <div key={product.id} className="border rounded-lg p-4">
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={selectedProducts.includes(product.id)}
+                                  onCheckedChange={() => handleProductToggle(product.id)}
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none flex-1">
+                                <FormLabel className="text-sm font-medium flex justify-between">
+                                  {product.name}
+                                  <span className="text-green-600 font-semibold">{product.price}€</span>
+                                </FormLabel>
+                                {product.description && (
+                                  <FormDescription className="text-xs text-gray-500">
+                                    {product.description}
+                                  </FormDescription>
+                                )}
+                                
+                                {/* Sous-options - affichées seulement si le produit principal est sélectionné */}
+                                {product.subOptions && selectedProducts.includes(product.id) && (
+                                  <div className="ml-4 mt-2 space-y-2 pt-2 border-t">
+                                    {product.subOptions.map((subOption) => (
+                                      <FormItem key={subOption.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                        <FormControl>
+                                          <Checkbox
+                                            checked={selectedSubOptions.includes(subOption.id)}
+                                            onCheckedChange={() => handleSubOptionToggle(subOption.id)}
+                                          />
+                                        </FormControl>
+                                        <div className="space-y-1 leading-none flex-1">
+                                          <FormLabel className="text-xs font-normal flex justify-between">
+                                            {subOption.name}
+                                            <span className="text-green-600 font-semibold">+{subOption.price}€</span>
+                                          </FormLabel>
+                                        </div>
+                                      </FormItem>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </FormItem>
+                          </div>
+                        ))}
+                        
+                        {/* Affichage du total */}
+                        {selectedProducts.length > 0 && (
+                          <div className="bg-gray-50 p-3 rounded-lg">
+                            <div className="flex justify-between items-center">
+                              <span className="font-semibold">Total estimé :</span>
+                              <span className="text-xl font-bold text-green-600">{calculateTotal()}€</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="validation" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="expectedDeliverables"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Livrables attendus</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Site web, formation, documentation, maintenance..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="successIndicators"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Indicateurs de succès</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="KPIs: trafic, conversions, CA, satisfaction client..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="signedAgreement"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel>Accord client validé</FormLabel>
+                              <FormDescription>
+                                Le client a validé et signé le document de découverte
+                              </FormDescription>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2">
                 <Button
