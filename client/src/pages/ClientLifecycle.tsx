@@ -125,6 +125,15 @@ export default function ClientLifecycle() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingLifecycle, setEditingLifecycle] = useState<ClientLifecycle | null>(null);
+  const [isCreatingNewClient, setIsCreatingNewClient] = useState(false);
+  const [newClientData, setNewClientData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    company: "",
+    address: "",
+    notes: "",
+  });
 
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
@@ -239,6 +248,42 @@ export default function ClientLifecycle() {
     },
   });
 
+  // Mutation pour créer un nouveau client
+  const createClientMutation = useMutation({
+    mutationFn: async (clientData: typeof newClientData) => {
+      const response = await apiRequest("POST", "/api/clients", {
+        ...clientData,
+        ownerId: "demo-user",
+      });
+      return response.json();
+    },
+    onSuccess: (newClient) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      // Mettre à jour le formulaire avec le nouveau client
+      form.setValue("clientId", newClient.id);
+      setIsCreatingNewClient(false);
+      setNewClientData({
+        name: "",
+        email: "",
+        phone: "",
+        company: "",
+        address: "",
+        notes: "",
+      });
+      toast({
+        title: "Succès",
+        description: "Client créé avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la création du client",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: ClientLifecycleForm) => {
     if (editingLifecycle) {
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
@@ -291,6 +336,27 @@ export default function ClientLifecycle() {
       description: "",
     });
     setEditingLifecycle(null);
+    setIsCreatingNewClient(false);
+    setNewClientData({
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      address: "",
+      notes: "",
+    });
+  };
+
+  const handleCreateNewClient = () => {
+    if (!newClientData.name) {
+      toast({
+        title: "Erreur",
+        description: "Le nom du client est requis",
+        variant: "destructive",
+      });
+      return;
+    }
+    createClientMutation.mutate(newClientData);
   };
 
   return (
@@ -319,31 +385,119 @@ export default function ClientLifecycle() {
             
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {/* Section Client avec option création */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">Client *</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsCreatingNewClient(!isCreatingNewClient)}
+                    >
+                      {isCreatingNewClient ? "Sélectionner un client existant" : "Créer un nouveau client"}
+                    </Button>
+                  </div>
+
+                  {isCreatingNewClient ? (
+                    <div className="border rounded-lg p-4 space-y-4 bg-gray-50">
+                      <h4 className="font-medium text-sm text-gray-700">Nouveau client / prospect</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="newClientName">Nom *</Label>
+                          <Input
+                            id="newClientName"
+                            value={newClientData.name}
+                            onChange={(e) => setNewClientData({ ...newClientData, name: e.target.value })}
+                            placeholder="Nom du client"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="newClientCompany">Entreprise</Label>
+                          <Input
+                            id="newClientCompany"
+                            value={newClientData.company}
+                            onChange={(e) => setNewClientData({ ...newClientData, company: e.target.value })}
+                            placeholder="Nom de l'entreprise"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="newClientEmail">Email</Label>
+                          <Input
+                            id="newClientEmail"
+                            type="email"
+                            value={newClientData.email}
+                            onChange={(e) => setNewClientData({ ...newClientData, email: e.target.value })}
+                            placeholder="email@exemple.com"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="newClientPhone">Téléphone</Label>
+                          <Input
+                            id="newClientPhone"
+                            value={newClientData.phone}
+                            onChange={(e) => setNewClientData({ ...newClientData, phone: e.target.value })}
+                            placeholder="+33 1 23 45 67 89"
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label htmlFor="newClientAddress">Adresse</Label>
+                          <Input
+                            id="newClientAddress"
+                            value={newClientData.address}
+                            onChange={(e) => setNewClientData({ ...newClientData, address: e.target.value })}
+                            placeholder="Adresse complète"
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label htmlFor="newClientNotes">Notes</Label>
+                          <Textarea
+                            id="newClientNotes"
+                            value={newClientData.notes}
+                            onChange={(e) => setNewClientData({ ...newClientData, notes: e.target.value })}
+                            placeholder="Notes additionnelles..."
+                            rows={2}
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleCreateNewClient}
+                        disabled={createClientMutation.isPending || !newClientData.name}
+                        className="bg-green-600 hover:bg-green-700"
+                      >
+                        {createClientMutation.isPending ? "Création..." : "Créer le client"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <FormField
+                      control={form.control}
+                      name="clientId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Sélectionner un client" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {clients.map((client) => (
+                                  <SelectItem key={client.id} value={client.id.toString()}>
+                                    {client.name} {client.company && `(${client.company})`}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Client *</FormLabel>
-                        <FormControl>
-                          <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Sélectionner un client" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {clients.map((client) => (
-                                <SelectItem key={client.id} value={client.id.toString()}>
-                                  {client.name} {client.company && `(${client.company})`}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div></div> {/* Spacer pour l'alignement */}
 
                   <FormField
                     control={form.control}
