@@ -156,6 +156,24 @@ export default function ClientLifecycle() {
     },
   });
 
+  // Mettre à jour automatiquement le titre quand l'étape ou le client change (seulement pour nouveau dossier)
+  const watchStage = form.watch("stage");
+  const watchClientId = form.watch("clientId");
+  
+  useEffect(() => {
+    // Ne pas modifier le titre si on est en mode édition
+    if (editingLifecycle) return;
+    
+    if (watchStage && watchClientId) {
+      const selectedClient = clients?.find(c => c.id === watchClientId);
+      const stageLabel = stageConfig[watchStage as keyof typeof stageConfig]?.label;
+      const clientName = selectedClient?.company || selectedClient?.name || "Client";
+      const autoTitle = `${stageLabel} - ${clientName}`;
+      
+      form.setValue("title", autoTitle);
+    }
+  }, [watchStage, watchClientId, clients, editingLifecycle, form]);
+
   // Mutations
   const createMutation = useMutation({
     mutationFn: (data: ClientLifecycleForm) =>
@@ -288,7 +306,16 @@ export default function ClientLifecycle() {
     if (editingLifecycle) {
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
     } else {
-      createMutation.mutate(data);
+      // Pour un nouveau dossier, générer automatiquement le titre
+      const selectedClient = clients?.find(c => c.id === data.clientId);
+      const stageLabel = stageConfig[data.stage as keyof typeof stageConfig]?.label;
+      const clientName = selectedClient?.company || selectedClient?.name || "Client";
+      const autoTitle = `${stageLabel} - ${clientName}`;
+      
+      createMutation.mutate({
+        ...data,
+        title: autoTitle
+      });
     }
   };
 
