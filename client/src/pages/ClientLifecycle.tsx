@@ -148,7 +148,21 @@ type ClientLifecycle = ClientLifecycleForm & {
 
 // Liste des produits/services avec prix
 const availableProducts = [
-  { id: 'site-vitrine', name: 'Site vitrine', price: 2500, description: 'Site web présentation (5-8 pages)' },
+  { 
+    id: 'site-vitrine', 
+    name: 'Site vitrine', 
+    price: 2500, 
+    description: 'Site web présentation (5-8 pages)',
+    subOptions: [
+      { id: 'module-ecommerce', name: 'Module e-commerce', price: 1500, description: 'Boutique intégrée' },
+      { id: 'reservation-ligne', name: 'Réservation en ligne', price: 800, description: 'Système de prise de rendez-vous' },
+      { id: 'espace-client', name: 'Espace client', price: 600, description: 'Zone privée utilisateurs' },
+      { id: 'blog-integration', name: 'Blog intégré', price: 400, description: 'Section actualités/articles' },
+      { id: 'formulaires-avances', name: 'Formulaires avancés', price: 300, description: 'Devis, contact personnalisés' },
+      { id: 'galerie-photos', name: 'Galerie photos', price: 250, description: 'Portfolio ou catalogue images' },
+      { id: 'carte-interactive', name: 'Carte interactive', price: 200, description: 'Localisation Google Maps' },
+    ]
+  },
   { id: 'site-ecommerce', name: 'Site e-commerce', price: 4500, description: 'Boutique en ligne complète' },
   { id: 'logo-design', name: 'Création de logo', price: 800, description: 'Identité visuelle + déclinaisons' },
   { id: 'charte-graphique', name: 'Charte graphique', price: 1200, description: 'Guide de style complet' },
@@ -388,10 +402,13 @@ export default function ClientLifecycle() {
   });
 
   const onSubmit = (data: ClientLifecycleForm) => {
-    // Ajouter les produits sélectionnés aux données du formulaire
+    // Ajouter les produits et sous-options sélectionnés aux données du formulaire
     const formDataWithProducts = {
       ...data,
-      selectedProducts: JSON.stringify(selectedProducts)
+      selectedProducts: JSON.stringify({
+        products: selectedProducts,
+        subOptions: selectedSubOptions
+      })
     };
     
     if (editingLifecycle) {
@@ -467,21 +484,57 @@ export default function ClientLifecycle() {
 
   // État pour les produits sélectionnés
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [selectedSubOptions, setSelectedSubOptions] = useState<string[]>([]);
   
   // Calculer le total des produits sélectionnés
   const calculateTotal = () => {
-    return selectedProducts.reduce((total, productId) => {
+    let total = 0;
+    
+    // Ajouter le prix des produits principaux
+    selectedProducts.forEach(productId => {
       const product = availableProducts.find(p => p.id === productId);
-      return total + (product?.price || 0);
-    }, 0);
+      if (product) total += product.price;
+    });
+    
+    // Ajouter le prix des sous-options
+    selectedSubOptions.forEach(subOptionId => {
+      availableProducts.forEach(product => {
+        if (product.subOptions) {
+          const subOption = product.subOptions.find(sub => sub.id === subOptionId);
+          if (subOption) total += subOption.price;
+        }
+      });
+    });
+    
+    return total;
   };
   
   // Gérer la sélection/désélection d'un produit
   const handleProductToggle = (productId: string) => {
-    setSelectedProducts(prev => 
-      prev.includes(productId) 
-        ? prev.filter(id => id !== productId)
-        : [...prev, productId]
+    setSelectedProducts(prev => {
+      const isRemoving = prev.includes(productId);
+      if (isRemoving) {
+        // Si on désélectionne un produit, désélectionner aussi ses sous-options
+        const product = availableProducts.find(p => p.id === productId);
+        if (product?.subOptions) {
+          const subOptionIds = product.subOptions.map(sub => sub.id);
+          setSelectedSubOptions(prevSub => 
+            prevSub.filter(id => !subOptionIds.includes(id))
+          );
+        }
+        return prev.filter(id => id !== productId);
+      } else {
+        return [...prev, productId];
+      }
+    });
+  };
+  
+  // Gérer la sélection/désélection d'une sous-option
+  const handleSubOptionToggle = (subOptionId: string) => {
+    setSelectedSubOptions(prev => 
+      prev.includes(subOptionId) 
+        ? prev.filter(id => id !== subOptionId)
+        : [...prev, subOptionId]
     );
   };
 
@@ -1103,27 +1156,61 @@ export default function ClientLifecycle() {
                             <h4 className="text-lg font-semibold mb-4">Produits/Services proposés</h4>
                             <div className="grid grid-cols-1 gap-3">
                               {availableProducts.map((product) => (
-                                <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
-                                  <div className="flex items-center space-x-3">
-                                    <input
-                                      type="checkbox"
-                                      id={product.id}
-                                      checked={selectedProducts.includes(product.id)}
-                                      onChange={() => handleProductToggle(product.id)}
-                                      className="h-4 w-4 text-blue-600 rounded"
-                                    />
-                                    <div>
-                                      <label htmlFor={product.id} className="font-medium cursor-pointer">
-                                        {product.name}
-                                      </label>
-                                      <p className="text-sm text-gray-600">{product.description}</p>
+                                <div key={product.id} className="space-y-3">
+                                  {/* Produit principal */}
+                                  <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                                    <div className="flex items-center space-x-3">
+                                      <input
+                                        type="checkbox"
+                                        id={product.id}
+                                        checked={selectedProducts.includes(product.id)}
+                                        onChange={() => handleProductToggle(product.id)}
+                                        className="h-4 w-4 text-blue-600 rounded"
+                                      />
+                                      <div>
+                                        <label htmlFor={product.id} className="font-medium cursor-pointer">
+                                          {product.name}
+                                        </label>
+                                        <p className="text-sm text-gray-600">{product.description}</p>
+                                      </div>
+                                    </div>
+                                    <div className="text-right">
+                                      <span className="text-lg font-semibold text-blue-600">
+                                        {product.price.toLocaleString('fr-FR')} €
+                                      </span>
                                     </div>
                                   </div>
-                                  <div className="text-right">
-                                    <span className="text-lg font-semibold text-blue-600">
-                                      {product.price.toLocaleString('fr-FR')} €
-                                    </span>
-                                  </div>
+                                  
+                                  {/* Sous-options (visibles seulement si le produit principal est sélectionné) */}
+                                  {selectedProducts.includes(product.id) && product.subOptions && (
+                                    <div className="ml-8 space-y-2 border-l-2 border-blue-200 pl-4">
+                                      <h5 className="text-sm font-medium text-gray-700 mb-2">Options supplémentaires :</h5>
+                                      {product.subOptions.map((subOption) => (
+                                        <div key={subOption.id} className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border">
+                                          <div className="flex items-center space-x-3">
+                                            <input
+                                              type="checkbox"
+                                              id={subOption.id}
+                                              checked={selectedSubOptions.includes(subOption.id)}
+                                              onChange={() => handleSubOptionToggle(subOption.id)}
+                                              className="h-4 w-4 text-blue-600 rounded"
+                                            />
+                                            <div>
+                                              <label htmlFor={subOption.id} className="text-sm font-medium cursor-pointer">
+                                                {subOption.name}
+                                              </label>
+                                              <p className="text-xs text-gray-600">{subOption.description}</p>
+                                            </div>
+                                          </div>
+                                          <div className="text-right">
+                                            <span className="text-sm font-semibold text-blue-600">
+                                              + {subOption.price.toLocaleString('fr-FR')} €
+                                            </span>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               ))}
                             </div>
