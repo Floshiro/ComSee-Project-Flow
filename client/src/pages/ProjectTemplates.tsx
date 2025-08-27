@@ -293,7 +293,7 @@ export default function ProjectTemplates() {
       apiRequest("POST", `/api/project-templates/${data.templateId}/deploy`, {
         name: data.projectData.name,
         spaceId: data.projectData.spaceId,
-        clientId: data.projectData.clientId || undefined,
+        clientId: data.projectData.clientId === "none" ? undefined : data.projectData.clientId,
       }),
     onSuccess: (project: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
@@ -1218,12 +1218,12 @@ export default function ProjectTemplates() {
                     <FormItem>
                       <FormLabel>Client (optionnel)</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                        <Select onValueChange={field.onChange} value={field.value || "none"}>
                           <SelectTrigger>
                             <SelectValue placeholder="Sélectionner un client" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">Aucun client</SelectItem>
+                            <SelectItem value="none">Aucun client</SelectItem>
                             {clients?.map((client: any) => (
                               <SelectItem key={client.id} value={client.id.toString()}>
                                 {client.name}
