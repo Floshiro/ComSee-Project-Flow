@@ -28,7 +28,7 @@ export function Spaces() {
   };
 
   const deleteSpaceMutation = useMutation({
-    mutationFn: (spaceId: number) => apiRequest(`/api/spaces/${spaceId}`, { method: "DELETE" }),
+    mutationFn: (spaceId: number) => apiRequest("DELETE", `/api/spaces/${spaceId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
     },

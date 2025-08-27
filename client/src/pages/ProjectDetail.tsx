@@ -339,7 +339,7 @@ export default function ProjectDetail() {
   };
 
   const deleteProjectMutation = useMutation({
-    mutationFn: (projectId: number) => apiRequest(`/api/projects/${projectId}`, { method: "DELETE" }),
+    mutationFn: (projectId: number) => apiRequest("DELETE", `/api/projects/${projectId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       setLocation("/");
