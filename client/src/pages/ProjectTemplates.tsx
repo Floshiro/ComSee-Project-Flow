@@ -782,9 +782,7 @@ export default function ProjectTemplates() {
                           tasks={organizeTasksAsTree(templateWithTasks.tasks)} 
                           onEdit={handleEditTask} 
                           onDelete={(task) => {
-                            if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
-                              deleteTaskMutation.mutate(task.id);
-                            }
+                            deleteTaskMutation.mutate(task.id);
                           }} 
                           onCreateSubtask={handleCreateTask} 
                         />
@@ -804,9 +802,7 @@ export default function ProjectTemplates() {
                           tasks={organizeTasksAsTree(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || [])} 
                           onEdit={handleEditTask} 
                           onDelete={(task) => {
-                            if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
-                              deleteTaskMutation.mutate(task.id);
-                            }
+                            deleteTaskMutation.mutate(task.id);
                           }} 
                           onCreateSubtask={handleCreateTask} 
                         />
