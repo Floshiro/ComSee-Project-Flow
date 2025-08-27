@@ -618,7 +618,7 @@ export default function ProjectTemplates() {
           {/* Liste des modèles */}
           <div className="lg:col-span-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {templates.map((template: ProjectTemplate) => (
+              {(templates as ProjectTemplate[]).map((template: ProjectTemplate) => (
                 <Card 
                   key={template.id} 
                   className={`cursor-pointer transition-all hover:shadow-lg ${
@@ -726,7 +726,7 @@ export default function ProjectTemplates() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={handleCreateTask}
+                            onClick={() => handleCreateTask()}
                             className="text-xs h-7"
                           >
                             <Plus size={12} className="mr-1" />
@@ -1198,7 +1198,7 @@ export default function ProjectTemplates() {
                             <SelectValue placeholder="Sélectionner un espace" />
                           </SelectTrigger>
                           <SelectContent>
-                            {spaces?.map((space: any) => (
+                            {(spaces as any[] || []).map((space: any) => (
                               <SelectItem key={space.id} value={space.id.toString()}>
                                 {space.name}
                               </SelectItem>
@@ -1224,7 +1224,7 @@ export default function ProjectTemplates() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="none">Aucun client</SelectItem>
-                            {clients?.map((client: any) => (
+                            {(clients as any[] || []).map((client: any) => (
                               <SelectItem key={client.id} value={client.id.toString()}>
                                 {client.name}
                               </SelectItem>
