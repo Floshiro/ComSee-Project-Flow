@@ -295,13 +295,8 @@ export default function Dashboard() {
       
       {location === "/" ? (
         <div className="flex-1 overflow-y-auto p-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-          <div className="text-center py-16">
-            <div className="mb-8">
-              <div className="text-7xl mb-6">🏠</div>
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Bienvenue dans ProjectFlow</h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto">Sélectionnez un projet dans la barre latérale pour commencer ou créez-en un nouveau</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                {projects.map((project) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto py-8">
+            {projects.map((project) => (
                   <Link key={project.id} href={`/projects/${project.id}`}>
                     <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 hover:shadow-xl hover:border-[hsl(var(--clickup-purple))] transition-all duration-300 cursor-pointer group transform hover:-translate-y-1">
                       <div className="flex items-center justify-between mb-4">
@@ -326,9 +321,7 @@ export default function Dashboard() {
                       </div>
                     </div>
                   </Link>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       ) : currentProject ? (
