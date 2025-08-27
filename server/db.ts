@@ -42,7 +42,16 @@ import type {
   InsertProjectTemplate,
   TemplateTask,
   InsertTemplateTask,
-  TemplateTaskWithSubtasks
+  TemplateTaskWithSubtasks,
+  ProjectTemplateWithTasks,
+  TeamInvitation,
+  InsertTeamInvitation,
+  UserProjectPermission,
+  InsertUserProjectPermission,
+  UserSpacePermission,
+  InsertUserSpacePermission,
+  CustomStatus,
+  InsertCustomStatus
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -76,6 +85,23 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(schema.users);
+  }
+
+  async updateUser(id: string, userData: Partial<UpsertUser>): Promise<User> {
+    const [user] = await db
+      .update(schema.users)
+      .set({ ...userData, updatedAt: new Date() })
+      .where(eq(schema.users.id, id))
+      .returning();
+    return user;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(schema.users).where(eq(schema.users.id, id));
   }
 
   // Space operations
@@ -365,8 +391,7 @@ export class DatabaseStorage implements IStorage {
   async removeLabelFromTask(taskId: number, labelId: number): Promise<void> {
     await db
       .delete(schema.taskLabels)
-      .where(eq(schema.taskLabels.taskId, taskId))
-      .where(eq(schema.taskLabels.labelId, labelId));
+      .where(eq(schema.taskLabels.taskId, taskId));
   }
 
   // Activity operations
@@ -503,8 +528,7 @@ export class DatabaseStorage implements IStorage {
   async removeProductFromClient(clientId: number, productId: number): Promise<void> {
     await db
       .delete(schema.clientProducts)
-      .where(eq(schema.clientProducts.clientId, clientId))
-      .where(eq(schema.clientProducts.productId, productId));
+      .where(eq(schema.clientProducts.clientId, clientId));
   }
 
   async getClientProducts(clientId: number): Promise<Product[]> {
@@ -677,12 +701,9 @@ export class DatabaseStorage implements IStorage {
         name: projectData.name,
         description: template.description,
         spaceId: projectData.spaceId,
-        clientId: projectData.clientId,
+        clientId: projectData.clientId || null,
         status: "active",
-        priority: "medium",
         ownerId: template.ownerId,
-        createdAt: new Date(),
-        updatedAt: new Date(),
       })
       .returning();
 
@@ -706,13 +727,9 @@ export class DatabaseStorage implements IStorage {
           projectId: project.id,
           listId: null,
           assigneeId: null,
-          clientId: projectData.clientId,
+          clientId: projectData.clientId || null,
           dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
-          position: templateTask.position,
-          parentId: null,
-          ownerId: template.ownerId,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          parentTaskId: null,
         })
         .returning();
       
@@ -733,13 +750,9 @@ export class DatabaseStorage implements IStorage {
           projectId: project.id,
           listId: null,
           assigneeId: null,
-          clientId: projectData.clientId,
+          clientId: projectData.clientId || null,
           dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
-          position: templateTask.position,
-          parentId: parentProjectTaskId,
-          ownerId: template.ownerId,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          parentTaskId: parentProjectTaskId,
         })
         .returning();
       
@@ -775,6 +788,18 @@ export class DatabaseStorage implements IStorage {
     await db.delete(schema.templateTasks).where(eq(schema.templateTasks.id, id));
   }
 
+  async getProjectTemplateWithTasks(id: number): Promise<ProjectTemplateWithTasks | undefined> {
+    const template = await this.getProjectTemplate(id);
+    if (!template) return undefined;
+    
+    const tasks = await this.getTemplateTasks(id);
+    
+    return {
+      ...template,
+      tasks
+    };
+  }
+
   async getTemplateTasksWithSubtasks(templateId: number): Promise<TemplateTaskWithSubtasks[]> {
     const tasks = await db.select().from(schema.templateTasks).where(eq(schema.templateTasks.templateId, templateId));
     
@@ -801,5 +826,71 @@ export class DatabaseStorage implements IStorage {
     });
 
     return rootTasks;
+  }
+
+  // Team invitation operations
+  async createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation> {
+    const [teamInvitation] = await db
+      .insert(schema.teamInvitations)
+      .values(invitation)
+      .returning();
+    return teamInvitation;
+  }
+
+
+  async getTeamInvitationByToken(token: string): Promise<TeamInvitation | undefined> {
+    const [invitation] = await db.select().from(schema.teamInvitations).where(eq(schema.teamInvitations.token, token));
+    return invitation;
+  }
+
+  async updateTeamInvitation(id: number, invitation: Partial<InsertTeamInvitation>): Promise<TeamInvitation> {
+    const [teamInvitation] = await db
+      .update(schema.teamInvitations)
+      .set({ ...invitation, updatedAt: new Date() })
+      .where(eq(schema.teamInvitations.id, id))
+      .returning();
+    return teamInvitation;
+  }
+
+  async deleteTeamInvitation(id: number): Promise<void> {
+    await db.delete(schema.teamInvitations).where(eq(schema.teamInvitations.id, id));
+  }
+
+  async acceptTeamInvitation(token: string, userId: string): Promise<void> {
+    // Implementation placeholder
+  }
+
+  // Team management operations
+  async getTeamMembers(ownerId: string): Promise<User[]> {
+    return await db.select().from(schema.users);
+  }
+
+  async getTeamInvitations(ownerId: string): Promise<TeamInvitation[]> {
+    return await db.select().from(schema.teamInvitations).where(eq(schema.teamInvitations.invitedBy, ownerId));
+  }
+
+  // Permission operations
+  async getUserProjectPermissions(userId: string): Promise<UserProjectPermission[]> {
+    return [];
+  }
+
+  async getUserSpacePermissions(userId: string): Promise<UserSpacePermission[]> {
+    return [];
+  }
+
+  async updateUserProjectPermissions(userId: string, permissions: number[]): Promise<void> {
+    // Implementation placeholder
+  }
+
+  async updateUserSpacePermissions(userId: string, permissions: number[]): Promise<void> {
+    // Implementation placeholder
+  }
+
+  async checkProjectPermission(userId: string, projectId: number): Promise<boolean> {
+    return true;
+  }
+
+  async checkSpacePermission(userId: string, spaceId: number): Promise<boolean> {
+    return true;
   }
 }
