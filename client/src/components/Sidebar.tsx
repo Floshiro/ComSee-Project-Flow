@@ -38,6 +38,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<any>(null);
   const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Premier espace ouvert par défaut
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set()); // Sections de menu pliables
 
   // Fetch spaces from database
   const { data: spaces = [], isLoading: spacesLoading } = useQuery({
@@ -70,19 +71,21 @@ export function Sidebar({ currentPath }: SidebarProps) {
     }
   };
 
-  const navItems = [
+  const mainNavItems = [
     { href: "/", icon: Home, label: "Tableau de Bord" },
     { href: "/tasks", icon: CheckSquare, label: "Mes Tâches" },
     { href: "/calendar", icon: Calendar, label: "Calendrier" },
+  ];
+
+  const adminNavItems = [
     { href: "/team", icon: Users, label: "Équipe" },
-    { href: "/clients", icon: Building2, label: "Clients" },
-    { href: "/products", icon: Package, label: "Produits" },
     { href: "/project-templates", icon: FolderOpen, label: "Modèles de Projets" },
     { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
   ];
 
-  const settingsItems = [
-    { href: "/webhook-integration", icon: Webhook, label: "Webhooks Make" },
+  const clientManagementItems = [
+    { href: "/clients", icon: Building2, label: "Clients" },
+    { href: "/products", icon: Package, label: "Produits" },
   ];
 
   const toggleSpaceExpansion = (spaceId: number) => {
@@ -92,6 +95,18 @@ export function Sidebar({ currentPath }: SidebarProps) {
         newSet.delete(spaceId);
       } else {
         newSet.add(spaceId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleSectionExpansion = (sectionId: string) => {
+    setExpandedSections(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(sectionId)) {
+        newSet.delete(sectionId);
+      } else {
+        newSet.add(sectionId);
       }
       return newSet;
     });
@@ -126,7 +141,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 px-4 py-6 space-y-2">
-        {navItems.map((item) => (
+        {/* Navigation principale */}
+        {mainNavItems.map((item) => (
           <Link key={item.href} href={item.href}>
             <div
               className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
@@ -140,6 +156,72 @@ export function Sidebar({ currentPath }: SidebarProps) {
             </div>
           </Link>
         ))}
+
+        {/* Section Administration */}
+        <div className="pt-4">
+          <div 
+            className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
+            onClick={() => toggleSectionExpansion('administration')}
+          >
+            {expandedSections.has('administration') ? 
+              <ChevronDown className="w-4 h-4 mr-2" /> : 
+              <ChevronRight className="w-4 h-4 mr-2" />
+            }
+            <Users className="w-4 h-4 mr-2" />
+            Administration
+          </div>
+          {expandedSections.has('administration') && (
+            <div className="ml-6 space-y-1 mt-1">
+              {adminNavItems.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  <div
+                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
+                      currentPath === item.href
+                        ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                        : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+                    }`}
+                  >
+                    <item.icon className="w-4 h-4 mr-3" />
+                    {item.label}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Section Gestion Client */}
+        <div className="pt-2">
+          <div 
+            className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
+            onClick={() => toggleSectionExpansion('gestion-client')}
+          >
+            {expandedSections.has('gestion-client') ? 
+              <ChevronDown className="w-4 h-4 mr-2" /> : 
+              <ChevronRight className="w-4 h-4 mr-2" />
+            }
+            <Building2 className="w-4 h-4 mr-2" />
+            Gestion Client
+          </div>
+          {expandedSections.has('gestion-client') && (
+            <div className="ml-6 space-y-1 mt-1">
+              {clientManagementItems.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  <div
+                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
+                      currentPath === item.href
+                        ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                        : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+                    }`}
+                  >
+                    <item.icon className="w-4 h-4 mr-3" />
+                    {item.label}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
         
         {/* Spaces Section */}
         <div className="pt-6">
