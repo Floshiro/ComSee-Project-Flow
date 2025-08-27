@@ -347,9 +347,9 @@ export default function ProjectDetail() {
   });
 
   const handleDeleteProject = () => {
-    if (!project) return;
+    if (!project || !projectId) return;
     if (confirm(`Êtes-vous sûr de vouloir supprimer le projet "${project.name}" ? Cette action est irréversible et supprimera toutes les tâches associées.`)) {
-      deleteProjectMutation.mutate(project.id);
+      deleteProjectMutation.mutate(projectId);
     }
   };
 
