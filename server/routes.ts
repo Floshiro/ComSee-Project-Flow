@@ -707,6 +707,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client lifecycle routes
+  app.get("/api/client-lifecycle", isDemoAuthenticated, async (req, res) => {
+    try {
+      const lifecycles = await storage.getClientLifecycles("demo-user");
+      res.json(lifecycles);
+    } catch (error) {
+      console.error("Error fetching client lifecycles:", error);
+      res.status(500).json({ message: "Failed to fetch client lifecycles" });
+    }
+  });
+
+  app.get("/api/client-lifecycle/:id", isDemoAuthenticated, async (req, res) => {
+    try {
+      const lifecycle = await storage.getClientLifecycle(parseInt(req.params.id));
+      if (!lifecycle) {
+        return res.status(404).json({ message: "Client lifecycle not found" });
+      }
+      res.json(lifecycle);
+    } catch (error) {
+      console.error("Error fetching client lifecycle:", error);
+      res.status(500).json({ message: "Failed to fetch client lifecycle" });
+    }
+  });
+
+  app.post("/api/client-lifecycle", isDemoAuthenticated, async (req, res) => {
+    try {
+      const lifecycleData = {
+        ...req.body,
+        ownerId: "demo-user",
+      };
+      const lifecycle = await storage.createClientLifecycle(lifecycleData);
+      res.status(201).json(lifecycle);
+    } catch (error) {
+      console.error("Error creating client lifecycle:", error);
+      res.status(500).json({ message: "Failed to create client lifecycle" });
+    }
+  });
+
+  app.patch("/api/client-lifecycle/:id", isDemoAuthenticated, async (req, res) => {
+    try {
+      const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), req.body);
+      res.json(lifecycle);
+    } catch (error) {
+      console.error("Error updating client lifecycle:", error);
+      res.status(500).json({ message: "Failed to update client lifecycle" });
+    }
+  });
+
+  app.delete("/api/client-lifecycle/:id", isDemoAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteClientLifecycle(parseInt(req.params.id));
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting client lifecycle:", error);
+      res.status(500).json({ message: "Failed to delete client lifecycle" });
+    }
+  });
+
   // Product routes
   app.get("/api/products", async (req, res) => {
     try {

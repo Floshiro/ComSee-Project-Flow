@@ -168,10 +168,72 @@ export const clientProducts = pgTable("client_products", {
   notes: text("notes"),
 });
 
+// Table pour la gestion du cycle de vie client : Découverte → Devis → Onboarding → Cahier des charges
+export const clientLifecycle = pgTable("client_lifecycle", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  stage: varchar("stage").notNull().default("discovery"), // discovery, quote, onboarding, specification
+  title: varchar("title").notNull(),
+  description: text("description"),
+  status: varchar("status").notNull().default("draft"), // draft, in_progress, completed, cancelled
+  
+  // Champs communs
+  businessContext: text("business_context"),
+  objectives: text("objectives"),
+  budget: varchar("budget"),
+  timeline: varchar("timeline"),
+  contactPerson: varchar("contact_person"),
+  priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
+  
+  // Découverte client
+  companySize: varchar("company_size"),
+  currentSolution: text("current_solution"),
+  painPoints: text("pain_points"),
+  successCriteria: text("success_criteria"),
+  stakeholders: text("stakeholders"),
+  
+  // Devis
+  proposedSolution: text("proposed_solution"),
+  deliverables: text("deliverables"),
+  pricing: text("pricing"),
+  termsConditions: text("terms_conditions"),
+  validUntil: timestamp("valid_until"),
+  quoteNumber: varchar("quote_number"),
+  
+  // Onboarding
+  kickoffDate: timestamp("kickoff_date"),
+  teamAssignment: text("team_assignment"),
+  communicationPlan: text("communication_plan"),
+  milestones: text("milestones"),
+  riskAssessment: text("risk_assessment"),
+  
+  // Cahier des charges
+  functionalRequirements: text("functional_requirements"),
+  technicalRequirements: text("technical_requirements"),
+  uiUxRequirements: text("ui_ux_requirements"),
+  integrationRequirements: text("integration_requirements"),
+  performanceRequirements: text("performance_requirements"),
+  securityRequirements: text("security_requirements"),
+  acceptanceCriteria: text("acceptance_criteria"),
+  
+  // Métadonnées
+  assignedTo: varchar("assigned_to"),
+  ownerId: varchar("owner_id").notNull(),
+  parentId: integer("parent_id"), // Référence vers l'étape précédente
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 
 
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
+export const insertClientLifecycleSchema = createInsertSchema(clientLifecycle).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export const updateClientLifecycleSchema = insertClientLifecycleSchema.partial();
 export const insertSpaceSchema = createInsertSchema(spaces).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertListSchema = createInsertSchema(lists).omit({ id: true, createdAt: true, updatedAt: true });
@@ -213,6 +275,10 @@ export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type Product = typeof products.$inferSelect;
 export type InsertClientProduct = z.infer<typeof insertClientProductSchema>;
 export type ClientProduct = typeof clientProducts.$inferSelect;
+
+export type ClientLifecycle = typeof clientLifecycle.$inferSelect;
+export type InsertClientLifecycle = z.infer<typeof insertClientLifecycleSchema>;
+export type UpdateClientLifecycle = z.infer<typeof updateClientLifecycleSchema>;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {

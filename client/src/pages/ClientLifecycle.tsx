@@ -1,0 +1,798 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+
+// Types et schémas
+const clientLifecycleSchema = z.object({
+  clientId: z.number().min(1, "Le client est requis"),
+  stage: z.enum(["discovery", "quote", "onboarding", "specification"]),
+  title: z.string().min(1, "Le titre est requis"),
+  description: z.string().optional(),
+  status: z.enum(["draft", "in_progress", "completed", "cancelled"]).default("draft"),
+  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+  
+  // Champs communs
+  businessContext: z.string().optional(),
+  objectives: z.string().optional(),
+  budget: z.string().optional(),
+  timeline: z.string().optional(),
+  contactPerson: z.string().optional(),
+  
+  // Découverte client
+  companySize: z.string().optional(),
+  currentSolution: z.string().optional(),
+  painPoints: z.string().optional(),
+  successCriteria: z.string().optional(),
+  stakeholders: z.string().optional(),
+  
+  // Devis
+  proposedSolution: z.string().optional(),
+  deliverables: z.string().optional(),
+  pricing: z.string().optional(),
+  termsConditions: z.string().optional(),
+  validUntil: z.string().optional(),
+  quoteNumber: z.string().optional(),
+  
+  // Onboarding
+  kickoffDate: z.string().optional(),
+  teamAssignment: z.string().optional(),
+  communicationPlan: z.string().optional(),
+  milestones: z.string().optional(),
+  riskAssessment: z.string().optional(),
+  
+  // Cahier des charges
+  functionalRequirements: z.string().optional(),
+  technicalRequirements: z.string().optional(),
+  uiUxRequirements: z.string().optional(),
+  integrationRequirements: z.string().optional(),
+  performanceRequirements: z.string().optional(),
+  securityRequirements: z.string().optional(),
+  acceptanceCriteria: z.string().optional(),
+});
+
+type ClientLifecycleForm = z.infer<typeof clientLifecycleSchema>;
+type ClientLifecycle = ClientLifecycleForm & {
+  id: number;
+  ownerId: string;
+  parentId?: number;
+  createdAt: Date;
+  updatedAt: Date;
+  client?: { id: number; name: string; company?: string; };
+};
+
+const stageConfig = {
+  discovery: {
+    label: "Découverte Client",
+    icon: Users,
+    color: "bg-blue-100 text-blue-800",
+    description: "Analyse des besoins et contexte client"
+  },
+  quote: {
+    label: "Devis",
+    icon: FileText,
+    color: "bg-yellow-100 text-yellow-800",
+    description: "Proposition commerciale et pricing"
+  },
+  onboarding: {
+    label: "Onboarding",
+    icon: Handshake,
+    color: "bg-green-100 text-green-800",
+    description: "Démarrage et mise en place du projet"
+  },
+  specification: {
+    label: "Cahier des charges",
+    icon: ClipboardList,
+    color: "bg-purple-100 text-purple-800",
+    description: "Spécifications détaillées du projet"
+  }
+};
+
+const statusConfig = {
+  draft: { label: "Brouillon", color: "bg-gray-100 text-gray-800" },
+  in_progress: { label: "En cours", color: "bg-blue-100 text-blue-800" },
+  completed: { label: "Terminé", color: "bg-green-100 text-green-800" },
+  cancelled: { label: "Annulé", color: "bg-red-100 text-red-800" }
+};
+
+const priorityConfig = {
+  low: { label: "Faible", color: "bg-gray-100 text-gray-800" },
+  medium: { label: "Moyen", color: "bg-blue-100 text-blue-800" },
+  high: { label: "Élevé", color: "bg-orange-100 text-orange-800" },
+  urgent: { label: "Urgent", color: "bg-red-100 text-red-800" }
+};
+
+export default function ClientLifecycle() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  
+  const [selectedStage, setSelectedStage] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingLifecycle, setEditingLifecycle] = useState<ClientLifecycle | null>(null);
+
+  // Récupérer les dossiers du cycle de vie client
+  const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
+    queryKey: ["/api/client-lifecycle"],
+  });
+
+  // Récupérer les clients pour le dropdown
+  const { data: clients = [] } = useQuery<{ id: number; name: string; company?: string; }[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const form = useForm<ClientLifecycleForm>({
+    resolver: zodResolver(clientLifecycleSchema),
+    defaultValues: {
+      stage: "discovery",
+      status: "draft",
+      priority: "medium",
+      title: "",
+      description: "",
+    },
+  });
+
+  // Mutations
+  const createMutation = useMutation({
+    mutationFn: (data: ClientLifecycleForm) =>
+      apiRequest("POST", "/api/client-lifecycle", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/client-lifecycle"] });
+      setIsCreateModalOpen(false);
+      form.reset();
+      toast({
+        title: "Succès",
+        description: "Dossier créé avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la création",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, ...data }: { id: number } & Partial<ClientLifecycleForm>) =>
+      apiRequest("PATCH", `/api/client-lifecycle/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/client-lifecycle"] });
+      setIsEditModalOpen(false);
+      setEditingLifecycle(null);
+      form.reset();
+      toast({
+        title: "Succès",
+        description: "Dossier modifié avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la modification",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/client-lifecycle/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/client-lifecycle"] });
+      toast({
+        title: "Succès",
+        description: "Dossier supprimé avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la suppression",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const progressMutation = useMutation({
+    mutationFn: ({ lifecycle, newStage }: { lifecycle: ClientLifecycle; newStage: string }) => {
+      const newData = {
+        ...lifecycle,
+        stage: newStage,
+        parentId: lifecycle.id,
+        title: `${stageConfig[newStage as keyof typeof stageConfig].label} - ${lifecycle.client?.name || lifecycle.title}`,
+      };
+      delete (newData as any).id;
+      delete (newData as any).createdAt;
+      delete (newData as any).updatedAt;
+      delete (newData as any).client;
+      return apiRequest("POST", "/api/client-lifecycle", newData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/client-lifecycle"] });
+      toast({
+        title: "Succès",
+        description: "Dossier transféré vers l'étape suivante",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors du transfert",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: ClientLifecycleForm) => {
+    if (editingLifecycle) {
+      updateMutation.mutate({ id: editingLifecycle.id, ...data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (lifecycle: ClientLifecycle) => {
+    setEditingLifecycle(lifecycle);
+    form.reset(lifecycle);
+    setIsEditModalOpen(true);
+  };
+
+  const handleDelete = (id: number) => {
+    if (confirm("Êtes-vous sûr de vouloir supprimer ce dossier ?")) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const handleProgressToNext = (lifecycle: ClientLifecycle) => {
+    const stages = ["discovery", "quote", "onboarding", "specification"];
+    const currentIndex = stages.indexOf(lifecycle.stage);
+    if (currentIndex < stages.length - 1) {
+      const nextStage = stages[currentIndex + 1];
+      progressMutation.mutate({ lifecycle, newStage: nextStage });
+    }
+  };
+
+  const canProgressToNext = (stage: string) => {
+    const stages = ["discovery", "quote", "onboarding", "specification"];
+    return stages.indexOf(stage) < stages.length - 1;
+  };
+
+  // Filtrer les dossiers
+  const filteredLifecycles = lifecycles.filter(lifecycle => {
+    const matchesStage = selectedStage === "all" || lifecycle.stage === selectedStage;
+    const matchesSearch = lifecycle.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         lifecycle.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         lifecycle.client?.company?.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesStage && matchesSearch;
+  });
+
+  const resetForm = () => {
+    form.reset({
+      stage: "discovery",
+      status: "draft",
+      priority: "medium",
+      title: "",
+      description: "",
+    });
+    setEditingLifecycle(null);
+  };
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">Cycle de vie client</h1>
+          <p className="text-gray-600 mt-2">
+            Gérez le parcours client de la découverte au cahier des charges
+          </p>
+        </div>
+        <Dialog open={isCreateModalOpen} onOpenChange={(open) => {
+          setIsCreateModalOpen(open);
+          if (!open) resetForm();
+        }}>
+          <DialogTrigger asChild>
+            <Button className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="w-4 h-4 mr-2" />
+              Nouveau dossier
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Créer un nouveau dossier</DialogTitle>
+            </DialogHeader>
+            
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="clientId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client *</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Sélectionner un client" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {clients.map((client) => (
+                                <SelectItem key={client.id} value={client.id.toString()}>
+                                  {client.name} {client.company && `(${client.company})`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="stage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Étape *</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Sélectionner une étape" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(stageConfig).map(([key, config]) => (
+                                <SelectItem key={key} value={key}>
+                                  {config.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Titre *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Titre du dossier" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Description du dossier..."
+                          rows={3}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Statut</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Sélectionner un statut" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(statusConfig).map(([key, config]) => (
+                                <SelectItem key={key} value={key}>
+                                  {config.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="priority"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Priorité</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Sélectionner une priorité" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(priorityConfig).map(([key, config]) => (
+                                <SelectItem key={key} value={key}>
+                                  {config.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setIsCreateModalOpen(false);
+                      resetForm();
+                    }}
+                  >
+                    Annuler
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createMutation.isPending}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    {createMutation.isPending ? "Création..." : "Créer"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Filtres */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Rechercher par nom, client ou entreprise..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <Select value={selectedStage} onValueChange={setSelectedStage}>
+          <SelectTrigger className="w-full sm:w-48">
+            <SelectValue placeholder="Filtrer par étape" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toutes les étapes</SelectItem>
+            {Object.entries(stageConfig).map(([key, config]) => (
+              <SelectItem key={key} value={key}>
+                {config.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Statistiques */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {Object.entries(stageConfig).map(([key, config]) => {
+          const count = lifecycles.filter(l => l.stage === key).length;
+          const Icon = config.icon;
+          return (
+            <Card key={key} className="hover:shadow-md transition-shadow">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">{config.label}</p>
+                    <p className="text-2xl font-bold">{count}</p>
+                  </div>
+                  <div className={`p-2 rounded-lg ${config.color}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Liste des dossiers */}
+      <div className="grid gap-4">
+        {isLoading ? (
+          <div className="text-center py-8">
+            <p className="text-gray-600">Chargement...</p>
+          </div>
+        ) : filteredLifecycles.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-600">Aucun dossier trouvé</p>
+          </div>
+        ) : (
+          filteredLifecycles.map((lifecycle) => {
+            const stageInfo = stageConfig[lifecycle.stage as keyof typeof stageConfig];
+            const statusInfo = statusConfig[lifecycle.status as keyof typeof statusConfig];
+            const priorityInfo = priorityConfig[lifecycle.priority as keyof typeof priorityConfig];
+            const Icon = stageInfo.icon;
+
+            return (
+              <Card key={lifecycle.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className={`p-2 rounded-lg ${stageInfo.color}`}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-lg">{lifecycle.title}</h3>
+                          <p className="text-sm text-gray-600">
+                            {lifecycle.client?.name} 
+                            {lifecycle.client?.company && ` • ${lifecycle.client.company}`}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {lifecycle.description && (
+                        <p className="text-gray-600 mb-3">{lifecycle.description}</p>
+                      )}
+                      
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        <Badge className={stageInfo.color}>
+                          {stageInfo.label}
+                        </Badge>
+                        <Badge className={statusInfo.color}>
+                          {statusInfo.label}
+                        </Badge>
+                        <Badge className={priorityInfo.color}>
+                          {priorityInfo.label}
+                        </Badge>
+                      </div>
+                      
+                      <p className="text-xs text-gray-500">
+                        Créé le {new Date(lifecycle.createdAt).toLocaleDateString('fr-FR')}
+                      </p>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      {canProgressToNext(lifecycle.stage) && lifecycle.status === "completed" && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleProgressToNext(lifecycle)}
+                          disabled={progressMutation.isPending}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <ArrowRight className="w-4 h-4" />
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEdit(lifecycle)}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDelete(lifecycle.id)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })
+        )}
+      </div>
+
+      {/* Modal d'édition */}
+      <Dialog open={isEditModalOpen} onOpenChange={(open) => {
+        setIsEditModalOpen(open);
+        if (!open) {
+          resetForm();
+        }
+      }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Modifier le dossier</DialogTitle>
+          </DialogHeader>
+          
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="clientId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client *</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner un client" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {clients.map((client) => (
+                              <SelectItem key={client.id} value={client.id.toString()}>
+                                {client.name} {client.company && `(${client.company})`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="stage"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Étape *</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner une étape" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(stageConfig).map(([key, config]) => (
+                              <SelectItem key={key} value={key}>
+                                {config.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Titre *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Titre du dossier" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Description du dossier..."
+                        rows={3}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Statut</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner un statut" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(statusConfig).map(([key, config]) => (
+                              <SelectItem key={key} value={key}>
+                                {config.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="priority"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Priorité</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner une priorité" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(priorityConfig).map(([key, config]) => (
+                              <SelectItem key={key} value={key}>
+                                {config.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditModalOpen(false);
+                    resetForm();
+                  }}
+                >
+                  Annuler
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateMutation.isPending}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {updateMutation.isPending ? "Modification..." : "Modifier"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

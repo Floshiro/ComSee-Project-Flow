@@ -18,6 +18,7 @@ import MyTasks from "@/pages/MyTasks";
 import WebhookIntegration from "@/pages/WebhookIntegration";
 import StatusManager from "@/pages/StatusManager";
 import ProjectTemplates from "@/pages/ProjectTemplates";
+import ClientLifecycle from "@/pages/ClientLifecycle";
 import InviteAccept from "@/pages/InviteAccept";
 import Team from "@/pages/Team";
 import Login from "@/pages/Login";
@@ -55,6 +56,7 @@ function Router() {
         <Route path="/webhook-integration" component={WebhookIntegration} />
         <Route path="/status-manager" component={StatusManager} />
         <Route path="/project-templates" component={ProjectTemplates} />
+        <Route path="/client-lifecycle" component={ClientLifecycle} />
         <Route path="/invite/:invitationId" component={InviteAccept} />
         <Route path="/landing" component={Landing} />
         <Route component={NotFound} />

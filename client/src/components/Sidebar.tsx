@@ -23,7 +23,8 @@ import {
   Mail,
   LogOut,
   Webhook,
-  Settings
+  Settings,
+  FileText
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -85,6 +86,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
   const clientManagementItems = [
     { href: "/clients", icon: Building2, label: "Clients" },
+    { href: "/client-lifecycle", icon: FileText, label: "Cycle de vie client" },
     { href: "/products", icon: Package, label: "Produits" },
   ];
 

@@ -474,6 +474,76 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  // Client lifecycle operations
+  async getClientLifecycles(ownerId: string): Promise<any[]> {
+    const results = await db
+      .select({
+        lifecycle: schema.clientLifecycle,
+        client: {
+          id: schema.clients.id,
+          name: schema.clients.name,
+          company: schema.clients.company,
+        }
+      })
+      .from(schema.clientLifecycle)
+      .leftJoin(schema.clients, eq(schema.clientLifecycle.clientId, schema.clients.id))
+      .where(eq(schema.clientLifecycle.ownerId, ownerId))
+      .orderBy(schema.clientLifecycle.updatedAt);
+
+    return results.map(result => ({
+      ...result.lifecycle,
+      client: result.client
+    }));
+  }
+
+  async getClientLifecycle(id: number): Promise<any | undefined> {
+    const [result] = await db
+      .select({
+        lifecycle: schema.clientLifecycle,
+        client: {
+          id: schema.clients.id,
+          name: schema.clients.name,
+          company: schema.clients.company,
+        }
+      })
+      .from(schema.clientLifecycle)
+      .leftJoin(schema.clients, eq(schema.clientLifecycle.clientId, schema.clients.id))
+      .where(eq(schema.clientLifecycle.id, id));
+
+    if (!result) return undefined;
+
+    return {
+      ...result.lifecycle,
+      client: result.client
+    };
+  }
+
+  async createClientLifecycle(data: any): Promise<any> {
+    const [lifecycle] = await db
+      .insert(schema.clientLifecycle)
+      .values({
+        ...data,
+        ownerId: data.ownerId || "demo-user",
+      })
+      .returning();
+
+    return this.getClientLifecycle(lifecycle.id);
+  }
+
+  async updateClientLifecycle(id: number, data: any): Promise<any> {
+    const [lifecycle] = await db
+      .update(schema.clientLifecycle)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.clientLifecycle.id, id))
+      .returning();
+
+    return this.getClientLifecycle(lifecycle.id);
+  }
+
+  async deleteClientLifecycle(id: number): Promise<void> {
+    await db.delete(schema.clientLifecycle).where(eq(schema.clientLifecycle.id, id));
+  }
+
   // Product operations
   async getProducts(userId: string): Promise<Product[]> {
     return await db.select().from(schema.products).where(eq(schema.products.ownerId, userId));
