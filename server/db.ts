@@ -51,7 +51,9 @@ import type {
   UserSpacePermission,
   InsertUserSpacePermission,
   CustomStatus,
-  InsertCustomStatus
+  InsertCustomStatus,
+  DiscoveryFieldConfig,
+  InsertDiscoveryFieldConfig
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -954,5 +956,43 @@ export class DatabaseStorage implements IStorage {
 
   async checkSpacePermission(userId: string, spaceId: number): Promise<boolean> {
     return true;
+  }
+
+  // Discovery field config operations
+  async getDiscoveryFieldConfigs(): Promise<DiscoveryFieldConfig[]> {
+    return await db
+      .select()
+      .from(schema.discoveryFieldConfigs)
+      .where(eq(schema.discoveryFieldConfigs.isActive, true))
+      .orderBy(schema.discoveryFieldConfigs.displayOrder);
+  }
+
+  async getDiscoveryFieldConfig(id: number): Promise<DiscoveryFieldConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(schema.discoveryFieldConfigs)
+      .where(eq(schema.discoveryFieldConfigs.id, id));
+    return config;
+  }
+
+  async createDiscoveryFieldConfig(configData: InsertDiscoveryFieldConfig): Promise<DiscoveryFieldConfig> {
+    const [config] = await db
+      .insert(schema.discoveryFieldConfigs)
+      .values(configData)
+      .returning();
+    return config;
+  }
+
+  async updateDiscoveryFieldConfig(id: number, configData: Partial<InsertDiscoveryFieldConfig>): Promise<DiscoveryFieldConfig> {
+    const [config] = await db
+      .update(schema.discoveryFieldConfigs)
+      .set({ ...configData, updatedAt: new Date() })
+      .where(eq(schema.discoveryFieldConfigs.id, id))
+      .returning();
+    return config;
+  }
+
+  async deleteDiscoveryFieldConfig(id: number): Promise<void> {
+    await db.delete(schema.discoveryFieldConfigs).where(eq(schema.discoveryFieldConfigs.id, id));
   }
 }

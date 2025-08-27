@@ -24,7 +24,8 @@ import {
   LogOut,
   Webhook,
   Settings,
-  FileText
+  FileText,
+  Sliders
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -82,6 +83,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/project-templates", icon: FolderOpen, label: "Modèles de Projets" },
     { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
+    { href: "/discovery-fields-admin", icon: Sliders, label: "Config. Découverte" },
   ];
 
   const clientManagementItems = [

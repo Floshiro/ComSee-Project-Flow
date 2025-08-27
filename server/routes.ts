@@ -16,7 +16,8 @@ import {
   insertActivitySchema,
   insertEmailIntegrationSchema,
   insertProjectTemplateSchema,
-  insertTemplateTaskSchema
+  insertTemplateTaskSchema,
+  insertDiscoveryFieldConfigSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
 import { webhookService } from "./webhookService";
@@ -1264,6 +1265,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting custom status:", error);
       res.status(500).json({ error: "Failed to delete custom status" });
+    }
+  });
+
+  // Discovery field configuration routes
+  app.get("/api/discovery-field-configs", async (req, res) => {
+    try {
+      const configs = await storage.getDiscoveryFieldConfigs();
+      res.json(configs);
+    } catch (error) {
+      console.error("Error fetching discovery field configs:", error);
+      res.status(500).json({ message: "Failed to fetch discovery field configs" });
+    }
+  });
+
+  app.get("/api/discovery-field-configs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const config = await storage.getDiscoveryFieldConfig(id);
+      
+      if (!config) {
+        return res.status(404).json({ message: "Field config not found" });
+      }
+      
+      res.json(config);
+    } catch (error) {
+      console.error("Error fetching discovery field config:", error);
+      res.status(500).json({ message: "Failed to fetch discovery field config" });
+    }
+  });
+
+  app.post("/api/discovery-field-configs", async (req, res) => {
+    try {
+      const validatedData = insertDiscoveryFieldConfigSchema.parse(req.body);
+      const config = await storage.createDiscoveryFieldConfig(validatedData);
+      res.status(201).json(config);
+    } catch (error) {
+      console.error("Error creating discovery field config:", error);
+      res.status(500).json({ message: "Failed to create discovery field config" });
+    }
+  });
+
+  app.put("/api/discovery-field-configs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertDiscoveryFieldConfigSchema.partial().parse(req.body);
+      const config = await storage.updateDiscoveryFieldConfig(id, validatedData);
+      res.json(config);
+    } catch (error) {
+      console.error("Error updating discovery field config:", error);
+      res.status(500).json({ message: "Failed to update discovery field config" });
+    }
+  });
+
+  app.delete("/api/discovery-field-configs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteDiscoveryFieldConfig(id);
+      res.json({ message: "Field config deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting discovery field config:", error);
+      res.status(500).json({ message: "Failed to delete discovery field config" });
     }
   });
 

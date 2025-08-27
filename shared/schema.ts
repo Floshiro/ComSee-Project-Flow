@@ -294,7 +294,21 @@ export const clientLifecycle = pgTable("client_lifecycle", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-
+// Configuration des champs de découverte client
+export const discoveryFieldConfigs = pgTable("discovery_field_configs", {
+  id: serial("id").primaryKey(),
+  fieldKey: varchar("field_key").notNull(), // Clé unique du champ
+  label: varchar("label").notNull(), // Libellé affiché
+  type: varchar("type").notNull(), // text, textarea, select, checkbox, etc.
+  required: boolean("required").default(false),
+  placeholder: varchar("placeholder"),
+  options: text("options"), // JSON pour les options de select/radio
+  tabSection: varchar("tab_section").notNull(), // context, target, branding, digital, validation
+  displayOrder: integer("display_order").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
@@ -318,6 +332,7 @@ export const insertActivitySchema = createInsertSchema(activities).omit({ id: tr
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
+export const insertDiscoveryFieldConfigSchema = createInsertSchema(discoveryFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 
 
 // Types
@@ -349,6 +364,9 @@ export type ClientProduct = typeof clientProducts.$inferSelect;
 export type ClientLifecycle = typeof clientLifecycle.$inferSelect;
 export type InsertClientLifecycle = z.infer<typeof insertClientLifecycleSchema>;
 export type UpdateClientLifecycle = z.infer<typeof updateClientLifecycleSchema>;
+
+export type DiscoveryFieldConfig = typeof discoveryFieldConfigs.$inferSelect;
+export type InsertDiscoveryFieldConfig = z.infer<typeof insertDiscoveryFieldConfigSchema>;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {

@@ -17,6 +17,7 @@ import { Lists } from "@/pages/Lists";
 import MyTasks from "@/pages/MyTasks";
 import WebhookIntegration from "@/pages/WebhookIntegration";
 import StatusManager from "@/pages/StatusManager";
+import DiscoveryFieldsAdmin from "@/pages/DiscoveryFieldsAdmin";
 import ProjectTemplates from "@/pages/ProjectTemplates";
 import ClientLifecycle from "@/pages/ClientLifecycle";
 import InviteAccept from "@/pages/InviteAccept";
@@ -55,6 +56,7 @@ function Router() {
         <Route path="/products" component={Products} />
         <Route path="/webhook-integration" component={WebhookIntegration} />
         <Route path="/status-manager" component={StatusManager} />
+        <Route path="/discovery-fields-admin" component={DiscoveryFieldsAdmin} />
         <Route path="/project-templates" component={ProjectTemplates} />
         <Route path="/client-lifecycle" component={ClientLifecycle} />
         <Route path="/invite/:invitationId" component={InviteAccept} />
