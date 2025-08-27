@@ -707,57 +707,42 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
 
-    // Get template tasks and create corresponding project tasks
+    // Get template tasks in hierarchical structure
     const templateTasks = await this.getTemplateTasksWithSubtasks(templateId);
     const taskMap = new Map<number, number>(); // templateTaskId -> projectTaskId
 
-    // Sort tasks by parentId to create parent tasks first
-    const parentTasks = templateTasks.filter(task => !task.parentId);
-    const childTasks = templateTasks.filter(task => task.parentId);
+    // Helper function to create tasks recursively
+    const createTasksRecursively = async (tasks: TemplateTaskWithSubtasks[], parentProjectTaskId: number | null = null) => {
+      for (const templateTask of tasks) {
+        // Create the current task
+        const [projectTask] = await db
+          .insert(schema.tasks)
+          .values({
+            title: templateTask.title,
+            description: templateTask.description,
+            status: templateTask.status,
+            priority: templateTask.priority,
+            projectId: project.id,
+            listId: null,
+            assigneeId: null,
+            clientId: projectData.clientId || null,
+            dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
+            parentTaskId: parentProjectTaskId,
+          })
+          .returning();
+        
+        // Map template task ID to project task ID
+        taskMap.set(templateTask.id, projectTask.id);
+        
+        // Create subtasks recursively
+        if (templateTask.subtasks && templateTask.subtasks.length > 0) {
+          await createTasksRecursively(templateTask.subtasks, projectTask.id);
+        }
+      }
+    };
 
-    // Create parent tasks first
-    for (const templateTask of parentTasks) {
-      const [projectTask] = await db
-        .insert(schema.tasks)
-        .values({
-          title: templateTask.title,
-          description: templateTask.description,
-          status: templateTask.status,
-          priority: templateTask.priority,
-          projectId: project.id,
-          listId: null,
-          assigneeId: null,
-          clientId: projectData.clientId || null,
-          dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
-          parentTaskId: null,
-        })
-        .returning();
-      
-      taskMap.set(templateTask.id, projectTask.id);
-    }
-
-    // Create child tasks
-    for (const templateTask of childTasks) {
-      const parentProjectTaskId = templateTask.parentId ? taskMap.get(templateTask.parentId) : null;
-      
-      const [projectTask] = await db
-        .insert(schema.tasks)
-        .values({
-          title: templateTask.title,
-          description: templateTask.description,
-          status: templateTask.status,
-          priority: templateTask.priority,
-          projectId: project.id,
-          listId: null,
-          assigneeId: null,
-          clientId: projectData.clientId || null,
-          dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
-          parentTaskId: parentProjectTaskId,
-        })
-        .returning();
-      
-      taskMap.set(templateTask.id, projectTask.id);
-    }
+    // Create all tasks starting from root level
+    await createTasksRecursively(templateTasks);
 
     return project;
   }
