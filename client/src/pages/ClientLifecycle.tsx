@@ -255,7 +255,7 @@ export default function ClientLifecycle() {
         ...clientData,
         ownerId: "demo-user",
       });
-      return response.json();
+      return await response.json();
     },
     onSuccess: (newClient) => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
