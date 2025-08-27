@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask } from "@shared/schema";
 import { z } from "zod";
 import { Plus, X, Upload, Trash2 } from "lucide-react";
-import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
 interface TaskModalProps {
@@ -78,6 +78,13 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     }
   }, [projectId, task, form, isOpen]);
 
+  // Récupérer les tâches du projet pour la sélection de tâche parente
+  const selectedProjectId = form.watch("projectId");
+  const { data: projectTasks = [] } = useQuery<TaskWithDetails[]>({
+    queryKey: ["/api/projects", selectedProjectId, "tasks"],
+    enabled: isOpen && !!selectedProjectId,
+  });
+
   // Réinitialiser le formulaire quand une tâche est passée pour l'édition
   useEffect(() => {
     if (task && isOpen) {
@@ -90,6 +97,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         projectId: task.projectId || projectId || (projects.length > 0 ? projects[0].id : 1),
         assigneeId: task.assigneeId || null,
         clientId: task.clientId || null,
+        parentTaskId: task.parentTaskId || null,
         startDate: task.startDate ? formatDateForInput(task.startDate) : null,
         duration: task.duration || null,
         dueDate: task.dueDate ? formatDateForInput(task.dueDate) : null,
@@ -107,6 +115,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         projectId: projectId || (projects.length > 0 ? projects[0].id : 1),
         assigneeId: null,
         clientId: null,
+        parentTaskId: null,
         startDate: null,
         duration: null,
         dueDate: null,
@@ -445,6 +454,37 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                         {clients.filter(client => client.id != null).map((client) => (
                           <SelectItem key={client.id} value={client.id.toString()}>
                             {client.company || client.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="parentTaskId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tâche parent (pour créer une sous-tâche)</FormLabel>
+                    <Select 
+                      onValueChange={(value) => {
+                        field.onChange(value === "none" ? null : parseInt(value));
+                      }} 
+                      value={field.value?.toString() || "none"}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Aucune (tâche principale)" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">Aucune (tâche principale)</SelectItem>
+                        {projectTasks.filter(t => t.id !== task?.id).map((projectTask) => (
+                          <SelectItem key={projectTask.id} value={projectTask.id.toString()}>
+                            {projectTask.title}
                           </SelectItem>
                         ))}
                       </SelectContent>
