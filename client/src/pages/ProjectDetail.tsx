@@ -100,7 +100,7 @@ const TaskTree = ({ tasks, onEdit, level = 0 }: {
                   {task.client && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Users className="w-4 h-4" />
-                      <span className="hidden sm:inline">{task.client.name}</span>
+                      <span className="hidden sm:inline">{task.client.company || task.client.name}</span>
                     </div>
                   )}
                   
@@ -529,7 +529,7 @@ export default function ProjectDetail() {
                           {task.client && (
                             <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
                               <Users className="w-3 h-3" />
-                              {task.client.name}
+                              {task.client.company || task.client.name}
                             </div>
                           )}
                         </div>
@@ -601,7 +601,7 @@ export default function ProjectDetail() {
                                 {task.client && (
                                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                     <Users className="w-3 h-3" />
-                                    <span className="truncate max-w-20">{task.client.name}</span>
+                                    <span className="truncate max-w-20">{task.client.company || task.client.name}</span>
                                   </div>
                                 )}
                               </div>

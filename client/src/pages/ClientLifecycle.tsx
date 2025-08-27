@@ -224,7 +224,7 @@ export default function ClientLifecycle() {
         ...lifecycle,
         stage: newStage,
         parentId: lifecycle.id,
-        title: `${stageConfig[newStage as keyof typeof stageConfig].label} - ${lifecycle.client?.name || lifecycle.title}`,
+        title: `${stageConfig[newStage as keyof typeof stageConfig].label} - ${lifecycle.client?.company || lifecycle.client?.name || lifecycle.title}`,
       };
       delete (newData as any).id;
       delete (newData as any).createdAt;
@@ -483,7 +483,7 @@ export default function ClientLifecycle() {
                               <SelectContent>
                                 {clients.map((client) => (
                                   <SelectItem key={client.id} value={client.id.toString()}>
-                                    {client.name} {client.company && `(${client.company})`}
+                                    {client.company || client.name}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -712,8 +712,7 @@ export default function ClientLifecycle() {
                         <div>
                           <h3 className="font-semibold text-lg">{lifecycle.title}</h3>
                           <p className="text-sm text-gray-600">
-                            {lifecycle.client?.name} 
-                            {lifecycle.client?.company && ` • ${lifecycle.client.company}`}
+                            {lifecycle.client?.company || lifecycle.client?.name}
                           </p>
                         </div>
                       </div>

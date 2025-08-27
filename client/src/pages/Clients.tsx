@@ -504,10 +504,10 @@ export default function Clients() {
                 <div className="flex items-center space-x-3">
                   <Avatar>
                     <AvatarImage src="" alt={client.name} />
-                    <AvatarFallback>{getInitials(client.name)}</AvatarFallback>
+                    <AvatarFallback>{getInitials(client.company || client.name)}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <CardTitle className="text-lg">{client.name}</CardTitle>
+                    <CardTitle className="text-lg">{client.company || client.name}</CardTitle>
                   </div>
                 </div>
                 
