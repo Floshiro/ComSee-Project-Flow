@@ -653,8 +653,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Middleware pour simuler une session utilisateur en mode démo
+  const simulateDemoSession = (req: any, res: any, next: any) => {
+    if (!req.session.userId) {
+      req.session.userId = 'admin-user';
+      req.session.userRole = 'admin';
+    }
+    next();
+  };
+
   // Client routes
-  app.get("/api/clients", async (req, res) => {
+  app.get("/api/clients", simulateDemoSession, async (req, res) => {
     try {
       const clients = await storage.getClients("admin-user");
       res.json(clients);
@@ -664,7 +673,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/clients/:id", async (req, res) => {
+  app.get("/api/clients/:id", simulateDemoSession, async (req, res) => {
     try {
       const client = await storage.getClient(parseInt(req.params.id));
       if (!client) {
@@ -677,7 +686,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients", async (req, res) => {
+  app.post("/api/clients", simulateDemoSession, async (req, res) => {
     try {
       const client = await storage.createClient(req.body);
       res.status(201).json(client);
@@ -687,7 +696,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/clients/:id", async (req, res) => {
+  app.patch("/api/clients/:id", simulateDemoSession, async (req, res) => {
     try {
       const client = await storage.updateClient(parseInt(req.params.id), req.body);
       res.json(client);
@@ -697,7 +706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/clients/:id", async (req, res) => {
+  app.delete("/api/clients/:id", simulateDemoSession, async (req, res) => {
     try {
       await storage.deleteClient(parseInt(req.params.id));
       res.status(204).send();
@@ -708,7 +717,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Client lifecycle routes
-  app.get("/api/client-lifecycle", isDemoAuthenticated, async (req, res) => {
+  app.get("/api/client-lifecycle", simulateDemoSession, async (req, res) => {
     try {
       const lifecycles = await storage.getClientLifecycles("demo-user");
       res.json(lifecycles);
@@ -731,7 +740,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/client-lifecycle", isDemoAuthenticated, async (req, res) => {
+  app.post("/api/client-lifecycle", simulateDemoSession, async (req, res) => {
     try {
       const lifecycleData = {
         ...req.body,
@@ -745,7 +754,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/client-lifecycle/:id", isDemoAuthenticated, async (req, res) => {
+  app.patch("/api/client-lifecycle/:id", simulateDemoSession, async (req, res) => {
     try {
       const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), req.body);
       res.json(lifecycle);
@@ -755,7 +764,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/client-lifecycle/:id", isDemoAuthenticated, async (req, res) => {
+  app.delete("/api/client-lifecycle/:id", simulateDemoSession, async (req, res) => {
     try {
       await storage.deleteClientLifecycle(parseInt(req.params.id));
       res.status(204).send();
