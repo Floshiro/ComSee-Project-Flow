@@ -152,9 +152,36 @@ interface TemplateTask {
   duration?: number;
   assigneeRole?: string;
   daysFromStart: number;
+  parentId?: number;
   createdAt: string;
   updatedAt: string;
 }
+
+// Fonction pour organiser les tâches en arborescence
+const organizeTasksAsTree = (tasks: TemplateTask[]) => {
+  const taskMap = new Map();
+  const rootTasks: any[] = [];
+
+  // Première passe : créer la map des tâches
+  tasks.forEach(task => {
+    taskMap.set(task.id, { ...task, subtasks: [] });
+  });
+
+  // Deuxième passe : construire la hiérarchie
+  tasks.forEach(task => {
+    const taskWithSubtasks = taskMap.get(task.id);
+    if (task.parentId) {
+      const parent = taskMap.get(task.parentId);
+      if (parent) {
+        parent.subtasks.push(taskWithSubtasks);
+      }
+    } else {
+      rootTasks.push(taskWithSubtasks);
+    }
+  });
+
+  return rootTasks;
+};
 
 export default function ProjectTemplates() {
   const [selectedTemplate, setSelectedTemplate] = useState<ProjectTemplate | null>(null);
@@ -748,7 +775,7 @@ export default function ProjectTemplates() {
                         <div className="space-y-2 max-h-64 overflow-y-auto">
                           {templateWithTasks?.tasks?.length > 0 ? (
                             <TaskTree 
-                              tasks={templateWithTasks.tasks} 
+                              tasks={organizeTasksAsTree(templateWithTasks.tasks)} 
                               onEdit={handleEditTask} 
                               onDelete={(task) => {
                                 if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
@@ -768,51 +795,22 @@ export default function ProjectTemplates() {
                           <div className="text-xs text-gray-500 mb-2 font-medium">
                             Total : {calculateTotalDuration(templateWithTasks?.tasks || [])}h
                           </div>
-                          {(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || []).map((task: TemplateTask, index: number) => (
-                            <div key={task.id} className="p-3 border rounded-lg bg-white">
-                              <div className="flex justify-between items-start mb-2">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-                                    #{index + 1}
-                                  </span>
-                                  <h5 className="font-medium text-sm">{task.title}</h5>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleEditTask(task)}
-                                    className="h-7 px-2"
-                                  >
-                                    <Edit size={12} />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
-                                        deleteTaskMutation.mutate(task.id);
-                                      }
-                                    }}
-                                    className="h-7 px-2 text-red-600 hover:text-red-800"
-                                  >
-                                    <Trash2 size={12} />
-                                  </Button>
-                                </div>
-                              </div>
-                              <p className="text-xs text-gray-600 mb-2">
-                                {task.description || "Aucune description"}
-                              </p>
-                              <div className="flex items-center gap-4 text-xs text-gray-500">
-                                <Badge variant="outline" className="text-xs">
-                                  {task.priority}
-                                </Badge>
-                                <span>J+{task.daysFromStart}</span>
-                                {task.duration && <span>{task.duration}h</span>}
-                                {task.assigneeRole && <span>Rôle: {task.assigneeRole}</span>}
-                              </div>
-                            </div>
-                          ))}
+                          {(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || []).length > 0 ? (
+                            <TaskTree 
+                              tasks={organizeTasksAsTree(templateTasks && templateTasks.length > 0 ? templateTasks : templateWithTasks?.tasks || [])} 
+                              onEdit={handleEditTask} 
+                              onDelete={(task) => {
+                                if (confirm(`Supprimer la tâche "${task.title}" ?`)) {
+                                  deleteTaskMutation.mutate(task.id);
+                                }
+                              }} 
+                              onCreateSubtask={handleCreateTask} 
+                            />
+                          ) : (
+                            <p className="text-sm text-gray-500 text-center py-4">
+                              Aucune tâche dans ce modèle
+                            </p>
+                          )}
                         </div>
                       )}
                     </>
