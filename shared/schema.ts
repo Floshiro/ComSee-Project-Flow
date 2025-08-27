@@ -185,7 +185,74 @@ export const clientLifecycle = pgTable("client_lifecycle", {
   contactPerson: varchar("contact_person"),
   priority: varchar("priority").notNull().default("medium"), // low, medium, high, urgent
   
-  // Découverte client
+  // Découverte client - 1) Contexte & Objectifs
+  companyPresentation: text("company_presentation"), // activité, taille, historique, valeurs
+  businessObjectives: text("business_objectives"), // CA, notoriété, génération de leads
+  currentProblem: text("current_problem"), // ce qui bloque ou limite
+  longTermVision: text("long_term_vision"), // où ils veulent être dans 1/3/5 ans
+  budgetRange: varchar("budget_range"), // budget global envisagé
+  timelineExpected: text("timeline_expected"), // délais / timing souhaité
+  
+  // 2) Cible & Personas
+  mainTargets: text("main_targets"), // B2B / B2C, profils types, âges, localisations
+  prioritySegments: text("priority_segments"), // clients rentables, prospects stratégiques
+  clientPainPoints: text("client_pain_points"), // ce qui empêche les clients d'avancer
+  buyingMotivations: text("buying_motivations"), // prix, qualité, rapidité, SAV, image
+  customerJourney: text("customer_journey"), // comment ils achètent / interagissent
+  
+  // 3) Offre & Produits/Services
+  mainProductsServices: text("main_products_services"), // produits / services principaux
+  uniqueDifferentiators: text("unique_differentiators"), // USP - ce qui les rend uniques
+  identifiedCompetitors: text("identified_competitors"), // concurrents directs, indirects
+  competitiveBenchmark: text("competitive_benchmark"), // qui fait mieux/pire et pourquoi
+  
+  // 4) Communication & Branding
+  existingBrandingAssets: text("existing_branding_assets"), // charte graphique / logo / couleurs
+  communicationTone: text("communication_tone"), // sérieux, fun, premium, institutionnel
+  visualUniverse: text("visual_universe"), // références visuelles, sites aimés
+  existingContent: text("existing_content"), // textes, photos, vidéos, plaquettes
+  socialProof: text("social_proof"), // avis clients / preuves sociales
+  
+  // 5) Site Web / Outils digitaux
+  currentWebState: text("current_web_state"), // site existant ? CMS ? hébergeur ?
+  expectedFeatures: text("expected_features"), // e-commerce, devis, paiement en ligne, réservation
+  desiredStructure: text("desired_structure"), // rubriques, navigation
+  currentSeo: text("current_seo"), // mots-clés, positions, trafic
+  trackingAnalytics: text("tracking_analytics"), // Google Analytics, Tag Manager, Pixel Meta
+  thirdPartyTools: text("third_party_tools"), // CRM, Hubspot, ERP, newsletter, API
+  
+  // 6) Marketing & Acquisition
+  usedChannels: text("used_channels"), // Google Ads, SEO, réseaux sociaux, emailing
+  campaignHistory: text("campaign_history"), // résultats passés, budgets
+  acquisitionObjectives: text("acquisition_objectives"), // trafic, leads, ventes, notoriété
+  advertisingTargets: text("advertising_targets"), // zones géographiques, centres d'intérêt
+  retargetingStrategy: text("retargeting_strategy"), // déjà mis en place ou non
+  
+  // 7) Organisation & Process
+  mainContactPerson: varchar("main_contact_person"), // qui valide quoi
+  involvedTeam: text("involved_team"), // comité, service marketing, IT
+  validationWorkflow: text("validation_workflow"), // maquettes, contenus, planning
+  clientAvailability: text("client_availability"), // pour échanges réguliers
+  expectedInvolvement: text("expected_involvement"), // fourniture de contenus
+  
+  // 8) Contraintes & Risques
+  legalConstraints: text("legal_constraints"), // RGPD, mentions obligatoires, normes
+  technicalConstraints: text("technical_constraints"), // logiciels internes, compatibilités
+  identifiedRisks: text("identified_risks"), // dépendance fournisseurs, retards, manque de contenu
+  planB: text("plan_b"), // si une fonctionnalité est trop complexe ou trop chère
+  
+  // 9) Livrables & Suivi
+  expectedDeliverables: text("expected_deliverables"), // site, branding, stratégie SEO/SEA, formation
+  successIndicators: text("success_indicators"), // KPI - nombre de leads, CA, trafic, taux de conversion
+  postProjectMaintenance: text("post_project_maintenance"), // qui fait quoi
+  futureEvolution: text("future_evolution"), // nouvelles fonctionnalités, multi-langues, nouveaux marchés
+  
+  // 10) Validation finale
+  finalSummary: text("final_summary"), // résumé écrit du cahier des charges
+  checkedValidations: text("checked_validations"), // cases à cocher / validation client
+  signedAgreement: boolean("signed_agreement").default(false), // signature / accord sur le périmètre
+  
+  // Anciens champs (gardés pour compatibilité)
   companySize: varchar("company_size"),
   currentSolution: text("current_solution"),
   painPoints: text("pain_points"),
