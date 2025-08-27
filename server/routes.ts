@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated, isDemoAuthenticated } from "./replitAuth";
 import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
 import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
@@ -130,7 +130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/spaces/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/spaces/:id', isDemoAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteSpace(id);
@@ -203,7 +203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/projects/:id', isDemoAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteProject(id);

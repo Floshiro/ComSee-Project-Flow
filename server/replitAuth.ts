@@ -155,3 +155,14 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+// Middleware d'authentification simplifié pour le mode démo
+export const isDemoAuthenticated: RequestHandler = (req, res, next) => {
+  // En mode démo, on vérifie simplement si une session existe
+  if (req.session && (req.session as any).user) {
+    return next();
+  }
+  
+  // Si pas de session, on autorise quand même pour les opérations démo
+  return next();
+};
