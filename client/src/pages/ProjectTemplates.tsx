@@ -122,6 +122,7 @@ const deployProjectSchema = z.object({
   name: z.string().min(1, "Le nom du projet est requis"),
   spaceId: z.string().min(1, "L'espace est requis"),
   clientId: z.string().optional(),
+  startDate: z.string().min(1, "La date de début est requise"),
 });
 
 type ProjectTemplateForm = z.infer<typeof projectTemplateSchema>;
@@ -363,6 +364,7 @@ export default function ProjectTemplates() {
       name: "",
       spaceId: "",
       clientId: "",
+      startDate: new Date().toISOString().split('T')[0], // Date du jour par défaut
     },
   });
 
@@ -1213,6 +1215,24 @@ export default function ProjectTemplates() {
                             ))}
                           </SelectContent>
                         </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={deployForm.control}
+                  name="startDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date de début du projet</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="date" 
+                          {...field}
+                          className="w-full"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

@@ -287,16 +287,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/project-templates/:id/deploy', async (req: any, res) => {
     try {
       const templateId = parseInt(req.params.id);
-      const { name, spaceId, clientId } = req.body;
+      const { name, spaceId, clientId, startDate } = req.body;
       
-      if (!name || !spaceId) {
-        return res.status(400).json({ message: "Name and spaceId are required" });
+      if (!name || !spaceId || !startDate) {
+        return res.status(400).json({ message: "Name, spaceId and startDate are required" });
       }
       
       const project = await storage.createProjectFromTemplate(templateId, {
         name,
         spaceId: parseInt(spaceId),
         clientId: clientId ? parseInt(clientId) : undefined,
+        startDate,
       });
       
       res.json(project);

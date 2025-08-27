@@ -689,7 +689,7 @@ export class DatabaseStorage implements IStorage {
     await db.delete(schema.templateTasks).where(eq(schema.templateTasks.templateId, id));
   }
 
-  async createProjectFromTemplate(templateId: number, projectData: { name: string; spaceId: number; clientId?: number }): Promise<Project> {
+  async createProjectFromTemplate(templateId: number, projectData: { name: string; spaceId: number; clientId?: number; startDate?: string }): Promise<Project> {
     // Get template details
     const template = await this.getProjectTemplate(templateId);
     if (!template) throw new Error("Template not found");
@@ -714,6 +714,11 @@ export class DatabaseStorage implements IStorage {
     // Helper function to create tasks recursively
     const createTasksRecursively = async (tasks: TemplateTaskWithSubtasks[], parentProjectTaskId: number | null = null) => {
       for (const templateTask of tasks) {
+        // Calculate task dates based on project start date and template task settings
+        const projectStartDate = projectData.startDate ? new Date(projectData.startDate) : new Date();
+        const taskStartDate = new Date(projectStartDate.getTime() + (templateTask.daysFromStart || 0) * 24 * 60 * 60 * 1000);
+        const taskDueDate = templateTask.duration ? new Date(taskStartDate.getTime() + templateTask.duration * 60 * 60 * 1000) : null;
+
         // Create the current task
         const [projectTask] = await db
           .insert(schema.tasks)
@@ -726,7 +731,9 @@ export class DatabaseStorage implements IStorage {
             listId: null,
             assigneeId: null,
             clientId: projectData.clientId || null,
-            dueDate: templateTask.duration ? new Date(Date.now() + templateTask.duration * 24 * 60 * 60 * 1000) : null,
+            startDate: taskStartDate,
+            duration: templateTask.duration || null,
+            dueDate: taskDueDate,
             parentTaskId: parentProjectTaskId,
           })
           .returning();
