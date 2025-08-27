@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SpaceModal } from "@/components/SpaceModal";
-import { Plus, FolderOpen, Users, Settings } from "lucide-react";
+import { Plus, FolderOpen, Users, Settings, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -25,6 +25,21 @@ export function Spaces() {
   const handleSpaceCreated = (newSpace: Space) => {
     queryClient.setQueryData(["/api/spaces"], (old: Space[] = []) => [...old, newSpace]);
     queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
+  };
+
+  const deleteSpaceMutation = useMutation({
+    mutationFn: (spaceId: number) => apiRequest(`/api/spaces/${spaceId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/spaces"] });
+    },
+  });
+
+  const handleDeleteSpace = (e: React.MouseEvent, spaceId: number, spaceName: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (confirm(`Êtes-vous sûr de vouloir supprimer l'espace "${spaceName}" ? Cette action est irréversible et supprimera tous les projets associés.`)) {
+      deleteSpaceMutation.mutate(spaceId);
+    }
   };
 
   return (
@@ -62,7 +77,17 @@ export function Spaces() {
                       />
                       <CardTitle className="text-lg">{space.name}</CardTitle>
                     </div>
-                    <Settings className="h-4 w-4 text-muted-foreground" />
+                    <div className="flex items-center gap-2">
+                      <Settings className="h-4 w-4 text-muted-foreground" />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => handleDeleteSpace(e, space.id, space.name)}
+                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>

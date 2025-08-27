@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useRoute } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Project, TaskWithDetails } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 // Component for displaying tasks in a tree structure with subtasks
 const TaskTree = ({ tasks, onEdit, level = 0 }: {
@@ -163,6 +165,8 @@ export default function ProjectDetail() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
 
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
@@ -334,6 +338,21 @@ export default function ProjectDetail() {
     setIsTaskModalOpen(true);
   };
 
+  const deleteProjectMutation = useMutation({
+    mutationFn: (projectId: number) => apiRequest(`/api/projects/${projectId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      setLocation("/");
+    },
+  });
+
+  const handleDeleteProject = () => {
+    if (!project) return;
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le projet "${project.name}" ? Cette action est irréversible et supprimera toutes les tâches associées.`)) {
+      deleteProjectMutation.mutate(project.id);
+    }
+  };
+
   if (projectLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -409,6 +428,15 @@ export default function ProjectDetail() {
           <Button onClick={() => setIsTaskModalOpen(true)}>
             <Plus className="w-4 h-4 mr-2" />
             Nouvelle tâche
+          </Button>
+          
+          <Button 
+            variant="destructive" 
+            onClick={handleDeleteProject}
+            className="ml-2"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Supprimer
           </Button>
         </div>
       </div>
