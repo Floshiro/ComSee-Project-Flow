@@ -677,7 +677,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients", isDemoAuthenticated, async (req, res) => {
+  app.post("/api/clients", async (req, res) => {
     try {
       const client = await storage.createClient(req.body);
       res.status(201).json(client);
@@ -687,7 +687,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/clients/:id", isDemoAuthenticated, async (req, res) => {
+  app.patch("/api/clients/:id", async (req, res) => {
     try {
       const client = await storage.updateClient(parseInt(req.params.id), req.body);
       res.json(client);
@@ -697,7 +697,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/clients/:id", isDemoAuthenticated, async (req, res) => {
+  app.delete("/api/clients/:id", async (req, res) => {
     try {
       await storage.deleteClient(parseInt(req.params.id));
       res.status(204).send();
