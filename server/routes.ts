@@ -31,15 +31,34 @@ const upload = multer({
   },
 });
 
+// Middleware pour simuler une session utilisateur en mode démo
+const simulateDemoSession = (req: any, res: any, next: any) => {
+  if (!req.session.userId) {
+    req.session.userId = 'admin-user';
+    req.session.userRole = 'admin';
+  }
+  next();
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Configure sessions for authentication
   app.use(session(sessionConfig));
 
   // Auth routes (login, logout, etc.)
   app.use('/api/auth', authRoutes);
+  
+  // Global middleware to bypass auth for demo mode
+  app.use('/api', (req: any, res: any, next: any) => {
+    // Auto-login for demo mode
+    if (!req.session.userId) {
+      req.session.userId = 'admin-user';
+      req.session.userRole = 'admin';
+    }
+    next();
+  });
 
-  // Old auth middleware (keep for compatibility)
-  await setupAuth(app);
+  // Old auth middleware (disabled for demo mode)
+  // await setupAuth(app);
 
   // Google Calendar routes
   setupGoogleCalendarRoutes(app);
@@ -64,7 +83,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', simulateDemoSession, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
@@ -117,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/spaces/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/spaces/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const spaceData = insertSpaceSchema.partial().parse(req.body);
@@ -153,7 +172,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/projects/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const project = await storage.getProject(id);
@@ -191,7 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/projects/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/projects/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const projectData = insertProjectSchema.partial().parse(req.body);
@@ -371,7 +390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/clients', isAuthenticated, async (req: any, res) => {
+  app.post('/api/clients', simulateDemoSession, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || "demo-user";
       const clientData = { ...req.body, ownerId: userId };
@@ -419,7 +438,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tasks/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const task = await storage.getTask(id);
@@ -653,14 +672,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Middleware pour simuler une session utilisateur en mode démo
-  const simulateDemoSession = (req: any, res: any, next: any) => {
-    if (!req.session.userId) {
-      req.session.userId = 'admin-user';
-      req.session.userRole = 'admin';
-    }
-    next();
-  };
 
   // Client routes
   app.get("/api/clients", simulateDemoSession, async (req, res) => {
