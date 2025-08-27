@@ -101,6 +101,9 @@ const clientLifecycleSchema = z.object({
   checkedValidations: z.string().optional(),
   signedAgreement: z.boolean().optional(),
   
+  // Liste produits/services
+  selectedProducts: z.string().optional(),
+  
   // Anciens champs (compatibilité)
   companySize: z.string().optional(),
   currentSolution: z.string().optional(),
@@ -142,6 +145,20 @@ type ClientLifecycle = ClientLifecycleForm & {
   updatedAt: Date;
   client?: { id: number; name: string; company?: string; };
 };
+
+// Liste des produits/services avec prix
+const availableProducts = [
+  { id: 'site-vitrine', name: 'Site vitrine', price: 2500, description: 'Site web présentation (5-8 pages)' },
+  { id: 'site-ecommerce', name: 'Site e-commerce', price: 4500, description: 'Boutique en ligne complète' },
+  { id: 'logo-design', name: 'Création de logo', price: 800, description: 'Identité visuelle + déclinaisons' },
+  { id: 'charte-graphique', name: 'Charte graphique', price: 1200, description: 'Guide de style complet' },
+  { id: 'seo-audit', name: 'Audit SEO', price: 600, description: 'Analyse et recommandations' },
+  { id: 'seo-pack', name: 'Pack SEO', price: 1500, description: 'Optimisation complète 6 mois' },
+  { id: 'google-ads', name: 'Gestion Google Ads', price: 800, description: 'Configuration + gestion mensuelle' },
+  { id: 'social-media', name: 'Gestion réseaux sociaux', price: 1000, description: 'Community management mensuel' },
+  { id: 'formation', name: 'Formation équipe', price: 500, description: 'Formation utilisation outils' },
+  { id: 'maintenance', name: 'Maintenance annuelle', price: 600, description: 'Support technique 12 mois' },
+];
 
 const stageConfig = {
   discovery: {
@@ -371,8 +388,14 @@ export default function ClientLifecycle() {
   });
 
   const onSubmit = (data: ClientLifecycleForm) => {
+    // Ajouter les produits sélectionnés aux données du formulaire
+    const formDataWithProducts = {
+      ...data,
+      selectedProducts: JSON.stringify(selectedProducts)
+    };
+    
     if (editingLifecycle) {
-      updateMutation.mutate({ id: editingLifecycle.id, ...data });
+      updateMutation.mutate({ id: editingLifecycle.id, ...formDataWithProducts });
     } else {
       // Pour un nouveau dossier, générer automatiquement le titre
       const selectedClient = clients?.find(c => c.id === data.clientId);
@@ -381,7 +404,7 @@ export default function ClientLifecycle() {
       const autoTitle = `${stageLabel} - ${clientName}`;
       
       createMutation.mutate({
-        ...data,
+        ...formDataWithProducts,
         title: autoTitle
       });
     }
@@ -440,6 +463,26 @@ export default function ClientLifecycle() {
       address: "",
       notes: "",
     });
+  };
+
+  // État pour les produits sélectionnés
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  
+  // Calculer le total des produits sélectionnés
+  const calculateTotal = () => {
+    return selectedProducts.reduce((total, productId) => {
+      const product = availableProducts.find(p => p.id === productId);
+      return total + (product?.price || 0);
+    }, 0);
+  };
+  
+  // Gérer la sélection/désélection d'un produit
+  const handleProductToggle = (productId: string) => {
+    setSelectedProducts(prev => 
+      prev.includes(productId) 
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
   };
 
   const handleCreateNewClient = () => {
@@ -1054,6 +1097,54 @@ export default function ClientLifecycle() {
                               </FormItem>
                             )}
                           />
+                          
+                          {/* Section produits/services avec prix */}
+                          <div className="mt-6">
+                            <h4 className="text-lg font-semibold mb-4">Produits/Services proposés</h4>
+                            <div className="grid grid-cols-1 gap-3">
+                              {availableProducts.map((product) => (
+                                <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                                  <div className="flex items-center space-x-3">
+                                    <input
+                                      type="checkbox"
+                                      id={product.id}
+                                      checked={selectedProducts.includes(product.id)}
+                                      onChange={() => handleProductToggle(product.id)}
+                                      className="h-4 w-4 text-blue-600 rounded"
+                                    />
+                                    <div>
+                                      <label htmlFor={product.id} className="font-medium cursor-pointer">
+                                        {product.name}
+                                      </label>
+                                      <p className="text-sm text-gray-600">{product.description}</p>
+                                    </div>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="text-lg font-semibold text-blue-600">
+                                      {product.price.toLocaleString('fr-FR')} €
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            
+                            {/* Total */}
+                            {selectedProducts.length > 0 && (
+                              <div className="mt-6 p-4 bg-blue-50 rounded-lg border-l-4 border-blue-400">
+                                <div className="flex justify-between items-center">
+                                  <div>
+                                    <h5 className="font-semibold">Total estimé</h5>
+                                    <p className="text-sm text-gray-600">
+                                      {selectedProducts.length} produit{selectedProducts.length > 1 ? 's' : ''} sélectionné{selectedProducts.length > 1 ? 's' : ''}
+                                    </p>
+                                  </div>
+                                  <div className="text-2xl font-bold text-blue-600">
+                                    {calculateTotal().toLocaleString('fr-FR')} €
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </TabsContent>
                     </Tabs>

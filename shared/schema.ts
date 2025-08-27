@@ -252,6 +252,9 @@ export const clientLifecycle = pgTable("client_lifecycle", {
   checkedValidations: text("checked_validations"), // cases à cocher / validation client
   signedAgreement: boolean("signed_agreement").default(false), // signature / accord sur le périmètre
   
+  // Liste produits/services avec prix
+  selectedProducts: text("selected_products"), // JSON des produits sélectionnés avec prix
+  
   // Anciens champs (gardés pour compatibilité)
   companySize: varchar("company_size"),
   currentSolution: text("current_solution"),
