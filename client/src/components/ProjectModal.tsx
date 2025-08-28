@@ -195,10 +195,24 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       return;
     }
 
+    // Fonction pour obtenir la date formatée
+    const getFormattedDate = () => {
+      const today = new Date();
+      const day = today.getDate().toString().padStart(2, '0');
+      const month = (today.getMonth() + 1).toString().padStart(2, '0');
+      const year = today.getFullYear();
+      return `${day}/${month}/${year}`;
+    };
+
+    // Ajouter la date au nom du projet pour les nouveaux projets
+    const projectName = project 
+      ? formData.name.trim() // Mode édition : garder le nom tel quel
+      : `${getFormattedDate()} - ${formData.name.trim()}`; // Mode création : ajouter la date
+
     if (project) {
       // Mode édition - utiliser la mutation classique
       const projectData: InsertProject = {
-        name: formData.name.trim(),
+        name: projectName,
         description: formData.description.trim(),
         status: formData.status as "active" | "completed" | "archived",
         color: formData.color,
@@ -210,13 +224,13 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       // Mode création avec modèle - utiliser la mutation de déploiement
       deployFromTemplateMutation.mutate({
         templateId: Number(formData.templateId),
-        name: formData.name.trim(),
+        name: projectName,
         spaceId: Number(formData.spaceId),
       });
     } else {
       // Mode création normale - utiliser la mutation classique
       const projectData: InsertProject = {
-        name: formData.name.trim(),
+        name: projectName,
         description: formData.description.trim(),
         status: formData.status as "active" | "completed" | "archived",
         color: formData.color,
