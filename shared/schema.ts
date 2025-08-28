@@ -310,6 +310,24 @@ export const discoveryFieldConfigs = pgTable("discovery_field_configs", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Contacts des clients (entreprises)
+export const clientContacts = pgTable("client_contacts", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  role: varchar("role").notNull(), // Contact principal, Responsable marketing, Technique, Comptabilité, etc.
+  email: varchar("email"),
+  phone: varchar("phone"),
+  mobile: varchar("mobile"),
+  position: varchar("position"), // Poste dans l'entreprise
+  notes: text("notes"),
+  isPrimary: boolean("is_primary").default(false), // Contact principal
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
 export const insertClientLifecycleSchema = createInsertSchema(clientLifecycle).omit({
@@ -333,6 +351,7 @@ export const insertClientSchema = createInsertSchema(clients).omit({ id: true, c
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
 export const insertDiscoveryFieldConfigSchema = createInsertSchema(discoveryFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
 
 
 // Types
@@ -367,6 +386,8 @@ export type UpdateClientLifecycle = z.infer<typeof updateClientLifecycleSchema>;
 
 export type DiscoveryFieldConfig = typeof discoveryFieldConfigs.$inferSelect;
 export type InsertDiscoveryFieldConfig = z.infer<typeof insertDiscoveryFieldConfigSchema>;
+export type ClientContact = typeof clientContacts.$inferSelect;
+export type InsertClientContact = z.infer<typeof insertClientContactSchema>;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {

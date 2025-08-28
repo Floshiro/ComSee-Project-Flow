@@ -7,6 +7,7 @@ import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
 import session from "express-session";
 import { requireAuth, requireRole } from "./auth";
+import * as schema from "@shared/schema";
 import { 
   insertSpaceSchema,
   insertProjectSchema, 
@@ -17,12 +18,15 @@ import {
   insertEmailIntegrationSchema,
   insertProjectTemplateSchema,
   insertTemplateTaskSchema,
-  insertDiscoveryFieldConfigSchema
+  insertDiscoveryFieldConfigSchema,
+  insertClientContactSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
 import { webhookService } from "./webhookService";
 import multer from "multer";
 import path from "path";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -783,6 +787,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting client lifecycle:", error);
       res.status(500).json({ message: "Failed to delete client lifecycle" });
+    }
+  });
+
+  // Client contacts routes
+  app.get("/api/client-contacts/:clientId", async (req, res) => {
+    try {
+      const { clientId } = req.params;
+      const contacts = await db.select()
+        .from(schema.clientContacts)
+        .where(eq(schema.clientContacts.clientId, parseInt(clientId)))
+        .orderBy(desc(schema.clientContacts.isPrimary), schema.clientContacts.firstName);
+      res.json(contacts);
+    } catch (error) {
+      console.error("Failed to fetch client contacts:", error);
+      res.status(500).json({ error: "Failed to fetch contacts" });
+    }
+  });
+
+  app.post("/api/client-contacts", async (req, res) => {
+    try {
+      const contactData = schema.insertClientContactSchema.parse(req.body);
+      const [contact] = await db.insert(schema.clientContacts).values(contactData).returning();
+      res.json(contact);
+    } catch (error) {
+      console.error("Failed to create contact:", error);
+      res.status(500).json({ error: "Failed to create contact" });
+    }
+  });
+
+  app.patch("/api/client-contacts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const contactData = schema.insertClientContactSchema.partial().parse(req.body);
+      const [contact] = await db.update(schema.clientContacts)
+        .set({
+          ...contactData,
+          updatedAt: new Date()
+        })
+        .where(eq(schema.clientContacts.id, parseInt(id)))
+        .returning();
+      res.json(contact);
+    } catch (error) {
+      console.error("Failed to update contact:", error);
+      res.status(500).json({ error: "Failed to update contact" });
+    }
+  });
+
+  app.delete("/api/client-contacts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(schema.clientContacts).where(eq(schema.clientContacts.id, parseInt(id)));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to delete contact:", error);
+      res.status(500).json({ error: "Failed to delete contact" });
     }
   });
 

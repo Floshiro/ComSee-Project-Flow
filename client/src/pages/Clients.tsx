@@ -8,12 +8,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
+import { ClientContactsModal } from "@/components/ClientContactsModal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Clients() {
@@ -36,6 +37,7 @@ export default function Clients() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [productAssignmentClient, setProductAssignmentClient] = useState<Client | null>(null);
+  const [contactsClient, setContactsClient] = useState<Client | null>(null);
   const { toast } = useToast();
 
   // Mutation pour créer un nouveau client
@@ -478,6 +480,14 @@ export default function Clients() {
                   <Button 
                     variant="outline" 
                     size="sm"
+                    onClick={() => setContactsClient(client)}
+                  >
+                    <Users className="h-4 w-4 mr-1" />
+                    Contacts
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
                     onClick={() => setProductAssignmentClient(client)}
                   >
                     <Package className="h-4 w-4 mr-1" />
@@ -512,6 +522,15 @@ export default function Clients() {
             client={productAssignmentClient}
             isOpen={true}
             onClose={() => setProductAssignmentClient(null)}
+          />
+        )}
+        
+        {/* Contacts Modal */}
+        {contactsClient && (
+          <ClientContactsModal
+            client={contactsClient}
+            isOpen={true}
+            onClose={() => setContactsClient(null)}
           />
         )}
       </div>
