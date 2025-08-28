@@ -527,20 +527,6 @@ export default function Clients() {
             
             <CardContent className="pt-0">
               <div className="space-y-2">
-                {client.email && (
-                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                    <Mail className="h-4 w-4" />
-                    <span>{client.email}</span>
-                  </div>
-                )}
-                
-                {client.phone && (
-                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                    <Phone className="h-4 w-4" />
-                    <span>{client.phone}</span>
-                  </div>
-                )}
-                
                 {client.address && (
                   <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4" />
