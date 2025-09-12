@@ -1694,25 +1694,6 @@ export default function ClientLifecycle() {
                 />
               </div>
 
-              {/* Interface découverte client - visible seulement pour l'étape discovery */}
-              {form.watch("stage") === "discovery" && (
-                <div className="mt-6">
-                  <h3 className="text-lg font-semibold mb-4">Informations de découverte client</h3>
-                  <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
-                    {/* Afficher les onglets par paires sur plusieurs lignes */}
-                    {Array.from({ length: Math.ceil(discoveryTabs.length / 2) }, (_, rowIndex) => (
-                      <TabsList key={rowIndex} className={`grid grid-cols-2 ${rowIndex < Math.ceil(discoveryTabs.length / 2) - 1 ? 'mb-2' : ''}`}>
-                        {discoveryTabs
-                          .filter(tab => tab.isActive)
-                          .slice(rowIndex * 2, (rowIndex + 1) * 2)
-                          .map((tab) => (
-                            <TabsTrigger key={tab.key} value={tab.key}>
-                              {tab.label}
-                            </TabsTrigger>
-                          ))}
-                      </TabsList>
-                    ))}
-
                     <TabsContent value="context" className="space-y-4 mt-4">
                       <div className="grid grid-cols-1 gap-4">
                         <FormField
