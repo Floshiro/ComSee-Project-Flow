@@ -14,7 +14,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Edit, Trash2, GripVertical } from "lucide-react";
+import { Plus, Edit, Trash2, GripVertical, Settings } from "lucide-react";
 import { insertDiscoveryFieldConfigSchema, type DiscoveryFieldConfig, type InsertDiscoveryFieldConfig } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -49,11 +49,17 @@ export default function DiscoveryFieldsAdmin() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingField, setEditingField] = useState<DiscoveryFieldConfig | null>(null);
   const [selectedTab, setSelectedTab] = useState("context");
+  const [editingTabs, setEditingTabs] = useState<any[]>([]);
+  const [isEditingTabs, setIsEditingTabs] = useState(false);
 
   const queryClient = useQueryClient();
 
   const { data: fieldConfigs, isLoading } = useQuery({
     queryKey: ["/api/discovery-field-configs"],
+  });
+  
+  const { data: discoveryTabs = [] } = useQuery<{ id: number; key: string; label: string; displayOrder: number; isActive: boolean; }[]>({
+    queryKey: ["/api/discovery-tabs"],
   });
 
   const form = useForm<FieldConfigForm>({
@@ -125,8 +131,8 @@ export default function DiscoveryFieldsAdmin() {
     const processedData: InsertDiscoveryFieldConfig = {
       ...data,
       options: (data.type === "select" || data.type === "radio") && data.options 
-        ? JSON.stringify(data.options.split('\n').filter(opt => opt.trim()).map(opt => opt.trim()))
-        : null,
+        ? data.options 
+        : undefined,
     };
 
     if (editingField) {
@@ -139,8 +145,15 @@ export default function DiscoveryFieldsAdmin() {
   const handleEdit = (field: DiscoveryFieldConfig) => {
     setEditingField(field);
     form.reset({
-      ...field,
-      options: field.options ? JSON.parse(field.options).join('\n') : "",
+      fieldKey: field.fieldKey,
+      label: field.label,
+      type: field.type,
+      required: field.required || false,
+      placeholder: field.placeholder || "",
+      options: field.options || "",
+      tabSection: field.tabSection,
+      displayOrder: field.displayOrder || 0,
+      isActive: field.isActive ?? true,
     });
     setIsDialogOpen(true);
   };
@@ -151,277 +164,399 @@ export default function DiscoveryFieldsAdmin() {
     }
   };
 
-  const fieldsByTab = (fieldConfigs as DiscoveryFieldConfig[] || []).reduce((acc: Record<string, DiscoveryFieldConfig[]>, field: DiscoveryFieldConfig) => {
-    if (!acc[field.tabSection]) acc[field.tabSection] = [];
+  const handleAdd = () => {
+    setEditingField(null);
+    form.reset();
+  };
+
+  if (isLoading) {
+    return <div className="flex justify-center p-8">Chargement...</div>;
+  }
+
+  // Grouper les champs par section
+  const fieldsByTab = (fieldConfigs as DiscoveryFieldConfig[] || []).reduce((acc: any, field: DiscoveryFieldConfig) => {
+    if (!acc[field.tabSection]) {
+      acc[field.tabSection] = [];
+    }
     acc[field.tabSection].push(field);
     return acc;
   }, {});
 
-  // Trier les champs par displayOrder
-  Object.keys(fieldsByTab).forEach(tab => {
-    fieldsByTab[tab].sort((a: DiscoveryFieldConfig, b: DiscoveryFieldConfig) => a.displayOrder - b.displayOrder);
-  });
+  const handleSaveTabs = async () => {
+    try {
+      for (const tab of editingTabs) {
+        await apiRequest("PUT", `/api/discovery-tabs/${tab.id}`, {
+          label: tab.label
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/discovery-tabs"] });
+      toast({
+        title: "Succès",
+        description: "Les noms des onglets ont été mis à jour",
+      });
+      setIsEditingTabs(false);
+      setEditingTabs([]);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la mise à jour des onglets",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Administration des champs découverte</h1>
-          <p className="text-muted-foreground">
-            Configurez les champs du formulaire de découverte client
-          </p>
-        </div>
-        
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={() => { setEditingField(null); form.reset(); }}>
-              <Plus className="h-4 w-4 mr-2" />
-              Ajouter un champ
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {editingField ? "Modifier le champ" : "Ajouter un champ"}
-              </DialogTitle>
-              <DialogDescription>
-                Configurez les propriétés du champ de formulaire
-              </DialogDescription>
-            </DialogHeader>
-            
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="fieldKey"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Clé du champ *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="ex: company_presentation" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="label"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Libellé *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="ex: Présentation de l'entreprise" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="type"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Type de champ</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sélectionner un type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {fieldTypes.map((type) => (
-                            <SelectItem key={type.value} value={type.value}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="tabSection"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Section</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sélectionner une section" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {tabSections.map((section) => (
-                            <SelectItem key={section.value} value={section.value}>
-                              {section.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                {(form.watch("type") === "select" || form.watch("type") === "radio") && (
-                  <FormField
-                    control={form.control}
-                    name="options"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Options (une par ligne)</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Option 1&#10;Option 2&#10;Option 3"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-                
-                <FormField
-                  control={form.control}
-                  name="placeholder"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Placeholder</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Texte d'aide" value={field.value || ""} onChange={field.onChange} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <div className="flex items-center justify-between">
-                  <FormField
-                    control={form.control}
-                    name="required"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <Switch
-                            checked={field.value || false}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel>Champ obligatoire</FormLabel>
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="isActive"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <Switch
-                            checked={field.value || false}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel>Actif</FormLabel>
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setIsDialogOpen(false)}
-                  >
-                    Annuler
-                  </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={createMutation.isPending || updateMutation.isPending}
-                  >
-                    {editingField ? "Modifier" : "Ajouter"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">Configuration de la découverte client</h1>
+        <p className="text-gray-600 mt-1">
+          Personnalisez les onglets et les champs du formulaire de découverte
+        </p>
       </div>
 
-      <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-5">
-          {tabSections.map((section) => (
-            <TabsTrigger key={section.value} value={section.value}>
-              {section.label}
-            </TabsTrigger>
-          ))}
+      <Tabs defaultValue="fields" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-6">
+          <TabsTrigger value="fields">Gestion des champs</TabsTrigger>
+          <TabsTrigger value="tabs">Gestion des onglets</TabsTrigger>
         </TabsList>
         
-        {tabSections.map((section) => (
-          <TabsContent key={section.value} value={section.value} className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>{section.label}</CardTitle>
-                <CardDescription>
-                  Champs configurés pour cette section
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {fieldsByTab[section.value]?.length > 0 ? (
-                    fieldsByTab[section.value].map((field) => (
-                      <div 
-                        key={field.id} 
-                        className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+        <TabsContent value="fields">
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h2 className="text-xl font-semibold">Champs de formulaire</h2>
+              <p className="text-gray-600 text-sm">
+                Ajoutez et configurez les champs pour chaque section
+              </p>
+            </div>
+            
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={() => handleAdd()}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Ajouter un champ
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingField ? "Modifier le champ" : "Ajouter un champ"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Configurez les propriétés du champ de formulaire
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="fieldKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Clé du champ *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="ex: company_presentation" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="label"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Libellé *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="ex: Présentation de l'entreprise" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="type"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Type de champ</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Sélectionner un type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {fieldTypes.map((type) => (
+                                <SelectItem key={type.value} value={type.value}>
+                                  {type.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="tabSection"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Section</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Sélectionner une section" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {tabSections.map((section) => (
+                                <SelectItem key={section.value} value={section.value}>
+                                  {section.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    {(form.watch("type") === "select" || form.watch("type") === "radio") && (
+                      <FormField
+                        control={form.control}
+                        name="options"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Options (une par ligne)</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Option 1&#10;Option 2&#10;Option 3"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                    
+                    <FormField
+                      control={form.control}
+                      name="placeholder"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Placeholder</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Texte d'aide" value={field.value || ""} onChange={field.onChange} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="flex items-center justify-between">
+                      <FormField
+                        control={form.control}
+                        name="required"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Switch
+                                checked={field.value || false}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <FormLabel>Champ obligatoire</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="isActive"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Switch
+                                checked={field.value || false}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <FormLabel>Actif</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setIsDialogOpen(false)}
                       >
-                        <div className="flex items-center space-x-3">
-                          <GripVertical className="h-4 w-4 text-gray-400" />
-                          <div>
-                            <div className="font-medium">{field.label}</div>
-                            <div className="text-sm text-gray-600">
-                              {field.fieldKey} • {fieldTypes.find(t => t.value === field.type)?.label}
-                              {field.required && " • Obligatoire"}
-                              {!field.isActive && " • Inactif"}
+                        Annuler
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={createMutation.isPending || updateMutation.isPending}
+                      >
+                        {editingField ? "Modifier" : "Ajouter"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <Tabs value={selectedTab} onValueChange={setSelectedTab}>
+            <TabsList className="grid w-full grid-cols-5">
+              {tabSections.map((section) => (
+                <TabsTrigger key={section.value} value={section.value}>
+                  {section.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            
+            {tabSections.map((section) => (
+              <TabsContent key={section.value} value={section.value} className="mt-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{section.label}</CardTitle>
+                    <CardDescription>
+                      Champs configurés pour cette section
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {fieldsByTab[section.value]?.length > 0 ? (
+                        fieldsByTab[section.value].map((field: DiscoveryFieldConfig) => (
+                          <div 
+                            key={field.id} 
+                            className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                          >
+                            <div className="flex items-center space-x-3">
+                              <GripVertical className="h-4 w-4 text-gray-400" />
+                              <div>
+                                <div className="font-medium">{field.label}</div>
+                                <div className="text-sm text-gray-600">
+                                  {field.fieldKey} • {fieldTypes.find(t => t.value === field.type)?.label}
+                                  {field.required && " • Obligatoire"}
+                                  {!field.isActive && " • Inactif"}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex space-x-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleEdit(field)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleDelete(field.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </div>
                           </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-8 text-gray-500">
+                          Aucun champ configuré pour cette section
                         </div>
-                        <div className="flex space-x-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleEdit(field)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDelete(field.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-8 text-gray-500">
-                      Aucun champ configuré pour cette section
+                      )}
                     </div>
-                  )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </TabsContent>
+        
+        <TabsContent value="tabs">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Configuration des onglets</CardTitle>
+                  <CardDescription>
+                    Personnalisez les noms des onglets de découverte client
+                  </CardDescription>
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        ))}
+                {!isEditingTabs && (
+                  <Button
+                    onClick={() => {
+                      setEditingTabs([...discoveryTabs]);
+                      setIsEditingTabs(true);
+                    }}
+                  >
+                    <Settings className="h-4 w-4 mr-2" />
+                    Modifier les onglets
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isEditingTabs ? (
+                <div className="space-y-4">
+                  {editingTabs.map((tab, index) => (
+                    <div key={tab.id} className="flex items-center gap-3">
+                      <Label className="w-32 text-sm font-medium">
+                        Onglet {index + 1}:
+                      </Label>
+                      <Input
+                        value={tab.label}
+                        onChange={(e) => {
+                          const newTabs = [...editingTabs];
+                          newTabs[index].label = e.target.value;
+                          setEditingTabs(newTabs);
+                        }}
+                        className="flex-1"
+                      />
+                    </div>
+                  ))}
+                  <div className="flex justify-end gap-2 mt-6">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsEditingTabs(false);
+                        setEditingTabs([]);
+                      }}
+                    >
+                      Annuler
+                    </Button>
+                    <Button onClick={handleSaveTabs}>
+                      Enregistrer les modifications
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {discoveryTabs.map((tab, index) => (
+                    <div key={tab.id} className="flex items-center gap-3 p-3 border rounded-lg">
+                      <div className="w-10 text-center text-sm font-medium text-gray-500">
+                        {index + 1}
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-medium">{tab.label}</div>
+                        <div className="text-sm text-gray-500">Clé: {tab.key}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );

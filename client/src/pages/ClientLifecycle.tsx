@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search, Settings } from "lucide-react";
+import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -236,8 +236,6 @@ export default function ClientLifecycle() {
     address: "",
     notes: "",
   });
-  const [isConfiguringTabs, setIsConfiguringTabs] = useState(false);
-  const [editingTabs, setEditingTabs] = useState<any[]>([]);
 
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
@@ -1683,21 +1681,7 @@ export default function ClientLifecycle() {
               {/* Interface découverte client - visible seulement pour l'étape discovery */}
               {form.watch("stage") === "discovery" && (
                 <div className="mt-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold">Informations de découverte client</h3>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setEditingTabs([...discoveryTabs]);
-                        setIsConfiguringTabs(true);
-                      }}
-                    >
-                      <Settings className="h-4 w-4 mr-2" />
-                      Configurer les onglets
-                    </Button>
-                  </div>
+                  <h3 className="text-lg font-semibold mb-4">Informations de découverte client</h3>
                   <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
                     {/* Afficher les onglets par paires sur plusieurs lignes */}
                     {Array.from({ length: Math.ceil(discoveryTabs.length / 2) }, (_, rowIndex) => (
@@ -2979,74 +2963,6 @@ export default function ClientLifecycle() {
               </Tabs>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-      
-      {/* Dialogue de configuration des onglets */}
-      <Dialog open={isConfiguringTabs} onOpenChange={setIsConfiguringTabs}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Configuration des onglets de découverte</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 mt-4">
-            <p className="text-sm text-gray-600">
-              Modifiez les noms des onglets de découverte client selon vos besoins.
-            </p>
-            {editingTabs.map((tab, index) => (
-              <div key={tab.id} className="flex items-center gap-2">
-                <Label className="w-32 text-sm font-medium">
-                  Onglet {index + 1}:
-                </Label>
-                <Input
-                  value={tab.label}
-                  onChange={(e) => {
-                    const newTabs = [...editingTabs];
-                    newTabs[index].label = e.target.value;
-                    setEditingTabs(newTabs);
-                  }}
-                  className="flex-1"
-                />
-              </div>
-            ))}
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsConfiguringTabs(false);
-                  setEditingTabs([]);
-                }}
-              >
-                Annuler
-              </Button>
-              <Button
-                onClick={async () => {
-                  try {
-                    // Mettre à jour chaque onglet
-                    for (const tab of editingTabs) {
-                      await apiRequest("PUT", `/api/discovery-tabs/${tab.id}`, {
-                        label: tab.label
-                      });
-                    }
-                    queryClient.invalidateQueries({ queryKey: ["/api/discovery-tabs"] });
-                    toast({
-                      title: "Succès",
-                      description: "Les noms des onglets ont été mis à jour",
-                    });
-                    setIsConfiguringTabs(false);
-                    setEditingTabs([]);
-                  } catch (error) {
-                    toast({
-                      title: "Erreur",
-                      description: "Erreur lors de la mise à jour des onglets",
-                      variant: "destructive",
-                    });
-                  }
-                }}
-              >
-                Enregistrer
-              </Button>
-            </div>
-          </div>
         </DialogContent>
       </Dialog>
     </div>
