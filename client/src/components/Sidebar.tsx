@@ -88,7 +88,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
   const clientManagementItems = [
     { href: "/clients", icon: Building2, label: "Clients" },
-    { href: "/client-lifecycle", icon: FileText, label: "Cycle de vie client" },
+    { href: "/client-lifecycle", icon: FileText, label: "Documents projets client" },
     { href: "/products", icon: Package, label: "Produits" },
   ];
 
