@@ -249,7 +249,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(templates);
     } catch (error) {
       console.error("Error fetching project templates:", error);
-      console.error("Error stack:", error.stack);
+      console.error("Error stack:", (error as Error).stack);
       res.status(500).json({ message: "Failed to fetch project templates" });
     }
   });
@@ -1100,7 +1100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Team invitations
   app.get('/api/team/invitations', async (req, res) => {
     try {
-      const invitations = await storage.getTeamInvitations();
+      const invitations = await storage.getTeamInvitations("demo-user");
       res.json(invitations);
     } catch (error) {
       console.error('Erreur récupération invitations:', error);

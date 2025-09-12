@@ -899,9 +899,15 @@ export class DatabaseStorage implements IStorage {
 
   // Team invitation operations
   async createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation> {
+    // Generate a unique token for the invitation
+    const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    
     const [teamInvitation] = await db
       .insert(schema.teamInvitations)
-      .values(invitation)
+      .values({
+        ...invitation,
+        token,
+      })
       .returning();
     return teamInvitation;
   }

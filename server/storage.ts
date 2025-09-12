@@ -80,7 +80,7 @@ export interface IStorage {
   
   // Team invitation operations
   createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation>;
-  getTeamInvitations(): Promise<TeamInvitation[]>;
+  getTeamInvitations(ownerId: string): Promise<TeamInvitation[]>;
   getTeamInvitationByToken(token: string): Promise<TeamInvitation | undefined>;
   updateTeamInvitation(id: number, invitation: Partial<InsertTeamInvitation>): Promise<TeamInvitation>;
   deleteTeamInvitation(id: number): Promise<void>;
