@@ -1678,19 +1678,25 @@ export default function ClientLifecycle() {
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations de découverte client</h3>
                   <Tabs defaultValue="context" className="w-full">
-                    <TabsList className="grid grid-cols-3 mb-2">
-                      <TabsTrigger value="context">Contexte</TabsTrigger>
-                      <TabsTrigger value="targets">Cibles</TabsTrigger>
-                      <TabsTrigger value="branding">Branding</TabsTrigger>
+                    <TabsList className="grid grid-cols-2 mb-2">
+                      <TabsTrigger value="context">Contexte & Objectifs</TabsTrigger>
+                      <TabsTrigger value="targets">Cibles & Personas</TabsTrigger>
                     </TabsList>
-                    <TabsList className="grid grid-cols-3 mb-2">
-                      <TabsTrigger value="digital">Digital</TabsTrigger>
-                      <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                      <TabsTrigger value="organisation">Organisation</TabsTrigger>
+                    <TabsList className="grid grid-cols-2 mb-2">
+                      <TabsTrigger value="products">Offre & Produits/Services</TabsTrigger>
+                      <TabsTrigger value="branding">Communication & Branding</TabsTrigger>
+                    </TabsList>
+                    <TabsList className="grid grid-cols-2 mb-2">
+                      <TabsTrigger value="digital">Site Web / Outils digitaux</TabsTrigger>
+                      <TabsTrigger value="marketing">Marketing & Acquisition</TabsTrigger>
+                    </TabsList>
+                    <TabsList className="grid grid-cols-2 mb-2">
+                      <TabsTrigger value="organisation">Organisation & Process</TabsTrigger>
+                      <TabsTrigger value="constraints">Contraintes & Risques</TabsTrigger>
                     </TabsList>
                     <TabsList className="grid grid-cols-2">
-                      <TabsTrigger value="constraints">Contraintes</TabsTrigger>
-                      <TabsTrigger value="validation">Validation</TabsTrigger>
+                      <TabsTrigger value="deliverables">Livrables & Suivi</TabsTrigger>
+                      <TabsTrigger value="validation">Validation finale</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="context" className="space-y-4 mt-4">
@@ -1838,42 +1844,6 @@ export default function ClientLifecycle() {
                       
                       <FormField
                         control={form.control}
-                        name="mainProductsServices"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Produits/Services principaux</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Votre offre principale..."
-                                rows={3}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="uniqueDifferentiators"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Différenciateurs uniques</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Qu'est-ce qui vous rend unique ? USP..."
-                                rows={3}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
                         name="prioritySegments"
                         render={({ field }) => (
                           <FormItem>
@@ -1917,6 +1887,80 @@ export default function ClientLifecycle() {
                             <FormControl>
                               <Textarea 
                                 placeholder="Comment vos clients achètent et interagissent..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    <TabsContent value="products" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="mainProductsServices"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Produits/Services principaux</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Votre offre principale..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="uniqueDifferentiators"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Différenciateurs uniques</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Qu'est-ce qui vous rend unique ? USP..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="identifiedCompetitors"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Concurrents identifiés</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Concurrents directs, indirects..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="competitiveBenchmark"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Benchmark concurrentiel</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Qui fait mieux/pire et pourquoi..."
                                 rows={3}
                                 {...field}
                               />
@@ -2448,7 +2492,7 @@ export default function ClientLifecycle() {
                       />
                     </TabsContent>
 
-                    <TabsContent value="validation" className="space-y-4 mt-4">
+                    <TabsContent value="deliverables" className="space-y-4 mt-4">
                       <FormField
                         control={form.control}
                         name="expectedDeliverables"
@@ -2520,7 +2564,9 @@ export default function ClientLifecycle() {
                           </FormItem>
                         )}
                       />
-                      
+                    </TabsContent>
+
+                    <TabsContent value="validation" className="space-y-4 mt-4">
                       <FormField
                         control={form.control}
                         name="finalSummary"
