@@ -1678,11 +1678,18 @@ export default function ClientLifecycle() {
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations de découverte client</h3>
                   <Tabs defaultValue="context" className="w-full">
-                    <TabsList className="grid grid-cols-5 w-full">
+                    <TabsList className="grid grid-cols-3 mb-2">
                       <TabsTrigger value="context">Contexte</TabsTrigger>
                       <TabsTrigger value="targets">Cibles</TabsTrigger>
                       <TabsTrigger value="branding">Branding</TabsTrigger>
+                    </TabsList>
+                    <TabsList className="grid grid-cols-3 mb-2">
                       <TabsTrigger value="digital">Digital</TabsTrigger>
+                      <TabsTrigger value="marketing">Marketing</TabsTrigger>
+                      <TabsTrigger value="organisation">Organisation</TabsTrigger>
+                    </TabsList>
+                    <TabsList className="grid grid-cols-2">
+                      <TabsTrigger value="constraints">Contraintes</TabsTrigger>
                       <TabsTrigger value="validation">Validation</TabsTrigger>
                     </TabsList>
 
@@ -1771,6 +1778,24 @@ export default function ClientLifecycle() {
                             )}
                           />
                         </div>
+                        
+                        <FormField
+                          control={form.control}
+                          name="longTermVision"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Vision à long terme</FormLabel>
+                              <FormControl>
+                                <Textarea 
+                                  placeholder="Où voulez-vous être dans 1, 3, 5 ans..."
+                                  rows={3}
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       </div>
                     </TabsContent>
 
@@ -1846,6 +1871,60 @@ export default function ClientLifecycle() {
                           </FormItem>
                         )}
                       />
+                      
+                      <FormField
+                        control={form.control}
+                        name="prioritySegments"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Segments prioritaires</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Clients rentables, prospects stratégiques..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="buyingMotivations"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Motivations d'achat</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Prix, qualité, rapidité, SAV, image..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="customerJourney"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Parcours client</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Comment vos clients achètent et interagissent..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </TabsContent>
 
                     <TabsContent value="branding" className="space-y-4 mt-4">
@@ -1901,6 +1980,42 @@ export default function ClientLifecycle() {
                           </FormItem>
                         )}
                       />
+                      
+                      <FormField
+                        control={form.control}
+                        name="existingBrandingAssets"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Actifs de branding existants</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Charte graphique, logo, couleurs..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="existingContent"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contenu existant</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Textes, photos, vidéos, plaquettes..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </TabsContent>
 
                     <TabsContent value="digital" className="space-y-4 mt-4">
@@ -1931,6 +2046,78 @@ export default function ClientLifecycle() {
                             <FormControl>
                               <Textarea 
                                 placeholder="E-commerce, réservation, espace client, newsletter..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="desiredStructure"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Structure souhaitée</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Rubriques, navigation, arborescence..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="currentSeo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>SEO actuel</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Mots-clés, positions, trafic..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="trackingAnalytics"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Tracking / Analytics</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Google Analytics, Tag Manager, Pixel Meta..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="thirdPartyTools"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Outils tiers</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="CRM, Hubspot, ERP, newsletter, API..."
                                 rows={3}
                                 {...field}
                               />
@@ -2001,6 +2188,266 @@ export default function ClientLifecycle() {
                       </div>
                     </TabsContent>
 
+                    {/* Onglet Marketing & Acquisition */}
+                    <TabsContent value="marketing" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="usedChannels"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Canaux utilisés</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Google Ads, SEO, réseaux sociaux, emailing..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="campaignHistory"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Historique des campagnes</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Résultats passés, budgets, performances..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="acquisitionObjectives"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Objectifs d'acquisition</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Trafic, leads, ventes, notoriété..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="advertisingTargets"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Cibles publicitaires</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Zones géographiques, centres d'intérêt..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="retargetingStrategy"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Stratégie de retargeting</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Déjà mis en place ou à développer..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    {/* Onglet Organisation & Process */}
+                    <TabsContent value="organisation" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="mainContactPerson"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contact principal</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="Qui valide quoi..."
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="involvedTeam"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Équipe impliquée</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Comité, service marketing, IT..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="validationWorkflow"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Workflow de validation</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Maquettes, contenus, planning..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="clientAvailability"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Disponibilité client</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Pour échanges réguliers..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="expectedInvolvement"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Implication attendue</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Fourniture de contenus, validations..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    {/* Onglet Contraintes & Risques */}
+                    <TabsContent value="constraints" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="legalConstraints"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contraintes légales</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="RGPD, mentions obligatoires, normes..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="technicalConstraints"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contraintes techniques</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Logiciels internes, compatibilités..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="identifiedRisks"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Risques identifiés</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Dépendance fournisseurs, retards, manque de contenu..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="planB"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Plan B</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Si une fonctionnalité est trop complexe ou trop chère..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
                     <TabsContent value="validation" className="space-y-4 mt-4">
                       <FormField
                         control={form.control}
@@ -2029,6 +2476,78 @@ export default function ClientLifecycle() {
                             <FormControl>
                               <Textarea 
                                 placeholder="KPIs: trafic, conversions, CA, satisfaction client..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="postProjectMaintenance"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Maintenance post-projet</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Qui fait quoi après le projet..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="futureEvolution"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Évolution future</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Nouvelles fonctionnalités, multi-langues, nouveaux marchés..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="finalSummary"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Résumé final</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Résumé écrit du cahier des charges..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="checkedValidations"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Validations cochées</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Points de validation client..."
                                 rows={3}
                                 {...field}
                               />
