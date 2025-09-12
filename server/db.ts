@@ -533,9 +533,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateClientLifecycle(id: number, data: any): Promise<any> {
+    // Exclure les champs non-modifiables
+    const { id: _, createdAt, updatedAt, client, ...updateData } = data;
+    
     const [lifecycle] = await db
       .update(schema.clientLifecycle)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...updateData, updatedAt: new Date() })
       .where(eq(schema.clientLifecycle.id, id))
       .returning();
 
