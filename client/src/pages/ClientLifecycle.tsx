@@ -147,33 +147,6 @@ type ClientLifecycle = ClientLifecycleForm & {
   client?: { id: number; name: string; company?: string; };
 };
 
-// Liste des produits/services avec prix
-const availableProducts = [
-  { 
-    id: 'site-vitrine', 
-    name: 'Site vitrine', 
-    price: 2500, 
-    description: 'Site web présentation (5-8 pages)',
-    subOptions: [
-      { id: 'module-ecommerce', name: 'Module e-commerce', price: 1500, description: 'Boutique intégrée' },
-      { id: 'reservation-ligne', name: 'Réservation en ligne', price: 800, description: 'Système de prise de rendez-vous' },
-      { id: 'espace-client', name: 'Espace client', price: 600, description: 'Zone privée utilisateurs' },
-      { id: 'blog-integration', name: 'Blog intégré', price: 400, description: 'Section actualités/articles' },
-      { id: 'formulaires-avances', name: 'Formulaires avancés', price: 300, description: 'Devis, contact personnalisés' },
-      { id: 'galerie-photos', name: 'Galerie photos', price: 250, description: 'Portfolio ou catalogue images' },
-      { id: 'carte-interactive', name: 'Carte interactive', price: 200, description: 'Localisation Google Maps' },
-    ]
-  },
-  { id: 'site-ecommerce', name: 'Site e-commerce', price: 4500, description: 'Boutique en ligne complète' },
-  { id: 'logo-design', name: 'Création de logo', price: 800, description: 'Identité visuelle + déclinaisons' },
-  { id: 'charte-graphique', name: 'Charte graphique', price: 1200, description: 'Guide de style complet' },
-  { id: 'seo-audit', name: 'Audit SEO', price: 600, description: 'Analyse et recommandations' },
-  { id: 'seo-pack', name: 'Pack SEO', price: 1500, description: 'Optimisation complète 6 mois' },
-  { id: 'google-ads', name: 'Gestion Google Ads', price: 800, description: 'Configuration + gestion mensuelle' },
-  { id: 'social-media', name: 'Gestion réseaux sociaux', price: 1000, description: 'Community management mensuel' },
-  { id: 'formation', name: 'Formation équipe', price: 500, description: 'Formation utilisation outils' },
-  { id: 'maintenance', name: 'Maintenance annuelle', price: 600, description: 'Support technique 12 mois' },
-];
 
 const stageConfig = {
   discovery: {
@@ -250,6 +223,17 @@ export default function ClientLifecycle() {
   // Récupérer les onglets configurables
   const { data: discoveryTabs = [] } = useQuery<{ id: number; key: string; label: string; displayOrder: number; isActive: boolean; }[]>({
     queryKey: ["/api/discovery-tabs"],
+  });
+
+  // Récupérer les produits depuis l'API
+  const { data: apiProducts = [] } = useQuery<{ 
+    id: number; 
+    name: string; 
+    description?: string; 
+    category?: string; 
+    status: string;
+  }[]>({
+    queryKey: ["/api/products"],
   });
 
   const form = useForm<ClientLifecycleForm>({
@@ -597,6 +581,17 @@ export default function ClientLifecycle() {
       notes: "",
     });
   };
+
+  // Transformer les produits de l'API pour la compatibilité avec le code existant
+  const availableProducts = apiProducts.map(product => ({
+    id: product.id.toString(),
+    name: product.name,
+    price: 0, // Pas de prix dans les produits de l'API
+    description: product.description || '',
+    category: product.category || '',
+    status: product.status,
+    subOptions: [] as any[] // Pas de sous-options pour le moment
+  }));
 
   // État pour les produits sélectionnés
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
