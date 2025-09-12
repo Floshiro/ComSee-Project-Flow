@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
@@ -16,9 +16,11 @@ import { useToast } from "@/hooks/use-toast";
 import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
 import { ClientContactsModal } from "@/components/ClientContactsModal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 
 export default function Clients() {
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   
   // Récupérer les clients depuis l'API
   const { data: clients = [], isLoading } = useQuery<Client[]>({
@@ -469,6 +471,14 @@ export default function Clients() {
                   }) : 'Date inconnue'}
                 </p>
                 <div className="flex space-x-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setLocation(`/client-lifecycle?clientId=${client.id}`)}
+                  >
+                    <FolderOpen className="h-4 w-4 mr-1" />
+                    Dossier
+                  </Button>
                   <Button 
                     variant="outline" 
                     size="sm"

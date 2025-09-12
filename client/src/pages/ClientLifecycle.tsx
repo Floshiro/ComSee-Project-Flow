@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 // Types et schémas
 const clientLifecycleSchema = z.object({
@@ -192,6 +193,11 @@ const priorityConfig = {
 export default function ClientLifecycle() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [location] = useLocation();
+  
+  // Extraire le clientId des paramètres de l'URL
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const urlClientId = urlParams.get('clientId');
   
   const [selectedStage, setSelectedStage] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -264,6 +270,21 @@ export default function ClientLifecycle() {
       form.setValue("title", autoTitle);
     }
   }, [watchStage, watchClientId, clients, editingLifecycle, form]);
+
+  // Ouvrir automatiquement la modal avec le client pré-sélectionné si clientId dans l'URL
+  useEffect(() => {
+    if (urlClientId && clients.length > 0) {
+      const clientId = parseInt(urlClientId);
+      const client = clients.find(c => c.id === clientId);
+      
+      if (client) {
+        // Pré-remplir le formulaire avec le client sélectionné
+        form.setValue("clientId", clientId);
+        // Ouvrir la modal de création
+        setIsCreateModalOpen(true);
+      }
+    }
+  }, [urlClientId, clients, form]);
 
   // Mutations
   const createMutation = useMutation({
