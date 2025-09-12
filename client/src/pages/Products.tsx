@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Plus, Package, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Products() {
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -20,78 +22,101 @@ export default function Products() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const { toast } = useToast();
 
-  // Demo data - mode frontend uniquement
-  const [products, setProducts] = useState<Product[]>([
-    {
-      id: 1,
-      name: "Site Web Corporate",
-      description: "Développement d'un site web professionnel responsive",
-      category: "Développement Web",
-      status: "active",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-01"),
-      updatedAt: new Date("2024-01-01"),
+  // Récupérer les produits depuis l'API
+  const { data: products = [], isLoading } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
+
+  const createProductMutation = useMutation({
+    mutationFn: async (productData: InsertProduct) => {
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(productData),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to create product");
+      }
+      return response.json();
     },
-    {
-      id: 2,
-      name: "Application Mobile",
-      description: "Développement d'une application mobile iOS/Android",
-      category: "Développement Mobile",
-      status: "active",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-15"),
-      updatedAt: new Date("2024-01-15"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      setIsCreateDialogOpen(false);
+      createForm.reset();
+      toast({
+        title: "Succès",
+        description: "Le produit a été créé avec succès",
+      });
     },
-    {
-      id: 3,
-      name: "Consulting SEO",
-      description: "Optimisation du référencement naturel",
-      category: "Marketing Digital",
-      status: "active",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-02-01"),
-      updatedAt: new Date("2024-02-01"),
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de créer le produit",
+        variant: "destructive",
+      });
     },
-  ]);
+  });
 
-  const isLoading = false;
+  const updateProductMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<InsertProduct> }) => {
+      const response = await fetch(`/api/products/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to update product");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      setIsEditDialogOpen(false);
+      setEditingProduct(null);
+      editForm.reset();
+      toast({
+        title: "Succès",
+        description: "Le produit a été modifié avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de modifier le produit",
+        variant: "destructive",
+      });
+    },
+  });
 
-  const createProduct = async (productData: InsertProduct) => {
-    const newProduct: Product = {
-      id: Math.max(...products.map(p => p.id), 0) + 1,
-      ...productData,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    setProducts([...products, newProduct]);
-    setIsCreateDialogOpen(false);
-    toast({
-      title: "Succès",
-      description: "Le produit a été créé avec succès",
-    });
-  };
-
-  const updateProduct = async (id: number, productData: Partial<InsertProduct>) => {
-    setProducts(products.map(p => 
-      p.id === id 
-        ? { ...p, ...productData, updatedAt: new Date() }
-        : p
-    ));
-    setIsEditDialogOpen(false);
-    setEditingProduct(null);
-    toast({
-      title: "Succès",
-      description: "Le produit a été modifié avec succès",
-    });
-  };
-
-  const deleteProduct = async (id: number) => {
-    setProducts(products.filter(p => p.id !== id));
-    toast({
-      title: "Succès",
-      description: "Le produit a été supprimé avec succès",
-    });
-  };
+  const deleteProductMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/products/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to delete product");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      toast({
+        title: "Succès",
+        description: "Le produit a été supprimé avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer le produit",
+        variant: "destructive",
+      });
+    },
+  });
 
   const createForm = useForm<InsertProduct>({
     defaultValues: {
@@ -114,12 +139,12 @@ export default function Products() {
   });
 
   const onCreateSubmit = async (data: InsertProduct) => {
-    await createProduct(data);
+    createProductMutation.mutate(data);
   };
 
   const onEditSubmit = async (data: InsertProduct) => {
     if (editingProduct) {
-      await updateProduct(editingProduct.id, data);
+      updateProductMutation.mutate({ id: editingProduct.id, data });
     }
   };
 
@@ -137,7 +162,7 @@ export default function Products() {
 
   const handleDelete = (id: number) => {
     if (confirm("Êtes-vous sûr de vouloir supprimer ce produit ?")) {
-      deleteProduct(id);
+      deleteProductMutation.mutate(id);
     }
   };
 
