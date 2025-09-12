@@ -68,6 +68,10 @@ import {
   type InsertTemplateTask,
   type TemplateTaskWithSubtasks,
   type ProjectTemplateWithTasks,
+  type DiscoveryTab,
+  type InsertDiscoveryTab,
+  type DiscoveryFieldConfig,
+  type InsertDiscoveryFieldConfig,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -205,6 +209,21 @@ export interface IStorage {
   updateTemplateTask(id: number, task: Partial<InsertTemplateTask>): Promise<TemplateTask>;
   deleteTemplateTask(id: number): Promise<void>;
   getTemplateTasksWithSubtasks(templateId: number): Promise<TemplateTaskWithSubtasks[]>;
+  
+  // Discovery field config operations
+  getDiscoveryFieldConfigs(): Promise<DiscoveryFieldConfig[]>;
+  getDiscoveryFieldConfig(id: number): Promise<DiscoveryFieldConfig | undefined>;
+  createDiscoveryFieldConfig(config: InsertDiscoveryFieldConfig): Promise<DiscoveryFieldConfig>;
+  updateDiscoveryFieldConfig(id: number, config: Partial<InsertDiscoveryFieldConfig>): Promise<DiscoveryFieldConfig>;
+  deleteDiscoveryFieldConfig(id: number): Promise<void>;
+  
+  // Discovery tabs operations
+  getDiscoveryTabs(): Promise<DiscoveryTab[]>;
+  getDiscoveryTab(id: number): Promise<DiscoveryTab | undefined>;
+  getDiscoveryTabByKey(key: string): Promise<DiscoveryTab | undefined>;
+  createDiscoveryTab(tab: InsertDiscoveryTab): Promise<DiscoveryTab>;
+  updateDiscoveryTab(id: number, tab: Partial<InsertDiscoveryTab>): Promise<DiscoveryTab>;
+  deleteDiscoveryTab(id: number): Promise<void>;
 }
 
 // Import and export DatabaseStorage
