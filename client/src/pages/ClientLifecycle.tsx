@@ -1891,15 +1891,64 @@ export default function ClientLifecycle() {
                     </TabsContent>
 
                     <TabsContent value="products" className="space-y-4 mt-4">
+                      {/* Sélection des produits depuis la liste des produits existants */}
+                      <div className="space-y-4">
+                        <div>
+                          <h4 className="text-sm font-semibold mb-3">Sélectionner les produits/services</h4>
+                          <div className="grid grid-cols-1 gap-3 max-h-64 overflow-y-auto border rounded-lg p-3">
+                            {availableProducts.length > 0 ? (
+                              availableProducts.map((product) => (
+                                <FormItem key={product.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                  <FormControl>
+                                    <Checkbox
+                                      checked={selectedProducts.includes(product.id)}
+                                      onCheckedChange={() => handleProductToggle(product.id)}
+                                    />
+                                  </FormControl>
+                                  <div className="space-y-1 leading-none flex-1">
+                                    <FormLabel className="text-sm font-normal">
+                                      {product.name}
+                                      {product.category && (
+                                        <span className="ml-2 text-xs text-gray-500">({product.category})</span>
+                                      )}
+                                    </FormLabel>
+                                    {product.description && (
+                                      <p className="text-xs text-gray-600">{product.description}</p>
+                                    )}
+                                  </div>
+                                </FormItem>
+                              ))
+                            ) : (
+                              <p className="text-sm text-gray-500">Aucun produit disponible. Créez des produits dans la page Produits.</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Résumé des produits sélectionnés */}
+                        {selectedProducts.length > 0 && (
+                          <div className="bg-blue-50 p-3 rounded-lg">
+                            <h4 className="text-sm font-semibold mb-2">Produits sélectionnés :</h4>
+                            <ul className="list-disc list-inside text-sm space-y-1">
+                              {selectedProducts.map(productId => {
+                                const product = availableProducts.find(p => p.id === productId);
+                                return product ? (
+                                  <li key={productId}>{product.name}</li>
+                                ) : null;
+                              })}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                      
                       <FormField
                         control={form.control}
                         name="mainProductsServices"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Produits/Services principaux</FormLabel>
+                            <FormLabel>Notes complémentaires sur les produits/services</FormLabel>
                             <FormControl>
                               <Textarea 
-                                placeholder="Votre offre principale..."
+                                placeholder="Précisions sur les produits sélectionnés, personnalisations spécifiques..."
                                 rows={3}
                                 {...field}
                               />
