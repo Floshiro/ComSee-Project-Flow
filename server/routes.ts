@@ -19,6 +19,7 @@ import {
   insertProjectTemplateSchema,
   insertTemplateTaskSchema,
   insertDiscoveryFieldConfigSchema,
+  insertDiscoveryTabSchema,
   insertClientContactSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
@@ -1385,6 +1386,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting discovery field config:", error);
       res.status(500).json({ message: "Failed to delete discovery field config" });
+    }
+  });
+  
+  // Discovery tabs routes
+  app.get("/api/discovery-tabs", async (req, res) => {
+    try {
+      let tabs = await storage.getDiscoveryTabs();
+      
+      // Si aucun onglet n'existe, initialiser avec les valeurs par défaut
+      if (!tabs || tabs.length === 0) {
+        const defaultTabs = [
+          { key: "context", label: "Contexte & Objectifs", displayOrder: 1, isActive: true },
+          { key: "targets", label: "Cibles & Personas", displayOrder: 2, isActive: true },
+          { key: "products", label: "Offre & Produits/Services", displayOrder: 3, isActive: true },
+          { key: "branding", label: "Communication & Branding", displayOrder: 4, isActive: true },
+          { key: "digital", label: "Site Web / Outils digitaux", displayOrder: 5, isActive: true },
+          { key: "marketing", label: "Marketing & Acquisition", displayOrder: 6, isActive: true },
+          { key: "organization", label: "Organisation & Process", displayOrder: 7, isActive: true },
+          { key: "constraints", label: "Contraintes & Risques", displayOrder: 8, isActive: true },
+          { key: "deliverables", label: "Livrables & Suivi", displayOrder: 9, isActive: true },
+          { key: "validation", label: "Validation finale", displayOrder: 10, isActive: true }
+        ];
+        
+        // Créer les onglets par défaut
+        for (const tab of defaultTabs) {
+          await storage.createDiscoveryTab(tab);
+        }
+        
+        // Récupérer les onglets créés
+        tabs = await storage.getDiscoveryTabs();
+      }
+      
+      res.json(tabs);
+    } catch (error) {
+      console.error("Error fetching discovery tabs:", error);
+      res.status(500).json({ message: "Failed to fetch discovery tabs" });
+    }
+  });
+  
+  app.get("/api/discovery-tabs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const tab = await storage.getDiscoveryTab(id);
+      
+      if (!tab) {
+        return res.status(404).json({ message: "Tab not found" });
+      }
+      
+      res.json(tab);
+    } catch (error) {
+      console.error("Error fetching discovery tab:", error);
+      res.status(500).json({ message: "Failed to fetch discovery tab" });
+    }
+  });
+  
+  app.post("/api/discovery-tabs", async (req, res) => {
+    try {
+      const validatedData = insertDiscoveryTabSchema.parse(req.body);
+      const tab = await storage.createDiscoveryTab(validatedData);
+      res.status(201).json(tab);
+    } catch (error) {
+      console.error("Error creating discovery tab:", error);
+      res.status(500).json({ message: "Failed to create discovery tab" });
+    }
+  });
+  
+  app.put("/api/discovery-tabs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertDiscoveryTabSchema.partial().parse(req.body);
+      const tab = await storage.updateDiscoveryTab(id, validatedData);
+      res.json(tab);
+    } catch (error) {
+      console.error("Error updating discovery tab:", error);
+      res.status(500).json({ message: "Failed to update discovery tab" });
+    }
+  });
+  
+  app.delete("/api/discovery-tabs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteDiscoveryTab(id);
+      res.json({ message: "Tab deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting discovery tab:", error);
+      res.status(500).json({ message: "Failed to delete discovery tab" });
     }
   });
 

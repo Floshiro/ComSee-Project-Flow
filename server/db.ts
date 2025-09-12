@@ -53,7 +53,9 @@ import type {
   CustomStatus,
   InsertCustomStatus,
   DiscoveryFieldConfig,
-  InsertDiscoveryFieldConfig
+  InsertDiscoveryFieldConfig,
+  DiscoveryTab,
+  InsertDiscoveryTab
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -997,5 +999,51 @@ export class DatabaseStorage implements IStorage {
 
   async deleteDiscoveryFieldConfig(id: number): Promise<void> {
     await db.delete(schema.discoveryFieldConfigs).where(eq(schema.discoveryFieldConfigs.id, id));
+  }
+  
+  // Discovery tabs operations
+  async getDiscoveryTabs(): Promise<DiscoveryTab[]> {
+    return await db
+      .select()
+      .from(schema.discoveryTabs)
+      .where(eq(schema.discoveryTabs.isActive, true))
+      .orderBy(schema.discoveryTabs.displayOrder);
+  }
+  
+  async getDiscoveryTab(id: number): Promise<DiscoveryTab | undefined> {
+    const [tab] = await db
+      .select()
+      .from(schema.discoveryTabs)
+      .where(eq(schema.discoveryTabs.id, id));
+    return tab;
+  }
+  
+  async getDiscoveryTabByKey(key: string): Promise<DiscoveryTab | undefined> {
+    const [tab] = await db
+      .select()
+      .from(schema.discoveryTabs)
+      .where(eq(schema.discoveryTabs.key, key));
+    return tab;
+  }
+  
+  async createDiscoveryTab(tabData: InsertDiscoveryTab): Promise<DiscoveryTab> {
+    const [tab] = await db
+      .insert(schema.discoveryTabs)
+      .values(tabData)
+      .returning();
+    return tab;
+  }
+  
+  async updateDiscoveryTab(id: number, tabData: Partial<InsertDiscoveryTab>): Promise<DiscoveryTab> {
+    const [tab] = await db
+      .update(schema.discoveryTabs)
+      .set({ ...tabData, updatedAt: new Date() })
+      .where(eq(schema.discoveryTabs.id, id))
+      .returning();
+    return tab;
+  }
+  
+  async deleteDiscoveryTab(id: number): Promise<void> {
+    await db.delete(schema.discoveryTabs).where(eq(schema.discoveryTabs.id, id));
   }
 }
