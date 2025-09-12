@@ -224,7 +224,9 @@ export default function ClientLifecycle() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [editingLifecycle, setEditingLifecycle] = useState<ClientLifecycle | null>(null);
+  const [viewingLifecycle, setViewingLifecycle] = useState<ClientLifecycle | null>(null);
   const [isCreatingNewClient, setIsCreatingNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({
     name: "",
@@ -449,6 +451,11 @@ export default function ClientLifecycle() {
     }
     
     setIsEditModalOpen(true);
+  };
+
+  const handleViewDetails = (lifecycle: ClientLifecycle) => {
+    setViewingLifecycle(lifecycle);
+    setIsDetailModalOpen(true);
   };
 
   const handleDelete = (id: number) => {
@@ -1348,7 +1355,11 @@ export default function ClientLifecycle() {
             const Icon = stageInfo.icon;
 
             return (
-              <Card key={lifecycle.id} className="hover:shadow-md transition-shadow">
+              <Card 
+                key={lifecycle.id} 
+                className="hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => handleViewDetails(lifecycle)}
+              >
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -1399,14 +1410,20 @@ export default function ClientLifecycle() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleEdit(lifecycle)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEdit(lifecycle);
+                        }}
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleDelete(lifecycle.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(lifecycle.id);
+                        }}
                         className="text-red-600 hover:text-red-800"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1981,6 +1998,322 @@ export default function ClientLifecycle() {
               </div>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de détail */}
+      <Dialog open={isDetailModalOpen} onOpenChange={(open) => {
+        setIsDetailModalOpen(open);
+        if (!open) setViewingLifecycle(null);
+      }}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{viewingLifecycle?.title}</DialogTitle>
+          </DialogHeader>
+          
+          {viewingLifecycle && (
+            <div className="space-y-4">
+              {/* Informations générales */}
+              <div className="flex flex-wrap gap-2 mb-4">
+                <Badge className={stageConfig[viewingLifecycle.stage as keyof typeof stageConfig].color}>
+                  {stageConfig[viewingLifecycle.stage as keyof typeof stageConfig].label}
+                </Badge>
+                <Badge className={statusConfig[viewingLifecycle.status as keyof typeof statusConfig].color}>
+                  {statusConfig[viewingLifecycle.status as keyof typeof statusConfig].label}
+                </Badge>
+                <Badge className={priorityConfig[viewingLifecycle.priority as keyof typeof priorityConfig].color}>
+                  {priorityConfig[viewingLifecycle.priority as keyof typeof priorityConfig].label}
+                </Badge>
+              </div>
+
+              {/* Tabs pour les différentes étapes */}
+              <Tabs defaultValue="discovery" className="w-full">
+                <TabsList className="grid grid-cols-4 w-full">
+                  <TabsTrigger value="discovery">Découverte Client</TabsTrigger>
+                  <TabsTrigger value="quote">Devis</TabsTrigger>
+                  <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
+                  <TabsTrigger value="specification">Cahier des charges</TabsTrigger>
+                </TabsList>
+
+                {/* Tab Découverte Client */}
+                <TabsContent value="discovery" className="space-y-4 mt-4">
+                  <div className="grid gap-4">
+                    <h3 className="font-semibold text-lg">1. Contexte & Objectifs</h3>
+                    {viewingLifecycle.companyPresentation && (
+                      <div>
+                        <Label className="text-sm font-medium">Présentation entreprise</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.companyPresentation}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.businessObjectives && (
+                      <div>
+                        <Label className="text-sm font-medium">Objectifs business</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.businessObjectives}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.currentProblem && (
+                      <div>
+                        <Label className="text-sm font-medium">Problématique actuelle</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.currentProblem}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.budgetRange && (
+                      <div>
+                        <Label className="text-sm font-medium">Budget</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.budgetRange}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">2. Cible & Personas</h3>
+                    {viewingLifecycle.mainTargets && (
+                      <div>
+                        <Label className="text-sm font-medium">Cibles principales</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.mainTargets}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.clientPainPoints && (
+                      <div>
+                        <Label className="text-sm font-medium">Points de douleur</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.clientPainPoints}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">3. Offre & Produits/Services</h3>
+                    {viewingLifecycle.mainProductsServices && (
+                      <div>
+                        <Label className="text-sm font-medium">Produits/Services principaux</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.mainProductsServices}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.uniqueDifferentiators && (
+                      <div>
+                        <Label className="text-sm font-medium">Différenciateurs uniques</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.uniqueDifferentiators}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">4. Communication & Branding</h3>
+                    {viewingLifecycle.communicationTone && (
+                      <div>
+                        <Label className="text-sm font-medium">Ton de communication</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.communicationTone}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.visualUniverse && (
+                      <div>
+                        <Label className="text-sm font-medium">Univers visuel</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.visualUniverse}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">5. Site Web / Outils digitaux</h3>
+                    {viewingLifecycle.currentWebState && (
+                      <div>
+                        <Label className="text-sm font-medium">État web actuel</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.currentWebState}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.expectedFeatures && (
+                      <div>
+                        <Label className="text-sm font-medium">Fonctionnalités attendues</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.expectedFeatures}</p>
+                      </div>
+                    )}
+                    
+                    {/* Affichage des produits sélectionnés */}
+                    {viewingLifecycle.selectedProducts && (
+                      <>
+                        <Separator />
+                        <h3 className="font-semibold text-lg">Produits & Services sélectionnés</h3>
+                        <div className="bg-gray-50 p-4 rounded-lg">
+                          {(() => {
+                            try {
+                              const productsData = JSON.parse(viewingLifecycle.selectedProducts);
+                              const selectedProds = productsData.products || [];
+                              const selectedSubs = productsData.subOptions || [];
+                              let total = 0;
+                              
+                              return (
+                                <div className="space-y-2">
+                                  {selectedProds.map((productId: string) => {
+                                    const product = availableProducts.find(p => p.id === productId);
+                                    if (product) {
+                                      total += product.price;
+                                      return (
+                                        <div key={product.id}>
+                                          <div className="flex justify-between">
+                                            <span className="font-medium">{product.name}</span>
+                                            <span className="text-green-600">{product.price}€</span>
+                                          </div>
+                                          {product.subOptions && (
+                                            <div className="ml-4 space-y-1">
+                                              {product.subOptions
+                                                .filter(sub => selectedSubs.includes(sub.id))
+                                                .map(sub => {
+                                                  total += sub.price;
+                                                  return (
+                                                    <div key={sub.id} className="flex justify-between text-sm text-gray-600">
+                                                      <span>+ {sub.name}</span>
+                                                      <span className="text-green-600">+{sub.price}€</span>
+                                                    </div>
+                                                  );
+                                                })}
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    }
+                                    return null;
+                                  })}
+                                  <Separator />
+                                  <div className="flex justify-between font-bold">
+                                    <span>Total</span>
+                                    <span className="text-green-600">{total}€</span>
+                                  </div>
+                                </div>
+                              );
+                            } catch (e) {
+                              return <p className="text-sm text-gray-500">Erreur lors du chargement des produits</p>;
+                            }
+                          })()}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </TabsContent>
+
+                {/* Tab Devis */}
+                <TabsContent value="quote" className="space-y-4 mt-4">
+                  <div className="grid gap-4">
+                    {viewingLifecycle.quoteNumber && (
+                      <div>
+                        <Label className="text-sm font-medium">Numéro de devis</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.quoteNumber}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.proposedSolution && (
+                      <div>
+                        <Label className="text-sm font-medium">Solution proposée</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.proposedSolution}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.deliverables && (
+                      <div>
+                        <Label className="text-sm font-medium">Livrables</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.deliverables}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.pricing && (
+                      <div>
+                        <Label className="text-sm font-medium">Tarification</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.pricing}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.termsConditions && (
+                      <div>
+                        <Label className="text-sm font-medium">Conditions générales</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.termsConditions}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.validUntil && (
+                      <div>
+                        <Label className="text-sm font-medium">Valide jusqu'au</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.validUntil}</p>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+
+                {/* Tab Onboarding */}
+                <TabsContent value="onboarding" className="space-y-4 mt-4">
+                  <div className="grid gap-4">
+                    {viewingLifecycle.kickoffDate && (
+                      <div>
+                        <Label className="text-sm font-medium">Date de lancement</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.kickoffDate}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.teamAssignment && (
+                      <div>
+                        <Label className="text-sm font-medium">Équipe assignée</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.teamAssignment}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.communicationPlan && (
+                      <div>
+                        <Label className="text-sm font-medium">Plan de communication</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.communicationPlan}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.milestones && (
+                      <div>
+                        <Label className="text-sm font-medium">Jalons du projet</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.milestones}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.riskAssessment && (
+                      <div>
+                        <Label className="text-sm font-medium">Évaluation des risques</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.riskAssessment}</p>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+
+                {/* Tab Cahier des charges */}
+                <TabsContent value="specification" className="space-y-4 mt-4">
+                  <div className="grid gap-4">
+                    {viewingLifecycle.functionalRequirements && (
+                      <div>
+                        <Label className="text-sm font-medium">Exigences fonctionnelles</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.functionalRequirements}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.technicalRequirements && (
+                      <div>
+                        <Label className="text-sm font-medium">Exigences techniques</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.technicalRequirements}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.uiUxRequirements && (
+                      <div>
+                        <Label className="text-sm font-medium">Exigences UI/UX</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.uiUxRequirements}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.integrationRequirements && (
+                      <div>
+                        <Label className="text-sm font-medium">Exigences d'intégration</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.integrationRequirements}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.performanceRequirements && (
+                      <div>
+                        <Label className="text-sm font-medium">Exigences de performance</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.performanceRequirements}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.securityRequirements && (
+                      <div>
+                        <Label className="text-sm font-medium">Exigences de sécurité</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.securityRequirements}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.acceptanceCriteria && (
+                      <div>
+                        <Label className="text-sm font-medium">Critères d'acceptation</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.acceptanceCriteria}</p>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
