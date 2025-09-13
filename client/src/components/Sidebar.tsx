@@ -84,6 +84,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/project-templates", icon: FolderOpen, label: "Modèles de Projets" },
     { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
     { href: "/discovery-fields-admin", icon: Sliders, label: "Config. Découverte" },
+    { href: "/onboarding-tabs-admin", icon: Sliders, label: "Config. Onboarding" },
   ];
 
   const clientManagementItems = [
