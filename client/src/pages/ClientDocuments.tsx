@@ -60,28 +60,10 @@ export default function ClientDocuments() {
     enabled: !!clientId,
   });
 
-  // Récupérer les projets assignés au client via l'API
-  const { data: clientProjectIds = [], isLoading: assignmentsLoading } = useQuery<number[]>({
-    queryKey: [`/api/client-projects/${clientId}`],
-    queryFn: async () => {
-      const response = await fetch(`/api/client-projects/${clientId}`);
-      if (!response.ok) {
-        // Si l'API n'existe pas encore, retourner un tableau vide
-        if (response.status === 404) {
-          return [];
-        }
-        throw new Error('Failed to fetch client projects');
-      }
-      const data = await response.json();
-      // Extraire les IDs des projets
-      return data.map((item: any) => item.projectId);
-    },
-    enabled: !!clientId,
-  });
-
   // Filtrer les projets pour ne garder que ceux du client
+  // Les projets ont un champ clientId direct dans la base de données
   const clientProjects = allProjects.filter(project => 
-    clientProjectIds.includes(project.id)
+    project.clientId === Number(clientId)
   );
 
   // Filtrer par recherche
@@ -208,7 +190,7 @@ export default function ClientDocuments() {
     }
   };
 
-  const isLoading = clientLoading || projectsLoading || lifecyclesLoading || assignmentsLoading;
+  const isLoading = clientLoading || projectsLoading || lifecyclesLoading;
 
   if (!clientId) {
     return (
