@@ -955,60 +955,60 @@ export default function ClientLifecycle() {
               )}
 
               {/* Afficher les sections spécifiques selon l'étape */}
-              {viewingLifecycle.stage === "onboarding" && (
+              {viewingLifecycle.stage === "onboarding" && onboardingTabs.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">Informations Onboarding</h4>
-                  <Tabs defaultValue="launch" className="w-full">
-                    <TabsList className="grid grid-cols-3 w-full">
-                      <TabsTrigger value="launch">Lancement</TabsTrigger>
-                      <TabsTrigger value="planning">Planification</TabsTrigger>
-                      <TabsTrigger value="risks">Risques</TabsTrigger>
+                  <Tabs defaultValue={onboardingTabs[0]?.key || "launch"} className="w-full">
+                    <TabsList className={`grid w-full grid-cols-${Math.min(onboardingTabs.filter(t => t.isActive).length, 5)}`}>
+                      {onboardingTabs
+                        .filter(tab => tab.isActive)
+                        .sort((a, b) => a.displayOrder - b.displayOrder)
+                        .map(tab => (
+                          <TabsTrigger key={tab.key} value={tab.key}>
+                            {tab.label}
+                          </TabsTrigger>
+                        ))}
                     </TabsList>
                     
-                    <TabsContent value="launch" className="space-y-4 mt-4">
-                      {viewingLifecycle.kickoffDate && (
-                        <div>
-                          <Label>Date de lancement</Label>
-                          <p className="text-sm mt-1">{viewingLifecycle.kickoffDate}</p>
-                        </div>
-                      )}
-                      {viewingLifecycle.teamAssignment && (
-                        <div>
-                          <Label>Équipe assignée</Label>
-                          <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.teamAssignment}</p>
-                        </div>
-                      )}
-                    </TabsContent>
-                    
-                    <TabsContent value="planning" className="space-y-4 mt-4">
-                      {viewingLifecycle.milestones && (
-                        <div>
-                          <Label>Jalons du projet</Label>
-                          <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.milestones}</p>
-                        </div>
-                      )}
-                      {viewingLifecycle.communicationPlan && (
-                        <div>
-                          <Label>Plan de communication</Label>
-                          <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.communicationPlan}</p>
-                        </div>
-                      )}
-                    </TabsContent>
-                    
-                    <TabsContent value="risks" className="space-y-4 mt-4">
-                      {viewingLifecycle.riskAssessment && (
-                        <div>
-                          <Label>Évaluation des risques</Label>
-                          <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.riskAssessment}</p>
-                        </div>
-                      )}
-                      {viewingLifecycle.contingencyPlan && (
-                        <div>
-                          <Label>Plan de contingence</Label>
-                          <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.contingencyPlan}</p>
-                        </div>
-                      )}
-                    </TabsContent>
+                    {/* Contenu dynamique des onglets onboarding en mode visualisation */}
+                    {onboardingTabs
+                      .filter(tab => tab.isActive)
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map(tab => {
+                        const tabFields = onboardingFieldConfigs
+                          .filter(field => field.tabSection === tab.key && field.isActive)
+                          .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                        
+                        return (
+                          <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
+                            {tabFields.length > 0 ? (
+                              tabFields.map(fieldConfig => {
+                                const fieldValue = (viewingLifecycle as any)[fieldConfig.fieldKey];
+                                if (!fieldValue) return null;
+                                
+                                return (
+                                  <div key={fieldConfig.id}>
+                                    <Label>{fieldConfig.label}</Label>
+                                    {fieldConfig.type === 'checkbox' ? (
+                                      <p className="text-sm mt-1">
+                                        {fieldValue ? "✓ Oui" : "✗ Non"}
+                                      </p>
+                                    ) : fieldConfig.type === 'textarea' ? (
+                                      <p className="text-sm mt-1 whitespace-pre-wrap">{fieldValue}</p>
+                                    ) : (
+                                      <p className="text-sm mt-1">{fieldValue}</p>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className="text-gray-500">
+                                Aucun champ configuré pour cet onglet.
+                              </div>
+                            )}
+                          </TabsContent>
+                        );
+                      })}
                   </Tabs>
                 </div>
               )}
