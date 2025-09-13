@@ -508,17 +508,13 @@ export default function ClientLifecycle() {
       painPoints: lifecycle.painPoints || "",
       successCriteria: lifecycle.successCriteria || "",
       stakeholders: lifecycle.stakeholders || "",
-      proposedSolution: lifecycle.proposedSolution || "",
-      deliverables: lifecycle.deliverables || "",
-      pricing: lifecycle.pricing || "",
-      termsConditions: lifecycle.termsConditions || "",
-      validUntil: lifecycle.validUntil || "",
-      quoteNumber: lifecycle.quoteNumber || "",
+      // Champs Onboarding
       kickoffDate: lifecycle.kickoffDate || "",
       teamAssignment: lifecycle.teamAssignment || "",
       communicationPlan: lifecycle.communicationPlan || "",
       milestones: lifecycle.milestones || "",
       riskAssessment: lifecycle.riskAssessment || "",
+      // Champs Cahier des charges
       functionalRequirements: lifecycle.functionalRequirements || "",
       technicalRequirements: lifecycle.technicalRequirements || "",
       uiUxRequirements: lifecycle.uiUxRequirements || "",
@@ -526,6 +522,12 @@ export default function ClientLifecycle() {
       performanceRequirements: lifecycle.performanceRequirements || "",
       securityRequirements: lifecycle.securityRequirements || "",
       acceptanceCriteria: lifecycle.acceptanceCriteria || "",
+      proposedSolution: lifecycle.proposedSolution || "",
+      deliverables: lifecycle.deliverables || "",
+      pricing: lifecycle.pricing || "",
+      termsConditions: lifecycle.termsConditions || "",
+      validUntil: lifecycle.validUntil || "",
+      quoteNumber: lifecycle.quoteNumber || "",
     };
     
     form.reset(formData);
@@ -2685,6 +2687,342 @@ export default function ClientLifecycle() {
                       />
                     </TabsContent>
                   </Tabs>
+                </div>
+              )}
+
+              {/* Section Devis - visible seulement pour l'étape quote */}
+              {form.watch("stage") === "quote" && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Informations du devis</h3>
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="quoteNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Numéro de devis</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Ex: DEV-2024-001" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="proposedSolution"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Solution proposée</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Description de la solution proposée..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="deliverables"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Livrables</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Liste des livrables inclus..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="pricing"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tarification</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Détails de la tarification..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="termsConditions"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Conditions générales</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Conditions de paiement, garanties..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="validUntil"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valide jusqu'au</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Section Onboarding - visible seulement pour l'étape onboarding */}
+              {form.watch("stage") === "onboarding" && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="kickoffDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date de lancement</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="teamAssignment"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Équipe assignée</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Membres de l'équipe assignés au projet..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="communicationPlan"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Plan de communication</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Fréquence des réunions, canaux de communication..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="milestones"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Jalons du projet</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Principales étapes et dates clés..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="riskAssessment"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Évaluation des risques</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Risques identifiés et plans de mitigation..."
+                              rows={3}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Section Cahier des charges - visible seulement pour l'étape specification */}
+              {form.watch("stage") === "specification" && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Cahier des charges</h3>
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="functionalRequirements"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exigences fonctionnelles</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Fonctionnalités requises, cas d'usage..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="technicalRequirements"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exigences techniques</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Technologies, intégrations, performances..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="uiUxRequirements"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exigences UI/UX</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Design, ergonomie, expérience utilisateur..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="integrationRequirements"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exigences d'intégration</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="APIs, systèmes externes, flux de données..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="performanceRequirements"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exigences de performance</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Temps de réponse, charge supportée, disponibilité..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="securityRequirements"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exigences de sécurité</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Authentification, chiffrement, conformité..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="acceptanceCriteria"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Critères d'acceptation</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Conditions de validation et de recette..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
               )}
 
