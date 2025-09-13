@@ -1188,8 +1188,10 @@ export default function ClientLifecycle() {
                 </div>
               )}
 
-              {/* Afficher les sections spécifiques selon l'étape */}
-              {viewingLifecycle.stage === "discovery" && discoveryTabs.length > 0 && (
+              {/* Afficher toutes les sections disponibles */}
+              
+              {/* Section Découverte */}
+              {discoveryTabs.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">Informations Découverte</h4>
                   <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
@@ -1246,7 +1248,56 @@ export default function ClientLifecycle() {
                 </div>
               )}
 
-              {viewingLifecycle.stage === "onboarding" && onboardingTabs.length > 0 && (
+              {/* Section Devis */}
+              <div className="space-y-4">
+                <h4 className="font-semibold text-lg">Informations Devis</h4>
+                <div className="space-y-3">
+                  {viewingLifecycle.proposedSolution && (
+                    <div>
+                      <Label>Solution proposée</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.proposedSolution}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.deliverables && (
+                    <div>
+                      <Label>Livrables</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.deliverables}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.pricing && (
+                    <div>
+                      <Label>Tarification</Label>
+                      <p className="text-sm mt-1">{viewingLifecycle.pricing}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.termsConditions && (
+                    <div>
+                      <Label>Conditions</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.termsConditions}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.validUntil && (
+                    <div>
+                      <Label>Validité</Label>
+                      <p className="text-sm mt-1">{new Date(viewingLifecycle.validUntil).toLocaleDateString()}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.quoteNumber && (
+                    <div>
+                      <Label>Numéro de devis</Label>
+                      <p className="text-sm mt-1">{viewingLifecycle.quoteNumber}</p>
+                    </div>
+                  )}
+                  {!viewingLifecycle.proposedSolution && !viewingLifecycle.deliverables && !viewingLifecycle.pricing && (
+                    <div className="text-gray-500">
+                      Aucune information de devis renseignée.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Section Onboarding */}
+              {onboardingTabs.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">Informations Onboarding</h4>
                   <Tabs defaultValue={onboardingTabs[0]?.key || "launch"} className="w-full">
@@ -1303,6 +1354,76 @@ export default function ClientLifecycle() {
                   </Tabs>
                 </div>
               )}
+              
+              {/* Section Cahier des charges */}
+              <div className="space-y-4">
+                <h4 className="font-semibold text-lg">Cahier des charges</h4>
+                <div className="space-y-3">
+                  {viewingLifecycle.functionalRequirements && (
+                    <div>
+                      <Label>Exigences fonctionnelles</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.functionalRequirements}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.technicalRequirements && (
+                    <div>
+                      <Label>Exigences techniques</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.technicalRequirements}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.uiUxRequirements && (
+                    <div>
+                      <Label>Exigences UI/UX</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.uiUxRequirements}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.integrationRequirements && (
+                    <div>
+                      <Label>Exigences d'intégration</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.integrationRequirements}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.performanceRequirements && (
+                    <div>
+                      <Label>Exigences de performance</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.performanceRequirements}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.securityRequirements && (
+                    <div>
+                      <Label>Exigences de sécurité</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.securityRequirements}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.acceptanceCriteria && (
+                    <div>
+                      <Label>Critères d'acceptation</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.acceptanceCriteria}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.userStories && (
+                    <div>
+                      <Label>User Stories</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.userStories}</p>
+                    </div>
+                  )}
+                  {viewingLifecycle.accessibilityRequirements && (
+                    <div>
+                      <Label>Exigences d'accessibilité</Label>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.accessibilityRequirements}</p>
+                    </div>
+                  )}
+                  {!viewingLifecycle.functionalRequirements && !viewingLifecycle.technicalRequirements && 
+                   !viewingLifecycle.uiUxRequirements && !viewingLifecycle.integrationRequirements && 
+                   !viewingLifecycle.performanceRequirements && !viewingLifecycle.securityRequirements && 
+                   !viewingLifecycle.acceptanceCriteria && !viewingLifecycle.userStories && 
+                   !viewingLifecycle.accessibilityRequirements && (
+                    <div className="text-gray-500">
+                      Aucune information de cahier des charges renseignée.
+                    </div>
+                  )}
+                </div>
+              </div>
               
               <DialogFooter>
                 <Button 
