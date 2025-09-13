@@ -252,12 +252,20 @@ export default function OnboardingTabsAdmin() {
 
   const handleSaveTabs = async () => {
     try {
-      for (const tab of editingTabs) {
+      // Filtrer et vérifier que chaque onglet a un ID valide
+      const validTabs = editingTabs.filter(tab => tab && tab.id && !isNaN(tab.id));
+      
+      if (validTabs.length !== editingTabs.length) {
+        console.warn("Certains onglets n'ont pas d'ID valide:", editingTabs);
+      }
+      
+      for (let i = 0; i < validTabs.length; i++) {
+        const tab = validTabs[i];
         await updateTabMutation.mutateAsync({
           id: tab.id,
-          label: tab.label,
-          displayOrder: tab.displayOrder,
-          isActive: tab.isActive
+          label: tab.label || `Onglet ${i + 1}`,
+          displayOrder: i, // Utiliser l'index pour garantir un ordre correct
+          isActive: tab.isActive !== undefined ? tab.isActive : true
         });
       }
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding-tabs"] });
@@ -268,6 +276,7 @@ export default function OnboardingTabsAdmin() {
       setIsEditingTabs(false);
       setEditingTabs([]);
     } catch (error) {
+      console.error("Erreur lors de la mise à jour des onglets:", error);
       toast({
         title: "Erreur",
         description: "Erreur lors de la mise à jour des onglets",
