@@ -57,7 +57,9 @@ import type {
   DiscoveryTab,
   InsertDiscoveryTab,
   OnboardingTab,
-  InsertOnboardingTab
+  InsertOnboardingTab,
+  OnboardingFieldConfig,
+  InsertOnboardingFieldConfig
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;

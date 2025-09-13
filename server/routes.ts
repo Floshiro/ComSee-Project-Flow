@@ -21,6 +21,7 @@ import {
   insertDiscoveryFieldConfigSchema,
   insertDiscoveryTabSchema,
   insertOnboardingTabSchema,
+  insertOnboardingFieldConfigSchema,
   insertClientContactSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
@@ -1597,6 +1598,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting onboarding tab:", error);
       res.status(500).json({ message: "Failed to delete onboarding tab" });
+    }
+  });
+  
+  // Onboarding field configuration routes
+  app.get("/api/onboarding-field-configs", async (req, res) => {
+    try {
+      const configs = await storage.getOnboardingFieldConfigs();
+      res.json(configs);
+    } catch (error) {
+      console.error("Error fetching onboarding field configs:", error);
+      res.status(500).json({ message: "Failed to fetch onboarding field configs" });
+    }
+  });
+
+  app.get("/api/onboarding-field-configs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const config = await storage.getOnboardingFieldConfig(id);
+      
+      if (!config) {
+        return res.status(404).json({ message: "Field config not found" });
+      }
+      
+      res.json(config);
+    } catch (error) {
+      console.error("Error fetching onboarding field config:", error);
+      res.status(500).json({ message: "Failed to fetch onboarding field config" });
+    }
+  });
+
+  app.post("/api/onboarding-field-configs", async (req, res) => {
+    try {
+      const validatedData = insertOnboardingFieldConfigSchema.parse(req.body);
+      const config = await storage.createOnboardingFieldConfig(validatedData);
+      res.status(201).json(config);
+    } catch (error) {
+      console.error("Error creating onboarding field config:", error);
+      res.status(500).json({ message: "Failed to create onboarding field config" });
+    }
+  });
+
+  app.put("/api/onboarding-field-configs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertOnboardingFieldConfigSchema.partial().parse(req.body);
+      const config = await storage.updateOnboardingFieldConfig(id, validatedData);
+      res.json(config);
+    } catch (error) {
+      console.error("Error updating onboarding field config:", error);
+      res.status(500).json({ message: "Failed to update onboarding field config" });
+    }
+  });
+
+  app.delete("/api/onboarding-field-configs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteOnboardingFieldConfig(id);
+      res.json({ message: "Field config deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting onboarding field config:", error);
+      res.status(500).json({ message: "Failed to delete onboarding field config" });
     }
   });
 
