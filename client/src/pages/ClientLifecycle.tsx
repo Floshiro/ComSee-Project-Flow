@@ -2768,10 +2768,22 @@ export default function ClientLifecycle() {
                         <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.currentProblem}</p>
                       </div>
                     )}
+                    {viewingLifecycle.longTermVision && (
+                      <div>
+                        <Label className="text-sm font-medium">Vision long terme</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.longTermVision}</p>
+                      </div>
+                    )}
                     {viewingLifecycle.budgetRange && (
                       <div>
                         <Label className="text-sm font-medium">Budget</Label>
                         <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.budgetRange}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.timelineExpected && (
+                      <div>
+                        <Label className="text-sm font-medium">Délais souhaités</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.timelineExpected}</p>
                       </div>
                     )}
                     
@@ -2789,6 +2801,24 @@ export default function ClientLifecycle() {
                         <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.clientPainPoints}</p>
                       </div>
                     )}
+                    {viewingLifecycle.prioritySegments && (
+                      <div>
+                        <Label className="text-sm font-medium">Segments prioritaires</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.prioritySegments}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.buyingMotivations && (
+                      <div>
+                        <Label className="text-sm font-medium">Motivations d'achat</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.buyingMotivations}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.customerJourney && (
+                      <div>
+                        <Label className="text-sm font-medium">Parcours client</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.customerJourney}</p>
+                      </div>
+                    )}
                     
                     <Separator />
                     <h3 className="font-semibold text-lg">3. Offre & Produits/Services</h3>
@@ -2802,6 +2832,18 @@ export default function ClientLifecycle() {
                       <div>
                         <Label className="text-sm font-medium">Différenciateurs uniques</Label>
                         <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.uniqueDifferentiators}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.identifiedCompetitors && (
+                      <div>
+                        <Label className="text-sm font-medium">Concurrents identifiés</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.identifiedCompetitors}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.competitiveBenchmark && (
+                      <div>
+                        <Label className="text-sm font-medium">Benchmark concurrentiel</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.competitiveBenchmark}</p>
                       </div>
                     )}
                     
@@ -2819,6 +2861,24 @@ export default function ClientLifecycle() {
                         <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.visualUniverse}</p>
                       </div>
                     )}
+                    {viewingLifecycle.existingBrandingAssets && (
+                      <div>
+                        <Label className="text-sm font-medium">Éléments de branding existants</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.existingBrandingAssets}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.existingContent && (
+                      <div>
+                        <Label className="text-sm font-medium">Contenu existant</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.existingContent}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.socialProof && (
+                      <div>
+                        <Label className="text-sm font-medium">Preuves sociales</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.socialProof}</p>
+                      </div>
+                    )}
                     
                     <Separator />
                     <h3 className="font-semibold text-lg">5. Site Web / Outils digitaux</h3>
@@ -2832,6 +2892,171 @@ export default function ClientLifecycle() {
                       <div>
                         <Label className="text-sm font-medium">Fonctionnalités attendues</Label>
                         <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.expectedFeatures}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.desiredStructure && (
+                      <div>
+                        <Label className="text-sm font-medium">Structure souhaitée</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.desiredStructure}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.currentSeo && (
+                      <div>
+                        <Label className="text-sm font-medium">SEO actuel</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.currentSeo}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.trackingAnalytics && (
+                      <div>
+                        <Label className="text-sm font-medium">Tracking & Analytics</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.trackingAnalytics}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.thirdPartyTools && (
+                      <div>
+                        <Label className="text-sm font-medium">Outils tiers</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.thirdPartyTools}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">6. Marketing & Acquisition</h3>
+                    {viewingLifecycle.usedChannels && (
+                      <div>
+                        <Label className="text-sm font-medium">Canaux utilisés</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.usedChannels}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.campaignHistory && (
+                      <div>
+                        <Label className="text-sm font-medium">Historique des campagnes</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.campaignHistory}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.acquisitionObjectives && (
+                      <div>
+                        <Label className="text-sm font-medium">Objectifs d'acquisition</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.acquisitionObjectives}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.advertisingTargets && (
+                      <div>
+                        <Label className="text-sm font-medium">Cibles publicitaires</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.advertisingTargets}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.retargetingStrategy && (
+                      <div>
+                        <Label className="text-sm font-medium">Stratégie de retargeting</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.retargetingStrategy}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">7. Organisation & Process</h3>
+                    {viewingLifecycle.mainContactPerson && (
+                      <div>
+                        <Label className="text-sm font-medium">Contact principal</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.mainContactPerson}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.involvedTeam && (
+                      <div>
+                        <Label className="text-sm font-medium">Équipe impliquée</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.involvedTeam}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.validationWorkflow && (
+                      <div>
+                        <Label className="text-sm font-medium">Workflow de validation</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.validationWorkflow}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.clientAvailability && (
+                      <div>
+                        <Label className="text-sm font-medium">Disponibilité client</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.clientAvailability}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.expectedInvolvement && (
+                      <div>
+                        <Label className="text-sm font-medium">Implication attendue</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.expectedInvolvement}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">8. Contraintes & Risques</h3>
+                    {viewingLifecycle.legalConstraints && (
+                      <div>
+                        <Label className="text-sm font-medium">Contraintes légales</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.legalConstraints}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.technicalConstraints && (
+                      <div>
+                        <Label className="text-sm font-medium">Contraintes techniques</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.technicalConstraints}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.identifiedRisks && (
+                      <div>
+                        <Label className="text-sm font-medium">Risques identifiés</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.identifiedRisks}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.planB && (
+                      <div>
+                        <Label className="text-sm font-medium">Plan B</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.planB}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">9. Livrables & Suivi</h3>
+                    {viewingLifecycle.expectedDeliverables && (
+                      <div>
+                        <Label className="text-sm font-medium">Livrables attendus</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.expectedDeliverables}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.successIndicators && (
+                      <div>
+                        <Label className="text-sm font-medium">Indicateurs de succès</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.successIndicators}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.postProjectMaintenance && (
+                      <div>
+                        <Label className="text-sm font-medium">Maintenance post-projet</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.postProjectMaintenance}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.futureEvolution && (
+                      <div>
+                        <Label className="text-sm font-medium">Évolutions futures</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.futureEvolution}</p>
+                      </div>
+                    )}
+                    
+                    <Separator />
+                    <h3 className="font-semibold text-lg">10. Validation finale</h3>
+                    {viewingLifecycle.finalSummary && (
+                      <div>
+                        <Label className="text-sm font-medium">Résumé final</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.finalSummary}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.checkedValidations && (
+                      <div>
+                        <Label className="text-sm font-medium">Validations vérifiées</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.checkedValidations}</p>
+                      </div>
+                    )}
+                    {viewingLifecycle.signedAgreement && (
+                      <div>
+                        <Label className="text-sm font-medium">Accord signé</Label>
+                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.signedAgreement ? "Oui" : "Non"}</p>
                       </div>
                     )}
                     
