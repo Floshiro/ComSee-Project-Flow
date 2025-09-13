@@ -242,6 +242,27 @@ export default function ClientLifecycle() {
     queryKey: ["/api/onboarding-field-configs"],
   });
   
+  // Récupérer les onglets configurables pour discovery
+  const { data: discoveryTabs = [] } = useQuery<{ id: number; key: string; label: string; displayOrder: number; isActive: boolean; }[]>({
+    queryKey: ["/api/discovery-tabs"],
+  });
+  
+  // Récupérer les champs configurés pour discovery
+  const { data: discoveryFieldConfigs = [] } = useQuery<{
+    id: number;
+    fieldKey: string;
+    label: string;
+    type: string;
+    required?: boolean;
+    placeholder?: string;
+    options?: string;
+    tabSection: string;
+    displayOrder?: number;
+    isActive?: boolean;
+  }[]>({
+    queryKey: ["/api/discovery-field-configs"],
+  });
+  
 
   const form = useForm<ClientLifecycleForm>({
     resolver: zodResolver(clientLifecycleSchema),
@@ -417,8 +438,16 @@ export default function ClientLifecycle() {
       contingencyPlan: lifecycle.contingencyPlan || "",
     };
     
-    // Ajouter les champs dynamiques configurés
+    // Ajouter les champs dynamiques configurés (onboarding)
     onboardingFieldConfigs.forEach(fieldConfig => {
+      const fieldValue = (lifecycle as any)[fieldConfig.fieldKey];
+      if (fieldValue !== undefined) {
+        formData[fieldConfig.fieldKey] = fieldValue;
+      }
+    });
+    
+    // Ajouter les champs dynamiques configurés (discovery)
+    discoveryFieldConfigs.forEach(fieldConfig => {
       const fieldValue = (lifecycle as any)[fieldConfig.fieldKey];
       if (fieldValue !== undefined) {
         formData[fieldConfig.fieldKey] = fieldValue;
@@ -774,6 +803,177 @@ export default function ClientLifecycle() {
                 />
               </div>
 
+              {/* Section Discovery */}
+              {form.watch("stage") === "discovery" && discoveryTabs.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Découverte</h3>
+                  <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
+                    <TabsList className={`grid w-full grid-cols-${Math.min(discoveryTabs.filter(t => t.isActive).length, 5)}`}>
+                      {discoveryTabs
+                        .filter(tab => tab.isActive)
+                        .sort((a, b) => a.displayOrder - b.displayOrder)
+                        .map(tab => (
+                          <TabsTrigger key={tab.key} value={tab.key}>
+                            {tab.label}
+                          </TabsTrigger>
+                        ))}
+                    </TabsList>
+                    
+                    {/* Contenu dynamique des onglets discovery */}
+                    {discoveryTabs
+                      .filter(tab => tab.isActive)
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map(tab => {
+                        const tabFields = discoveryFieldConfigs
+                          .filter(field => field.tabSection === tab.key && field.isActive)
+                          .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                        
+                        return (
+                          <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
+                            {tabFields.length > 0 ? (
+                              tabFields.map(fieldConfig => (
+                                <FormField
+                                  key={fieldConfig.id}
+                                  control={form.control}
+                                  name={fieldConfig.fieldKey as any}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>
+                                        {fieldConfig.label}
+                                        {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                      </FormLabel>
+                                      {fieldConfig.type === 'checkbox' ? (
+                                        <div className="flex items-center space-x-2">
+                                          <FormControl>
+                                            <Checkbox 
+                                              checked={!!field.value}
+                                              onCheckedChange={field.onChange}
+                                              id={fieldConfig.fieldKey}
+                                            />
+                                          </FormControl>
+                                          <Label htmlFor={fieldConfig.fieldKey} className="text-sm font-normal">
+                                            {fieldConfig.placeholder || 'Cocher pour activer'}
+                                          </Label>
+                                        </div>
+                                      ) : fieldConfig.type === 'text' ? (
+                                        <FormControl>
+                                          <Input 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'textarea' ? (
+                                        <FormControl>
+                                          <Textarea 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            className="min-h-[100px]"
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'select' && fieldConfig.options ? (
+                                        <Select 
+                                          onValueChange={field.onChange} 
+                                          defaultValue={String(field.value || '')}
+                                        >
+                                          <FormControl>
+                                            <SelectTrigger>
+                                              <SelectValue placeholder={fieldConfig.placeholder || 'Sélectionner...'} />
+                                            </SelectTrigger>
+                                          </FormControl>
+                                          <SelectContent>
+                                            {fieldConfig.options.split(',').map(option => (
+                                              <SelectItem key={option.trim()} value={option.trim()}>
+                                                {option.trim()}
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      ) : fieldConfig.type === 'radio' && fieldConfig.options ? (
+                                        <FormControl>
+                                          <RadioGroup 
+                                            onValueChange={field.onChange} 
+                                            defaultValue={String(field.value || '')}
+                                          >
+                                            {fieldConfig.options.split(',').map(option => (
+                                              <div key={option.trim()} className="flex items-center space-x-2">
+                                                <RadioGroupItem value={option.trim()} id={`${fieldConfig.fieldKey}-${option.trim()}`} />
+                                                <Label htmlFor={`${fieldConfig.fieldKey}-${option.trim()}`}>{option.trim()}</Label>
+                                              </div>
+                                            ))}
+                                          </RadioGroup>
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'email' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="email"
+                                            placeholder={fieldConfig.placeholder || 'example@domain.com'} 
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'tel' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="tel"
+                                            placeholder={fieldConfig.placeholder || '+33 1 23 45 67 89'} 
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'url' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="url"
+                                            placeholder={fieldConfig.placeholder || 'https://example.com'} 
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'number' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="number"
+                                            placeholder={fieldConfig.placeholder || '0'} 
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'date' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="date"
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      ) : (
+                                        <FormControl>
+                                          <Input 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={String(field.value || '')}
+                                          />
+                                        </FormControl>
+                                      )}
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              ))
+                            ) : (
+                              <div className="text-gray-500">
+                                Aucun champ configuré pour cet onglet. Veuillez configurer les champs dans Discovery Fields Admin.
+                              </div>
+                            )}
+                          </TabsContent>
+                        );
+                      })}
+                  </Tabs>
+                </div>
+              )}
+
               {/* Section Onboarding */}
               {form.watch("stage") === "onboarding" && onboardingTabs.length > 0 && (
                 <div className="mt-6">
@@ -818,7 +1018,7 @@ export default function ClientLifecycle() {
                                         <div className="flex items-center space-x-2">
                                           <FormControl>
                                             <Checkbox 
-                                              checked={field.value || false}
+                                              checked={!!field.value}
                                               onCheckedChange={field.onChange}
                                               id={fieldConfig.fieldKey}
                                             />
@@ -832,7 +1032,7 @@ export default function ClientLifecycle() {
                                           <Input 
                                             placeholder={fieldConfig.placeholder || ''} 
                                             {...field}
-                                            value={field.value || ''}
+                                            value={String(field.value || '')}
                                           />
                                         </FormControl>
                                       ) : fieldConfig.type === 'textarea' ? (
@@ -841,7 +1041,7 @@ export default function ClientLifecycle() {
                                             placeholder={fieldConfig.placeholder || ''} 
                                             rows={4}
                                             {...field}
-                                            value={field.value || ''}
+                                            value={String(field.value || '')}
                                           />
                                         </FormControl>
                                       ) : fieldConfig.type === 'date' ? (
@@ -849,7 +1049,7 @@ export default function ClientLifecycle() {
                                           <Input 
                                             type="date" 
                                             {...field}
-                                            value={field.value || ''}
+                                            value={String(field.value || '')}
                                           />
                                         </FormControl>
                                       ) : fieldConfig.type === 'number' ? (
@@ -858,12 +1058,12 @@ export default function ClientLifecycle() {
                                             type="number" 
                                             placeholder={fieldConfig.placeholder || ''} 
                                             {...field}
-                                            value={field.value || ''}
+                                            value={String(field.value || '')}
                                           />
                                         </FormControl>
                                       ) : fieldConfig.type === 'select' ? (
                                         <FormControl>
-                                          <Select onValueChange={field.onChange} value={field.value || ''}>
+                                          <Select onValueChange={field.onChange} value={String(field.value || '')}>
                                             <SelectTrigger>
                                               <SelectValue placeholder={fieldConfig.placeholder || 'Sélectionner...'} />
                                             </SelectTrigger>
@@ -878,7 +1078,7 @@ export default function ClientLifecycle() {
                                         </FormControl>
                                       ) : fieldConfig.type === 'radio' ? (
                                         <FormControl>
-                                          <RadioGroup onValueChange={field.onChange} value={field.value || ''}>
+                                          <RadioGroup onValueChange={field.onChange} value={String(field.value || '')}>
                                             {fieldConfig.options?.split('\n').map((option, idx) => (
                                               <div key={idx} className="flex items-center space-x-2">
                                                 <RadioGroupItem value={option.trim()} id={`${fieldConfig.fieldKey}-${idx}`} />
@@ -892,7 +1092,7 @@ export default function ClientLifecycle() {
                                           <Input 
                                             placeholder={fieldConfig.placeholder || ''} 
                                             {...field}
-                                            value={field.value || ''}
+                                            value={String(field.value || '')}
                                           />
                                         </FormControl>
                                       )}
@@ -989,6 +1189,63 @@ export default function ClientLifecycle() {
               )}
 
               {/* Afficher les sections spécifiques selon l'étape */}
+              {viewingLifecycle.stage === "discovery" && discoveryTabs.length > 0 && (
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">Informations Découverte</h4>
+                  <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
+                    <TabsList className={`grid w-full grid-cols-${Math.min(discoveryTabs.filter(t => t.isActive).length, 5)}`}>
+                      {discoveryTabs
+                        .filter(tab => tab.isActive)
+                        .sort((a, b) => a.displayOrder - b.displayOrder)
+                        .map(tab => (
+                          <TabsTrigger key={tab.key} value={tab.key}>
+                            {tab.label}
+                          </TabsTrigger>
+                        ))}
+                    </TabsList>
+                    
+                    {/* Contenu dynamique des onglets discovery en mode visualisation */}
+                    {discoveryTabs
+                      .filter(tab => tab.isActive)
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map(tab => {
+                        const tabFields = discoveryFieldConfigs
+                          .filter(field => field.tabSection === tab.key && field.isActive)
+                          .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                        
+                        return (
+                          <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
+                            {tabFields.length > 0 ? (
+                              tabFields.map(fieldConfig => {
+                                const fieldValue = (viewingLifecycle as any)[fieldConfig.fieldKey];
+                                
+                                return (
+                                  <div key={fieldConfig.id}>
+                                    <Label>{fieldConfig.label}</Label>
+                                    {fieldConfig.type === 'checkbox' ? (
+                                      <p className="text-sm mt-1">
+                                        {fieldValue ? "✓ Oui" : "✗ Non"}
+                                      </p>
+                                    ) : fieldConfig.type === 'textarea' ? (
+                                      <p className="text-sm mt-1 whitespace-pre-wrap">{fieldValue || "(Non renseigné)"}</p>
+                                    ) : (
+                                      <p className="text-sm mt-1">{fieldValue || "(Non renseigné)"}</p>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className="text-gray-500">
+                                Aucun champ configuré pour cet onglet.
+                              </div>
+                            )}
+                          </TabsContent>
+                        );
+                      })}
+                  </Tabs>
+                </div>
+              )}
+
               {viewingLifecycle.stage === "onboarding" && onboardingTabs.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">Informations Onboarding</h4>
