@@ -2861,9 +2861,11 @@ export default function ClientLifecycle() {
                   <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
                   <Tabs 
                     defaultValue={
-                      onboardingTabs
-                        .filter(tab => tab.isActive !== false)
-                        .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
+                      onboardingTabs && onboardingTabs.length > 0
+                        ? onboardingTabs
+                            .filter(tab => tab.isActive !== false)
+                            .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
+                        : "launch"
                     } 
                     className="w-full"
                   >
