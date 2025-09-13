@@ -140,7 +140,7 @@ const clientLifecycleSchema = z.object({
   performanceRequirements: z.string().optional(),
   securityRequirements: z.string().optional(),
   acceptanceCriteria: z.string().optional(),
-});
+}).passthrough(); // Permet d'accepter les champs dynamiques configurés dans onboarding-tabs-admin
 
 type ClientLifecycleForm = z.infer<typeof clientLifecycleSchema>;
 type ClientLifecycle = ClientLifecycleForm & {
@@ -241,6 +241,7 @@ export default function ClientLifecycle() {
   }[]>({
     queryKey: ["/api/onboarding-field-configs"],
   });
+  
 
   const form = useForm<ClientLifecycleForm>({
     resolver: zodResolver(clientLifecycleSchema),
@@ -786,6 +787,7 @@ export default function ClientLifecycle() {
                           .filter(field => field.tabSection === tab.key && field.isActive)
                           .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
                         
+
                         return (
                           <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
                             {tabFields.length > 0 ? (
@@ -999,6 +1001,7 @@ export default function ClientLifecycle() {
                           .filter(field => field.tabSection === tab.key && field.isActive)
                           .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
                         
+
                         return (
                           <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
                             {tabFields.length > 0 ? (
