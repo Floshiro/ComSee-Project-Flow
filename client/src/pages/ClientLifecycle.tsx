@@ -801,74 +801,85 @@ export default function ClientLifecycle() {
                                         {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
                                       </FormLabel>
                                       {fieldConfig.type === 'checkbox' ? (
-                                        <FormControl>
-                                          <div className="flex items-center space-x-2">
+                                        <div className="flex items-center space-x-2">
+                                          <FormControl>
                                             <Checkbox 
                                               checked={field.value || false}
                                               onCheckedChange={field.onChange}
                                               id={fieldConfig.fieldKey}
                                             />
-                                            <Label htmlFor={fieldConfig.fieldKey} className="text-sm font-normal">
-                                              {fieldConfig.placeholder || 'Cocher pour activer'}
-                                            </Label>
-                                          </div>
+                                          </FormControl>
+                                          <Label htmlFor={fieldConfig.fieldKey} className="text-sm font-normal">
+                                            {fieldConfig.placeholder || 'Cocher pour activer'}
+                                          </Label>
+                                        </div>
+                                      ) : fieldConfig.type === 'text' ? (
+                                        <FormControl>
+                                          <Input 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'textarea' ? (
+                                        <FormControl>
+                                          <Textarea 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            rows={4}
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'date' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="date" 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'number' ? (
+                                        <FormControl>
+                                          <Input 
+                                            type="number" 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'select' ? (
+                                        <FormControl>
+                                          <Select onValueChange={field.onChange} value={field.value || ''}>
+                                            <SelectTrigger>
+                                              <SelectValue placeholder={fieldConfig.placeholder || 'Sélectionner...'} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {fieldConfig.options?.split('\n').map((option, idx) => (
+                                                <SelectItem key={idx} value={option.trim()}>
+                                                  {option.trim()}
+                                                </SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                        </FormControl>
+                                      ) : fieldConfig.type === 'radio' ? (
+                                        <FormControl>
+                                          <RadioGroup onValueChange={field.onChange} value={field.value || ''}>
+                                            {fieldConfig.options?.split('\n').map((option, idx) => (
+                                              <div key={idx} className="flex items-center space-x-2">
+                                                <RadioGroupItem value={option.trim()} id={`${fieldConfig.fieldKey}-${idx}`} />
+                                                <Label htmlFor={`${fieldConfig.fieldKey}-${idx}`}>{option.trim()}</Label>
+                                              </div>
+                                            ))}
+                                          </RadioGroup>
                                         </FormControl>
                                       ) : (
                                         <FormControl>
-                                          {fieldConfig.type === 'text' && (
-                                            <Input 
-                                              placeholder={fieldConfig.placeholder || ''} 
-                                              {...field}
-                                              value={field.value || ''}
-                                            />
-                                          )}
-                                          {fieldConfig.type === 'textarea' && (
-                                            <Textarea 
-                                              placeholder={fieldConfig.placeholder || ''} 
-                                              rows={4}
-                                              {...field}
-                                              value={field.value || ''}
-                                            />
-                                          )}
-                                          {fieldConfig.type === 'date' && (
-                                            <Input 
-                                              type="date" 
-                                              {...field}
-                                              value={field.value || ''}
-                                            />
-                                          )}
-                                          {fieldConfig.type === 'number' && (
-                                            <Input 
-                                              type="number" 
-                                              placeholder={fieldConfig.placeholder || ''} 
-                                              {...field}
-                                              value={field.value || ''}
-                                            />
-                                          )}
-                                          {fieldConfig.type === 'select' && (
-                                            <Select onValueChange={field.onChange} value={field.value || ''}>
-                                              <SelectTrigger>
-                                                <SelectValue placeholder={fieldConfig.placeholder || 'Sélectionner...'} />
-                                              </SelectTrigger>
-                                              <SelectContent>
-                                                {fieldConfig.options?.split('\n').map((option, idx) => (
-                                                  <SelectItem key={idx} value={option.trim()}>
-                                                    {option.trim()}
-                                                  </SelectItem>
-                                                ))}
-                                              </SelectContent>
-                                            </Select>
-                                          )}
-                                          {fieldConfig.type === 'radio' && (
-                                            <RadioGroup onValueChange={field.onChange} value={field.value || ''}>
-                                              {fieldConfig.options?.split('\n').map((option, idx) => (
-                                                <div key={idx} className="flex items-center space-x-2">
-                                                  <RadioGroupItem value={option.trim()} id={`${fieldConfig.fieldKey}-${idx}`} />
-                                                  <Label htmlFor={`${fieldConfig.fieldKey}-${idx}`}>{option.trim()}</Label>
-                                                </div>
-                                              ))}
-                                            </RadioGroup>
-                                          )}
+                                          <Input 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
                                         </FormControl>
                                       )}
                                       <FormMessage />
