@@ -322,6 +322,18 @@ export const discoveryTabs = pgTable("discovery_tabs", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Configuration des onglets onboarding
+export const onboardingTabs = pgTable("onboarding_tabs", {
+  id: serial("id").primaryKey(),
+  key: varchar("key").notNull().unique(), // Clé unique de l'onglet (launch, planning, risks, etc.)
+  label: varchar("label").notNull(), // Nom affiché de l'onglet
+  icon: varchar("icon"), // Icône optionnelle (nom de l'icône lucide-react)
+  displayOrder: integer("display_order").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Contacts des clients (entreprises)
 export const clientContacts = pgTable("client_contacts", {
   id: serial("id").primaryKey(),
@@ -364,6 +376,7 @@ export const insertProductSchema = createInsertSchema(products).omit({ id: true,
 export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
 export const insertDiscoveryFieldConfigSchema = createInsertSchema(discoveryFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertDiscoveryTabSchema = createInsertSchema(discoveryTabs).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertOnboardingTabSchema = createInsertSchema(onboardingTabs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
 
 
@@ -401,6 +414,8 @@ export type DiscoveryFieldConfig = typeof discoveryFieldConfigs.$inferSelect;
 export type InsertDiscoveryFieldConfig = z.infer<typeof insertDiscoveryFieldConfigSchema>;
 export type DiscoveryTab = typeof discoveryTabs.$inferSelect;
 export type InsertDiscoveryTab = z.infer<typeof insertDiscoveryTabSchema>;
+export type OnboardingTab = typeof onboardingTabs.$inferSelect;
+export type InsertOnboardingTab = z.infer<typeof insertOnboardingTabSchema>;
 export type ClientContact = typeof clientContacts.$inferSelect;
 export type InsertClientContact = z.infer<typeof insertClientContactSchema>;
 
