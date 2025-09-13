@@ -210,6 +210,7 @@ export default function ClientLifecycle() {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [editingLifecycle, setEditingLifecycle] = useState<ClientLifecycle | null>(null);
   const [viewingLifecycle, setViewingLifecycle] = useState<ClientLifecycle | null>(null);
+  const [selectedViewSection, setSelectedViewSection] = useState<string>("discovery");
 
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
@@ -1188,10 +1189,26 @@ export default function ClientLifecycle() {
                 </div>
               )}
 
-              {/* Afficher toutes les sections disponibles */}
+              {/* Menu déroulant pour naviguer entre les sections */}
+              <div className="space-y-2">
+                <Label>Section à consulter</Label>
+                <Select value={selectedViewSection} onValueChange={setSelectedViewSection}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="discovery">Découverte Client</SelectItem>
+                    <SelectItem value="quote">Devis</SelectItem>
+                    <SelectItem value="onboarding">Onboarding</SelectItem>
+                    <SelectItem value="specification">Cahier des charges</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Affichage conditionnel selon la section sélectionnée */}
               
               {/* Section Découverte */}
-              {discoveryTabs.length > 0 && (
+              {selectedViewSection === "discovery" && discoveryTabs.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">Informations Découverte</h4>
                   <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
@@ -1249,7 +1266,8 @@ export default function ClientLifecycle() {
               )}
 
               {/* Section Devis */}
-              <div className="space-y-4">
+              {selectedViewSection === "quote" && (
+                <div className="space-y-4">
                 <h4 className="font-semibold text-lg">Informations Devis</h4>
                 <div className="space-y-3">
                   {viewingLifecycle.proposedSolution && (
@@ -1295,9 +1313,10 @@ export default function ClientLifecycle() {
                   )}
                 </div>
               </div>
+              )}
 
               {/* Section Onboarding */}
-              {onboardingTabs.length > 0 && (
+              {selectedViewSection === "onboarding" && onboardingTabs.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">Informations Onboarding</h4>
                   <Tabs defaultValue={onboardingTabs[0]?.key || "launch"} className="w-full">
@@ -1356,7 +1375,8 @@ export default function ClientLifecycle() {
               )}
               
               {/* Section Cahier des charges */}
-              <div className="space-y-4">
+              {selectedViewSection === "specification" && (
+                <div className="space-y-4">
                 <h4 className="font-semibold text-lg">Cahier des charges</h4>
                 <div className="space-y-3">
                   {viewingLifecycle.functionalRequirements && (
@@ -1424,6 +1444,7 @@ export default function ClientLifecycle() {
                   )}
                 </div>
               </div>
+              )}
               
               <DialogFooter>
                 <Button 
