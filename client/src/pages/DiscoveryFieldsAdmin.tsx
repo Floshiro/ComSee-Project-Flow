@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,18 +37,12 @@ const fieldTypes = [
   { value: "date", label: "Date" },
 ];
 
-const tabSections = [
-  { value: "context", label: "Contexte & Objectifs" },
-  { value: "target", label: "Cible & Personas" },
-  { value: "branding", label: "Communication & Branding" },
-  { value: "digital", label: "Outils Digitaux" },
-  { value: "validation", label: "Validation" },
-];
+// Les sections d'onglets sont maintenant gérées dynamiquement via l'API discovery-tabs
 
 export default function DiscoveryFieldsAdmin() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingField, setEditingField] = useState<DiscoveryFieldConfig | null>(null);
-  const [selectedTab, setSelectedTab] = useState("context");
+  const [selectedTab, setSelectedTab] = useState<string>("");
   const [editingTabs, setEditingTabs] = useState<any[]>([]);
   const [isEditingTabs, setIsEditingTabs] = useState(false);
 
@@ -61,6 +55,16 @@ export default function DiscoveryFieldsAdmin() {
   const { data: discoveryTabs = [] } = useQuery<{ id: number; key: string; label: string; displayOrder: number; isActive: boolean; }[]>({
     queryKey: ["/api/discovery-tabs"],
   });
+
+  // Définir le premier onglet comme sélectionné par défaut
+  useEffect(() => {
+    if (discoveryTabs.length > 0 && !selectedTab) {
+      const firstActiveTab = discoveryTabs.find(tab => tab.isActive);
+      if (firstActiveTab) {
+        setSelectedTab(firstActiveTab.key);
+      }
+    }
+  }, [discoveryTabs, selectedTab]);
 
   const form = useForm<FieldConfigForm>({
     resolver: zodResolver(fieldConfigFormSchema),
@@ -350,9 +354,9 @@ export default function DiscoveryFieldsAdmin() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {tabSections.map((section) => (
-                                <SelectItem key={section.value} value={section.value}>
-                                  {section.label}
+                              {discoveryTabs.filter(tab => tab.isActive).map((tab) => (
+                                <SelectItem key={tab.key} value={tab.key}>
+                                  {tab.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -450,28 +454,36 @@ export default function DiscoveryFieldsAdmin() {
             </Dialog>
           </div>
 
-          <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-            <TabsList className="grid w-full grid-cols-5">
-              {tabSections.map((section) => (
-                <TabsTrigger key={section.value} value={section.value}>
-                  {section.label}
+          <Tabs value={selectedTab || (discoveryTabs[0]?.key || "")} onValueChange={setSelectedTab}>
+            <TabsList 
+              className={`grid w-full ${
+                discoveryTabs.length === 1 ? 'grid-cols-1' :
+                discoveryTabs.length === 2 ? 'grid-cols-2' :
+                discoveryTabs.length === 3 ? 'grid-cols-3' :
+                discoveryTabs.length === 4 ? 'grid-cols-4' :
+                discoveryTabs.length === 5 ? 'grid-cols-5' :
+                'grid-cols-6'
+              }`}>
+              {discoveryTabs.filter(tab => tab.isActive).map((tab) => (
+                <TabsTrigger key={tab.key} value={tab.key}>
+                  {tab.label}
                 </TabsTrigger>
               ))}
             </TabsList>
             
-            {tabSections.map((section) => (
-              <TabsContent key={section.value} value={section.value} className="mt-6">
+            {discoveryTabs.filter(tab => tab.isActive).map((tab) => (
+              <TabsContent key={tab.key} value={tab.key} className="mt-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>{section.label}</CardTitle>
+                    <CardTitle>{tab.label}</CardTitle>
                     <CardDescription>
                       Champs configurés pour cette section
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
-                      {fieldsByTab[section.value]?.length > 0 ? (
-                        fieldsByTab[section.value].map((field: DiscoveryFieldConfig) => (
+                      {fieldsByTab[tab.key]?.length > 0 ? (
+                        fieldsByTab[tab.key].map((field: DiscoveryFieldConfig) => (
                           <div 
                             key={field.id} 
                             className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
