@@ -2857,31 +2857,27 @@ export default function ClientLifecycle() {
               )}
 
               {/* Section Onboarding - visible seulement pour l'étape onboarding */}
-              {form.watch("stage") === "onboarding" && (
+              {form.watch("stage") === "onboarding" && onboardingTabs && onboardingTabs.length > 0 && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
-                  {!onboardingTabs || onboardingTabs.length === 0 ? (
-                    <div className="text-gray-500">Chargement des onglets...</div>
-                  ) : (
-                    <Tabs 
-                      key={`onboarding-tabs-${onboardingTabs.length}`}
-                      defaultValue={
-                        onboardingTabs
-                          .filter(tab => tab.isActive !== false)
-                          .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
-                      } 
-                      className="w-full"
-                    >
-                      <TabsList className="grid grid-cols-3 w-full">
-                        {onboardingTabs
-                          .filter(tab => tab.isActive !== false)
-                          .sort((a, b) => a.displayOrder - b.displayOrder)
-                          .map((tab) => (
-                            <TabsTrigger key={tab.key} value={tab.key}>
-                              {tab.label}
-                            </TabsTrigger>
-                          ))}
-                      </TabsList>
+                  <Tabs 
+                    defaultValue={
+                      onboardingTabs
+                        .filter(tab => tab.isActive !== false)
+                        .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
+                    } 
+                    className="w-full"
+                  >
+                    <TabsList className="grid grid-cols-3 w-full">
+                      {onboardingTabs
+                        .filter(tab => tab.isActive !== false)
+                        .sort((a, b) => a.displayOrder - b.displayOrder)
+                        .map((tab) => (
+                          <TabsTrigger key={tab.key} value={tab.key}>
+                            {tab.label}
+                          </TabsTrigger>
+                        ))}
+                    </TabsList>
 
                     {/* Contenu dynamique basé sur les onglets et champs configurés */}
                     {onboardingTabs
@@ -3217,7 +3213,6 @@ export default function ClientLifecycle() {
                         );
                       })}
                   </Tabs>
-                  )}
                 </div>
               )}
 
