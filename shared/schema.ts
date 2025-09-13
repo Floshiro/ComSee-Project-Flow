@@ -8,6 +8,7 @@ import {
   serial,
   integer,
   boolean,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -154,6 +155,8 @@ export const products = pgTable("products", {
   name: varchar("name").notNull(),
   description: text("description"),
   category: varchar("category"),
+  price: numeric("price", { precision: 10, scale: 2 }), // Prix avec 2 décimales
+  options: jsonb("options"), // Options flexibles (ex: [{name: "Option 1", price: 10.00}, ...])
   status: varchar("status").notNull().default("active"), // active, inactive, discontinued
   ownerId: varchar("owner_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -391,7 +394,13 @@ export const insertFileSchema = createInsertSchema(files).omit({ id: true, creat
 export const insertLabelSchema = createInsertSchema(labels).omit({ id: true });
 export const insertActivitySchema = createInsertSchema(activities).omit({ id: true, createdAt: true });
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  price: z.union([z.string(), z.number(), z.null()]).optional(), // Accepte string, number ou null
+  options: z.array(z.object({
+    name: z.string(),
+    price: z.number().optional(),
+  })).optional().nullable(), // Array d'options avec nom et prix optionnel
+});
 export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
 export const insertDiscoveryFieldConfigSchema = createInsertSchema(discoveryFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertDiscoveryTabSchema = createInsertSchema(discoveryTabs).omit({ id: true, createdAt: true, updatedAt: true });

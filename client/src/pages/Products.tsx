@@ -13,6 +13,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
+// Type pour les options de produit
+type ProductOption = {
+  name: string;
+  price?: number;
+};
+
 export default function Products() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
@@ -123,6 +129,8 @@ export default function Products() {
       name: "",
       description: "",
       category: "",
+      price: null,
+      options: [],
       status: "active",
       ownerId: "demo-user",
     },
@@ -133,6 +141,8 @@ export default function Products() {
       name: "",
       description: "",
       category: "",
+      price: null,
+      options: [],
       status: "active",
       ownerId: "demo-user",
     },
@@ -154,6 +164,8 @@ export default function Products() {
       name: product.name,
       description: product.description || "",
       category: product.category || "",
+      price: product.price ? parseFloat(product.price) : null,
+      options: (product.options as ProductOption[]) || [],
       status: product.status,
       ownerId: product.ownerId,
     });
@@ -239,6 +251,70 @@ export default function Products() {
                   placeholder="Description du produit"
                   rows={3}
                 />
+              </div>
+              <div>
+                <Label htmlFor="price">Prix (€)</Label>
+                <Input
+                  id="price"
+                  type="number"
+                  step="0.01"
+                  {...createForm.register("price", { 
+                    setValueAs: (v) => v === "" ? null : parseFloat(v) 
+                  })}
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <Label>Options</Label>
+                <div className="space-y-2">
+                  {(createForm.watch("options") || []).map((option, index: number) => (
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        placeholder="Nom de l'option"
+                        value={option.name}
+                        onChange={(e) => {
+                          const options = createForm.watch("options") || [];
+                          options[index] = { ...options[index], name: e.target.value };
+                          createForm.setValue("options", options);
+                        }}
+                      />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="Prix (optionnel)"
+                        value={option.price || ""}
+                        onChange={(e) => {
+                          const options = createForm.watch("options") || [];
+                          options[index] = { ...options[index], price: e.target.value ? parseFloat(e.target.value) : undefined };
+                          createForm.setValue("options", options);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          const options = createForm.watch("options") || [];
+                          createForm.setValue("options", options.filter((_, i: number) => i !== index));
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const options = createForm.watch("options") || [];
+                      createForm.setValue("options", [...options, { name: "", price: undefined }]);
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Ajouter une option
+                  </Button>
+                </div>
               </div>
               <div>
                 <Label htmlFor="status">Statut</Label>
@@ -335,6 +411,21 @@ export default function Products() {
                     {product.description && (
                       <p className="text-sm text-gray-700 line-clamp-2">{product.description}</p>
                     )}
+                    {product.price && (
+                      <p className="text-lg font-semibold text-gray-900">{parseFloat(product.price as string).toFixed(2)} €</p>
+                    )}
+                    {product.options && Array.isArray(product.options) && (product.options as ProductOption[]).length > 0 && (
+                      <div className="text-sm text-gray-600">
+                        <p className="font-medium">Options disponibles:</p>
+                        <ul className="ml-4 list-disc">
+                          {(product.options as ProductOption[]).map((option, index) => (
+                            <li key={index}>
+                              {option.name} {option.price ? `(+${option.price.toFixed(2)} €)` : ''}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -382,6 +473,70 @@ export default function Products() {
                   placeholder="Description du produit"
                   rows={3}
                 />
+              </div>
+              <div>
+                <Label htmlFor="edit-price">Prix (€)</Label>
+                <Input
+                  id="edit-price"
+                  type="number"
+                  step="0.01"
+                  {...editForm.register("price", { 
+                    setValueAs: (v) => v === "" ? null : parseFloat(v) 
+                  })}
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <Label>Options</Label>
+                <div className="space-y-2">
+                  {(editForm.watch("options") || []).map((option, index: number) => (
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        placeholder="Nom de l'option"
+                        value={option.name}
+                        onChange={(e) => {
+                          const options = editForm.watch("options") || [];
+                          options[index] = { ...options[index], name: e.target.value };
+                          editForm.setValue("options", options);
+                        }}
+                      />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="Prix (optionnel)"
+                        value={option.price || ""}
+                        onChange={(e) => {
+                          const options = editForm.watch("options") || [];
+                          options[index] = { ...options[index], price: e.target.value ? parseFloat(e.target.value) : undefined };
+                          editForm.setValue("options", options);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          const options = editForm.watch("options") || [];
+                          editForm.setValue("options", options.filter((_, i: number) => i !== index));
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const options = editForm.watch("options") || [];
+                      editForm.setValue("options", [...options, { name: "", price: undefined }]);
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Ajouter une option
+                  </Button>
+                </div>
               </div>
               <div>
                 <Label htmlFor="edit-status">Statut</Label>
