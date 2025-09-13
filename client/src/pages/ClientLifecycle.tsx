@@ -2862,14 +2862,14 @@ export default function ClientLifecycle() {
                   <Tabs 
                     defaultValue={
                       onboardingTabs
-                        .filter(tab => tab.isActive)
+                        .filter(tab => tab.isActive !== false)
                         .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
                     } 
                     className="w-full"
                   >
                     <TabsList className="grid grid-cols-2 md:grid-cols-3 gap-2 h-auto p-2">
                       {onboardingTabs
-                        .filter(tab => tab.isActive)
+                        .filter(tab => tab.isActive !== false)
                         .sort((a, b) => a.displayOrder - b.displayOrder)
                         .map((tab) => (
                           <TabsTrigger key={tab.key} value={tab.key} className="text-xs px-2 py-2 whitespace-normal text-center min-h-[40px]">
@@ -2880,7 +2880,7 @@ export default function ClientLifecycle() {
 
                     {/* Contenu dynamique basé sur les onglets et champs configurés */}
                     {onboardingTabs
-                      .filter(tab => tab.isActive)
+                      .filter(tab => tab.isActive !== false)
                       .sort((a, b) => a.displayOrder - b.displayOrder)
                       .map((tab) => {
                         // Récupérer les champs configurés pour cet onglet
