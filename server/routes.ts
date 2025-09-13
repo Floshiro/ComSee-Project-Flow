@@ -782,13 +782,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/client-lifecycle/:id", simulateDemoSession, async (req, res) => {
     try {
-      // Convertir les dates string en objets Date
       const data = { ...req.body };
-      if (data.kickoffDate) {
-        data.kickoffDate = new Date(data.kickoffDate);
-      }
-      if (data.validUntil) {
-        data.validUntil = new Date(data.validUntil);
+      
+      // Convertir toutes les dates string en objets Date ou null
+      const dateFields = [
+        'kickoffDate', 
+        'validUntil', 
+        'createdAt', 
+        'updatedAt',
+        'assignedAt',
+        'expiresAt'
+      ];
+      
+      dateFields.forEach(field => {
+        if (field in data) {
+          if (data[field] === '' || data[field] === null || data[field] === undefined) {
+            data[field] = null;
+          } else if (typeof data[field] === 'string') {
+            data[field] = new Date(data[field]);
+          }
+        }
+      });
+      
+      // Gérer aussi les dates potentielles dans discoveryData (JSON)
+      if (data.discoveryData && typeof data.discoveryData === 'object') {
+        Object.keys(data.discoveryData).forEach(key => {
+          if (key.toLowerCase().includes('date') || key.toLowerCase().includes('deadline')) {
+            const value = data.discoveryData[key];
+            if (value === '' || value === null || value === undefined) {
+              data.discoveryData[key] = null;
+            } else if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
+              data.discoveryData[key] = new Date(value);
+            }
+          }
+        });
       }
       
       const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), data);
