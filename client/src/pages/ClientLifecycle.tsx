@@ -15,6 +15,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
@@ -2859,27 +2860,28 @@ export default function ClientLifecycle() {
               {form.watch("stage") === "onboarding" && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
-                  <Tabs 
-                    key={`onboarding-tabs-${onboardingTabs?.length || 0}`}
-                    defaultValue={
-                      onboardingTabs && onboardingTabs.length > 0
-                        ? onboardingTabs
-                            .filter(tab => tab.isActive !== false)
-                            .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
-                        : "launch"
-                    } 
-                    className="w-full"
-                  >
-                    <TabsList className="grid grid-cols-2 md:grid-cols-3 gap-2 h-auto p-2">
-                      {onboardingTabs
-                        .filter(tab => tab.isActive !== false)
-                        .sort((a, b) => a.displayOrder - b.displayOrder)
-                        .map((tab) => (
-                          <TabsTrigger key={tab.key} value={tab.key} className="text-xs px-2 py-2 whitespace-normal text-center min-h-[40px]">
-                            {tab.label}
-                          </TabsTrigger>
-                        ))}
-                    </TabsList>
+                  {!onboardingTabs || onboardingTabs.length === 0 ? (
+                    <div className="text-gray-500">Chargement des onglets...</div>
+                  ) : (
+                    <Tabs 
+                      key={`onboarding-tabs-${onboardingTabs.length}`}
+                      defaultValue={
+                        onboardingTabs
+                          .filter(tab => tab.isActive !== false)
+                          .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
+                      } 
+                      className="w-full"
+                    >
+                      <TabsList className="grid grid-cols-3 w-full">
+                        {onboardingTabs
+                          .filter(tab => tab.isActive !== false)
+                          .sort((a, b) => a.displayOrder - b.displayOrder)
+                          .map((tab) => (
+                            <TabsTrigger key={tab.key} value={tab.key}>
+                              {tab.label}
+                            </TabsTrigger>
+                          ))}
+                      </TabsList>
 
                     {/* Contenu dynamique basé sur les onglets et champs configurés */}
                     {onboardingTabs
@@ -3215,6 +3217,7 @@ export default function ClientLifecycle() {
                         );
                       })}
                   </Tabs>
+                  )}
                 </div>
               )}
 
