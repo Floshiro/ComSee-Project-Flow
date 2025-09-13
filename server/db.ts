@@ -1100,4 +1100,42 @@ export class DatabaseStorage implements IStorage {
   async deleteOnboardingTab(id: number): Promise<void> {
     await db.delete(schema.onboardingTabs).where(eq(schema.onboardingTabs.id, id));
   }
+  
+  // Onboarding field config operations
+  async getOnboardingFieldConfigs(): Promise<OnboardingFieldConfig[]> {
+    return await db
+      .select()
+      .from(schema.onboardingFieldConfigs)
+      .where(eq(schema.onboardingFieldConfigs.isActive, true))
+      .orderBy(schema.onboardingFieldConfigs.displayOrder);
+  }
+
+  async getOnboardingFieldConfig(id: number): Promise<OnboardingFieldConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(schema.onboardingFieldConfigs)
+      .where(eq(schema.onboardingFieldConfigs.id, id));
+    return config;
+  }
+
+  async createOnboardingFieldConfig(configData: InsertOnboardingFieldConfig): Promise<OnboardingFieldConfig> {
+    const [config] = await db
+      .insert(schema.onboardingFieldConfigs)
+      .values(configData)
+      .returning();
+    return config;
+  }
+
+  async updateOnboardingFieldConfig(id: number, configData: Partial<InsertOnboardingFieldConfig>): Promise<OnboardingFieldConfig> {
+    const [config] = await db
+      .update(schema.onboardingFieldConfigs)
+      .set({ ...configData, updatedAt: new Date() })
+      .where(eq(schema.onboardingFieldConfigs.id, id))
+      .returning();
+    return config;
+  }
+
+  async deleteOnboardingFieldConfig(id: number): Promise<void> {
+    await db.delete(schema.onboardingFieldConfigs).where(eq(schema.onboardingFieldConfigs.id, id));
+  }
 }
