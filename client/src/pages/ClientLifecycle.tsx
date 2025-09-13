@@ -2868,15 +2868,151 @@ export default function ClientLifecycle() {
                     </TabsList>
                     
                     <TabsContent value="launch" className="space-y-4 mt-4">
-                      <div>Contenu de l'onglet Lancement</div>
+                      <FormField
+                        control={form.control}
+                        name="kickoffDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Date de lancement</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="date"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Date officielle de démarrage du projet
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="teamAssignment"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Équipe assignée</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Chef de projet : [Nom]\nDéveloppeur principal : [Nom]\nDesigner UX : [Nom]..."
+                                rows={4}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Membres de l'équipe et leurs rôles
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="communicationPlan"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Plan de communication</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Réunion hebdomadaire : Lundi 10h\n- Point quotidien : 9h30\n- Rapport mensuel : Premier vendredi du mois..."
+                                rows={4}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Fréquence et format des communications
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </TabsContent>
                     
                     <TabsContent value="planning" className="space-y-4 mt-4">
-                      <div>Contenu de l'onglet Planning</div>
+                      <FormField
+                        control={form.control}
+                        name="milestones"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Jalons du projet</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Phase 1 - Conception (2 semaines) :\n- Wireframes\n- Maquettes\n\nPhase 2 - Développement (4 semaines) :\n- Frontend\n- Backend\n- Intégrations..."
+                                rows={6}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Étapes clés et livrables associés
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="deliverables"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Livrables</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Maquettes haute fidélité\n- Code source documenté\n- Guide d'utilisation\n- Formation équipe client..."
+                                rows={4}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Liste des éléments à livrer au client
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </TabsContent>
                     
                     <TabsContent value="risks" className="space-y-4 mt-4">
-                      <div>Contenu de l'onglet Risques</div>
+                      <FormField
+                        control={form.control}
+                        name="riskAssessment"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Évaluation des risques</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Risque 1 : Retard de livraison des contenus client\nImpact : Moyen\nProbabilité : Élevée\n\nRisque 2 : Changement de scope en cours de projet\nImpact : Élevé\nProbabilité : Moyenne..."
+                                rows={5}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Identification et analyse des risques potentiels
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="contingencyPlan"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Plan de contingence</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Actions de secours en cas de problème majeur..."
+                                rows={3}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Solutions de repli et alternatives
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </TabsContent>
 
                     {/* Contenu dynamique basé sur les onglets et champs configurés */}
@@ -3906,38 +4042,70 @@ export default function ClientLifecycle() {
 
                 {/* Tab Onboarding */}
                 <TabsContent value="onboarding" className="space-y-4 mt-4">
-                  <div className="grid gap-4">
-                    {viewingLifecycle.kickoffDate && (
-                      <div>
-                        <Label className="text-sm font-medium">Date de lancement</Label>
-                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.kickoffDate}</p>
+                  <Tabs defaultValue="launch" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                      <TabsTrigger value="launch">Lancement</TabsTrigger>
+                      <TabsTrigger value="planning">Planning</TabsTrigger>
+                      <TabsTrigger value="risks">Risques</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="launch" className="space-y-4 mt-4">
+                      <div className="grid gap-4">
+                        {viewingLifecycle.kickoffDate && (
+                          <div>
+                            <Label className="text-sm font-medium">Date de lancement</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.kickoffDate}</p>
+                          </div>
+                        )}
+                        {viewingLifecycle.teamAssignment && (
+                          <div>
+                            <Label className="text-sm font-medium">Équipe assignée</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.teamAssignment}</p>
+                          </div>
+                        )}
+                        {viewingLifecycle.communicationPlan && (
+                          <div>
+                            <Label className="text-sm font-medium">Plan de communication</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.communicationPlan}</p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {viewingLifecycle.teamAssignment && (
-                      <div>
-                        <Label className="text-sm font-medium">Équipe assignée</Label>
-                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.teamAssignment}</p>
+                    </TabsContent>
+                    
+                    <TabsContent value="planning" className="space-y-4 mt-4">
+                      <div className="grid gap-4">
+                        {viewingLifecycle.milestones && (
+                          <div>
+                            <Label className="text-sm font-medium">Jalons du projet</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.milestones}</p>
+                          </div>
+                        )}
+                        {viewingLifecycle.deliverables && (
+                          <div>
+                            <Label className="text-sm font-medium">Livrables</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.deliverables}</p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {viewingLifecycle.communicationPlan && (
-                      <div>
-                        <Label className="text-sm font-medium">Plan de communication</Label>
-                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.communicationPlan}</p>
+                    </TabsContent>
+                    
+                    <TabsContent value="risks" className="space-y-4 mt-4">
+                      <div className="grid gap-4">
+                        {viewingLifecycle.riskAssessment && (
+                          <div>
+                            <Label className="text-sm font-medium">Évaluation des risques</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.riskAssessment}</p>
+                          </div>
+                        )}
+                        {viewingLifecycle.contingencyPlan && (
+                          <div>
+                            <Label className="text-sm font-medium">Plan de contingence</Label>
+                            <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.contingencyPlan}</p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {viewingLifecycle.milestones && (
-                      <div>
-                        <Label className="text-sm font-medium">Jalons du projet</Label>
-                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.milestones}</p>
-                      </div>
-                    )}
-                    {viewingLifecycle.riskAssessment && (
-                      <div>
-                        <Label className="text-sm font-medium">Évaluation des risques</Label>
-                        <p className="text-sm text-gray-600 mt-1">{viewingLifecycle.riskAssessment}</p>
-                      </div>
-                    )}
-                  </div>
+                    </TabsContent>
+                  </Tabs>
                 </TabsContent>
 
                 {/* Tab Cahier des charges */}
