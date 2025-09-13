@@ -763,6 +763,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         ownerId: "demo-user",
       };
+      
+      // Convertir les dates string en objets Date
+      if (lifecycleData.kickoffDate) {
+        lifecycleData.kickoffDate = new Date(lifecycleData.kickoffDate);
+      }
+      if (lifecycleData.validUntil) {
+        lifecycleData.validUntil = new Date(lifecycleData.validUntil);
+      }
+      
       const lifecycle = await storage.createClientLifecycle(lifecycleData);
       res.status(201).json(lifecycle);
     } catch (error) {
@@ -773,7 +782,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/client-lifecycle/:id", simulateDemoSession, async (req, res) => {
     try {
-      const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), req.body);
+      // Convertir les dates string en objets Date
+      const data = { ...req.body };
+      if (data.kickoffDate) {
+        data.kickoffDate = new Date(data.kickoffDate);
+      }
+      if (data.validUntil) {
+        data.validUntil = new Date(data.validUntil);
+      }
+      
+      const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), data);
       res.json(lifecycle);
     } catch (error) {
       console.error("Error updating client lifecycle:", error);
