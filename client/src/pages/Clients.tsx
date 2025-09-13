@@ -292,7 +292,7 @@ export default function Clients() {
                     <FormItem>
                       <FormLabel>Adresse</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="123 rue de la Paix, 75001 Paris" {...field} />
+                        <Textarea placeholder="123 rue de la Paix, 75001 Paris" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -330,7 +330,7 @@ export default function Clients() {
                     <FormItem>
                       <FormLabel>Notes</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Informations supplémentaires..." {...field} />
+                        <Textarea placeholder="Informations supplémentaires..." {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -365,7 +365,7 @@ export default function Clients() {
                     <FormItem>
                       <FormLabel>Entreprise</FormLabel>
                       <FormControl>
-                        <Input placeholder="TechCorp" {...field} />
+                        <Input placeholder="TechCorp" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -379,7 +379,7 @@ export default function Clients() {
                     <FormItem>
                       <FormLabel>Adresse</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="123 rue de la Paix, 75001 Paris" {...field} />
+                        <Textarea placeholder="123 rue de la Paix, 75001 Paris" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -417,7 +417,7 @@ export default function Clients() {
                     <FormItem>
                       <FormLabel>Notes</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Informations supplémentaires..." {...field} />
+                        <Textarea placeholder="Informations supplémentaires..." {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -510,7 +510,7 @@ export default function Clients() {
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => setLocation(`/client-lifecycle?clientId=${client.id}`)}
+                    onClick={() => setLocation(`/client-documents?clientId=${client.id}`)}
                   >
                     <FolderOpen className="h-4 w-4 mr-1" />
                     Dossier
