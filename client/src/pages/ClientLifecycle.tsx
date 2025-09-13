@@ -2856,11 +2856,11 @@ export default function ClientLifecycle() {
               )}
 
               {/* Section Onboarding - visible seulement pour l'étape onboarding */}
-              {console.log("Stage actuel:", form.watch("stage"), "Tabs onboarding:", onboardingTabs)}
               {form.watch("stage") === "onboarding" && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
                   <Tabs 
+                    key={`onboarding-tabs-${onboardingTabs?.length || 0}`}
                     defaultValue={
                       onboardingTabs && onboardingTabs.length > 0
                         ? onboardingTabs
