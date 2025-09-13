@@ -544,6 +544,41 @@ export default function DiscoveryFieldsAdmin() {
             <CardContent>
               {isEditingTabs ? (
                 <div className="space-y-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <p className="text-sm text-gray-600">Modifiez les noms des onglets ou supprimez ceux qui ne sont plus nécessaires</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          // Créer un nouvel onglet avec des valeurs par défaut
+                          const newTab = await apiRequest("POST", "/api/discovery-tabs", {
+                            key: `tab_${Date.now()}`,
+                            label: "Nouvel onglet",
+                            displayOrder: editingTabs.length,
+                            isActive: true
+                          });
+                          
+                          // Ajouter le nouvel onglet à la liste locale
+                          setEditingTabs([...editingTabs, newTab]);
+                          
+                          toast({
+                            title: "Succès",
+                            description: "Nouvel onglet ajouté",
+                          });
+                        } catch (error) {
+                          toast({
+                            title: "Erreur",
+                            description: "Erreur lors de l'ajout de l'onglet",
+                            variant: "destructive",
+                          });
+                        }
+                      }}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Ajouter un onglet
+                    </Button>
+                  </div>
                   {editingTabs.map((tab, index) => (
                     <div key={tab.id} className="flex items-center gap-3">
                       <Label className="w-32 text-sm font-medium">
@@ -569,6 +604,11 @@ export default function DiscoveryFieldsAdmin() {
                       </Button>
                     </div>
                   ))}
+                  {editingTabs.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      Aucun onglet disponible. Cliquez sur "Ajouter un onglet" pour commencer.
+                    </div>
+                  )}
                   <div className="flex justify-end gap-2 mt-6">
                     <Button
                       variant="outline"
