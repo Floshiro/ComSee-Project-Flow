@@ -2860,12 +2860,18 @@ export default function ClientLifecycle() {
               {form.watch("stage") === "onboarding" && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
-                  <Tabs defaultValue="launch" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
-                      <TabsTrigger value="launch">Lancement</TabsTrigger>
-                      <TabsTrigger value="planning">Planning</TabsTrigger>
-                      <TabsTrigger value="risks">Risques</TabsTrigger>
-                    </TabsList>
+                  {onboardingTabs && onboardingTabs.length > 0 ? (
+                    <Tabs defaultValue={onboardingTabs[0]?.key || "launch"} className="w-full">
+                      <TabsList className="grid w-full grid-cols-3">
+                        {onboardingTabs
+                          .filter(tab => tab.isActive !== false)
+                          .sort((a, b) => a.displayOrder - b.displayOrder)
+                          .map((tab) => (
+                            <TabsTrigger key={tab.key} value={tab.key}>
+                              {tab.label}
+                            </TabsTrigger>
+                          ))}
+                      </TabsList>
                     
                     <TabsContent value="launch" className="space-y-4 mt-4">
                       <FormField
@@ -3014,60 +3020,188 @@ export default function ClientLifecycle() {
                         )}
                       />
                     </TabsContent>
+                  </Tabs>
+                  ) : (
+                    <div className="text-gray-500">Aucun onglet d'onboarding configuré</div>
+                  )}
+                </div>
+              )}
 
-                    {/* Contenu dynamique basé sur les onglets et champs configurés */}
-                    {false && onboardingTabs
-                      .filter(tab => tab.isActive !== false)
-                      .sort((a, b) => a.displayOrder - b.displayOrder)
-                      .map((tab) => {
-                        // Récupérer les champs configurés pour cet onglet
-                        const tabFields = onboardingFieldConfigs
-                          .filter(field => field.tabSection === tab.key && field.isActive)
-                          .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
-                        
-                        return (
-                          <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
-                            {tabFields.length > 0 ? (
-                              tabFields.map((fieldConfig) => {
-                                // Générer dynamiquement les champs basés sur leur type
-                                switch(fieldConfig.type) {
-                                  case 'text':
-                                  case 'email':
-                                  case 'tel':
-                                  case 'url':
-                                  case 'number':
-                                  case 'date':
-                                    return (
-                                      <FormField
-                                        key={fieldConfig.id}
-                                        control={form.control}
-                                        name={fieldConfig.fieldKey as any}
-                                        render={({ field }) => (
-                                          <FormItem>
-                                            <FormLabel>
-                                              {fieldConfig.label}
-                                              {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
-                                            </FormLabel>
-                                            <FormControl>
-                                              <Input 
-                                                type={fieldConfig.type}
-                                                placeholder={fieldConfig.placeholder || ""}
-                                                {...field}
-                                              />
-                                            </FormControl>
-                                            <FormMessage />
-                                          </FormItem>
-                                        )}
-                                      />
-                                    );
-                                    
-                                  case 'textarea':
-                                    return (
-                                      <FormField
-                                        key={fieldConfig.id}
-                                        control={form.control}
-                                        name={fieldConfig.fieldKey as any}
-                                        render={({ field }) => (
+              {/* Section Cahier des charges - visible seulement pour l'étape specification */}
+              {form.watch("stage") === "specification" && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Cahier des charges</h3>
+                  <Tabs defaultValue="functional" className="w-full">
+                    <TabsList className="grid grid-cols-4 w-full">
+                      <TabsTrigger value="functional">Fonctionnel</TabsTrigger>
+                      <TabsTrigger value="technical">Technique</TabsTrigger>
+                      <TabsTrigger value="ux">UX/UI</TabsTrigger>
+                      <TabsTrigger value="security">Sécurité</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="functional" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="functionalRequirements"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Exigences fonctionnelles</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Gestion des utilisateurs et des rôles\n- Fonctionnalités de recherche avancée\n- Export des données en CSV/PDF\n- Notifications en temps réel..."
+                                rows={6}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Fonctionnalités et cas d'usage principaux
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    <TabsContent value="technical" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="technicalRequirements"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Exigences techniques</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Technologies imposées (React, Node.js...)\n- Performance (temps de chargement < 2s)\n- Compatibilité navigateurs\n- Infrastructure Cloud..."
+                                rows={6}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Contraintes techniques et infrastructure
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    <TabsContent value="ux" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="uiUxRequirements"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Exigences UI/UX</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Design responsive mobile-first\n- Charte graphique à respecter\n- Interface intuitive sans formation\n- Dark mode optionnel..."
+                                rows={5}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Design et expérience utilisateur
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="accessibilityRequirements"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Accessibilité</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Conformité WCAG 2.1 niveau AA\n- Navigation au clavier\n- Compatibilité lecteurs d'écran\n- Contraste élevé..."
+                                rows={4}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Standards d'accessibilité à respecter
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+
+                    <TabsContent value="security" className="space-y-4 mt-4">
+                      <FormField
+                        control={form.control}
+                        name="securityRequirements"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Exigences de sécurité</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="- Authentification à deux facteurs\n- Chiffrement des données sensibles\n- Audit trail complet\n- Conformité RGPD..."
+                                rows={5}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Mesures de sécurité et conformité
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              )}
+            </form>
+          </Form>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
+              Annuler
+            </Button>
+            <Button 
+              type="submit"
+              form="create-lifecycle-form"
+              disabled={createMutation.isPending}
+            >
+              {createMutation.isPending ? "Création..." : editingLifecycle ? "Modifier" : "Créer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de visualisation */}
+      <Dialog open={isDetailModalOpen} onOpenChange={(open) => { 
+        setIsDetailModalOpen(open); 
+        if (!open) setViewingLifecycle(null); 
+      }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Détails du dossier</DialogTitle>
+          </DialogHeader>
+          {viewingLifecycle ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-semibold">{viewingLifecycle.title}</h3>
+                <Badge className={statusConfig[viewingLifecycle.status as keyof typeof statusConfig].color}>
+                  {statusConfig[viewingLifecycle.status as keyof typeof statusConfig].label}
+                </Badge>
+              </div>
+              <div className="text-sm text-gray-600">
+                Étape: {stageConfig[viewingLifecycle.stage as keyof typeof stageConfig].label} · 
+                Priorité: {priorityConfig[viewingLifecycle.priority as keyof typeof priorityConfig].label}
+              </div>
+              {viewingLifecycle.description && <p>{viewingLifecycle.description}</p>}
+            </div>
+          ) : (
+            <div>Chargement...</div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
                                           <FormItem>
                                             <FormLabel>
                                               {fieldConfig.label}
