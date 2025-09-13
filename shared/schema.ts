@@ -334,6 +334,22 @@ export const onboardingTabs = pgTable("onboarding_tabs", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Configuration des champs onboarding  
+export const onboardingFieldConfigs = pgTable("onboarding_field_configs", {
+  id: serial("id").primaryKey(),
+  fieldKey: varchar("field_key").notNull(), // Clé unique du champ
+  label: varchar("label").notNull(), // Libellé affiché
+  type: varchar("type").notNull(), // text, textarea, select, checkbox, etc.
+  required: boolean("required").default(false),
+  placeholder: varchar("placeholder"),
+  options: text("options"), // JSON pour les options de select/radio
+  tabSection: varchar("tab_section").notNull(), // launch, planning, risks, etc.
+  displayOrder: integer("display_order").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Contacts des clients (entreprises)
 export const clientContacts = pgTable("client_contacts", {
   id: serial("id").primaryKey(),
@@ -377,6 +393,7 @@ export const insertClientProductSchema = createInsertSchema(clientProducts).omit
 export const insertDiscoveryFieldConfigSchema = createInsertSchema(discoveryFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertDiscoveryTabSchema = createInsertSchema(discoveryTabs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertOnboardingTabSchema = createInsertSchema(onboardingTabs).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertOnboardingFieldConfigSchema = createInsertSchema(onboardingFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
 
 
@@ -416,6 +433,8 @@ export type DiscoveryTab = typeof discoveryTabs.$inferSelect;
 export type InsertDiscoveryTab = z.infer<typeof insertDiscoveryTabSchema>;
 export type OnboardingTab = typeof onboardingTabs.$inferSelect;
 export type InsertOnboardingTab = z.infer<typeof insertOnboardingTabSchema>;
+export type OnboardingFieldConfig = typeof onboardingFieldConfigs.$inferSelect;
+export type InsertOnboardingFieldConfig = z.infer<typeof insertOnboardingFieldConfigSchema>;
 export type ClientContact = typeof clientContacts.$inferSelect;
 export type InsertClientContact = z.infer<typeof insertClientContactSchema>;
 
