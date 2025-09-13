@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
@@ -118,6 +118,36 @@ export default function Clients() {
     },
   });
 
+  // Mutation pour supprimer un client
+  const deleteClientMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/clients/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete client');
+      }
+
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({
+        title: "Succès",
+        description: "Client supprimé avec succès !",
+      });
+    },
+    onError: (error) => {
+      console.error('Error deleting client:', error);
+      toast({
+        title: "Erreur",
+        description: "Échec de la suppression du client. Veuillez réessayer.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const form = useForm<InsertClient>({
     resolver: zodResolver(insertClientSchema),
     defaultValues: {
@@ -211,6 +241,12 @@ export default function Clients() {
       ownerId: client.ownerId,
     });
     setIsEditModalOpen(true);
+  };
+
+  const handleDeleteClient = (client: Client) => {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le client "${client.company || client.name}" ? Cette action est irréversible.`)) {
+      deleteClientMutation.mutate(client.id);
+    }
   };
 
   return (
@@ -502,6 +538,15 @@ export default function Clients() {
                   >
                     <Package className="h-4 w-4 mr-1" />
                     Produits
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleDeleteClient(client)}
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" />
+                    Supprimer
                   </Button>
                 </div>
               </div>
