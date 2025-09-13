@@ -55,7 +55,9 @@ import type {
   DiscoveryFieldConfig,
   InsertDiscoveryFieldConfig,
   DiscoveryTab,
-  InsertDiscoveryTab
+  InsertDiscoveryTab,
+  OnboardingTab,
+  InsertOnboardingTab
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -1051,5 +1053,51 @@ export class DatabaseStorage implements IStorage {
   
   async deleteDiscoveryTab(id: number): Promise<void> {
     await db.delete(schema.discoveryTabs).where(eq(schema.discoveryTabs.id, id));
+  }
+  
+  // Onboarding tabs operations
+  async getOnboardingTabs(): Promise<OnboardingTab[]> {
+    return await db
+      .select()
+      .from(schema.onboardingTabs)
+      .where(eq(schema.onboardingTabs.isActive, true))
+      .orderBy(schema.onboardingTabs.displayOrder);
+  }
+  
+  async getOnboardingTab(id: number): Promise<OnboardingTab | undefined> {
+    const [tab] = await db
+      .select()
+      .from(schema.onboardingTabs)
+      .where(eq(schema.onboardingTabs.id, id));
+    return tab;
+  }
+  
+  async getOnboardingTabByKey(key: string): Promise<OnboardingTab | undefined> {
+    const [tab] = await db
+      .select()
+      .from(schema.onboardingTabs)
+      .where(eq(schema.onboardingTabs.key, key));
+    return tab;
+  }
+  
+  async createOnboardingTab(tabData: InsertOnboardingTab): Promise<OnboardingTab> {
+    const [tab] = await db
+      .insert(schema.onboardingTabs)
+      .values(tabData)
+      .returning();
+    return tab;
+  }
+  
+  async updateOnboardingTab(id: number, tabData: Partial<InsertOnboardingTab>): Promise<OnboardingTab> {
+    const [tab] = await db
+      .update(schema.onboardingTabs)
+      .set({ ...tabData, updatedAt: new Date() })
+      .where(eq(schema.onboardingTabs.id, id))
+      .returning();
+    return tab;
+  }
+  
+  async deleteOnboardingTab(id: number): Promise<void> {
+    await db.delete(schema.onboardingTabs).where(eq(schema.onboardingTabs.id, id));
   }
 }

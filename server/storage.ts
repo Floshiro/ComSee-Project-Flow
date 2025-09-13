@@ -72,6 +72,8 @@ import {
   type InsertDiscoveryTab,
   type DiscoveryFieldConfig,
   type InsertDiscoveryFieldConfig,
+  type OnboardingTab,
+  type InsertOnboardingTab,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -224,6 +226,14 @@ export interface IStorage {
   createDiscoveryTab(tab: InsertDiscoveryTab): Promise<DiscoveryTab>;
   updateDiscoveryTab(id: number, tab: Partial<InsertDiscoveryTab>): Promise<DiscoveryTab>;
   deleteDiscoveryTab(id: number): Promise<void>;
+  
+  // Onboarding tabs operations
+  getOnboardingTabs(): Promise<OnboardingTab[]>;
+  getOnboardingTab(id: number): Promise<OnboardingTab | undefined>;
+  getOnboardingTabByKey(key: string): Promise<OnboardingTab | undefined>;
+  createOnboardingTab(tab: InsertOnboardingTab): Promise<OnboardingTab>;
+  updateOnboardingTab(id: number, tab: Partial<InsertOnboardingTab>): Promise<OnboardingTab>;
+  deleteOnboardingTab(id: number): Promise<void>;
 }
 
 // Import and export DatabaseStorage

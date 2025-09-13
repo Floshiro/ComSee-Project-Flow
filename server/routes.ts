@@ -20,6 +20,7 @@ import {
   insertTemplateTaskSchema,
   insertDiscoveryFieldConfigSchema,
   insertDiscoveryTabSchema,
+  insertOnboardingTabSchema,
   insertClientContactSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
@@ -1517,6 +1518,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting discovery tab:", error);
       res.status(500).json({ message: "Failed to delete discovery tab" });
+    }
+  });
+  
+  // Onboarding tabs routes
+  app.get("/api/onboarding-tabs", async (req, res) => {
+    try {
+      let tabs = await storage.getOnboardingTabs();
+      
+      // Si aucun onglet n'existe, initialiser avec les valeurs par défaut
+      if (!tabs || tabs.length === 0) {
+        const defaultTabs = [
+          { key: "launch", label: "Lancement", displayOrder: 1, isActive: true },
+          { key: "planning", label: "Planning", displayOrder: 2, isActive: true },
+          { key: "risks", label: "Risques", displayOrder: 3, isActive: true }
+        ];
+        
+        // Créer les onglets par défaut
+        for (const tab of defaultTabs) {
+          await storage.createOnboardingTab(tab);
+        }
+        
+        // Récupérer les onglets créés
+        tabs = await storage.getOnboardingTabs();
+      }
+      
+      res.json(tabs);
+    } catch (error) {
+      console.error("Error fetching onboarding tabs:", error);
+      res.status(500).json({ message: "Failed to fetch onboarding tabs" });
+    }
+  });
+  
+  app.get("/api/onboarding-tabs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const tab = await storage.getOnboardingTab(id);
+      
+      if (!tab) {
+        return res.status(404).json({ message: "Tab not found" });
+      }
+      
+      res.json(tab);
+    } catch (error) {
+      console.error("Error fetching onboarding tab:", error);
+      res.status(500).json({ message: "Failed to fetch onboarding tab" });
+    }
+  });
+  
+  app.post("/api/onboarding-tabs", async (req, res) => {
+    try {
+      const validatedData = insertOnboardingTabSchema.parse(req.body);
+      const tab = await storage.createOnboardingTab(validatedData);
+      res.status(201).json(tab);
+    } catch (error) {
+      console.error("Error creating onboarding tab:", error);
+      res.status(500).json({ message: "Failed to create onboarding tab" });
+    }
+  });
+  
+  app.put("/api/onboarding-tabs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertOnboardingTabSchema.partial().parse(req.body);
+      const tab = await storage.updateOnboardingTab(id, validatedData);
+      res.json(tab);
+    } catch (error) {
+      console.error("Error updating onboarding tab:", error);
+      res.status(500).json({ message: "Failed to update onboarding tab" });
+    }
+  });
+  
+  app.delete("/api/onboarding-tabs/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteOnboardingTab(id);
+      res.json({ message: "Tab deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting onboarding tab:", error);
+      res.status(500).json({ message: "Failed to delete onboarding tab" });
     }
   });
 
