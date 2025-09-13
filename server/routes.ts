@@ -739,7 +739,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/client-lifecycle", simulateDemoSession, async (req, res) => {
     try {
       const lifecycles = await storage.getClientLifecycles("demo-user");
-      res.json(lifecycles);
+      // Fusionner les champs dynamiques avec les champs standards
+      const mergedLifecycles = lifecycles.map(lifecycle => {
+        if (lifecycle.dynamicFields && typeof lifecycle.dynamicFields === 'object') {
+          return { ...lifecycle, ...lifecycle.dynamicFields };
+        }
+        return lifecycle;
+      });
+      res.json(mergedLifecycles);
     } catch (error) {
       console.error("Error fetching client lifecycles:", error);
       res.status(500).json({ message: "Failed to fetch client lifecycles" });
@@ -752,7 +759,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!lifecycle) {
         return res.status(404).json({ message: "Client lifecycle not found" });
       }
-      res.json(lifecycle);
+      // Fusionner les champs dynamiques avec les champs standards
+      let mergedLifecycle = lifecycle;
+      if (lifecycle.dynamicFields && typeof lifecycle.dynamicFields === 'object') {
+        mergedLifecycle = { ...lifecycle, ...lifecycle.dynamicFields };
+      }
+      res.json(mergedLifecycle);
     } catch (error) {
       console.error("Error fetching client lifecycle:", error);
       res.status(500).json({ message: "Failed to fetch client lifecycle" });
@@ -761,10 +773,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/client-lifecycle", simulateDemoSession, async (req, res) => {
     try {
-      const lifecycleData = {
-        ...req.body,
+      const { ...data } = req.body;
+      
+      // Liste des champs connus du schéma
+      const knownFields = [
+        'clientId', 'stage', 'title', 'description', 'status', 'priority',
+        'businessContext', 'objectives', 'budget', 'timeline', 'contactPerson',
+        'companyPresentation', 'businessObjectives', 'currentProblem', 'longTermVision', 'budgetRange',
+        'timelineExpected', 'mainTargets', 'prioritySegments', 'clientPainPoints', 'buyingMotivations',
+        'customerJourney', 'mainProductsServices', 'uniqueDifferentiators', 'identifiedCompetitors',
+        'competitiveBenchmark', 'existingBrandingAssets', 'communicationTone', 'visualUniverse',
+        'currentWebState', 'expectedFeatures', 'desiredStructure', 'currentSeo', 'trackingAnalytics',
+        'thirdPartyTools', 'usedChannels', 'campaignHistory', 'acquisitionObjectives', 'advertisingTargets',
+        'retargetingStrategy', 'mainContactPerson', 'involvedTeam', 'validationWorkflow', 'clientAvailability',
+        'expectedInvolvement', 'legalConstraints', 'technicalConstraints', 'identifiedRisks', 'planB',
+        'expectedDeliverables', 'successIndicators', 'postProjectMaintenance', 'futureEvolution',
+        'finalSummary', 'checkedValidations', 'signedAgreement', 'selectedProducts', 'companySize',
+        'currentSolution', 'painPoints', 'successCriteria', 'stakeholders', 'proposedSolution',
+        'deliverables', 'pricing', 'termsConditions', 'validUntil', 'quoteNumber', 'kickoffDate',
+        'teamAssignment', 'communicationPlan', 'milestones', 'riskAssessment', 'functionalRequirements',
+        'technicalRequirements', 'uiUxRequirements', 'integrationRequirements', 'performanceRequirements',
+        'securityRequirements', 'acceptanceCriteria', 'userStories', 'contingencyPlan',
+        'accessibilityRequirements', 'assignedTo'
+      ];
+      
+      // Séparer les champs connus des champs dynamiques
+      const lifecycleData: any = {
         ownerId: "demo-user",
       };
+      const dynamicFields: any = {};
+      
+      Object.keys(data).forEach(key => {
+        if (knownFields.includes(key)) {
+          lifecycleData[key] = data[key];
+        } else {
+          // Champ dynamique
+          dynamicFields[key] = data[key];
+        }
+      });
+      
+      // Ajouter les champs dynamiques dans la colonne JSONB
+      if (Object.keys(dynamicFields).length > 0) {
+        lifecycleData.dynamicFields = dynamicFields;
+      }
       
       // Convertir les dates string en objets Date
       if (lifecycleData.kickoffDate) {
@@ -784,7 +835,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/client-lifecycle/:id", simulateDemoSession, async (req, res) => {
     try {
-      const data = { ...req.body };
+      const { ...data } = req.body;
+      
+      // Liste des champs connus du schéma
+      const knownFields = [
+        'clientId', 'stage', 'title', 'description', 'status', 'priority',
+        'businessContext', 'objectives', 'budget', 'timeline', 'contactPerson',
+        'companyPresentation', 'businessObjectives', 'currentProblem', 'longTermVision', 'budgetRange',
+        'timelineExpected', 'mainTargets', 'prioritySegments', 'clientPainPoints', 'buyingMotivations',
+        'customerJourney', 'mainProductsServices', 'uniqueDifferentiators', 'identifiedCompetitors',
+        'competitiveBenchmark', 'existingBrandingAssets', 'communicationTone', 'visualUniverse',
+        'currentWebState', 'expectedFeatures', 'desiredStructure', 'currentSeo', 'trackingAnalytics',
+        'thirdPartyTools', 'usedChannels', 'campaignHistory', 'acquisitionObjectives', 'advertisingTargets',
+        'retargetingStrategy', 'mainContactPerson', 'involvedTeam', 'validationWorkflow', 'clientAvailability',
+        'expectedInvolvement', 'legalConstraints', 'technicalConstraints', 'identifiedRisks', 'planB',
+        'expectedDeliverables', 'successIndicators', 'postProjectMaintenance', 'futureEvolution',
+        'finalSummary', 'checkedValidations', 'signedAgreement', 'selectedProducts', 'companySize',
+        'currentSolution', 'painPoints', 'successCriteria', 'stakeholders', 'proposedSolution',
+        'deliverables', 'pricing', 'termsConditions', 'validUntil', 'quoteNumber', 'kickoffDate',
+        'teamAssignment', 'communicationPlan', 'milestones', 'riskAssessment', 'functionalRequirements',
+        'technicalRequirements', 'uiUxRequirements', 'integrationRequirements', 'performanceRequirements',
+        'securityRequirements', 'acceptanceCriteria', 'userStories', 'contingencyPlan',
+        'accessibilityRequirements', 'assignedTo', 'createdAt', 'updatedAt', 'ownerId', 'parentId',
+        'discoveryData', 'dynamicFields'
+      ];
+      
+      // Récupérer l'existant pour fusionner les champs dynamiques
+      const existing = await storage.getClientLifecycle(parseInt(req.params.id));
+      const existingDynamicFields = existing?.dynamicFields || {};
+      
+      // Séparer les champs connus des champs dynamiques
+      const lifecycleData: any = {};
+      const dynamicFields: any = { ...existingDynamicFields };
+      
+      Object.keys(data).forEach(key => {
+        if (knownFields.includes(key)) {
+          lifecycleData[key] = data[key];
+        } else {
+          // Champ dynamique
+          dynamicFields[key] = data[key];
+        }
+      });
+      
+      // Ajouter les champs dynamiques dans la colonne JSONB
+      lifecycleData.dynamicFields = dynamicFields;
       
       // Convertir toutes les dates string en objets Date ou null
       const dateFields = [
@@ -797,30 +891,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ];
       
       dateFields.forEach(field => {
-        if (field in data) {
-          if (data[field] === '' || data[field] === null || data[field] === undefined) {
-            data[field] = null;
-          } else if (typeof data[field] === 'string') {
-            data[field] = new Date(data[field]);
+        if (field in lifecycleData) {
+          if (lifecycleData[field] === '' || lifecycleData[field] === null || lifecycleData[field] === undefined) {
+            lifecycleData[field] = null;
+          } else if (typeof lifecycleData[field] === 'string') {
+            lifecycleData[field] = new Date(lifecycleData[field]);
           }
         }
       });
       
       // Gérer aussi les dates potentielles dans discoveryData (JSON)
-      if (data.discoveryData && typeof data.discoveryData === 'object') {
-        Object.keys(data.discoveryData).forEach(key => {
+      if (lifecycleData.discoveryData && typeof lifecycleData.discoveryData === 'object') {
+        Object.keys(lifecycleData.discoveryData).forEach(key => {
           if (key.toLowerCase().includes('date') || key.toLowerCase().includes('deadline')) {
-            const value = data.discoveryData[key];
+            const value = lifecycleData.discoveryData[key];
             if (value === '' || value === null || value === undefined) {
-              data.discoveryData[key] = null;
+              lifecycleData.discoveryData[key] = null;
             } else if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
-              data.discoveryData[key] = new Date(value);
+              lifecycleData.discoveryData[key] = new Date(value);
             }
           }
         });
       }
       
-      const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), data);
+      const lifecycle = await storage.updateClientLifecycle(parseInt(req.params.id), lifecycleData);
       res.json(lifecycle);
     } catch (error) {
       console.error("Error updating client lifecycle:", error);

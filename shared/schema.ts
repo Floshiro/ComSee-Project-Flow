@@ -286,6 +286,9 @@ export const clientLifecycle = pgTable("client_lifecycle", {
   securityRequirements: text("security_requirements"),
   acceptanceCriteria: text("acceptance_criteria"),
   
+  // Champs dynamiques configurés dans l'administration
+  dynamicFields: jsonb("dynamic_fields").$type<Record<string, any>>().default({}),
+  
   // Métadonnées
   assignedTo: varchar("assigned_to"),
   ownerId: varchar("owner_id").notNull(),

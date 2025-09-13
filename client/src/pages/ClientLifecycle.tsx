@@ -394,7 +394,9 @@ export default function ClientLifecycle() {
 
   const handleEdit = (lifecycle: ClientLifecycle) => {
     setEditingLifecycle(lifecycle);
-    form.reset({
+    
+    // Créer l'objet de données avec les champs standard
+    const formData: any = {
       clientId: lifecycle.clientId,
       stage: lifecycle.stage,
       title: lifecycle.title,
@@ -413,7 +415,17 @@ export default function ClientLifecycle() {
       milestones: lifecycle.milestones || "",
       riskAssessment: lifecycle.riskAssessment || "",
       contingencyPlan: lifecycle.contingencyPlan || "",
+    };
+    
+    // Ajouter les champs dynamiques configurés
+    onboardingFieldConfigs.forEach(fieldConfig => {
+      const fieldValue = (lifecycle as any)[fieldConfig.fieldKey];
+      if (fieldValue !== undefined) {
+        formData[fieldConfig.fieldKey] = fieldValue;
+      }
     });
+    
+    form.reset(formData);
     setIsEditModalOpen(true);
   };
 
