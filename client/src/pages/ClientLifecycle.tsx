@@ -945,12 +945,12 @@ export default function ClientLifecycle() {
                   <div className="mt-6">
                     <h3 className="text-lg font-semibold mb-4">Informations de découverte client</h3>
                     <Tabs defaultValue={discoveryTabs[0]?.key || "context"} className="w-full">
-                      <TabsList className="flex flex-wrap w-full gap-1 h-auto p-1">
+                      <TabsList className="grid grid-cols-2 md:grid-cols-3 gap-2 h-auto p-2">
                         {discoveryTabs
                           .filter(tab => tab.isActive)
                           .sort((a, b) => a.displayOrder - b.displayOrder)
                           .map((tab) => (
-                            <TabsTrigger key={tab.key} value={tab.key} className="flex-1 min-w-[100px] px-3 py-2">
+                            <TabsTrigger key={tab.key} value={tab.key} className="text-xs px-2 py-2 whitespace-normal text-center min-h-[40px]">
                               {tab.label}
                             </TabsTrigger>
                           ))}
