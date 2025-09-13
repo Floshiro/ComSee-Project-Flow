@@ -2857,30 +2857,30 @@ export default function ClientLifecycle() {
               )}
 
               {/* Section Onboarding - visible seulement pour l'étape onboarding */}
-              {form.watch("stage") === "onboarding" && onboardingTabs && onboardingTabs.length > 0 && (
+              {form.watch("stage") === "onboarding" && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Informations d'onboarding</h3>
-                  <Tabs 
-                    defaultValue={
-                      onboardingTabs
-                        .filter(tab => tab.isActive !== false)
-                        .sort((a, b) => a.displayOrder - b.displayOrder)[0]?.key || "launch"
-                    } 
-                    className="w-full"
-                  >
-                    <TabsList className="grid grid-cols-3 w-full">
-                      {onboardingTabs
-                        .filter(tab => tab.isActive !== false)
-                        .sort((a, b) => a.displayOrder - b.displayOrder)
-                        .map((tab) => (
-                          <TabsTrigger key={tab.key} value={tab.key}>
-                            {tab.label}
-                          </TabsTrigger>
-                        ))}
+                  <Tabs defaultValue="launch" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                      <TabsTrigger value="launch">Lancement</TabsTrigger>
+                      <TabsTrigger value="planning">Planning</TabsTrigger>
+                      <TabsTrigger value="risks">Risques</TabsTrigger>
                     </TabsList>
+                    
+                    <TabsContent value="launch" className="space-y-4 mt-4">
+                      <div>Contenu de l'onglet Lancement</div>
+                    </TabsContent>
+                    
+                    <TabsContent value="planning" className="space-y-4 mt-4">
+                      <div>Contenu de l'onglet Planning</div>
+                    </TabsContent>
+                    
+                    <TabsContent value="risks" className="space-y-4 mt-4">
+                      <div>Contenu de l'onglet Risques</div>
+                    </TabsContent>
 
                     {/* Contenu dynamique basé sur les onglets et champs configurés */}
-                    {onboardingTabs
+                    {false && onboardingTabs
                       .filter(tab => tab.isActive !== false)
                       .sort((a, b) => a.displayOrder - b.displayOrder)
                       .map((tab) => {
