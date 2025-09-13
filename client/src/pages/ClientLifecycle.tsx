@@ -225,6 +225,22 @@ export default function ClientLifecycle() {
   const { data: onboardingTabs = [] } = useQuery<{ id: number; key: string; label: string; displayOrder: number; isActive: boolean; }[]>({
     queryKey: ["/api/onboarding-tabs"],
   });
+  
+  // Récupérer les champs configurés pour onboarding
+  const { data: onboardingFieldConfigs = [] } = useQuery<{
+    id: number;
+    fieldKey: string;
+    label: string;
+    type: string;
+    required?: boolean;
+    placeholder?: string;
+    options?: string;
+    tabSection: string;
+    displayOrder?: number;
+    isActive?: boolean;
+  }[]>({
+    queryKey: ["/api/onboarding-field-configs"],
+  });
 
   const form = useForm<ClientLifecycleForm>({
     resolver: zodResolver(clientLifecycleSchema),
@@ -750,7 +766,7 @@ export default function ClientLifecycle() {
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Onboarding</h3>
                   <Tabs defaultValue={onboardingTabs[0]?.key || "launch"} className="w-full">
-                    <TabsList className="grid grid-cols-3 w-full">
+                    <TabsList className={`grid w-full grid-cols-${Math.min(onboardingTabs.filter(t => t.isActive).length, 5)}`}>
                       {onboardingTabs
                         .filter(tab => tab.isActive)
                         .sort((a, b) => a.displayOrder - b.displayOrder)
@@ -761,131 +777,105 @@ export default function ClientLifecycle() {
                         ))}
                     </TabsList>
                     
-                    {/* Contenu des onglets onboarding avec les champs prédéfinis */}
-                    <TabsContent value="launch" className="space-y-4 mt-4">
-                      <FormField
-                        control={form.control}
-                        name="kickoffDate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Date de lancement</FormLabel>
-                            <FormControl>
-                              <Input type="date" {...field} />
-                            </FormControl>
-                            <FormDescription>
-                              Date prévue pour le lancement du projet
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="teamAssignment"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Équipe assignée</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Chef de projet : John Doe\nDéveloppeur : Jane Smith\nDesigner : Bob Johnson..."
-                                rows={4}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Membres de l'équipe et leurs rôles
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </TabsContent>
-                    
-                    <TabsContent value="planning" className="space-y-4 mt-4">
-                      <FormField
-                        control={form.control}
-                        name="milestones"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Jalons du projet</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Phase 1 : Analyse (2 semaines)\nPhase 2 : Conception (3 semaines)\nPhase 3 : Développement (6 semaines)..."
-                                rows={6}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Principales étapes et durées estimées
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="communicationPlan"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Plan de communication</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Réunion hebdomadaire : tous les lundis à 10h\nRapport mensuel : premier vendredi du mois\nCanal Slack : #projet-client..."
-                                rows={4}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Fréquence et modalités de communication
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </TabsContent>
-                    
-                    <TabsContent value="risks" className="space-y-4 mt-4">
-                      <FormField
-                        control={form.control}
-                        name="riskAssessment"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Évaluation des risques</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Risque 1 : Retard de livraison\n- Probabilité : Moyenne\n- Impact : Élevé\n- Mitigation : Suivi hebdomadaire et ressources supplémentaires si nécessaire\n\nRisque 2 : Changement de périmètre..."
-                                rows={6}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Risques identifiés et plans de mitigation
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="contingencyPlan"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Plan de contingence</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Actions de secours en cas de problème majeur..."
-                                rows={3}
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Solutions de repli et alternatives
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </TabsContent>
+                    {/* Contenu dynamique des onglets onboarding */}
+                    {onboardingTabs
+                      .filter(tab => tab.isActive)
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map(tab => {
+                        const tabFields = onboardingFieldConfigs
+                          .filter(field => field.tabSection === tab.key && field.isActive)
+                          .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                        
+                        return (
+                          <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
+                            {tabFields.length > 0 ? (
+                              tabFields.map(fieldConfig => (
+                                <FormField
+                                  key={fieldConfig.id}
+                                  control={form.control}
+                                  name={fieldConfig.fieldKey as any}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>
+                                        {fieldConfig.label}
+                                        {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                      </FormLabel>
+                                      <FormControl>
+                                        {fieldConfig.type === 'text' && (
+                                          <Input 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        )}
+                                        {fieldConfig.type === 'textarea' && (
+                                          <Textarea 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            rows={4}
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        )}
+                                        {fieldConfig.type === 'date' && (
+                                          <Input 
+                                            type="date" 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        )}
+                                        {fieldConfig.type === 'number' && (
+                                          <Input 
+                                            type="number" 
+                                            placeholder={fieldConfig.placeholder || ''} 
+                                            {...field}
+                                            value={field.value || ''}
+                                          />
+                                        )}
+                                        {fieldConfig.type === 'checkbox' && (
+                                          <Checkbox 
+                                            checked={field.value || false}
+                                            onCheckedChange={field.onChange}
+                                          />
+                                        )}
+                                        {fieldConfig.type === 'select' && (
+                                          <Select onValueChange={field.onChange} value={field.value || ''}>
+                                            <SelectTrigger>
+                                              <SelectValue placeholder={fieldConfig.placeholder || 'Sélectionner...'} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {fieldConfig.options?.split('\n').map((option, idx) => (
+                                                <SelectItem key={idx} value={option.trim()}>
+                                                  {option.trim()}
+                                                </SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                        )}
+                                        {fieldConfig.type === 'radio' && (
+                                          <RadioGroup onValueChange={field.onChange} value={field.value || ''}>
+                                            {fieldConfig.options?.split('\n').map((option, idx) => (
+                                              <div key={idx} className="flex items-center space-x-2">
+                                                <RadioGroupItem value={option.trim()} id={`${fieldConfig.fieldKey}-${idx}`} />
+                                                <Label htmlFor={`${fieldConfig.fieldKey}-${idx}`}>{option.trim()}</Label>
+                                              </div>
+                                            ))}
+                                          </RadioGroup>
+                                        )}
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              ))
+                            ) : (
+                              // Champs par défaut si aucun champ configuré
+                              <div className="text-gray-500">
+                                Aucun champ configuré pour cet onglet. Utilisez l'administration pour ajouter des champs.
+                              </div>
+                            )}
+                          </TabsContent>
+                        );
+                      })}
                   </Tabs>
                 </div>
               )}
