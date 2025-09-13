@@ -1007,7 +1007,6 @@ export default function ClientLifecycle() {
                             {tabFields.length > 0 ? (
                               tabFields.map(fieldConfig => {
                                 const fieldValue = (viewingLifecycle as any)[fieldConfig.fieldKey];
-                                if (!fieldValue) return null;
                                 
                                 return (
                                   <div key={fieldConfig.id}>
@@ -1017,9 +1016,9 @@ export default function ClientLifecycle() {
                                         {fieldValue ? "✓ Oui" : "✗ Non"}
                                       </p>
                                     ) : fieldConfig.type === 'textarea' ? (
-                                      <p className="text-sm mt-1 whitespace-pre-wrap">{fieldValue}</p>
+                                      <p className="text-sm mt-1 whitespace-pre-wrap">{fieldValue || "(Non renseigné)"}</p>
                                     ) : (
-                                      <p className="text-sm mt-1">{fieldValue}</p>
+                                      <p className="text-sm mt-1">{fieldValue || "(Non renseigné)"}</p>
                                     )}
                                   </div>
                                 );
