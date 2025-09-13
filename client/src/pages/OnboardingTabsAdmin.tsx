@@ -198,8 +198,14 @@ export default function OnboardingTabsAdmin() {
   };
 
   const onSubmitField = (data: FieldConfigForm) => {
+    // Pour un nouveau champ, s'assurer que la clé est bien générée
+    if (!editingField && !data.fieldKey) {
+      data.fieldKey = generateFieldKey(data.label);
+    }
+    
     const processedData = {
       ...data,
+      fieldKey: data.fieldKey || generateFieldKey(data.label), // Fallback au cas où
       options: (data.type === "select" || data.type === "radio") && data.options 
         ? data.options 
         : undefined,
@@ -232,6 +238,17 @@ export default function OnboardingTabsAdmin() {
     if (confirm("Êtes-vous sûr de vouloir supprimer ce champ ?")) {
       deleteFieldMutation.mutate(id);
     }
+  };
+
+  // Fonction pour générer une clé à partir du label
+  const generateFieldKey = (label: string) => {
+    return label
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") // Supprimer les accents
+      .replace(/[^a-z0-9]+/g, "_") // Remplacer les caractères spéciaux par _
+      .replace(/^_+|_+$/g, "") // Supprimer les _ au début et à la fin
+      .replace(/_+/g, "_"); // Remplacer les _ multiples par un seul
   };
 
   const handleAddField = () => {
@@ -388,12 +405,23 @@ export default function OnboardingTabsAdmin() {
                   <form onSubmit={fieldForm.handleSubmit(onSubmitField)} className="space-y-4">
                     <FormField
                       control={fieldForm.control}
-                      name="fieldKey"
+                      name="label"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Clé du champ *</FormLabel>
+                          <FormLabel>Libellé *</FormLabel>
                           <FormControl>
-                            <Input placeholder="ex: kickoff_date" {...field} />
+                            <Input 
+                              placeholder="ex: Date de lancement" 
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                // Générer automatiquement la clé si c'est un nouveau champ
+                                if (!editingField) {
+                                  const generatedKey = generateFieldKey(e.target.value);
+                                  fieldForm.setValue("fieldKey", generatedKey);
+                                }
+                              }}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -402,13 +430,22 @@ export default function OnboardingTabsAdmin() {
                     
                     <FormField
                       control={fieldForm.control}
-                      name="label"
+                      name="fieldKey"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Libellé *</FormLabel>
+                          <FormLabel>Clé du champ (générée automatiquement)</FormLabel>
                           <FormControl>
-                            <Input placeholder="ex: Date de lancement" {...field} />
+                            <Input 
+                              placeholder="Sera générée automatiquement" 
+                              {...field}
+                              disabled={!editingField}
+                              readOnly
+                              className="bg-gray-50"
+                            />
                           </FormControl>
+                          <FormDescription>
+                            {!editingField && "Cette clé sera générée automatiquement à partir du libellé"}
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
