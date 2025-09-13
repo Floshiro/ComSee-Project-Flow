@@ -14,7 +14,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Edit, Trash2, GripVertical, Settings } from "lucide-react";
+import { Plus, Edit, Trash2, GripVertical, Settings, X } from "lucide-react";
 import { insertDiscoveryFieldConfigSchema, type DiscoveryFieldConfig, type InsertDiscoveryFieldConfig } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -202,6 +202,42 @@ export default function DiscoveryFieldsAdmin() {
         description: "Erreur lors de la mise à jour des onglets",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleDeleteTab = async (tabId: number) => {
+    // Ne pas permettre la suppression s'il ne reste qu'un seul onglet
+    if (editingTabs.length <= 1) {
+      toast({
+        title: "Erreur",
+        description: "Vous devez conserver au moins un onglet",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (confirm("Êtes-vous sûr de vouloir supprimer cet onglet ? Cette action est irréversible.")) {
+      try {
+        await apiRequest("DELETE", `/api/discovery-tabs/${tabId}`);
+        
+        // Retirer l'onglet de la liste locale
+        setEditingTabs(editingTabs.filter(tab => tab.id !== tabId));
+        
+        // Rafraîchir les données
+        queryClient.invalidateQueries({ queryKey: ["/api/discovery-tabs"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/discovery-field-configs"] });
+        
+        toast({
+          title: "Succès",
+          description: "L'onglet a été supprimé",
+        });
+      } catch (error) {
+        toast({
+          title: "Erreur",
+          description: "Erreur lors de la suppression de l'onglet",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -522,6 +558,15 @@ export default function DiscoveryFieldsAdmin() {
                         }}
                         className="flex-1"
                       />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDeleteTab(tab.id)}
+                        disabled={editingTabs.length <= 1}
+                        title={editingTabs.length <= 1 ? "Vous devez conserver au moins un onglet" : "Supprimer cet onglet"}
+                      >
+                        <X className="h-4 w-4 text-red-500" />
+                      </Button>
                     </div>
                   ))}
                   <div className="flex justify-end gap-2 mt-6">
