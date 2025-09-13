@@ -238,6 +238,22 @@ export default function ClientLifecycle() {
   const { data: onboardingTabs = [] } = useQuery<{ id: number; key: string; label: string; displayOrder: number; isActive: boolean; }[]>({
     queryKey: ["/api/onboarding-tabs"],
   });
+  
+  // Récupérer les champs configurés pour onboarding
+  const { data: onboardingFieldConfigs = [] } = useQuery<{
+    id: number;
+    fieldKey: string;
+    label: string;
+    type: string;
+    required?: boolean;
+    placeholder?: string;
+    options?: string;
+    tabSection: string;
+    displayOrder?: number;
+    isActive?: boolean;
+  }[]>({
+    queryKey: ["/api/onboarding-field-configs"],
+  });
 
   // Récupérer les produits depuis l'API
   const { data: apiProducts = [] } = useQuery<{ 
@@ -2862,181 +2878,336 @@ export default function ClientLifecycle() {
                         ))}
                     </TabsList>
 
-                    {/* Contenu dynamique basé sur les onglets configurés */}
+                    {/* Contenu dynamique basé sur les onglets et champs configurés */}
                     {onboardingTabs
                       .filter(tab => tab.isActive)
                       .sort((a, b) => a.displayOrder - b.displayOrder)
                       .map((tab) => {
-                        // Mapper les onglets aux groupes de champs
-                        const getFieldsForTab = (tabKey: string) => {
-                          switch(tabKey) {
-                            case 'launch':
-                              return (
-                                <>
-                                  <FormField
-                                    control={form.control}
-                                    name="kickoffDate"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Date de lancement</FormLabel>
-                                        <FormControl>
-                                          <Input type="date" {...field} />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Date de démarrage officiel du projet
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                  
-                                  <FormField
-                                    control={form.control}
-                                    name="teamAssignment"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Équipe assignée</FormLabel>
-                                        <FormControl>
-                                          <Textarea 
-                                            placeholder="Chef de projet, développeurs, designers, responsables..."
-                                            rows={4}
-                                            {...field}
-                                          />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Membres de l'équipe et leurs rôles
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                  
-                                  <FormField
-                                    control={form.control}
-                                    name="communicationPlan"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Plan de communication</FormLabel>
-                                        <FormControl>
-                                          <Textarea 
-                                            placeholder="- Réunion hebdomadaire le lundi 14h\n- Points quotidiens sur Slack\n- Revue mensuelle avec le client..."
-                                            rows={4}
-                                            {...field}
-                                          />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Fréquence et format des échanges
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                </>
-                              );
-                            case 'planning':
-                              return (
-                                <>
-                                  <FormField
-                                    control={form.control}
-                                    name="milestones"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Jalons du projet</FormLabel>
-                                        <FormControl>
-                                          <Textarea 
-                                            placeholder="Phase 1 : Conception (2 semaines)\nPhase 2 : Développement (6 semaines)\nPhase 3 : Tests (2 semaines)\nPhase 4 : Déploiement (1 semaine)"
-                                            rows={6}
-                                            {...field}
-                                          />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Principales étapes et durées estimées
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                  
-                                  <FormField
-                                    control={form.control}
-                                    name="deliverables"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Livrables attendus</FormLabel>
-                                        <FormControl>
-                                          <Textarea 
-                                            placeholder="- Documentation technique\n- Code source\n- Tests automatisés\n- Guide utilisateur..."
-                                            rows={4}
-                                            {...field}
-                                          />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Liste des éléments à livrer
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                </>
-                              );
-                            case 'risks':
-                              return (
-                                <>
-                                  <FormField
-                                    control={form.control}
-                                    name="riskAssessment"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Évaluation des risques</FormLabel>
-                                        <FormControl>
-                                          <Textarea 
-                                            placeholder="Risque 1 : Retard de livraison\n- Probabilité : Moyenne\n- Impact : Élevé\n- Mitigation : Suivi hebdomadaire et ressources supplémentaires si nécessaire\n\nRisque 2 : Changement de périmètre..."
-                                            rows={6}
-                                            {...field}
-                                          />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Risques identifiés et plans de mitigation
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                  
-                                  <FormField
-                                    control={form.control}
-                                    name="contingencyPlan"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Plan de contingence</FormLabel>
-                                        <FormControl>
-                                          <Textarea 
-                                            placeholder="Actions de secours en cas de problème majeur..."
-                                            rows={3}
-                                            {...field}
-                                          />
-                                        </FormControl>
-                                        <FormDescription>
-                                          Solutions de repli et alternatives
-                                        </FormDescription>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                </>
-                              );
-                            default:
-                              return (
-                                <div className="text-muted-foreground">
-                                  Aucun champ configuré pour cet onglet
-                                </div>
-                              );
-                          }
-                        };
-
+                        // Récupérer les champs configurés pour cet onglet
+                        const tabFields = onboardingFieldConfigs
+                          .filter(field => field.tabSection === tab.key && field.isActive)
+                          .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+                        
                         return (
                           <TabsContent key={tab.key} value={tab.key} className="space-y-4 mt-4">
-                            {getFieldsForTab(tab.key)}
+                            {tabFields.length > 0 ? (
+                              tabFields.map((fieldConfig) => {
+                                // Générer dynamiquement les champs basés sur leur type
+                                switch(fieldConfig.type) {
+                                  case 'text':
+                                  case 'email':
+                                  case 'tel':
+                                  case 'url':
+                                  case 'number':
+                                  case 'date':
+                                    return (
+                                      <FormField
+                                        key={fieldConfig.id}
+                                        control={form.control}
+                                        name={fieldConfig.fieldKey as any}
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>
+                                              {fieldConfig.label}
+                                              {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                            </FormLabel>
+                                            <FormControl>
+                                              <Input 
+                                                type={fieldConfig.type}
+                                                placeholder={fieldConfig.placeholder || ""}
+                                                {...field}
+                                              />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                    );
+                                    
+                                  case 'textarea':
+                                    return (
+                                      <FormField
+                                        key={fieldConfig.id}
+                                        control={form.control}
+                                        name={fieldConfig.fieldKey as any}
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>
+                                              {fieldConfig.label}
+                                              {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                            </FormLabel>
+                                            <FormControl>
+                                              <Textarea 
+                                                placeholder={fieldConfig.placeholder || ""}
+                                                rows={4}
+                                                {...field}
+                                              />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                    );
+                                    
+                                  case 'select':
+                                    const selectOptions = fieldConfig.options ? 
+                                      fieldConfig.options.split('\n').filter(opt => opt.trim()) : [];
+                                    return (
+                                      <FormField
+                                        key={fieldConfig.id}
+                                        control={form.control}
+                                        name={fieldConfig.fieldKey as any}
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>
+                                              {fieldConfig.label}
+                                              {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                            </FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                              <FormControl>
+                                                <SelectTrigger>
+                                                  <SelectValue placeholder={fieldConfig.placeholder || "Sélectionnez..."} />
+                                                </SelectTrigger>
+                                              </FormControl>
+                                              <SelectContent>
+                                                {selectOptions.map((option, idx) => (
+                                                  <SelectItem key={idx} value={option}>
+                                                    {option}
+                                                  </SelectItem>
+                                                ))}
+                                              </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                    );
+                                    
+                                  case 'checkbox':
+                                    return (
+                                      <FormField
+                                        key={fieldConfig.id}
+                                        control={form.control}
+                                        name={fieldConfig.fieldKey as any}
+                                        render={({ field }) => (
+                                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                            <FormControl>
+                                              <Checkbox
+                                                checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                              />
+                                            </FormControl>
+                                            <div className="space-y-1 leading-none">
+                                              <FormLabel>
+                                                {fieldConfig.label}
+                                                {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                              </FormLabel>
+                                            </div>
+                                          </FormItem>
+                                        )}
+                                      />
+                                    );
+                                    
+                                  case 'radio':
+                                    const radioOptions = fieldConfig.options ? 
+                                      fieldConfig.options.split('\n').filter(opt => opt.trim()) : [];
+                                    return (
+                                      <FormField
+                                        key={fieldConfig.id}
+                                        control={form.control}
+                                        name={fieldConfig.fieldKey as any}
+                                        render={({ field }) => (
+                                          <FormItem className="space-y-3">
+                                            <FormLabel>
+                                              {fieldConfig.label}
+                                              {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
+                                            </FormLabel>
+                                            <FormControl>
+                                              <RadioGroup
+                                                onValueChange={field.onChange}
+                                                defaultValue={field.value}
+                                                className="flex flex-col space-y-1"
+                                              >
+                                                {radioOptions.map((option, idx) => (
+                                                  <FormItem key={idx} className="flex items-center space-x-3 space-y-0">
+                                                    <FormControl>
+                                                      <RadioGroupItem value={option} />
+                                                    </FormControl>
+                                                    <FormLabel className="font-normal">
+                                                      {option}
+                                                    </FormLabel>
+                                                  </FormItem>
+                                                ))}
+                                              </RadioGroup>
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                    );
+                                    
+                                  default:
+                                    return null;
+                                }
+                              })
+                            ) : (
+                              // Fallback aux champs par défaut si aucun champ configuré
+                              <div className="space-y-4">
+                                {tab.key === 'launch' && (
+                                  <>
+                                    <FormField
+                                      control={form.control}
+                                      name="kickoffDate"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Date de lancement</FormLabel>
+                                          <FormControl>
+                                            <Input type="date" {...field} />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Date de démarrage officiel du projet
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                    <FormField
+                                      control={form.control}
+                                      name="teamAssignment"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Équipe assignée</FormLabel>
+                                          <FormControl>
+                                            <Textarea 
+                                              placeholder="Chef de projet, développeurs, designers, responsables..."
+                                              rows={4}
+                                              {...field}
+                                            />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Membres de l'équipe et leurs rôles
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                    <FormField
+                                      control={form.control}
+                                      name="communicationPlan"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Plan de communication</FormLabel>
+                                          <FormControl>
+                                            <Textarea 
+                                              placeholder="- Réunion hebdomadaire le lundi 14h\n- Points quotidiens sur Slack\n- Revue mensuelle avec le client..."
+                                              rows={4}
+                                              {...field}
+                                            />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Fréquence et format des échanges
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                  </>
+                                )}
+                                {tab.key === 'planning' && (
+                                  <>
+                                    <FormField
+                                      control={form.control}
+                                      name="milestones"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Jalons du projet</FormLabel>
+                                          <FormControl>
+                                            <Textarea 
+                                              placeholder="Phase 1 : Conception (2 semaines)\nPhase 2 : Développement (6 semaines)\nPhase 3 : Tests (2 semaines)\nPhase 4 : Déploiement (1 semaine)"
+                                              rows={6}
+                                              {...field}
+                                            />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Principales étapes et durées estimées
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                    <FormField
+                                      control={form.control}
+                                      name="deliverables"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Livrables attendus</FormLabel>
+                                          <FormControl>
+                                            <Textarea 
+                                              placeholder="- Documentation technique\n- Code source\n- Tests automatisés\n- Guide utilisateur..."
+                                              rows={4}
+                                              {...field}
+                                            />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Liste des éléments à livrer
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                  </>
+                                )}
+                                {tab.key === 'risks' && (
+                                  <>
+                                    <FormField
+                                      control={form.control}
+                                      name="riskAssessment"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Évaluation des risques</FormLabel>
+                                          <FormControl>
+                                            <Textarea 
+                                              placeholder="Risque 1 : Retard de livraison\n- Probabilité : Moyenne\n- Impact : Élevé\n- Mitigation : Suivi hebdomadaire et ressources supplémentaires si nécessaire\n\nRisque 2 : Changement de périmètre..."
+                                              rows={6}
+                                              {...field}
+                                            />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Risques identifiés et plans de mitigation
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                    <FormField
+                                      control={form.control}
+                                      name="contingencyPlan"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Plan de contingence</FormLabel>
+                                          <FormControl>
+                                            <Textarea 
+                                              placeholder="Actions de secours en cas de problème majeur..."
+                                              rows={3}
+                                              {...field}
+                                            />
+                                          </FormControl>
+                                          <FormDescription>
+                                            Solutions de repli et alternatives
+                                          </FormDescription>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                  </>
+                                )}
+                                {!['launch', 'planning', 'risks'].includes(tab.key) && (
+                                  <div className="text-muted-foreground">
+                                    Aucun champ configuré pour cet onglet. Utilisez l'administration pour ajouter des champs.
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </TabsContent>
                         );
                       })}
