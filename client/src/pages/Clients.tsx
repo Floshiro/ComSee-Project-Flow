@@ -463,14 +463,14 @@ export default function Clients() {
                 )}
               </div>
               
-              <div className="flex items-center justify-between mt-4">
+              <div className="mt-4 space-y-3">
                 <p className="text-xs text-muted-foreground">
                   Client depuis {client.createdAt ? new Date(client.createdAt).toLocaleDateString('fr-FR', { 
                     year: 'numeric', 
                     month: 'short' 
                   }) : 'Date inconnue'}
                 </p>
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-2">
                   <Button 
                     variant="outline" 
                     size="sm"
