@@ -26,7 +26,7 @@ export default function EmailToTaskIntegration() {
   const [isTestingEmail, setIsTestingEmail] = useState(false);
   const [testEmailData, setTestEmailData] = useState({
     from: "client@example.com",
-    to: "prod@com-see.com",
+    to: "pro@com-see.com",
     subject: "Problème avec mon site web",
     text: "Bonjour,\n\nJ'ai un problème avec mon site web. Il ne se charge plus correctement depuis ce matin.\n\nMerci de votre aide.\n\nCordialement,\nClient Test"
   });
@@ -118,7 +118,7 @@ export default function EmailToTaskIntegration() {
         <div>
           <h1 className="text-3xl font-bold">Intégration Email vers Tâches SAV</h1>
           <p className="text-muted-foreground mt-2">
-            Transformez automatiquement les emails reçus sur prod@com-see.com en tâches dans le projet SAV
+            Transformez automatiquement les emails reçus sur pro@com-see.com en tâches dans le projet SAV
           </p>
         </div>
 
@@ -126,7 +126,7 @@ export default function EmailToTaskIntegration() {
           <Info className="h-4 w-4" />
           <AlertTitle>Comment ça marche ?</AlertTitle>
           <AlertDescription>
-            Les emails envoyés à <strong>prod@com-see.com</strong> peuvent être automatiquement 
+            Les emails envoyés à <strong>pro@com-see.com</strong> peuvent être automatiquement 
             convertis en tâches dans le projet <strong>SAV</strong> via un scénario Make.com.
           </AlertDescription>
         </Alert>
@@ -190,7 +190,7 @@ export default function EmailToTaskIntegration() {
                 <pre className="p-4 bg-muted rounded overflow-x-auto">
                   <code>{`{
   "from": "expediteur@example.com",
-  "to": "prod@com-see.com",
+  "to": "pro@com-see.com",
   "subject": "Sujet de l'email",
   "text": "Contenu texte de l'email",
   "html": "<p>Contenu HTML optionnel</p>",
@@ -310,7 +310,7 @@ export default function EmailToTaskIntegration() {
                       </p>
                       <ul className="text-sm text-muted-foreground mt-2 space-y-1">
                         <li>• Connectez votre compte email</li>
-                        <li>• Filtrez les emails pour prod@com-see.com</li>
+                        <li>• Filtrez les emails pour pro@com-see.com</li>
                         <li>• Marquez comme lu après traitement</li>
                       </ul>
                     </div>
@@ -408,7 +408,7 @@ export default function EmailToTaskIntegration() {
               <CheckCircle className="h-4 w-4" />
               <AlertTitle>Prêt à fonctionner !</AlertTitle>
               <AlertDescription>
-                Une fois configuré, tous les emails envoyés à <strong>prod@com-see.com</strong> seront 
+                Une fois configuré, tous les emails envoyés à <strong>pro@com-see.com</strong> seront 
                 automatiquement transformés en tâches dans le projet SAV.
               </AlertDescription>
             </Alert>
