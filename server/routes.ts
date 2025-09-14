@@ -617,6 +617,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Serve uploaded files
+  app.get('/api/files/:filename', isAuthenticated, async (req: any, res) => {
+    try {
+      const path = await import('path');
+      const fs = await import('fs');
+      const filename = req.params.filename;
+      const filePath = path.join(process.cwd(), 'uploads', filename);
+      
+      // Vérifier que le fichier existe
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "File not found" });
+      }
+      
+      // Envoyer le fichier
+      res.sendFile(filePath);
+    } catch (error) {
+      console.error("Error serving file:", error);
+      res.status(500).json({ message: "Failed to serve file" });
+    }
+  });
+
   // Label routes
   app.get('/api/projects/:projectId/labels', isAuthenticated, async (req: any, res) => {
     try {

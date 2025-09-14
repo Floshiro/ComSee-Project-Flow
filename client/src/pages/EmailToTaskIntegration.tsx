@@ -351,8 +351,19 @@ export default function EmailToTaskIntegration() {
   "from": "{{1.from}}",
   "to": "{{1.to}}",
   "subject": "{{1.subject}}",
-  "text": "{{1.text}}"
+  "text": "{{1.text}}",
+  "attachments": [
+    {
+      "filename": "{{item.fileName}}",
+      "content": "{{item.data}}",
+      "contentType": "{{item.contentType}}",
+      "size": {{item.size}}
+    }
+  ]
 }`}</pre>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        ⚠️ Note: Pour gérer les pièces jointes, utilisez un module Iterator sur les attachments de l'email
+                      </p>
                     </div>
                   </div>
 
@@ -360,6 +371,26 @@ export default function EmailToTaskIntegration() {
                     <div className="flex-shrink-0">
                       <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-medium">
                         5
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-medium">Pièces jointes (optionnel)</h4>
+                      <p className="text-sm text-muted-foreground">
+                        Si votre module email récupère les pièces jointes :
+                      </p>
+                      <ul className="text-sm text-muted-foreground mt-2 space-y-1">
+                        <li>• Ajoutez un module "Iterator" après le module email</li>
+                        <li>• Configurez-le pour itérer sur les attachments</li>
+                        <li>• Dans le module HTTP, mappez les pièces jointes comme montré ci-dessus</li>
+                        <li>• Les fichiers seront automatiquement attachés à la tâche</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-4">
+                    <div className="flex-shrink-0">
+                      <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-medium">
+                        6
                       </div>
                     </div>
                     <div className="flex-1">

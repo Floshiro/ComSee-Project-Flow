@@ -8,6 +8,15 @@ interface EmailData {
   text: string;
   html?: string;
   messageId?: string;
+  attachments?: EmailAttachment[];
+}
+
+interface EmailAttachment {
+  filename: string;
+  content?: string; // Base64 encoded content
+  contentType?: string;
+  size?: number;
+  url?: string; // URL alternative pour télécharger le fichier
 }
 
 export class EmailService {
@@ -45,13 +54,18 @@ export class EmailService {
       // Créer la tâche automatiquement
       const task = await this.createTaskFromEmail(emailData, savProject.id);
 
+      // Traiter les pièces jointes si présentes
+      if (emailData.attachments && emailData.attachments.length > 0) {
+        await this.processAttachments(emailData.attachments, task.id);
+      }
+
       // Marquer l'email comme traité
       await storage.markEmailAsProcessed(emailIntegration.id, task.id);
 
       // Créer une activité pour tracer l'action
       await storage.createActivity({
         action: "email_processed",
-        description: `Email de ${emailData.from} automatiquement converti en tâche`,
+        description: `Email de ${emailData.from} automatiquement converti en tâche${emailData.attachments?.length ? ` avec ${emailData.attachments.length} pièce(s) jointe(s)` : ''}`,
         userId: "system",
         projectId: savProject.id,
         taskId: task.id,
@@ -102,14 +116,94 @@ export class EmailService {
    * Formate le corps de l'email pour la description de la tâche
    */
   private static formatEmailBody(emailData: EmailData): string {
-    const { from, to, text, html } = emailData;
+    const { from, to, text, html, attachments } = emailData;
     
     let description = `**Email reçu de:** ${from}\n`;
     description += `**Destinataire:** ${to}\n`;
-    description += `**Date:** ${new Date().toLocaleString('fr-FR')}\n\n`;
-    description += `**Message:**\n${text || this.stripHtml(html || "")}`;
+    description += `**Date:** ${new Date().toLocaleString('fr-FR')}\n`;
+    
+    if (attachments && attachments.length > 0) {
+      description += `\n**Pièces jointes (${attachments.length}):**\n`;
+      attachments.forEach(att => {
+        description += `- ${att.filename}${att.size ? ` (${this.formatFileSize(att.size)})` : ''}\n`;
+      });
+    }
+    
+    description += `\n**Message:**\n${text || this.stripHtml(html || "")}`;
     
     return description;
+  }
+
+  /**
+   * Formate la taille d'un fichier en format lisible
+   */
+  private static formatFileSize(bytes: number): string {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+  }
+
+  /**
+   * Traite et sauvegarde les pièces jointes
+   */
+  private static async processAttachments(attachments: EmailAttachment[], taskId: number): Promise<void> {
+    const fs = await import('fs').then(m => m.promises);
+    const path = await import('path');
+    const crypto = await import('crypto');
+    
+    // Créer le dossier uploads s'il n'existe pas
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    try {
+      await fs.mkdir(uploadsDir, { recursive: true });
+    } catch (error) {
+      console.error('Erreur lors de la création du dossier uploads:', error);
+    }
+
+    for (const attachment of attachments) {
+      try {
+        let fileBuffer: Buffer;
+        let filename = attachment.filename || 'attachment';
+        
+        // Si nous avons le contenu en base64
+        if (attachment.content) {
+          fileBuffer = Buffer.from(attachment.content, 'base64');
+        } 
+        // Si nous avons une URL, télécharger le fichier
+        else if (attachment.url) {
+          const response = await fetch(attachment.url);
+          if (!response.ok) {
+            console.error(`Impossible de télécharger ${filename} depuis ${attachment.url}`);
+            continue;
+          }
+          fileBuffer = Buffer.from(await response.arrayBuffer());
+        } else {
+          console.error(`Pas de contenu pour la pièce jointe ${filename}`);
+          continue;
+        }
+
+        // Générer un nom de fichier unique
+        const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${filename}`;
+        const filePath = path.join(uploadsDir, uniqueName);
+        
+        // Sauvegarder le fichier sur le disque
+        await fs.writeFile(filePath, fileBuffer);
+        
+        // Enregistrer dans la base de données
+        await storage.createFile({
+          filename: uniqueName,
+          originalName: filename,
+          size: fileBuffer.length,
+          mimeType: attachment.contentType || 'application/octet-stream',
+          taskId: taskId,
+          uploadedBy: 'system-email',
+        });
+        
+        console.log(`Pièce jointe sauvegardée: ${filename} -> ${uniqueName}`);
+      } catch (error) {
+        console.error(`Erreur lors du traitement de la pièce jointe ${attachment.filename}:`, error);
+      }
+    }
   }
 
   /**
@@ -179,8 +273,8 @@ export class EmailService {
       };
     }
 
-    // Format générique
-    return {
+    // Format générique pour Make.com ou autres
+    const emailData: EmailData = {
       from: webhookData.from || "unknown@example.com",
       to: webhookData.to || "pro@com-see.com",
       subject: webhookData.subject || "Email sans sujet",
@@ -188,6 +282,19 @@ export class EmailService {
       html: webhookData.html,
       messageId: webhookData.messageId,
     };
+
+    // Gérer les pièces jointes si présentes
+    if (webhookData.attachments && Array.isArray(webhookData.attachments)) {
+      emailData.attachments = webhookData.attachments.map((att: any) => ({
+        filename: att.filename || att.name || 'attachment',
+        content: att.content || att.data, // Base64
+        contentType: att.contentType || att.mimeType || att.type,
+        size: att.size || att.length,
+        url: att.url || att.downloadUrl
+      }));
+    }
+
+    return emailData;
   }
 
   /**

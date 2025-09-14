@@ -61,13 +61,35 @@ Ce guide explique comment configurer un scénario Make.com pour transformer auto
      "subject": "{{1.subject}}",
      "text": "{{1.text}}",
      "html": "{{1.html}}",
-     "messageId": "{{1.messageId}}"
+     "messageId": "{{1.messageId}}",
+     "attachments": [
+       {
+         "filename": "{{item.fileName}}",
+         "content": "{{item.data}}",
+         "contentType": "{{item.contentType}}",
+         "size": {{item.size}}
+       }
+     ]
    }
    ```
 
    Où les valeurs {{1.xxx}} correspondent aux champs du module email précédent.
 
-### Étape 4 : Configuration avancée (optionnel)
+### Étape 4 : Gestion des pièces jointes (optionnel)
+
+Si votre module email récupère les pièces jointes :
+
+1. **Ajouter un module Iterator**
+   - Insérez un module "Flow Control > Iterator" entre le module Email et HTTP
+   - Configurez-le pour itérer sur les attachments de l'email
+   - Champ à itérer : `{{1.attachments[]}}` ou similaire selon votre module email
+
+2. **Modifier le mapping HTTP**
+   - Les pièces jointes seront traitées une par une dans l'itérateur
+   - Mappez les données de chaque pièce jointe dans le tableau `attachments`
+   - Les fichiers seront automatiquement sauvegardés et attachés à la tâche
+
+### Étape 5 : Configuration avancée (optionnel)
 
 1. **Ajouter un filtre entre les modules**
    - Condition : L'email est destiné à prod@com-see.com
@@ -81,7 +103,7 @@ Ce guide explique comment configurer un scénario Make.com pour transformer auto
    - Configurez l'exécution : Toutes les 5-15 minutes
    - Ou : Instantané si votre service email supporte les webhooks
 
-### Étape 5 : Test de l'intégration
+### Étape 6 : Test de l'intégration
 
 1. **Test depuis ProjectFlow**
    - Utilisez l'endpoint de test : `POST /api/email/test`
@@ -103,7 +125,15 @@ Ce guide explique comment configurer un scénario Make.com pour transformer auto
   "subject": "Problème avec mon site",
   "text": "Contenu texte de l'email",
   "html": "<p>Contenu HTML de l'email</p>",
-  "messageId": "unique-message-id@mail.com"
+  "messageId": "unique-message-id@mail.com",
+  "attachments": [
+    {
+      "filename": "capture-ecran.png",
+      "content": "base64_encoded_content_here",
+      "contentType": "image/png",
+      "size": 125430
+    }
+  ]
 }
 ```
 
@@ -139,6 +169,7 @@ Ce guide explique comment configurer un scénario Make.com pour transformer auto
    - Statut : "À faire"
    - Priorité : "Moyenne"
    - Projet : SAV
+   - Pièces jointes : Sauvegardées dans le dossier `uploads/` et liées à la tâche
 5. **Enregistrement** : L'email est enregistré dans la base de données
 6. **Réponse** : Make.com reçoit la confirmation avec l'ID de la tâche
 
