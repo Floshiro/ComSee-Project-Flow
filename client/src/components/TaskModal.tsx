@@ -297,7 +297,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       if (task?.projectId) {
         queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId, "tasks"] });
       }
-      // Invalider aussi la liste des projets au cas où
+      // Invalider aussi la liste des projets
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       
       toast({
