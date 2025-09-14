@@ -291,7 +291,15 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       return task.id;
     },
     onSuccess: () => {
+      // Invalider toutes les queries relatives aux tâches
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      // Invalider aussi les tâches du projet spécifique
+      if (task?.projectId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId, "tasks"] });
+      }
+      // Invalider aussi la liste des projets au cas où
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      
       toast({
         title: "Succès",
         description: "Tâche supprimée avec succès !",
