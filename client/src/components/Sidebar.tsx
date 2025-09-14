@@ -331,6 +331,19 @@ export function Sidebar({ currentPath }: SidebarProps) {
             Webhooks Make
           </Button>
         </Link>
+        <Link href="/email-to-task">
+          <Button 
+            variant="ghost" 
+            className={`w-full justify-start rounded-lg transition-all duration-200 ${
+              currentPath === "/email-to-task"
+                ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+            }`}
+          >
+            <Mail className="w-4 h-4 mr-2" />
+            Email vers SAV
+          </Button>
+        </Link>
         <Button 
           variant="ghost" 
           className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"

@@ -1,0 +1,199 @@
+# Configuration Make.com - Transformation d'Emails en Tâches SAV
+
+## Vue d'ensemble
+Ce guide explique comment configurer un scénario Make.com pour transformer automatiquement les emails reçus sur **prod@com-see.com** en tâches dans le projet **SAV** de ProjectFlow.
+
+## Prérequis
+- Un compte Make.com actif
+- L'accès à la boîte email prod@com-see.com
+- L'URL de votre application ProjectFlow
+
+## Configuration étape par étape
+
+### Étape 1 : Créer un nouveau scénario Make.com
+
+1. Connectez-vous à Make.com
+2. Créez un nouveau scénario
+3. Donnez-lui un nom descriptif : "Email vers Tâches SAV"
+
+### Étape 2 : Configurer le module Email
+
+1. **Ajouter un module Email**
+   - Choisissez votre service email (Gmail, Outlook, IMAP générique)
+   - Pour Gmail : Module "Gmail > Watch Emails"
+   - Pour IMAP : Module "Email > Watch Emails"
+
+2. **Configuration de la connexion**
+   - Créez une nouvelle connexion
+   - Pour Gmail : Autorisez l'accès à votre compte Google
+   - Pour IMAP : 
+     - Serveur : votre serveur IMAP
+     - Port : 993 (SSL) ou 143 (non-SSL)
+     - Email : prod@com-see.com
+     - Mot de passe : votre mot de passe
+
+3. **Configuration du filtre**
+   - Dossier : INBOX
+   - Critères : Tous les emails non lus
+   - Marquer comme lu après traitement : Oui
+   - Nombre maximum de résultats : 10
+
+### Étape 3 : Ajouter le module HTTP
+
+1. **Ajouter un module HTTP**
+   - Sélectionnez "HTTP > Make a request"
+
+2. **Configuration de la requête**
+   ```
+   URL : https://[votre-domaine].replit.app/api/email/webhook
+   Method : POST
+   Headers :
+     - Content-Type : application/json
+   Body type : JSON (application/json)
+   ```
+
+3. **Mapping des données**
+   Configurez le body JSON avec ce format :
+   ```json
+   {
+     "from": "{{1.from}}",
+     "to": "{{1.to}}",
+     "subject": "{{1.subject}}",
+     "text": "{{1.text}}",
+     "html": "{{1.html}}",
+     "messageId": "{{1.messageId}}"
+   }
+   ```
+
+   Où les valeurs {{1.xxx}} correspondent aux champs du module email précédent.
+
+### Étape 4 : Configuration avancée (optionnel)
+
+1. **Ajouter un filtre entre les modules**
+   - Condition : L'email est destiné à prod@com-see.com
+   - Filtre : `{{1.to}} contains "prod@com-see.com"`
+
+2. **Gestion des erreurs**
+   - Ajoutez un module "Error handler" après le HTTP
+   - Configurez pour recevoir une notification en cas d'échec
+
+3. **Planification**
+   - Configurez l'exécution : Toutes les 5-15 minutes
+   - Ou : Instantané si votre service email supporte les webhooks
+
+### Étape 5 : Test de l'intégration
+
+1. **Test depuis ProjectFlow**
+   - Utilisez l'endpoint de test : `POST /api/email/test`
+   - Cela créera une tâche de test dans le projet SAV
+
+2. **Test depuis Make.com**
+   - Cliquez sur "Run once" dans votre scénario
+   - Envoyez un email test à prod@com-see.com
+   - Vérifiez que la tâche est créée dans ProjectFlow
+
+## Format des données attendues
+
+### Données reçues par ProjectFlow
+
+```json
+{
+  "from": "client@example.com",
+  "to": "prod@com-see.com",
+  "subject": "Problème avec mon site",
+  "text": "Contenu texte de l'email",
+  "html": "<p>Contenu HTML de l'email</p>",
+  "messageId": "unique-message-id@mail.com"
+}
+```
+
+### Réponse de ProjectFlow
+
+**Succès :**
+```json
+{
+  "success": true,
+  "message": "Email traité avec succès. Tâche créée: 123",
+  "taskId": 123
+}
+```
+
+**Erreur :**
+```json
+{
+  "success": false,
+  "message": "Description de l'erreur"
+}
+```
+
+## Traitement des emails
+
+### Ce qui se passe côté ProjectFlow :
+
+1. **Réception du webhook** : L'API reçoit les données de l'email
+2. **Validation** : Vérification que l'email est bien destiné à prod@com-see.com
+3. **Recherche du projet SAV** : Le système trouve automatiquement le projet SAV
+4. **Création de la tâche** :
+   - Titre : Sujet de l'email (nettoyé)
+   - Description : Corps de l'email formaté avec les infos de l'expéditeur
+   - Statut : "À faire"
+   - Priorité : "Moyenne"
+   - Projet : SAV
+5. **Enregistrement** : L'email est enregistré dans la base de données
+6. **Réponse** : Make.com reçoit la confirmation avec l'ID de la tâche
+
+## Dépannage
+
+### L'email n'est pas transformé en tâche
+
+1. **Vérifiez l'URL du webhook**
+   - Assurez-vous que l'URL est correcte et accessible
+   - Format : `https://[votre-app].replit.app/api/email/webhook`
+
+2. **Vérifiez le format des données**
+   - Le JSON doit contenir au minimum : `from`, `to`, `subject`, `text`
+   - L'adresse `to` doit être exactement `prod@com-see.com`
+
+3. **Vérifiez le projet SAV**
+   - Un projet nommé "SAV" doit exister dans ProjectFlow
+   - Le projet doit être actif
+
+### Erreur 500 du serveur
+
+- Consultez les logs de l'application
+- Vérifiez que le projet SAV existe
+- Assurez-vous que la base de données est accessible
+
+### Les emails sont traités plusieurs fois
+
+- Configurez le module email pour marquer les messages comme lus
+- Utilisez le champ `messageId` pour éviter les doublons
+
+## Exemples de scénarios avancés
+
+### Ajouter une priorité selon le sujet
+
+Ajoutez un module "Tools > Set variable" entre Email et HTTP :
+
+```javascript
+if ({{1.subject}}.includes("URGENT")) {
+  priority = "high";
+} else if ({{1.subject}}.includes("Important")) {
+  priority = "medium";
+} else {
+  priority = "low";
+}
+```
+
+### Notification Slack après création
+
+Ajoutez un module Slack après le HTTP :
+- Condition : Seulement si `{{2.success}} = true`
+- Message : "Nouvelle tâche SAV #{{2.taskId}} créée depuis l'email de {{1.from}}"
+
+## Support
+
+Pour toute question ou problème :
+1. Vérifiez les logs dans ProjectFlow
+2. Testez avec l'endpoint `/api/email/test`
+3. Consultez l'historique d'exécution dans Make.com

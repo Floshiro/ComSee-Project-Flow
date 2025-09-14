@@ -22,6 +22,7 @@ import OnboardingTabsAdmin from "@/pages/OnboardingTabsAdmin";
 import ProjectTemplates from "@/pages/ProjectTemplates";
 import ClientLifecycle from "@/pages/ClientLifecycle";
 import ClientDocuments from "@/pages/ClientDocuments";
+import EmailToTaskIntegration from "@/pages/EmailToTaskIntegration";
 import InviteAccept from "@/pages/InviteAccept";
 import Team from "@/pages/Team";
 import Login from "@/pages/Login";
@@ -63,6 +64,7 @@ function Router() {
         <Route path="/project-templates" component={ProjectTemplates} />
         <Route path="/client-lifecycle" component={ClientLifecycle} />
         <Route path="/client-documents" component={ClientDocuments} />
+        <Route path="/email-to-task" component={EmailToTaskIntegration} />
         <Route path="/invite/:invitationId" component={InviteAccept} />
         <Route path="/landing" component={Landing} />
         <Route component={NotFound} />
