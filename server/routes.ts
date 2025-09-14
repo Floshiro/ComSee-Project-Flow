@@ -1164,6 +1164,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email integration routes
   app.post("/api/email/webhook", async (req, res) => {
     try {
+      console.log("📧 === WEBHOOK EMAIL REÇU ===");
+      console.log("Body brut:", JSON.stringify(req.body, null, 2));
+      console.log("From:", req.body.from);
+      console.log("To:", req.body.to);
+      console.log("Subject:", req.body.subject);
+      console.log("Text (100 premiers caractères):", req.body.text?.substring(0, 100));
+      console.log("========================");
+      
       const result = await EmailService.handleWebhook(req.body);
       res.json(result);
     } catch (error) {
@@ -1777,39 +1785,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Route webhook pour recevoir les emails depuis Make.com
-  app.post("/api/email/webhook", async (req, res) => {
-    try {
-      console.log("📧 Webhook email reçu:", JSON.stringify(req.body, null, 2));
-      
-      // Importer EmailService
-      const { EmailService } = await import("./emailService");
-      
-      // Traiter le webhook
-      const result = await EmailService.handleWebhook(req.body);
-      
-      if (result.success) {
-        console.log("✅ Email converti en tâche:", result.taskId);
-        res.json({
-          success: true,
-          message: result.message,
-          taskId: result.taskId
-        });
-      } else {
-        console.error("❌ Erreur lors du traitement de l'email:", result.message);
-        res.status(400).json({
-          success: false,
-          message: result.message
-        });
-      }
-    } catch (error) {
-      console.error("Erreur webhook email:", error);
-      res.status(500).json({ 
-        success: false,
-        message: "Erreur lors du traitement du webhook email" 
-      });
-    }
-  });
+  // (Route dupliquée supprimée - définie plus haut dans le fichier)
 
   // Route de test pour l'intégration email
   app.post("/api/email/test", async (req, res) => {

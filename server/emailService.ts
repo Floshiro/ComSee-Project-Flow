@@ -82,6 +82,7 @@ export class EmailService {
    * Crée une tâche à partir d'un email
    */
   private static async createTaskFromEmail(emailData: EmailData, projectId: number) {
+    const now = new Date();
     const taskData: InsertTask = {
       title: this.cleanSubject(emailData.subject),
       description: this.formatEmailBody(emailData),
@@ -92,6 +93,7 @@ export class EmailService {
       clientId: null,
       listId: null,
       parentTaskId: null,
+      startDate: now, // Ajouter la date de début
       dueDate: null,
       completed: false,
     };
@@ -296,6 +298,13 @@ export class EmailService {
     }
 
     // Format générique pour Make.com ou autres
+    console.log("📥 parseWebhookData - Données reçues:", {
+      from: webhookData.from,
+      to: webhookData.to,
+      subject: webhookData.subject,
+      text: webhookData.text?.substring(0, 100),
+    });
+    
     const emailData: EmailData = {
       from: webhookData.from || "unknown@example.com",
       to: webhookData.to || "pro@com-see.com",
