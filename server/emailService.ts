@@ -194,7 +194,7 @@ export class EmailService {
           filename: uniqueName,
           originalName: filename,
           size: fileBuffer.length,
-          mimeType: attachment.contentType || 'application/octet-stream',
+          mimeType: attachment.contentType || this.getMimeTypeFromFilename(filename),
           taskId: taskId,
           uploadedBy: 'system-email',
         });
@@ -211,6 +211,28 @@ export class EmailService {
    */
   private static stripHtml(html: string): string {
     return html.replace(/<[^>]*>/g, "").trim();
+  }
+
+  /**
+   * Détermine le type MIME basé sur l'extension du fichier
+   */
+  private static getMimeTypeFromFilename(filename: string): string {
+    const ext = filename.split('.').pop()?.toLowerCase();
+    const mimeTypes: Record<string, string> = {
+      'pdf': 'application/pdf',
+      'doc': 'application/msword',
+      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls': 'application/vnd.ms-excel',
+      'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'png': 'image/png',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'gif': 'image/gif',
+      'txt': 'text/plain',
+      'zip': 'application/zip',
+      'rar': 'application/x-rar-compressed'
+    };
+    return mimeTypes[ext || ''] || 'application/octet-stream';
   }
 
   /**
@@ -285,13 +307,26 @@ export class EmailService {
 
     // Gérer les pièces jointes si présentes
     if (webhookData.attachments && Array.isArray(webhookData.attachments)) {
-      emailData.attachments = webhookData.attachments.map((att: any) => ({
-        filename: att.filename || att.name || 'attachment',
-        content: att.content || att.data, // Base64
-        contentType: att.contentType || att.mimeType || att.type,
-        size: att.size || att.length,
-        url: att.url || att.downloadUrl
-      }));
+      emailData.attachments = webhookData.attachments.map((att: any) => {
+        // Nettoyer la taille - gérer les cas [Buffer], undefined, ou valeurs invalides
+        let size = 0;
+        if (att.size && typeof att.size === 'number') {
+          size = att.size;
+        } else if (att.length && typeof att.length === 'number') {
+          size = att.length;
+        } else if (att.content) {
+          // Calculer la taille approximative depuis le base64
+          size = Math.round((att.content.length * 3) / 4);
+        }
+        
+        return {
+          filename: att.filename || att.name || 'attachment',
+          content: att.content || att.data, // Base64
+          contentType: att.contentType || att.mimeType || att.type || 'application/octet-stream',
+          size: size,
+          url: att.url || att.downloadUrl
+        };
+      });
     }
 
     return emailData;
