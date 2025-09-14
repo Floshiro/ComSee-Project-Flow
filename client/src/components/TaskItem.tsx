@@ -90,6 +90,10 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
       return task.id;
     },
     onSuccess: () => {
+      // Invalider le cache pour mettre à jour l'interface
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId, "tasks"] });
+      
       if (onDelete) {
         onDelete(task.id);
       }
