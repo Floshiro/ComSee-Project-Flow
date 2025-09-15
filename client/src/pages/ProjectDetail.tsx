@@ -349,6 +349,7 @@ export default function ProjectDetail() {
   };
 
   const updateTaskStatus = async (taskId: number, newStatus: string) => {
+    console.log("🔄 updateTaskStatus called:", { taskId, newStatus });
     try {
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'PUT',
@@ -362,6 +363,8 @@ export default function ProjectDetail() {
         throw new Error('Failed to update task status');
       }
 
+      console.log("✅ Task status updated successfully");
+      
       // Invalider les queries pour rafraîchir l'interface
       queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -371,7 +374,7 @@ export default function ProjectDetail() {
         description: `Statut mis à jour : ${getStatusLabel(newStatus)}`,
       });
     } catch (error) {
-      console.error('Error updating task status:', error);
+      console.error('❌ Error updating task status:', error);
       toast({
         title: "Erreur",
         description: "Impossible de mettre à jour le statut",
@@ -408,45 +411,51 @@ export default function ProjectDetail() {
     }
   };
 
-  const StatusBadge = ({ task }: { task: TaskWithDetails }) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <div className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-muted cursor-pointer gap-1">
-          {getStatusLabel(task.status)}
-          <ChevronDown className="w-3 h-3" />
-        </div>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={(e) => {
-          e.stopPropagation();
-          updateTaskStatus(task.id, 'todo');
-        }}>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-gray-500" />
-            À faire
-          </div>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={(e) => {
-          e.stopPropagation();
-          updateTaskStatus(task.id, 'in_progress');
-        }}>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-blue-500" />
-            En cours
-          </div>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={(e) => {
-          e.stopPropagation();
-          updateTaskStatus(task.id, 'done');
-        }}>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-green-500" />
-            Terminé
-          </div>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  const StatusBadge = ({ task }: { task: TaskWithDetails }) => {
+    console.log("🎯 StatusBadge rendered for task:", task.id, "status:", task.status);
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className="h-6 text-xs gap-1">
+            {getStatusLabel(task.status)}
+            <ChevronDown className="w-3 h-3" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={(e) => {
+            e.stopPropagation();
+            console.log("📝 Status change to 'todo' clicked for task:", task.id);
+            updateTaskStatus(task.id, 'todo');
+          }}>
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-gray-500" />
+              À faire
+            </div>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={(e) => {
+            e.stopPropagation();
+            console.log("📝 Status change to 'in_progress' clicked for task:", task.id);
+            updateTaskStatus(task.id, 'in_progress');
+          }}>
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-blue-500" />
+              En cours
+            </div>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={(e) => {
+            e.stopPropagation();
+            console.log("📝 Status change to 'done' clicked for task:", task.id);
+            updateTaskStatus(task.id, 'done');
+          }}>
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-green-500" />
+              Terminé
+            </div>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
 
   const handleTaskEdit = (task: TaskWithDetails) => {
     console.log("ProjectDetail - handleTaskEdit called, task:", task);
@@ -651,6 +660,7 @@ export default function ProjectDetail() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={(e) => {
                               e.stopPropagation();
+                              console.log("📝 Grid menu: Status change to 'todo' for task:", task.id);
                               updateTaskStatus(task.id, 'todo');
                             }}>
                               <Clock className="w-4 h-4 mr-2" />
@@ -658,6 +668,7 @@ export default function ProjectDetail() {
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={(e) => {
                               e.stopPropagation();
+                              console.log("📝 Grid menu: Status change to 'in_progress' for task:", task.id);
                               updateTaskStatus(task.id, 'in_progress');
                             }}>
                               <PlayCircle className="w-4 h-4 mr-2" />
@@ -665,6 +676,7 @@ export default function ProjectDetail() {
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={(e) => {
                               e.stopPropagation();
+                              console.log("📝 Grid menu: Status change to 'done' for task:", task.id);
                               updateTaskStatus(task.id, 'done');
                             }}>
                               <Check className="w-4 h-4 mr-2" />
