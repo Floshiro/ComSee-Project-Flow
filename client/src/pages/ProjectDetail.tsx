@@ -253,16 +253,20 @@ export default function ProjectDetail() {
     enabled: !!projectId,
   });
 
-  // Filtrer pour s'assurer qu'on n'a que des tâches (pas des projets)
+  // Filtrer pour s'assurer qu'on n'a que des tâches (pas des projets) 
+  // Les projets ont status="active", les tâches ont d'autres statuts
   const tasks = Array.isArray(rawTasks) 
     ? rawTasks.filter(item => 
         item && 
         typeof item === 'object' &&
         'title' in item && 
         'priority' in item && 
-        ['todo', 'in_progress', 'done'].includes(item.status) // Seuls les statuts de tâches valides
+        item.status !== 'active' // Exclure seulement les projets (status=active)
       )
     : [];
+  
+  console.log("🔍 Raw tasks from API:", rawTasks);
+  console.log("🔍 Filtered tasks:", tasks);
 
   // Récupérer les membres d'équipe
   const { data: teamMembers = [] } = useQuery({
