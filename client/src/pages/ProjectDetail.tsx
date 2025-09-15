@@ -256,9 +256,11 @@ export default function ProjectDetail() {
   // Filtrer pour s'assurer qu'on n'a que des tâches (pas des projets)
   const tasks = Array.isArray(rawTasks) 
     ? rawTasks.filter(item => 
+        item && 
+        typeof item === 'object' &&
         'title' in item && 
         'priority' in item && 
-        item.status !== 'active' // Les projets ont status='active', les tâches ont todo/in_progress/done
+        ['todo', 'in_progress', 'done'].includes(item.status) // Seuls les statuts de tâches valides
       )
     : [];
 

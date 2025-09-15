@@ -89,7 +89,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
   useEffect(() => {
     if (task && isOpen) {
       console.log("Resetting form with task data:", task);
-      form.reset({
+      console.log("Task status before reset:", task.status);
+      const resetData = {
         title: task.title || "",
         description: task.description || "",
         status: task.status || "todo",
@@ -102,7 +103,9 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         duration: task.duration || null,
         dueDate: task.dueDate ? formatDateForInput(task.dueDate) : null,
         completed: task.completed || false,
-      });
+      };
+      console.log("Reset data with status:", resetData.status);
+      form.reset(resetData);
       setSelectedLabels(task.labels?.map((l: any) => l.name) || []);
     } else if (isOpen && !task) {
       // Reset pour une nouvelle tâche
