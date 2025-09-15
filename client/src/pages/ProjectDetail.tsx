@@ -649,6 +649,27 @@ export default function ProjectDetail() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={(e) => {
                               e.stopPropagation();
+                              updateTaskStatus(task.id, 'todo');
+                            }}>
+                              <Clock className="w-4 h-4 mr-2" />
+                              À faire
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={(e) => {
+                              e.stopPropagation();
+                              updateTaskStatus(task.id, 'in_progress');
+                            }}>
+                              <PlayCircle className="w-4 h-4 mr-2" />
+                              En cours
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={(e) => {
+                              e.stopPropagation();
+                              updateTaskStatus(task.id, 'done');
+                            }}>
+                              <Check className="w-4 h-4 mr-2" />
+                              Terminé
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={(e) => {
+                              e.stopPropagation();
                               handleTaskEdit(task);
                             }}>
                               Modifier
@@ -667,9 +688,8 @@ export default function ProjectDetail() {
                         </DropdownMenu>
                       </div>
                       
-                      <div className="cursor-pointer" onClick={() => handleTaskEdit(task)}>
                       <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
+                        <div className="flex-1 cursor-pointer" onClick={() => handleTaskEdit(task)}>
                           <h3 className="font-semibold text-sm mb-1 group-hover:text-primary transition-colors">
                             {task.title}
                           </h3>
@@ -684,18 +704,17 @@ export default function ProjectDetail() {
                       </div>
                       
                       {task.description && (
-                        <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{task.description}</p>
+                        <p className="text-xs text-muted-foreground mb-3 line-clamp-2 cursor-pointer" onClick={() => handleTaskEdit(task)}>{task.description}</p>
                       )}
                       
                       <div className="flex items-center justify-between">
                         <StatusBadge task={task} />
                         {task.dueDate && (
-                          <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)}`}>
+                          <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
                             <Calendar className="w-3 h-3" />
                             {new Date(task.dueDate).toLocaleDateString('fr-FR')}
                           </div>
                         )}
-                      </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -768,6 +787,12 @@ export default function ProjectDetail() {
                                   }}>
                                     <Check className="w-4 h-4 mr-2" />
                                     Terminé
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleTaskEdit(task);
+                                  }}>
+                                    Modifier
                                   </DropdownMenuItem>
                                   <DropdownMenuItem 
                                     onClick={(e) => {
