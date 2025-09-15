@@ -363,10 +363,6 @@ export default function ProjectDetail() {
   };
 
   const deleteTask = async (taskId: number, taskTitle: string) => {
-    if (!confirm(`Êtes-vous sûr de vouloir supprimer la tâche "${taskTitle}" ?`)) {
-      return;
-    }
-    
     try {
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'DELETE',
@@ -382,7 +378,7 @@ export default function ProjectDetail() {
       
       toast({
         title: "Succès",
-        description: "Tâche supprimée avec succès",
+        description: `"${taskTitle}" supprimée`,
       });
     } catch (error) {
       console.error('Error deleting task:', error);
