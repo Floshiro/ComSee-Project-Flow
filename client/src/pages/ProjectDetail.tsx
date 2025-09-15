@@ -107,7 +107,6 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={(e) => {
                             e.stopPropagation();
-                            console.log("📝 TASKTREE Menu: Status change to 'todo' for task:", task.id);
                             onStatusChange(task.id, 'todo');
                           }}>
                             <Clock className="w-4 h-4 mr-2" />
@@ -115,7 +114,6 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={(e) => {
                             e.stopPropagation();
-                            console.log("📝 TASKTREE Menu: Status change to 'in_progress' for task:", task.id);
                             onStatusChange(task.id, 'in_progress');
                           }}>
                             <PlayCircle className="w-4 h-4 mr-2" />
@@ -123,7 +121,6 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={(e) => {
                             e.stopPropagation();
-                            console.log("📝 TASKTREE Menu: Status change to 'done' for task:", task.id);
                             onStatusChange(task.id, 'done');
                           }}>
                             <Check className="w-4 h-4 mr-2" />

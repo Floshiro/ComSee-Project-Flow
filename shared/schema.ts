@@ -84,6 +84,7 @@ export const tasks = pgTable("tasks", {
   projectId: integer("project_id").notNull(),
   listId: integer("list_id"), // Appartient à une liste (optionnel)
   parentTaskId: integer("parent_task_id"), // Pour les sous-tâches
+  position: integer("position").notNull().default(0), // Pour l'ordre des tâches
   clientId: integer("client_id"), // Nouveau: assignation des tâches aux clients
   startDate: timestamp("start_date"), // Date de début de la tâche
   duration: integer("duration"), // Durée en heures
