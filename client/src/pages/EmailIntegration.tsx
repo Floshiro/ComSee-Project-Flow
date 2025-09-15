@@ -80,12 +80,12 @@ export default function EmailIntegration() {
   };
 
   const handleCustomWebhook = () => {
+    // Utiliser la structure JSON exacte attendue par Make.com
     const webhookData = {
-      from: testEmail.from,
-      to: "pro@com-see.com",
-      subject: testEmail.subject,
-      text: testEmail.body,
-      messageId: `test-${Date.now()}@example.com`,
+      date: new Date().toISOString(),
+      Sujet: testEmail.subject,
+      email: testEmail.from,
+      texte: testEmail.body,
     };
     webhookMutation.mutate(webhookData);
   };

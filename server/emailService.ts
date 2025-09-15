@@ -272,6 +272,25 @@ export class EmailService {
    * Parse les données du webhook selon le format du service email
    */
   private static parseWebhookData(webhookData: any): EmailData {
+    // Format Make.com spécifique avec structure JSON personnalisée
+    if (webhookData.Sujet && webhookData.email && webhookData.texte) {
+      console.log("📥 Format Make.com détecté - Données reçues:", {
+        email: webhookData.email,
+        Sujet: webhookData.Sujet,
+        date: webhookData.date,
+        texte: webhookData.texte?.substring(0, 100),
+      });
+      
+      return {
+        from: webhookData.email,
+        to: "pro@com-see.com", // Toujours destiné au SAV
+        subject: webhookData.Sujet,
+        text: webhookData.texte,
+        html: webhookData.html,
+        messageId: webhookData.messageId || `make-${Date.now()}`,
+      };
+    }
+    
     // Format générique - à adapter selon le service utilisé
     // Exemple pour Mailgun:
     if (webhookData.sender && webhookData.recipient) {
@@ -298,7 +317,7 @@ export class EmailService {
     }
 
     // Format générique pour Make.com ou autres
-    console.log("📥 parseWebhookData - Données reçues:", {
+    console.log("📥 parseWebhookData - Format générique - Données reçues:", {
       from: webhookData.from,
       to: webhookData.to,
       subject: webhookData.subject,

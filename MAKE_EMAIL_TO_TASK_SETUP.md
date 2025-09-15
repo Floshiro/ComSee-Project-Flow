@@ -43,37 +43,38 @@ Ce guide explique comment configurer un scénario Make.com pour transformer auto
 1. **Ajouter un module HTTP**
    - Sélectionnez "HTTP > Make a request"
 
-2. **Configuration de la requête**
+2. **⚠️ CONFIGURATION CRITIQUE - TRÈS IMPORTANT ⚠️**
    ```
    URL : https://[votre-domaine].replit.app/api/email/webhook
    Method : POST
    Headers :
      - Content-Type : application/json
-   Body type : JSON (application/json)
+   Body type : Raw  ⚠️ (PAS JSON - c'est CRUCIAL)
+   Content type : application/json
    ```
 
 3. **Mapping des données**
-   Configurez le body JSON avec ce format :
+   **COPIEZ EXACTEMENT ce JSON dans le champ "Request content" :**
    ```json
    {
-     "from": "{{1.from}}",
-     "to": "{{1.to}}",
-     "subject": "{{1.subject}}",
-     "text": "{{1.text}}",
-     "html": "{{1.html}}",
-     "messageId": "{{1.messageId}}",
-     "attachments": [
-       {
-         "filename": "{{item.fileName}}",
-         "content": "{{item.data}}",
-         "contentType": "{{item.contentType}}",
-         "size": {{item.size}}
-       }
-     ]
+     "date": "{{now}}",
+     "Sujet": "{{1.subject}}",
+     "email": "{{1.from.email}}",
+     "texte": "{{1.text}}"
    }
    ```
 
-   Où les valeurs {{1.xxx}} correspondent aux champs du module email précédent.
+   **⚠️ ATTENTION - Points CRITIQUES :**
+   - **Body type DOIT être "Raw"** et NON PAS "JSON"
+   - **Les noms de champs sont sensibles à la casse** :
+     - `Sujet` avec S majuscule (pas "subject")
+     - `email` en minuscules (pas "from")
+     - `texte` en minuscules (pas "text")
+   - **Variables Make.com** :
+     - `{{1.subject}}` : Sujet de l'email
+     - `{{1.from.email}}` : Email de l'expéditeur
+     - `{{1.text}}` : Contenu texte de l'email
+     - `{{now}}` : Date/heure actuelle
 
 ### Étape 4 : Gestion des pièces jointes (optionnel)
 
@@ -116,16 +117,30 @@ Si votre module email récupère les pièces jointes :
 
 ## Format des données attendues
 
-### Données reçues par ProjectFlow
+### Données reçues par ProjectFlow (Structure JSON obligatoire)
 
 ```json
 {
-  "from": "client@example.com",
-  "to": "prod@com-see.com",
-  "subject": "Problème avec mon site",
-  "text": "Contenu texte de l'email",
-  "html": "<p>Contenu HTML de l'email</p>",
-  "messageId": "unique-message-id@mail.com",
+  "date": "2025-09-15T07:20:48.000Z",
+  "Sujet": "Problème avec mon site",
+  "email": "client@example.com",
+  "texte": "Contenu texte de l'email"
+}
+```
+
+**Champs obligatoires :**
+- `date` : Date ISO 8601
+- `Sujet` : Sujet de l'email (S majuscule)
+- `email` : Adresse email de l'expéditeur
+- `texte` : Contenu texte de l'email
+
+**Avec pièces jointes (optionnel) :**
+```json
+{
+  "date": "2025-09-15T07:20:48.000Z",
+  "Sujet": "Problème avec mon site",
+  "email": "client@example.com",
+  "texte": "Contenu texte de l'email",
   "attachments": [
     {
       "filename": "capture-ecran.png",
