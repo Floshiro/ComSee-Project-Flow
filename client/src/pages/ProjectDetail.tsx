@@ -224,7 +224,7 @@ export default function ProjectDetail() {
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
-  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -425,23 +425,34 @@ export default function ProjectDetail() {
   };
 
   const StatusBadge = ({ task }: { task: TaskWithDetails }) => {
-    console.log("🔴 STATUSBADGE AFFICHÉ - ID:", task.id, "STATUS:", task.status);
+    const getNextStatus = (currentStatus: string) => {
+      switch (currentStatus) {
+        case 'todo': return 'in_progress';
+        case 'in_progress': return 'done';
+        case 'done': return 'todo';
+        default: return 'todo';
+      }
+    };
     
-    const handleDirectClick = () => {
-      console.log("🚀 CLIC DIRECT DETECTÉ! Task:", task.id);
-      const nextStatus = task.status === 'todo' ? 'in_progress' : task.status === 'in_progress' ? 'done' : 'todo';
-      console.log("🔄 CHANGEMENT:", task.status, "→", nextStatus);
+    const handleDirectClick = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextStatus = getNextStatus(task.status);
       updateTaskStatus(task.id, nextStatus);
     };
     
     return (
-      <button
+      <Button 
+        variant="outline" 
+        size="sm" 
+        className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-all duration-200 cursor-pointer relative z-10"
+        title={`Clic pour changer: ${getStatusLabel(task.status)} → ${getStatusLabel(getNextStatus(task.status))}`}
         onClick={handleDirectClick}
-        className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold hover:bg-red-600"
-        style={{ zIndex: 1000, position: 'relative' }}
       >
-        CLICK: {task.status}
-      </button>
+        <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
+        {getStatusLabel(task.status)}
+        <ArrowRight className="w-3 h-3 opacity-60" />
+      </Button>
     );
   };
 
@@ -723,7 +734,7 @@ export default function ProjectDetail() {
                       <div className="flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                           <StatusBadge task={task} />
-                          <span className="text-xs text-green-500 font-bold">BOUTON ROUGE →</span>
+                          <span className="text-xs text-muted-foreground">← Clic direct</span>
                         </div>
                         {task.dueDate && (
                           <div className={`flex items-center gap-1 text-xs ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
