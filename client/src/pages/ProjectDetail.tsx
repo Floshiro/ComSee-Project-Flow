@@ -216,6 +216,17 @@ const organizeTasksAsTree = (tasks: TaskWithDetails[]) => {
     }
   });
 
+  // Trier récursivement par position
+  const sortByPosition = (tasksArray: any[]) => {
+    tasksArray.sort((a, b) => (a.position || 0) - (b.position || 0));
+    tasksArray.forEach(task => {
+      if (task.subtasks && task.subtasks.length > 0) {
+        sortByPosition(task.subtasks);
+      }
+    });
+  };
+
+  sortByPosition(rootTasks);
   return rootTasks;
 };
 

@@ -22,7 +22,8 @@ import {
   insertDiscoveryTabSchema,
   insertOnboardingTabSchema,
   insertOnboardingFieldConfigSchema,
-  insertClientContactSchema
+  insertClientContactSchema,
+  taskReorderSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
 import { webhookService } from "./webhookService";
@@ -516,6 +517,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating task:", error);
       res.status(500).json({ message: "Failed to update task" });
+    }
+  });
+
+  app.put('/api/tasks/reorder', isDemoAuthenticated, async (req: any, res) => {
+    try {
+      const data = taskReorderSchema.parse(req.body);
+      await storage.reorderTasks(data.items);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error reordering tasks:", error);
+      res.status(500).json({ message: "Failed to reorder tasks" });
     }
   });
 

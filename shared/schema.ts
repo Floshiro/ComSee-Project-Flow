@@ -409,6 +409,15 @@ export const insertOnboardingTabSchema = createInsertSchema(onboardingTabs).omit
 export const insertOnboardingFieldConfigSchema = createInsertSchema(onboardingFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
 
+// Schema for task reordering
+export const taskReorderSchema = z.object({
+  items: z.array(z.object({
+    id: z.number(),
+    parentTaskId: z.number().nullable(),
+    position: z.number(),
+  }))
+});
+
 
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;

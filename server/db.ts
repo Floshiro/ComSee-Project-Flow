@@ -282,6 +282,21 @@ export class DatabaseStorage implements IStorage {
     return task;
   }
 
+  async reorderTasks(items: Array<{id: number, parentTaskId: number | null, position: number}>): Promise<void> {
+    await db.transaction(async (tx) => {
+      for (const item of items) {
+        await tx
+          .update(schema.tasks)
+          .set({
+            parentTaskId: item.parentTaskId,
+            position: item.position,
+            updatedAt: new Date()
+          })
+          .where(eq(schema.tasks.id, item.id));
+      }
+    });
+  }
+
   async deleteTask(id: number): Promise<void> {
     await db.delete(schema.tasks).where(eq(schema.tasks.id, id));
   }

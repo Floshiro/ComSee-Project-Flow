@@ -125,6 +125,7 @@ export interface IStorage {
   getTasksByClient(clientId: number): Promise<TaskWithDetails[]>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, task: Partial<InsertTask>): Promise<Task>;
+  reorderTasks(items: Array<{id: number, parentTaskId: number | null, position: number}>): Promise<void>;
   deleteTask(id: number): Promise<void>;
   assignTaskToClient(taskId: number, clientId: number): Promise<void>;
   removeTaskFromClient(taskId: number): Promise<void>;
