@@ -19,9 +19,11 @@ import { useLocation } from "wouter";
 import { toast } from "@/hooks/use-toast";
 
 // Component for displaying tasks in a tree structure with subtasks
-const TaskTree = ({ tasks, onEdit, level = 0 }: {
+const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
   tasks: any[];
   onEdit: (task: TaskWithDetails) => void;
+  onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
+  onStatusChange?: (taskId: number, newStatus: string) => Promise<void>;
   level?: number;
 }) => {
   const getStatusColor = (status: string) => {
@@ -80,7 +82,7 @@ const TaskTree = ({ tasks, onEdit, level = 0 }: {
     <>
       {tasks.map((task) => (
         <div key={task.id} className={`${level > 0 ? 'ml-6 border-l-2 border-gray-200 pl-4' : ''}`}>
-          <Card className="hover:shadow-md transition-shadow cursor-pointer mb-2" onClick={() => onEdit(task)}>
+          <Card className="hover:shadow-md transition-shadow cursor-pointer mb-2 group relative" onClick={() => onEdit(task)}>
             <CardContent className="p-4">
               <div className="flex items-center gap-4">
                 <div className={`w-3 h-3 rounded-full ${getStatusColor(task.status)} flex-shrink-0`} />
@@ -88,16 +90,55 @@ const TaskTree = ({ tasks, onEdit, level = 0 }: {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="font-medium truncate">{task.title}</h3>
-                    <Badge variant="outline" className="text-xs">
-                      {getStatusLabel(task.status)}
-                    </Badge>
+                    {/* Badge de statut cliquable */}
+                    {onStatusChange ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Badge 
+                            variant="outline" 
+                            className="text-xs cursor-pointer hover:bg-muted"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {getStatusLabel(task.status)}
+                            <ChevronDown className="w-3 h-3 ml-1" />
+                          </Badge>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(task.id, 'todo');
+                          }}>
+                            <Clock className="w-4 h-4 mr-2" />
+                            À faire
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(task.id, 'in_progress');
+                          }}>
+                            <PlayCircle className="w-4 h-4 mr-2" />
+                            En cours
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(task.id, 'done');
+                          }}>
+                            <Check className="w-4 h-4 mr-2" />
+                            Terminé
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <Badge variant="outline" className="text-xs">
+                        {getStatusLabel(task.status)}
+                      </Badge>
+                    )}
                   </div>
                   {task.description && (
                     <p className="text-sm text-muted-foreground truncate">{task.description}</p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-4 flex-shrink-0">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   {task.client && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Users className="w-4 h-4" />
@@ -115,6 +156,21 @@ const TaskTree = ({ tasks, onEdit, level = 0 }: {
                       <span className="hidden md:inline">{new Date(task.dueDate).toLocaleDateString('fr-FR')}</span>
                     </div>
                   )}
+                  
+                  {/* Bouton de suppression */}
+                  {onDelete && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(task.id, task.title);
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4 text-red-500" />
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -123,7 +179,9 @@ const TaskTree = ({ tasks, onEdit, level = 0 }: {
             <div className="mt-2">
               <TaskTree 
                 tasks={task.subtasks} 
-                onEdit={onEdit} 
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onStatusChange={onStatusChange}
                 level={level + 1}
               />
             </div>
