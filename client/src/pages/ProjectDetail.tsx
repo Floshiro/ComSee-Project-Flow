@@ -371,9 +371,16 @@ export default function ProjectDetail() {
 
       console.log("✅ Task status updated successfully");
       
-      // Invalider les queries pour rafraîchir l'interface
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      // Nettoyer complètement le cache pour éviter la pollution
+      queryClient.removeQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+      queryClient.removeQueries({ queryKey: ["/api/tasks"] });
+      queryClient.removeQueries({ queryKey: ["/api/projects"] });
+      
+      // Puis forcer un refetch
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      }, 100);
       
       toast({
         title: "Succès",

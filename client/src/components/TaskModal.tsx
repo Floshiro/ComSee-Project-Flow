@@ -249,9 +249,27 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
       console.log(task ? "Updated task:" : "Created task:", result);
       
-      // Invalider le cache pour rafraîchir les données
-      await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      // Nettoyer complètement le cache pour éviter la pollution
+      queryClient.removeQueries({ queryKey: ["/api/tasks"] });
+      queryClient.removeQueries({ queryKey: ["/api/projects"] });
+      if (task?.projectId) {
+        queryClient.removeQueries({ queryKey: ["/api/projects", task.projectId, "tasks"] });
+      }
+      if (finalProjectId) {
+        queryClient.removeQueries({ queryKey: ["/api/projects", finalProjectId, "tasks"] });
+      }
+      
+      // Puis forcer un refetch après un délai
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+        if (task?.projectId) {
+          queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId, "tasks"] });
+        }
+        if (finalProjectId) {
+          queryClient.invalidateQueries({ queryKey: ["/api/projects", finalProjectId, "tasks"] });
+        }
+      }, 100);
       
       toast({
         title: "Succès",
