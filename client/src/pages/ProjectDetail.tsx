@@ -713,8 +713,8 @@ export default function ProjectDetail() {
                       </div>
                       
                       <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1 cursor-pointer" onClick={() => handleTaskEdit(task)}>
-                          <h3 className="font-semibold text-sm mb-1 group-hover:text-primary transition-colors">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-sm mb-1 group-hover:text-primary transition-colors cursor-pointer" onClick={() => handleTaskEdit(task)}>
                             {task.title}
                           </h3>
                           {task.client && (
@@ -731,10 +731,10 @@ export default function ProjectDetail() {
                         <p className="text-xs text-muted-foreground mb-3 line-clamp-2 cursor-pointer" onClick={() => handleTaskEdit(task)}>{task.description}</p>
                       )}
                       
-                      <div className="flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
                           <StatusBadge task={task} />
-                          <span className="text-xs text-muted-foreground">← Clic direct</span>
+                          <span className="text-xs text-green-600 font-medium">← CLIC ICI</span>
                         </div>
                         {task.dueDate && (
                           <div className={`flex items-center gap-1 text-xs ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
