@@ -425,6 +425,8 @@ export default function ProjectDetail() {
   };
 
   const StatusBadge = ({ task }: { task: TaskWithDetails }) => {
+    console.log("🔴 STATUSBADGE RENDU - Task ID:", task.id, "Status:", task.status);
+    
     const getNextStatus = (currentStatus: string) => {
       switch (currentStatus) {
         case 'todo': return 'in_progress';
@@ -435,9 +437,11 @@ export default function ProjectDetail() {
     };
     
     const handleDirectClick = (e: React.MouseEvent) => {
+      console.log("🚀 STATUSBADGE CLIC DIRECT!", task.id, "Status:", task.status);
       e.preventDefault();
       e.stopPropagation();
       const nextStatus = getNextStatus(task.status);
+      console.log("🔄 STATUSBADGE Changement:", task.status, "→", nextStatus);
       updateTaskStatus(task.id, nextStatus);
     };
     
@@ -445,8 +449,8 @@ export default function ProjectDetail() {
       <Button 
         variant="outline" 
         size="sm" 
-        className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-all duration-200 cursor-pointer relative z-10"
-        title={`Clic pour changer: ${getStatusLabel(task.status)} → ${getStatusLabel(getNextStatus(task.status))}`}
+        className="h-7 text-xs gap-1 hover:bg-red-400 hover:border-red-400 transition-all duration-200 cursor-pointer relative z-50 bg-red-100 border-red-300"
+        title={`CLIC DIRECT: ${getStatusLabel(task.status)} → ${getStatusLabel(getNextStatus(task.status))}`}
         onClick={handleDirectClick}
       >
         <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
