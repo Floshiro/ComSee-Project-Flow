@@ -17,6 +17,7 @@ import type { Project, TaskWithDetails } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { toast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 // Component for displaying tasks in a tree structure with subtasks
 const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
@@ -226,6 +227,7 @@ export default function ProjectDetail() {
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   
   // Vider le cache au montage pour éviter la pollution des données
   useEffect(() => {
