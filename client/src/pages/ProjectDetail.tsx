@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2 } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ import {
 import type { Project, TaskWithDetails } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
+import { toast } from "@/hooks/use-toast";
 
 // Component for displaying tasks in a tree structure with subtasks
 const TaskTree = ({ tasks, onEdit, level = 0 }: {
@@ -285,10 +286,53 @@ export default function ProjectDetail() {
         throw new Error('Failed to update task status');
       }
 
-      // Refetch tasks to update the UI
-      window.location.reload();
+      // Invalider les queries pour rafraîchir l'interface
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      
+      toast({
+        title: "Succès",
+        description: `Statut mis à jour : ${getStatusLabel(newStatus)}`,
+      });
     } catch (error) {
       console.error('Error updating task status:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de mettre à jour le statut",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteTask = async (taskId: number, taskTitle: string) => {
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer la tâche "${taskTitle}" ?`)) {
+      return;
+    }
+    
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete task');
+      }
+      
+      // Invalider les queries pour rafraîchir l'interface
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      
+      toast({
+        title: "Succès",
+        description: "Tâche supprimée avec succès",
+      });
+    } catch (error) {
+      console.error('Error deleting task:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer la tâche",
+        variant: "destructive",
+      });
     }
   };
 
@@ -517,9 +561,42 @@ export default function ProjectDetail() {
             {viewMode === "grid" && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {Array.isArray(tasks) && tasks.map((task) => (
-                  <Card key={task.id} className="group hover:shadow-lg transition-all duration-200 border-l-4" 
+                  <Card key={task.id} className="group hover:shadow-lg transition-all duration-200 border-l-4 relative" 
                         style={{ borderLeftColor: task.priority === 'high' ? '#ef4444' : task.priority === 'medium' ? '#f59e0b' : '#10b981' }}>
                     <CardContent className="p-4">
+                      {/* Menu d'actions */}
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={(e) => {
+                              e.stopPropagation();
+                              handleTaskEdit(task);
+                            }}>
+                              Modifier
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteTask(task.id, task.title);
+                              }}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Supprimer
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      
                       <div className="cursor-pointer" onClick={() => handleTaskEdit(task)}>
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
@@ -559,7 +636,12 @@ export default function ProjectDetail() {
             {/* Vue Liste */}
             {viewMode === "list" && (
               <div className="space-y-2">
-                <TaskTree tasks={organizeTasksAsTree(tasks)} onEdit={handleTaskEdit} />
+                <TaskTree 
+                  tasks={organizeTasksAsTree(tasks)} 
+                  onEdit={handleTaskEdit}
+                  onDelete={deleteTask}
+                  onStatusChange={updateTaskStatus}
+                />
               </div>
             )}
 
@@ -580,10 +662,59 @@ export default function ProjectDetail() {
                       {Array.isArray(tasks) && tasks
                         .filter(task => task.status === status)
                         .map((task) => (
-                          <Card key={task.id} className="group hover:shadow-md transition-all cursor-pointer bg-background" 
+                          <Card key={task.id} className="group hover:shadow-md transition-all cursor-pointer bg-background relative" 
                                 onClick={() => handleTaskEdit(task)}>
+                            {/* Menu d'actions */}
+                            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    className="h-6 w-6 p-0"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <MoreVertical className="w-3 h-3" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateTaskStatus(task.id, 'todo');
+                                  }}>
+                                    <Clock className="w-4 h-4 mr-2" />
+                                    À faire
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateTaskStatus(task.id, 'in_progress');
+                                  }}>
+                                    <PlayCircle className="w-4 h-4 mr-2" />
+                                    En cours
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateTaskStatus(task.id, 'done');
+                                  }}>
+                                    <Check className="w-4 h-4 mr-2" />
+                                    Terminé
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      deleteTask(task.id, task.title);
+                                    }}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Supprimer
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                            
                             <CardContent className="p-3">
-                              <h4 className="font-medium text-sm mb-2 group-hover:text-primary transition-colors">
+                              <h4 className="font-medium text-sm mb-2 group-hover:text-primary transition-colors pr-6">
                                 {task.title}
                               </h4>
                               
