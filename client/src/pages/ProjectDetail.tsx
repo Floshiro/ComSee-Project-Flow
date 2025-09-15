@@ -429,9 +429,15 @@ export default function ProjectDetail() {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-6 text-xs gap-1">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-colors border-2"
+            title="Cliquez pour changer le statut"
+          >
+            <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
             {getStatusLabel(task.status)}
-            <ChevronDown className="w-3 h-3" />
+            <ChevronDown className="w-3 h-3 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -659,13 +665,15 @@ export default function ProjectDetail() {
                         style={{ borderLeftColor: task.priority === 'high' ? '#ef4444' : task.priority === 'medium' ? '#f59e0b' : '#10b981' }}>
                     <CardContent className="p-4">
                       {/* Menu d'actions */}
-                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-all duration-200">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button 
                               variant="ghost" 
                               size="sm"
+                              className="hover:bg-gray-100 dark:hover:bg-gray-800 shadow-sm"
                               onClick={(e) => e.stopPropagation()}
+                              title="Actions rapides"
                             >
                               <MoreVertical className="w-4 h-4" />
                             </Button>
@@ -735,7 +743,10 @@ export default function ProjectDetail() {
                       )}
                       
                       <div className="flex items-center justify-between">
-                        <StatusBadge task={task} />
+                        <div className="flex items-center gap-2">
+                          <StatusBadge task={task} />
+                          <span className="text-xs text-muted-foreground">← Clic pour changer</span>
+                        </div>
                         {task.dueDate && (
                           <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
                             <Calendar className="w-3 h-3" />
