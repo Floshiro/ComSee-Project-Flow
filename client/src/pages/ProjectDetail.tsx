@@ -424,35 +424,54 @@ export default function ProjectDetail() {
     }
   };
 
-  const StatusBadge = ({ task }: { task: TaskWithDetails }) => {
-    const getNextStatus = (currentStatus: string) => {
-      switch (currentStatus) {
-        case 'todo': return 'in_progress';
-        case 'in_progress': return 'done';
-        case 'done': return 'todo';
-        default: return 'todo';
-      }
-    };
-    
-    const handleDirectClick = (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const nextStatus = getNextStatus(task.status);
-      updateTaskStatus(task.id, nextStatus);
-    };
-    
+  const StatusDropdown = ({ task }: { task: TaskWithDetails }) => {
     return (
-      <Button 
-        variant="outline" 
-        size="sm" 
-        className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-all duration-200 cursor-pointer relative z-10"
-        title={`Changer le statut: ${getStatusLabel(task.status)} → ${getStatusLabel(getNextStatus(task.status))}`}
-        onClick={handleDirectClick}
-      >
-        <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
-        {getStatusLabel(task.status)}
-        <ArrowRight className="w-3 h-3 opacity-60" />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-all duration-200 cursor-pointer relative z-10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
+            {getStatusLabel(task.status)}
+            <ChevronDown className="w-3 h-3 opacity-60" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem 
+            onClick={(e) => {
+              e.stopPropagation();
+              updateTaskStatus(task.id, 'todo');
+            }}
+            className="cursor-pointer"
+          >
+            <div className="w-2 h-2 rounded-full mr-2 bg-gray-500" />
+            À faire
+          </DropdownMenuItem>
+          <DropdownMenuItem 
+            onClick={(e) => {
+              e.stopPropagation();
+              updateTaskStatus(task.id, 'in_progress');
+            }}
+            className="cursor-pointer"
+          >
+            <div className="w-2 h-2 rounded-full mr-2 bg-blue-500" />
+            En cours
+          </DropdownMenuItem>
+          <DropdownMenuItem 
+            onClick={(e) => {
+              e.stopPropagation();
+              updateTaskStatus(task.id, 'done');
+            }}
+            className="cursor-pointer"
+          >
+            <div className="w-2 h-2 rounded-full mr-2 bg-green-500" />
+            Terminé
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     );
   };
 
@@ -733,8 +752,8 @@ export default function ProjectDetail() {
                       
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <StatusBadge task={task} />
-                          <span className="text-xs text-muted-foreground">Clic direct</span>
+                          <StatusDropdown task={task} />
+                          <span className="text-xs text-muted-foreground">Menu statut</span>
                         </div>
                         {task.dueDate && (
                           <div className={`flex items-center gap-1 text-xs ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
