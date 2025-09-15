@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -426,53 +426,35 @@ export default function ProjectDetail() {
 
   const StatusBadge = ({ task }: { task: TaskWithDetails }) => {
     console.log("🎯 StatusBadge rendered for task:", task.id, "status:", task.status);
+    
+    const getNextStatus = (currentStatus: string) => {
+      switch (currentStatus) {
+        case 'todo': return 'in_progress';
+        case 'in_progress': return 'done';
+        case 'done': return 'todo';
+        default: return 'todo';
+      }
+    };
+    
+    const handleStatusClick = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      const nextStatus = getNextStatus(task.status);
+      console.log("📝 StatusBadge direct click - changing from", task.status, "to", nextStatus);
+      updateTaskStatus(task.id, nextStatus);
+    };
+    
     return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-colors border-2"
-            title="Cliquez pour changer le statut"
-          >
-            <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
-            {getStatusLabel(task.status)}
-            <ChevronDown className="w-3 h-3 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={(e) => {
-            e.stopPropagation();
-            console.log("📝 Status change to 'todo' clicked for task:", task.id);
-            updateTaskStatus(task.id, 'todo');
-          }}>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-gray-500" />
-              À faire
-            </div>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={(e) => {
-            e.stopPropagation();
-            console.log("📝 Status change to 'in_progress' clicked for task:", task.id);
-            updateTaskStatus(task.id, 'in_progress');
-          }}>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-blue-500" />
-              En cours
-            </div>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={(e) => {
-            e.stopPropagation();
-            console.log("📝 Status change to 'done' clicked for task:", task.id);
-            updateTaskStatus(task.id, 'done');
-          }}>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-green-500" />
-              Terminé
-            </div>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button 
+        variant="outline" 
+        size="sm" 
+        className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-colors border-2 cursor-pointer"
+        title={`Clic pour changer: ${task.status} → ${getStatusLabel(getNextStatus(task.status))}`}
+        onClick={handleStatusClick}
+      >
+        <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
+        {getStatusLabel(task.status)}
+        <ArrowRight className="w-3 h-3 opacity-60" />
+      </Button>
     );
   };
 
@@ -679,27 +661,36 @@ export default function ProjectDetail() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={(e) => {
-                              e.stopPropagation();
-                              console.log("📝 Grid menu: Status change to 'todo' for task:", task.id);
-                              updateTaskStatus(task.id, 'todo');
-                            }}>
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                console.log("📝 Menu: Status change to 'todo' for task:", task.id);
+                                updateTaskStatus(task.id, 'todo');
+                              }}
+                              className="cursor-pointer"
+                            >
                               <Clock className="w-4 h-4 mr-2" />
                               À faire
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={(e) => {
-                              e.stopPropagation();
-                              console.log("📝 Grid menu: Status change to 'in_progress' for task:", task.id);
-                              updateTaskStatus(task.id, 'in_progress');
-                            }}>
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                console.log("📝 Menu: Status change to 'in_progress' for task:", task.id);
+                                updateTaskStatus(task.id, 'in_progress');
+                              }}
+                              className="cursor-pointer"
+                            >
                               <PlayCircle className="w-4 h-4 mr-2" />
                               En cours
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={(e) => {
-                              e.stopPropagation();
-                              console.log("📝 Grid menu: Status change to 'done' for task:", task.id);
-                              updateTaskStatus(task.id, 'done');
-                            }}>
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                console.log("📝 Menu: Status change to 'done' for task:", task.id);
+                                updateTaskStatus(task.id, 'done');
+                              }}
+                              className="cursor-pointer"
+                            >
                               <Check className="w-4 h-4 mr-2" />
                               Terminé
                             </DropdownMenuItem>
@@ -745,7 +736,7 @@ export default function ProjectDetail() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <StatusBadge task={task} />
-                          <span className="text-xs text-muted-foreground">← Clic pour changer</span>
+                          <span className="text-xs text-muted-foreground font-medium">← Clic direct</span>
                         </div>
                         {task.dueDate && (
                           <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
