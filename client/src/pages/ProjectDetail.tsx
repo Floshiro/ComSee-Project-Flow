@@ -224,7 +224,7 @@ export default function ProjectDetail() {
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
-  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("grid");
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -425,36 +425,23 @@ export default function ProjectDetail() {
   };
 
   const StatusBadge = ({ task }: { task: TaskWithDetails }) => {
-    console.log("🎯 StatusBadge rendered for task:", task.id, "status:", task.status);
+    console.log("🔴 STATUSBADGE AFFICHÉ - ID:", task.id, "STATUS:", task.status);
     
-    const getNextStatus = (currentStatus: string) => {
-      switch (currentStatus) {
-        case 'todo': return 'in_progress';
-        case 'in_progress': return 'done';
-        case 'done': return 'todo';
-        default: return 'todo';
-      }
-    };
-    
-    const handleStatusClick = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      const nextStatus = getNextStatus(task.status);
-      console.log("📝 StatusBadge direct click - changing from", task.status, "to", nextStatus);
+    const handleDirectClick = () => {
+      console.log("🚀 CLIC DIRECT DETECTÉ! Task:", task.id);
+      const nextStatus = task.status === 'todo' ? 'in_progress' : task.status === 'in_progress' ? 'done' : 'todo';
+      console.log("🔄 CHANGEMENT:", task.status, "→", nextStatus);
       updateTaskStatus(task.id, nextStatus);
     };
     
     return (
-      <Button 
-        variant="outline" 
-        size="sm" 
-        className="h-7 text-xs gap-1 hover:bg-primary/10 hover:border-primary/20 transition-colors border-2 cursor-pointer"
-        title={`Clic pour changer: ${task.status} → ${getStatusLabel(getNextStatus(task.status))}`}
-        onClick={handleStatusClick}
+      <button
+        onClick={handleDirectClick}
+        className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold hover:bg-red-600"
+        style={{ zIndex: 1000, position: 'relative' }}
       >
-        <div className={`w-2 h-2 rounded-full mr-1 ${getStatusColor(task.status)}`} />
-        {getStatusLabel(task.status)}
-        <ArrowRight className="w-3 h-3 opacity-60" />
-      </Button>
+        CLICK: {task.status}
+      </button>
     );
   };
 
@@ -733,15 +720,15 @@ export default function ProjectDetail() {
                         <p className="text-xs text-muted-foreground mb-3 line-clamp-2 cursor-pointer" onClick={() => handleTaskEdit(task)}>{task.description}</p>
                       )}
                       
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                           <StatusBadge task={task} />
-                          <span className="text-xs text-muted-foreground font-medium">← Clic direct</span>
+                          <span className="text-xs text-green-500 font-bold">BOUTON ROUGE →</span>
                         </div>
                         {task.dueDate && (
-                          <div className={`flex items-center gap-1 text-xs ${getDueDateStyle(task.dueDate)} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
+                          <div className={`flex items-center gap-1 text-xs ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
                             <Calendar className="w-3 h-3" />
-                            {new Date(task.dueDate).toLocaleDateString('fr-FR')}
+                            {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Pas de date'}
                           </div>
                         )}
                       </div>
@@ -862,9 +849,9 @@ export default function ProjectDetail() {
                               </div>
                               
                               {task.dueDate && (
-                                <div className={`flex items-center gap-1 text-xs mt-2 ${getDueDateStyle(task.dueDate)}`}>
+                                <div className={`flex items-center gap-1 text-xs mt-2 ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
                                   <Calendar className="w-3 h-3" />
-                                  {new Date(task.dueDate).toLocaleDateString('fr-FR')}
+                                  {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Pas de date'}
                                 </div>
                               )}
                             </CardContent>
@@ -886,9 +873,9 @@ export default function ProjectDetail() {
           setIsTaskModalOpen(false);
           setEditingTask(null);
         }}
-        projectId={projectId}
-        spaceId={project?.spaceId}
-        projects={allProjects}
+        projectId={projectId || undefined}
+        spaceId={project?.spaceId || undefined}
+        projects={Array.isArray(allProjects) ? allProjects.map(p => ({ id: p.id, name: p.name, description: p.description || '', status: p.status })) : []}
         users={teamMembers}
         task={editingTask}
         clients={clients}
