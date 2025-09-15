@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -226,6 +226,13 @@ export default function ProjectDetail() {
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
+  
+  // Vider le cache au montage pour éviter la pollution des données
+  useEffect(() => {
+    if (projectId) {
+      queryClient.removeQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+    }
+  }, [projectId, queryClient]);
 
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
@@ -238,11 +245,20 @@ export default function ProjectDetail() {
   });
 
   // Récupérer les tâches du projet
-  const { data: tasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
+  const { data: rawTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
     queryKey: ["/api/projects", projectId, "tasks"],
     queryFn: () => fetch(`/api/projects/${projectId}/tasks`).then((res) => res.json()),
     enabled: !!projectId,
   });
+
+  // Filtrer pour s'assurer qu'on n'a que des tâches (pas des projets)
+  const tasks = Array.isArray(rawTasks) 
+    ? rawTasks.filter(item => 
+        'title' in item && 
+        'priority' in item && 
+        item.status !== 'active' // Les projets ont status='active', les tâches ont todo/in_progress/done
+      )
+    : [];
 
   // Récupérer les membres d'équipe
   const { data: teamMembers = [] } = useQuery({
