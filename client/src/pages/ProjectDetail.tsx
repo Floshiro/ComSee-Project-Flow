@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
 import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical } from "lucide-react";
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -33,11 +33,22 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
   const {
     attributes,
     listeners,
-    setNodeRef,
+    setNodeRef: setSortableNodeRef,
     transform,
     transition,
     isDragging,
   } = useSortable({ id: task.id.toString() });
+
+  // Make the task also a drop zone for reparenting
+  const { isOver, setNodeRef: setDroppableNodeRef } = useDroppable({
+    id: `dropzone-${task.id}`,
+  });
+
+  // Combine both refs
+  const setNodeRef = (node: HTMLElement | null) => {
+    setSortableNodeRef(node);
+    setDroppableNodeRef(node);
+  };
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -104,7 +115,9 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
       style={style} 
       className={`${level > 0 ? 'ml-6 border-l-2 border-gray-200 pl-4' : ''} ${isDragging ? 'opacity-50' : ''}`}
     >
-      <Card className="hover:shadow-md transition-shadow mb-2 group relative">
+      <Card className={`hover:shadow-md transition-all mb-2 group relative ${
+        isOver ? 'ring-2 ring-blue-500 ring-opacity-50 bg-blue-50 dark:bg-blue-950' : ''
+      }`}>
         <CardContent className="p-4">
           <div className="flex items-center gap-4">
             {/* Drag Handle */}
@@ -585,7 +598,13 @@ export default function ProjectDetail() {
     if (!over || active.id === over.id) return;
 
     const activeId = parseInt(active.id.toString());
-    const overId = parseInt(over.id.toString());
+    const overIdString = over.id.toString();
+    
+    // Check if we're dropping on a dropzone (for reparenting)
+    const isDropzoneTarget = overIdString.startsWith('dropzone-');
+    const overId = isDropzoneTarget 
+      ? parseInt(overIdString.replace('dropzone-', ''))
+      : parseInt(overIdString);
     
     // Find the tasks in the current organized tree
     const organizedTasks = organizeTasksAsTree(tasks);
@@ -608,26 +627,62 @@ export default function ProjectDetail() {
     
     if (!activeTask || !overTask) return;
 
+    // Prevent a task from becoming its own child or descendant
+    const isDescendant = (taskId: number, potentialAncestorId: number): boolean => {
+      const task = allFlatTasks.find(t => t.id === taskId);
+      if (!task || !task.parentTaskId) return false;
+      if (task.parentTaskId === potentialAncestorId) return true;
+      return isDescendant(task.parentTaskId, potentialAncestorId);
+    };
+
+    if (activeId === overId || isDescendant(overId, activeId)) {
+      toast({
+        title: "Action impossible",
+        description: "Une tâche ne peut pas devenir sa propre sous-tâche ou celle d'un descendant",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
-      // Update task position via API
+      let updateData: any;
+      
+      if (isDropzoneTarget) {
+        // Dropping ON a task = make it a subtask
+        updateData = {
+          parentTaskId: overId,
+          position: 0 // First position in the new parent
+        };
+        
+        toast({
+          title: "Succès",
+          description: `"${activeTask.title}" est maintenant une sous-tâche de "${overTask.title}"`,
+        });
+      } else {
+        // Normal reordering at same level
+        updateData = {
+          position: overTask.position,
+          parentTaskId: overTask.parentTaskId
+        };
+        
+        toast({
+          title: "Succès",
+          description: "Tâche réorganisée",
+        });
+      }
+
+      // Update task via API
       await fetch(`/api/tasks/${activeId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
-          position: overTask.position,
-          parentTaskId: overTask.parentTaskId
-        }),
+        body: JSON.stringify(updateData),
       });
 
       // Refresh tasks
       queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
       
-      toast({
-        title: "Succès",
-        description: "Tâche réorganisée",
-      });
     } catch (error) {
       console.error('Error reordering task:', error);
       toast({
