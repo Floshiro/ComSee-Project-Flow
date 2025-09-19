@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +57,11 @@ export default function MyTasks() {
   const [activeTab, setActiveTab] = useState("all");
   const [selectedTask, setSelectedTask] = useState<TaskWithDetails | null>(null);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  
+  // Récupérer les utilisateurs pour TaskModal
+  const { data: users = [] } = useQuery({
+    queryKey: ["/api/team/users"],
+  });
 
   const handleTaskClick = (task: TaskWithDetails) => {
     setSelectedTask(task);
@@ -509,6 +515,7 @@ export default function MyTasks() {
         onClose={handleTaskModalClose}
         task={selectedTask}
         projectId={selectedTask?.projectId || undefined}
+        users={users}
       />
     </div>
   );
