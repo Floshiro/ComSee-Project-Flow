@@ -19,12 +19,12 @@ localPort = 35987
 externalPort = 3000
 
 [[ports]]
-localPort = 38371
-externalPort = 3002
-
-[[ports]]
 localPort = 42817
 externalPort = 3001
+
+[[ports]]
+localPort = 44801
+externalPort = 3002
 
 [workflows]
 runButton = "Project"
@@ -48,4 +48,4 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
-integrations = ["javascript_database==1.0.0", "javascript_auth_all_persistance==1.0.0"]
+integrations = ["javascript_database:1.0.0", "javascript_auth_all_persistance:1.0.0", "javascript_log_in_with_replit:1.0.0"]

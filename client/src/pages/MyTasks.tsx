@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { TaskModal } from "@/components/TaskModal";
 import { 
   Calendar, 
   Clock, 
@@ -53,6 +54,18 @@ export default function MyTasks() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterPriority, setFilterPriority] = useState<string>("all");
   const [activeTab, setActiveTab] = useState("all");
+  const [selectedTask, setSelectedTask] = useState<TaskWithDetails | null>(null);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+
+  const handleTaskClick = (task: TaskWithDetails) => {
+    setSelectedTask(task);
+    setIsTaskModalOpen(true);
+  };
+
+  const handleTaskModalClose = () => {
+    setSelectedTask(null);
+    setIsTaskModalOpen(false);
+  };
 
   // Données démo des tâches assignées à l'utilisateur
   const [myTasks] = useState<TaskWithDetails[]>([
@@ -65,6 +78,12 @@ export default function MyTasks() {
       projectId: 1,
       assigneeId: "demo-user",
       clientId: null,
+      listId: null,
+      parentTaskId: null,
+      position: 0,
+      startDate: null,
+      duration: null,
+      calendarEventId: null,
       dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
       completed: false,
       createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
@@ -82,7 +101,12 @@ export default function MyTasks() {
           projectId: 1,
           assigneeId: "demo-user",
           clientId: null,
+          listId: null,
           parentTaskId: 1,
+          position: 0,
+          startDate: null,
+          duration: null,
+          calendarEventId: null,
           dueDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
           completed: true,
           createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
@@ -101,7 +125,12 @@ export default function MyTasks() {
           projectId: 1,
           assigneeId: "demo-user",
           clientId: null,
+          listId: null,
           parentTaskId: 1,
+          position: 0,
+          startDate: null,
+          duration: null,
+          calendarEventId: null,
           dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
           completed: false,
           createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
@@ -122,6 +151,12 @@ export default function MyTasks() {
       projectId: 2,
       assigneeId: "demo-user",
       clientId: null,
+      listId: null,
+      parentTaskId: null,
+      position: 0,
+      startDate: null,
+      duration: null,
+      calendarEventId: null,
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       completed: false,
       createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
@@ -140,6 +175,12 @@ export default function MyTasks() {
       projectId: 3,
       assigneeId: "demo-user",
       clientId: null,
+      listId: null,
+      parentTaskId: null,
+      position: 0,
+      startDate: null,
+      duration: null,
+      calendarEventId: null,
       dueDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
       completed: false,
       createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
@@ -158,6 +199,12 @@ export default function MyTasks() {
       projectId: 1,
       assigneeId: "demo-user",
       clientId: null,
+      listId: null,
+      parentTaskId: null,
+      position: 0,
+      startDate: null,
+      duration: null,
+      calendarEventId: null,
       dueDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
       completed: true,
       createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
@@ -251,13 +298,13 @@ export default function MyTasks() {
         </div>
         <div className="flex items-center space-x-2">
           <Avatar className="w-8 h-8">
-            <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
+            <AvatarImage src={user?.profile_image_url || ""} alt={user?.first_name || ""} />
             <AvatarFallback>
               {user?.firstName?.[0]}{user?.lastName?.[0]}
             </AvatarFallback>
           </Avatar>
           <span className="text-sm font-medium">
-            {user?.firstName} {user?.lastName}
+            {user?.first_name} {user?.last_name}
           </span>
         </div>
       </div>
@@ -383,13 +430,18 @@ export default function MyTasks() {
                 </Card>
               ) : (
                 filteredTasks.map((task) => (
-                  <Card key={task.id} className="hover:shadow-md transition-shadow">
+                  <Card 
+                    key={task.id} 
+                    className="hover:shadow-md transition-shadow cursor-pointer"
+                    onClick={() => handleTaskClick(task)}
+                    data-testid={`task-card-${task.id}`}
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center space-x-2 mb-2">
                             <CardTitle className="text-lg">{task.title}</CardTitle>
-                            {isOverdue(task.dueDate!, task.status) && (
+                            {task.dueDate && isOverdue(task.dueDate, task.status) && (
                               <AlertCircle className="w-4 h-4 text-red-500" />
                             )}
                           </div>
@@ -427,7 +479,7 @@ export default function MyTasks() {
                                   ? 'text-red-500 font-medium' 
                                   : 'text-muted-foreground'
                               }`}>
-                                {formatDate(task.dueDate)}
+                                {task.dueDate ? formatDate(task.dueDate) : 'N/A'}
                               </span>
                             </div>
                           )}
@@ -450,6 +502,14 @@ export default function MyTasks() {
             </div>
           </TabsContent>
       </Tabs>
+
+      {/* Modal de tâche */}
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={handleTaskModalClose}
+        task={selectedTask}
+        projectId={selectedTask?.projectId || undefined}
+      />
     </div>
   );
 }
