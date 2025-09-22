@@ -554,7 +554,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/tasks/:taskId/comments', isAuthenticated, async (req: any, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
-      const comments = await storage.getComments(taskId);
+      const comments = await storage.getComments("task", taskId);
       res.json(comments);
     } catch (error) {
       console.error("Error fetching comments:", error);
@@ -568,7 +568,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const commentData = insertCommentSchema.parse({
         ...req.body,
-        taskId,
+        entityType: "task",
+        entityId: taskId,
         userId,
       });
       const comment = await storage.createComment(commentData);
@@ -587,6 +588,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating comment:", error);
       res.status(500).json({ message: "Failed to create comment" });
+    }
+  });
+
+  // Polymorphic comment routes (for projects, tasks, subtasks)
+  app.get('/api/comments', async (req: any, res) => {
+    try {
+      const { entityType, entityId } = req.query;
+      
+      if (!entityType || !entityId) {
+        return res.status(400).json({ message: "entityType and entityId are required" });
+      }
+      
+      const comments = await storage.getComments(entityType, parseInt(entityId));
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ message: "Failed to fetch comments" });
+    }
+  });
+
+  app.post('/api/comments', async (req: any, res) => {
+    try {
+      const userId = "demo-user"; // Fixed demo user ID
+      const commentData = insertCommentSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const comment = await storage.createComment(commentData);
+      
+      // Create activity based on entity type
+      let entityName = "";
+      let activityData: any = {
+        action: "commented",
+        userId,
+      };
+      
+      if (commentData.entityType === "task") {
+        const task = await storage.getTask(commentData.entityId);
+        entityName = task?.title || "Unknown task";
+        activityData.description = `Ajouté un commentaire à la tâche "${entityName}"`;
+        activityData.taskId = commentData.entityId;
+        activityData.projectId = task?.projectId;
+      } else if (commentData.entityType === "project") {
+        const project = await storage.getProject(commentData.entityId);
+        entityName = project?.name || "Unknown project";
+        activityData.description = `Ajouté un commentaire au projet "${entityName}"`;
+        activityData.projectId = commentData.entityId;
+      }
+      
+      await storage.createActivity(activityData);
+      
+      res.json(comment);
+    } catch (error) {
+      console.error("Error creating comment:", error);
+      res.status(500).json({ message: "Failed to create comment" });
+    }
+  });
+
+  app.put('/api/comments/:id', async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const commentData = req.body;
+      
+      const comment = await storage.updateComment(id, commentData);
+      res.json(comment);
+    } catch (error) {
+      console.error("Error updating comment:", error);
+      res.status(500).json({ message: "Failed to update comment" });
+    }
+  });
+
+  app.delete('/api/comments/:id', async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteComment(id);
+      res.json({ message: "Comment deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting comment:", error);
+      res.status(500).json({ message: "Failed to delete comment" });
     }
   });
 

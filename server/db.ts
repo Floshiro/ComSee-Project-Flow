@@ -2,7 +2,7 @@ import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import type { IStorage } from "./storage";
 import type {
   User,
@@ -343,8 +343,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Comment operations
-  async getComments(taskId: number): Promise<Comment[]> {
-    return await db.select().from(schema.comments).where(eq(schema.comments.taskId, taskId));
+  async getComments(entityType: string, entityId: number): Promise<Comment[]> {
+    return await db.select().from(schema.comments).where(
+      and(
+        eq(schema.comments.entityType, entityType),
+        eq(schema.comments.entityId, entityId)
+      )
+    ).orderBy(desc(schema.comments.createdAt));
   }
 
   async createComment(commentData: InsertComment): Promise<Comment> {
@@ -357,6 +362,15 @@ export class DatabaseStorage implements IStorage {
 
   async deleteComment(id: number): Promise<void> {
     await db.delete(schema.comments).where(eq(schema.comments.id, id));
+  }
+
+  async updateComment(id: number, commentData: Partial<InsertComment>): Promise<Comment> {
+    const [comment] = await db
+      .update(schema.comments)
+      .set(commentData)
+      .where(eq(schema.comments.id, id))
+      .returning();
+    return comment;
   }
 
   // File operations

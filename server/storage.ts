@@ -130,10 +130,11 @@ export interface IStorage {
   assignTaskToClient(taskId: number, clientId: number): Promise<void>;
   removeTaskFromClient(taskId: number): Promise<void>;
   
-  // Comment operations
-  getComments(taskId: number): Promise<Comment[]>;
+  // Comment operations (polymorphic - supports projects, tasks, subtasks)
+  getComments(entityType: string, entityId: number): Promise<Comment[]>;
   createComment(comment: InsertComment): Promise<Comment>;
   deleteComment(id: number): Promise<void>;
+  updateComment(id: number, comment: Partial<InsertComment>): Promise<Comment>;
   
   // File operations
   getFiles(taskId: number): Promise<File[]>;
