@@ -98,7 +98,8 @@ export const tasks = pgTable("tasks", {
 export const comments = pgTable("comments", {
   id: serial("id").primaryKey(),
   content: text("content").notNull(),
-  taskId: integer("task_id").notNull(),
+  entityType: varchar("entity_type").notNull(), // "project", "task", "subtask"
+  entityId: integer("entity_id").notNull(),
   userId: varchar("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -390,7 +391,9 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, creat
   startDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
   dueDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
 });
-export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, createdAt: true });
+export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, createdAt: true }).extend({
+  entityType: z.enum(["project", "task", "subtask"]),
+});
 export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });
 export const insertLabelSchema = createInsertSchema(labels).omit({ id: true });
 export const insertActivitySchema = createInsertSchema(activities).omit({ id: true, createdAt: true });
