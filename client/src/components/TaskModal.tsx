@@ -363,7 +363,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="task-modal-description">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden" aria-describedby="task-modal-description">
         <DialogHeader>
           <DialogTitle>{task ? "Modifier la tâche" : "Créer une nouvelle tâche"}</DialogTitle>
           <p id="task-modal-description" className="text-sm text-muted-foreground">
@@ -371,7 +371,10 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
           </p>
         </DialogHeader>
         
-        <Form {...form}>
+        <div className="flex gap-6 h-full">
+          {/* Colonne gauche : Détails de la tâche */}
+          <div className="flex-1 overflow-y-auto pr-3">
+            <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
@@ -695,17 +698,6 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
               </div>
             </div>
 
-            {/* Section commentaires pour les tâches existantes */}
-            {task?.id && (
-              <div className="mt-6">
-                <CommentSection 
-                  entityType="task" 
-                  entityId={task.id} 
-                  data-testid="comment-section-task"
-                />
-              </div>
-            )}
-            
             <div className="flex justify-between pt-4">
               <div>
                 {/* Bouton de suppression uniquement pour les tâches existantes */}
@@ -750,6 +742,19 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
             </div>
           </form>
         </Form>
+          </div>
+
+          {/* Colonne droite : Commentaires */}
+          {task?.id && (
+            <div className="w-96 border-l border-border pl-6 overflow-y-auto">
+              <CommentSection 
+                entityType="task" 
+                entityId={task.id} 
+                data-testid="comment-section-task"
+              />
+            </div>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

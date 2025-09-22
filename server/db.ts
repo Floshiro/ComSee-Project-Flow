@@ -16,6 +16,8 @@ import type {
   TaskWithDetails,
   Comment,
   InsertComment,
+  CommentAttachment,
+  InsertCommentAttachment,
   File,
   InsertFile,
   Label,
@@ -371,6 +373,11 @@ export class DatabaseStorage implements IStorage {
     await db.delete(schema.comments).where(eq(schema.comments.id, id));
   }
 
+  async getCommentById(id: number): Promise<Comment | null> {
+    const [comment] = await db.select().from(schema.comments).where(eq(schema.comments.id, id));
+    return comment || null;
+  }
+
   async updateComment(id: number, commentData: Partial<InsertComment>): Promise<Comment> {
     const [comment] = await db
       .update(schema.comments)
@@ -395,6 +402,23 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFile(id: number): Promise<void> {
     await db.delete(schema.files).where(eq(schema.files.id, id));
+  }
+
+  // Comment attachment operations
+  async getCommentAttachments(commentId: number): Promise<CommentAttachment[]> {
+    return await db.select().from(schema.commentAttachments).where(eq(schema.commentAttachments.commentId, commentId));
+  }
+
+  async createCommentAttachment(attachmentData: InsertCommentAttachment): Promise<CommentAttachment> {
+    const [attachment] = await db
+      .insert(schema.commentAttachments)
+      .values(attachmentData)
+      .returning();
+    return attachment;
+  }
+
+  async deleteCommentAttachment(id: number): Promise<void> {
+    await db.delete(schema.commentAttachments).where(eq(schema.commentAttachments.id, id));
   }
 
   // Label operations

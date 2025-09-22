@@ -629,7 +629,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const comments = await storage.getComments(entityType, entityIdNum);
-      res.json(comments);
+      
+      // Enrichir les commentaires avec leurs pièces jointes
+      const commentsWithAttachments = await Promise.all(
+        comments.map(async (comment) => {
+          const attachments = await storage.getCommentAttachments(comment.id);
+          return { ...comment, attachments };
+        })
+      );
+      
+      res.json(commentsWithAttachments);
     } catch (error) {
       console.error("Error fetching comments:", error);
       res.status(500).json({ message: "Failed to fetch comments" });
@@ -668,11 +677,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: `${commentData.entityType} not found` });
       }
       
-      // Add userId from session to comment data
-      const comment = await storage.createComment({
-        ...commentData,
+      // Create comment with userId from session  
+      const commentWithUserId: any = {
+        content: commentData.content,
+        entityType: commentData.entityType,
+        entityId: commentData.entityId,
         userId,
-      });
+      };
+      
+      const comment = await storage.createComment(commentWithUserId);
       
       // Create activity based on entity type
       let activityData: any = {
@@ -797,8 +810,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Comment attachment upload
+  app.post('/api/comments/:commentId/attachments', simulateDemoSession, upload.single('file'), async (req: any, res) => {
+    try {
+      const commentId = parseInt(req.params.commentId);
+      const userId = req.user?.claims?.sub || "admin-user"; // Mode démo
+      const file = req.file;
+      
+      if (!file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Validation MIME : accepter seulement les images
+      const allowedMimeTypes = [
+        'image/jpeg', 
+        'image/jpg', 
+        'image/png', 
+        'image/gif', 
+        'image/webp', 
+        'image/svg+xml'
+      ];
+
+      if (!allowedMimeTypes.includes(file.mimetype)) {
+        return res.status(415).json({ 
+          message: `Type de fichier non supporté. Types acceptés: ${allowedMimeTypes.join(', ')}` 
+        });
+      }
+
+      // Validation de la taille (10MB max déjà géré par multer, mais vérification supplémentaire)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        return res.status(413).json({ 
+          message: "Fichier trop volumineux. Taille maximale: 10MB" 
+        });
+      }
+
+      // Vérifier que le commentaire existe et appartient à l'utilisateur
+      const comment = await storage.getCommentById(commentId);
+      if (!comment) {
+        return res.status(404).json({ message: "Comment not found" });
+      }
+      if (comment.userId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const attachmentData = {
+        commentId,
+        filename: file.filename,
+        originalName: file.originalname,
+        size: file.size,
+        mimeType: file.mimetype,
+        uploadedBy: userId,
+      };
+      
+      const savedAttachment = await storage.createCommentAttachment(attachmentData);
+      
+      res.json(savedAttachment);
+    } catch (error) {
+      console.error("Error uploading comment attachment:", error);
+      res.status(500).json({ message: "Failed to upload attachment" });
+    }
+  });
+
   // Serve uploaded files
-  app.get('/api/files/:filename', isAuthenticated, async (req: any, res) => {
+  app.get('/api/files/:filename', simulateDemoSession, async (req: any, res) => {
     try {
       const path = await import('path');
       const fs = await import('fs');

@@ -115,6 +115,18 @@ export const files = pgTable("files", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Table for comment attachments (images and other files attached to comments)
+export const commentAttachments = pgTable("comment_attachments", {
+  id: serial("id").primaryKey(),
+  filename: varchar("filename").notNull(),
+  originalName: varchar("original_name").notNull(),
+  size: integer("size").notNull(),
+  mimeType: varchar("mime_type").notNull(),
+  commentId: integer("comment_id").notNull(),
+  uploadedBy: varchar("uploaded_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const labels = pgTable("labels", {
   id: serial("id").primaryKey(),
   name: varchar("name").notNull(),
@@ -399,6 +411,7 @@ export const insertCommentSchema = createInsertSchema(comments).omit({
   entityType: z.enum(["project", "task", "subtask"]),
 });
 export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });
+export const insertCommentAttachmentSchema = createInsertSchema(commentAttachments).omit({ id: true, createdAt: true });
 export const insertLabelSchema = createInsertSchema(labels).omit({ id: true });
 export const insertActivitySchema = createInsertSchema(activities).omit({ id: true, createdAt: true });
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true, updatedAt: true });
@@ -441,6 +454,8 @@ export type InsertComment = z.infer<typeof insertCommentSchema>;
 export type Comment = typeof comments.$inferSelect;
 export type InsertFile = z.infer<typeof insertFileSchema>;
 export type File = typeof files.$inferSelect;
+export type InsertCommentAttachment = z.infer<typeof insertCommentAttachmentSchema>;
+export type CommentAttachment = typeof commentAttachments.$inferSelect;
 export type InsertLabel = z.infer<typeof insertLabelSchema>;
 export type Label = typeof labels.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;

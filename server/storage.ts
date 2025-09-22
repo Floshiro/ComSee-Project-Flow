@@ -3,6 +3,7 @@ import {
   projects,
   tasks,
   comments,
+  commentAttachments,
   files,
   labels,
   taskLabels,
@@ -27,6 +28,8 @@ import {
   type InsertTask,
   type Comment,
   type InsertComment,
+  type CommentAttachment,
+  type InsertCommentAttachment,
   type File,
   type InsertFile,
   type Label,
@@ -136,6 +139,11 @@ export interface IStorage {
   createComment(comment: InsertComment): Promise<Comment>;
   deleteComment(id: number): Promise<void>;
   updateComment(id: number, comment: Partial<InsertComment>): Promise<Comment>;
+  
+  // Comment attachment operations
+  getCommentAttachments(commentId: number): Promise<CommentAttachment[]>;
+  createCommentAttachment(attachment: InsertCommentAttachment): Promise<CommentAttachment>;
+  deleteCommentAttachment(id: number): Promise<void>;
   
   // File operations
   getFiles(taskId: number): Promise<File[]>;
