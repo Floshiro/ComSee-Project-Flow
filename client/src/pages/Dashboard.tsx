@@ -12,7 +12,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FolderOpen, Plus, Calendar, BarChart3, CheckSquare } from "lucide-react";
-import { demoProjects, demoUsers } from "@/data/demoData";
 import type { Project, TaskWithDetails, User } from "@shared/schema";
 
 export default function Dashboard() {
@@ -52,84 +51,7 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
-  // Demo tasks data with subtasks (fallback for demo mode)
-  const [demoTasks, setDemoTasks] = useState<TaskWithDetails[]>([
-    {
-      id: 1,
-      title: "Concevoir l'interface utilisateur",
-      description: "Créer les maquettes et le design de l'application",
-      status: "in_progress",
-      priority: "high",
-      projectId: 1,
-      assigneeId: null,
-      clientId: null,
-      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      completed: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      comments: [],
-      files: [],
-      labels: [],
-      subtasks: [
-        {
-          id: 101,
-          title: "Créer les wireframes",
-          description: "Définir la structure de base des pages",
-          status: "done",
-          priority: "medium",
-          projectId: 1,
-          assigneeId: null,
-          clientId: null,
-          parentTaskId: 1,
-          dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-          completed: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          comments: [],
-          files: [],
-          labels: [],
-          subtasks: [],
-        },
-        {
-          id: 102,
-          title: "Choisir la palette de couleurs",
-          description: "Définir les couleurs principales et secondaires",
-          status: "in_progress",
-          priority: "low",
-          projectId: 1,
-          assigneeId: null,
-          clientId: null,
-          parentTaskId: 1,
-          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-          completed: false,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          comments: [],
-          files: [],
-          labels: [],
-          subtasks: [],
-        }
-      ],
-    },
-    {
-      id: 2,
-      title: "Développer l'API backend",
-      description: "Implémenter les endpoints REST pour l'application",
-      status: "todo",
-      priority: "medium",
-      projectId: 1,
-      assigneeId: null,
-      clientId: null,
-      dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-      completed: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      comments: [],
-      files: [],
-      labels: [],
-      subtasks: [],
-    }
-  ]);
+  // Use only real API data - no demo fallbacks
 
 
   const currentProject = projectId ? projects.find(p => p.id === projectId) : null;

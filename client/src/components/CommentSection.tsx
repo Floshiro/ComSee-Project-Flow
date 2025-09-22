@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { useAuth } from "@/hooks/useAuth";
 import type { Comment } from "@shared/schema";
 
 interface CommentSectionProps {
@@ -36,6 +37,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
   const [editContent, setEditContent] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   // Ne pas rendre le composant si entityId n'est pas valide
   if (!entityId || entityId <= 0) {
@@ -248,7 +250,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
                         </Badge>
                       </div>
                       {/* Afficher les actions seulement pour l'auteur du commentaire */}
-                      {comment.userId === "admin-user" && (
+                      {comment.userId === user?.id && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button 
