@@ -83,6 +83,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/project-templates", icon: FolderOpen, label: "Modèles de Projets" },
     { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
+    { href: "/webhook-administration", icon: Webhook, label: "Administration Webhooks" },
     { href: "/discovery-fields-admin", icon: Sliders, label: "Config. Découverte" },
     { href: "/onboarding-tabs-admin", icon: Sliders, label: "Config. Onboarding" },
   ];

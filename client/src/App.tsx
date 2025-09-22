@@ -16,6 +16,7 @@ import ProjectDetail from "@/pages/ProjectDetail";
 import { Lists } from "@/pages/Lists";
 import MyTasks from "@/pages/MyTasks";
 import WebhookIntegration from "@/pages/WebhookIntegration";
+import WebhookAdministration from "@/pages/WebhookAdministration";
 import StatusManager from "@/pages/StatusManager";
 import DiscoveryFieldsAdmin from "@/pages/DiscoveryFieldsAdmin";
 import OnboardingTabsAdmin from "@/pages/OnboardingTabsAdmin";
@@ -58,6 +59,7 @@ function Router() {
         <Route path="/clients" component={Clients} />
         <Route path="/products" component={Products} />
         <Route path="/webhook-integration" component={WebhookIntegration} />
+        <Route path="/webhook-administration" component={WebhookAdministration} />
         <Route path="/status-manager" component={StatusManager} />
         <Route path="/discovery-fields-admin" component={DiscoveryFieldsAdmin} />
         <Route path="/onboarding-tabs-admin" component={OnboardingTabsAdmin} />
