@@ -70,7 +70,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   }, [selectedTemplate, project]);
 
   const handleTemplateChange = (templateId: string) => {
-    const template = templates.find((t) => t.id.toString() === templateId);
+    const template = templateId === "none" ? null : templates.find((t) => t.id.toString() === templateId);
     setSelectedTemplate(template || null);
     setFormData(prev => ({
       ...prev,
@@ -292,7 +292,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
                   <SelectValue placeholder="Créer à partir d'un modèle..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Aucun modèle (projet vide)</SelectItem>
+                  <SelectItem value="none">Aucun modèle (projet vide)</SelectItem>
                   {templates.map((template: any) => (
                     <SelectItem key={template.id} value={template.id.toString()}>
                       <div className="flex items-center gap-2">
