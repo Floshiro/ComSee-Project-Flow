@@ -21,6 +21,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { toast } from "@/hooks/use-toast";
 import { useToast } from "@/hooks/use-toast";
+import { CommentSection } from "@/components/CommentSection";
 
 // Component for a sortable task item
 const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }: {
@@ -1097,6 +1098,15 @@ export default function ProjectDetail() {
             )}
           </>
         )}
+      </div>
+
+      {/* Section commentaires du projet */}
+      <div className="mt-8">
+        <CommentSection
+          entityType="project"
+          entityId={parseInt(projectId!)}
+          data-testid="comment-section-project"
+        />
       </div>
 
       {/* Modal de création de tâche */}
