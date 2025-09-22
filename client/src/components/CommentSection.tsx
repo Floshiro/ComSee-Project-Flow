@@ -174,7 +174,16 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
           const formData = new FormData();
           formData.append('file', file);
           
-          await apiRequest("POST", `/api/comments/${comment.id}/attachments`, formData);
+          // Utiliser fetch directement pour l'upload de fichiers
+          const uploadResponse = await fetch(`/api/comments/${comment.id}/attachments`, {
+            method: 'POST',
+            body: formData,
+            // Ne pas définir Content-Type, le navigateur le fera automatiquement avec boundary
+          });
+          
+          if (!uploadResponse.ok) {
+            throw new Error(`Upload failed: ${uploadResponse.status}`);
+          }
         }
       }
       
@@ -190,6 +199,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
         description: "Commentaire ajouté avec succès !",
       });
     } catch (error) {
+      console.error("Error submitting comment:", error);
       toast({
         title: "Erreur",
         description: "Échec de l'ajout du commentaire. Veuillez réessayer.",
