@@ -163,38 +163,6 @@ export function Sidebar({ currentPath }: SidebarProps) {
           </Link>
         ))}
 
-        {/* Section Administration */}
-        <div className="pt-4">
-          <div 
-            className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
-            onClick={() => toggleSectionExpansion('administration')}
-          >
-            {expandedSections.has('administration') ? 
-              <ChevronDown className="w-4 h-4 mr-2" /> : 
-              <ChevronRight className="w-4 h-4 mr-2" />
-            }
-            <Users className="w-4 h-4 mr-2" />
-            Administration
-          </div>
-          {expandedSections.has('administration') && (
-            <div className="ml-6 space-y-1 mt-1">
-              {adminNavItems.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  <div
-                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
-                      currentPath === item.href
-                        ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                        : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
-                    }`}
-                  >
-                    <item.icon className="w-4 h-4 mr-3" />
-                    {item.label}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
 
         {/* Section Gestion Client */}
         <div className="pt-2">
@@ -319,32 +287,39 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
       {/* Footer */}
       <div className="p-4 border-t border-[hsl(var(--sidebar-border))] space-y-2">
-        <Link href="/webhook-integration">
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start rounded-lg transition-all duration-200 ${
-              currentPath === "/webhook-integration"
-                ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
-            }`}
+        {/* Section Administration */}
+        <div>
+          <div 
+            className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
+            onClick={() => toggleSectionExpansion('administration')}
           >
-            <Webhook className="w-4 h-4 mr-2" />
-            Webhooks Make
-          </Button>
-        </Link>
-        <Link href="/email-to-task">
-          <Button 
-            variant="ghost" 
-            className={`w-full justify-start rounded-lg transition-all duration-200 ${
-              currentPath === "/email-to-task"
-                ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
-            }`}
-          >
-            <Mail className="w-4 h-4 mr-2" />
-            Email vers SAV
-          </Button>
-        </Link>
+            {expandedSections.has('administration') ? 
+              <ChevronDown className="w-4 h-4 mr-2" /> : 
+              <ChevronRight className="w-4 h-4 mr-2" />
+            }
+            <Users className="w-4 h-4 mr-2" />
+            Administration
+          </div>
+          {expandedSections.has('administration') && (
+            <div className="ml-6 space-y-1 mt-1">
+              {adminNavItems.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  <div
+                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
+                      currentPath === item.href
+                        ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                        : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+                    }`}
+                  >
+                    <item.icon className="w-4 h-4 mr-3" />
+                    {item.label}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+        
         <Button 
           variant="ghost" 
           className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
