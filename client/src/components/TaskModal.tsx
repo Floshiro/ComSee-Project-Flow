@@ -203,7 +203,17 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     setIsCreating(true);
     
     try {
-      const finalProjectId = data.projectId || projectId || (projects.length > 0 ? projects[0].id : 1);
+      const finalProjectId = data.projectId || projectId || projects[0]?.id;
+      
+      if (!finalProjectId) {
+        toast({
+          title: "Erreur",
+          description: "Veuillez sélectionner un projet valide",
+          variant: "destructive",
+        });
+        setIsCreating(false);
+        return;
+      }
       
       const taskData = {
         ...data,

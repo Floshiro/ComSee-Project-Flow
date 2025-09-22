@@ -52,6 +52,16 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
 
   // Ensure comments is always an array
   const comments = Array.isArray(commentsResponse) ? commentsResponse : [];
+  
+  // Debug logs for troubleshooting rendering issue
+  console.log("[DEBUG] CommentSection render:", { 
+    entityType, 
+    entityId, 
+    commentsResponse, 
+    commentsLength: comments.length,
+    isLoading,
+    commentsType: typeof commentsResponse
+  });
 
   // Create comment mutation
   const createCommentMutation = useMutation({

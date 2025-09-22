@@ -73,8 +73,19 @@ export default function MyTasks() {
     setIsTaskModalOpen(false);
   };
 
-  // Données démo des tâches assignées à l'utilisateur
-  const [myTasks] = useState<TaskWithDetails[]>([
+  // Récupérer les tâches assignées à l'utilisateur depuis l'API
+  const { data: allTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
+    queryKey: ["/api/tasks"],
+    enabled: !!user,
+  });
+
+  // Filtrer les tâches assignées à l'utilisateur actuel  
+  const myTasks = useMemo(() => {
+    return allTasks.filter(task => task.assigneeId === user?.id);
+  }, [allTasks, user?.id]);
+
+  // Données demo obsolètes - remplacées par la vraie API
+  const _unusedDemoTasks = [
     {
       id: 1,
       title: "Concevoir l'interface utilisateur",
@@ -220,14 +231,13 @@ export default function MyTasks() {
       labels: [],
       subtasks: [],
     }
-  ]);
+  ];
 
-  // Données démo des projets pour obtenir les noms
-  const [projects] = useState([
-    { id: 1, name: "Site Web E-commerce", color: "#3B82F6" },
-    { id: 2, name: "Application Mobile", color: "#10B981" },
-    { id: 3, name: "Refonte Design", color: "#22C55E" }
-  ]);
+  // Récupérer les projets depuis l'API
+  const { data: projects = [] } = useQuery<any[]>({
+    queryKey: ["/api/projects"],
+    enabled: !!user,
+  });
 
   // Filtrage des tâches
   const filteredTasks = useMemo(() => {
@@ -272,12 +282,12 @@ export default function MyTasks() {
   }, [myTasks]);
 
   const getProjectName = (projectId: number) => {
-    const project = projects.find(p => p.id === projectId);
+    const project = projects.find((p) => p.id === projectId);
     return project?.name || "Projet inconnu";
   };
 
   const getProjectColor = (projectId: number) => {
-    const project = projects.find(p => p.id === projectId);
+    const project = projects.find((p) => p.id === projectId);
     return project?.color || "#6B7280";
   };
 
