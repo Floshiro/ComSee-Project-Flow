@@ -46,22 +46,12 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
 
   // Fetch comments
   const { data: commentsResponse, isLoading } = useQuery<CommentWithUser[]>({
-    queryKey: ["/api/comments", entityType, entityId],
-    queryFn: () => apiRequest("GET", `/api/comments?entityType=${entityType}&entityId=${entityId}`),
+    queryKey: [`/api/comments?entityType=${entityType}&entityId=${entityId}`],
   });
 
   // Ensure comments is always an array
   const comments = Array.isArray(commentsResponse) ? commentsResponse : [];
   
-  // Debug logs for troubleshooting rendering issue
-  console.log("[DEBUG] CommentSection render:", { 
-    entityType, 
-    entityId, 
-    commentsResponse, 
-    commentsLength: comments.length,
-    isLoading,
-    commentsType: typeof commentsResponse
-  });
 
   // Create comment mutation
   const createCommentMutation = useMutation({
@@ -74,7 +64,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
     },
     onSuccess: () => {
       // Invalidate cache to trigger refetch automatically
-      queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/comments?entityType=${entityType}&entityId=${entityId}`] });
       setNewComment("");
       toast({
         title: "Succès",
@@ -96,7 +86,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
       return apiRequest("PUT", `/api/comments/${id}`, { content });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/comments?entityType=${entityType}&entityId=${entityId}`] });
       setEditingComment(null);
       setEditContent("");
       toast({
@@ -119,7 +109,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
       return apiRequest("DELETE", `/api/comments/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/comments?entityType=${entityType}&entityId=${entityId}`] });
       toast({
         title: "Succès",
         description: "Commentaire supprimé avec succès !",
@@ -134,8 +124,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
     },
   });
 
-  const handleSubmitComment = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmitComment = () => {
     if (!newComment.trim()) return;
     createCommentMutation.mutate(newComment.trim());
   };
@@ -211,7 +200,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Add comment form */}
-        <form onSubmit={handleSubmitComment} className="space-y-3">
+        <div className="space-y-3">
           <Textarea
             placeholder={`Ajouter un commentaire sur ce ${getEntityLabel()}...`}
             value={newComment}
@@ -220,7 +209,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
             data-testid="textarea-new-comment"
           />
           <Button 
-            type="submit" 
+            onClick={handleSubmitComment}
             disabled={!newComment.trim() || createCommentMutation.isPending}
             size="sm"
             className="ml-auto"
@@ -229,7 +218,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
             <Send className="h-4 w-4 mr-2" />
             {createCommentMutation.isPending ? "Envoi..." : "Envoyer"}
           </Button>
-        </form>
+        </div>
 
         {comments.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
