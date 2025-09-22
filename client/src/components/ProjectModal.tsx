@@ -42,7 +42,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   });
 
   // Récupérer les modèles de projets pour la sélection (seulement lors de la création)
-  const { data: templates = [] } = useQuery({
+  const { data: templates = [] } = useQuery<Array<{ id: number; name: string; description: string; color: string }>>({
     queryKey: ["/api/project-templates"],
     enabled: !project, // Seulement lors de la création, pas de l'édition
   });
@@ -70,7 +70,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   }, [selectedTemplate, project]);
 
   const handleTemplateChange = (templateId: string) => {
-    const template = templates.find((t: any) => t.id.toString() === templateId);
+    const template = templates.find((t) => t.id.toString() === templateId);
     setSelectedTemplate(template || null);
     setFormData(prev => ({
       ...prev,
@@ -91,7 +91,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         description: "",
         status: "active",
         color: "#3B82F6",
-        spaceId: spaceId?.toString() || ""
+        spaceId: spaceId?.toString() || "",
+        templateId: ""
       });
       onClose();
       toast({

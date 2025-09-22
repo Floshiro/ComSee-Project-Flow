@@ -228,7 +228,7 @@ export default function SpaceDetail() {
                   </CardHeader>
                   <CardContent>
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>Créé le {new Date(project.createdAt).toLocaleDateString()}</span>
+                      <span>Créé le {project.createdAt ? new Date(project.createdAt).toLocaleDateString() : 'Date inconnue'}</span>
                       <span>Cliquez pour voir les tâches</span>
                     </div>
                   </CardContent>
@@ -246,8 +246,8 @@ export default function SpaceDetail() {
           setIsProjectModalOpen(false);
           setEditingProject(null);
         }}
-        project={editingProject}
-        spaceId={spaceId}
+        project={editingProject || undefined}
+        spaceId={spaceId || undefined}
         onProjectCreated={() => {
           setIsProjectModalOpen(false);
           setEditingProject(null);
