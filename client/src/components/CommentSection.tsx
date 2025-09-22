@@ -37,23 +37,40 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Debug logs
+  console.log("[CommentSection] Rendering with:", { entityType, entityId, isValid: !!(entityId && entityId > 0) });
+
+  // Ne pas rendre le composant si entityId n'est pas valide
+  if (!entityId || entityId <= 0) {
+    console.log("[CommentSection] Invalid entityId, not rendering:", { entityId });
+    return null;
+  }
+
   // Fetch comments
-  const { data: comments = [], isLoading } = useQuery<CommentWithUser[]>({
+  const { data: commentsResponse, isLoading } = useQuery<CommentWithUser[]>({
     queryKey: ["/api/comments", entityType, entityId],
     queryFn: () => apiRequest("GET", `/api/comments?entityType=${entityType}&entityId=${entityId}`),
   });
 
+  // Ensure comments is always an array
+  const comments = Array.isArray(commentsResponse) ? commentsResponse : [];
+
   // Create comment mutation
   const createCommentMutation = useMutation({
     mutationFn: async (content: string) => {
-      return apiRequest("POST", "/api/comments", {
+      console.log("[CommentSection] Creating comment with data:", { content, entityType, entityId });
+      const result = await apiRequest("POST", "/api/comments", {
         content,
         entityType,
         entityId,
       });
+      console.log("[CommentSection] Comment creation result:", result);
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+    onSuccess: async () => {
+      // Force refetch des commentaires
+      await queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+      await queryClient.refetchQueries({ queryKey: ["/api/comments", entityType, entityId] });
       setNewComment("");
       toast({
         title: "Succès",
@@ -74,8 +91,9 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
     mutationFn: async ({ id, content }: { id: number; content: string }) => {
       return apiRequest("PUT", `/api/comments/${id}`, { content });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+      await queryClient.refetchQueries({ queryKey: ["/api/comments", entityType, entityId] });
       setEditingComment(null);
       setEditContent("");
       toast({
@@ -97,8 +115,9 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
     mutationFn: async (id: number) => {
       return apiRequest("DELETE", `/api/comments/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/comments", entityType, entityId] });
+      await queryClient.refetchQueries({ queryKey: ["/api/comments", entityType, entityId] });
       toast({
         title: "Succès",
         description: "Commentaire supprimé avec succès !",
@@ -238,6 +257,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
                           {comment.createdAt ? format(new Date(comment.createdAt), "PPP 'à' HH:mm", { locale: fr }) : "Date inconnue"}
                         </Badge>
                       </div>
+                      {/* Afficher les actions seulement pour l'auteur du commentaire */}
                       {comment.userId === "admin-user" && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

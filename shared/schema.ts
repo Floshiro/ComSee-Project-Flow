@@ -391,7 +391,11 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, creat
   startDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
   dueDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
 });
-export const insertCommentSchema = createInsertSchema(comments).omit({ id: true, createdAt: true }).extend({
+export const insertCommentSchema = createInsertSchema(comments).omit({ 
+  id: true, 
+  createdAt: true, 
+  userId: true // userId sera dérivé de la session côté serveur
+}).extend({
   entityType: z.enum(["project", "task", "subtask"]),
 });
 export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });

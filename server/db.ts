@@ -352,6 +352,13 @@ export class DatabaseStorage implements IStorage {
     ).orderBy(desc(schema.comments.createdAt));
   }
 
+  async getCommentById(id: number): Promise<Comment | null> {
+    const [comment] = await db.select().from(schema.comments).where(
+      eq(schema.comments.id, id)
+    );
+    return comment || null;
+  }
+
   async createComment(commentData: InsertComment): Promise<Comment> {
     const [comment] = await db
       .insert(schema.comments)

@@ -591,16 +591,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Polymorphic comment routes (for projects, tasks, subtasks)
-  app.get('/api/comments', async (req: any, res) => {
+  // Polymorphic comment routes (for projects, tasks, subtasks) - SECURED
+  app.get('/api/comments', simulateDemoSession, async (req: any, res) => {
     try {
       const { entityType, entityId } = req.query;
       
       if (!entityType || !entityId) {
         return res.status(400).json({ message: "entityType and entityId are required" });
       }
+
+      // Validate entityType
+      if (!["project", "task", "subtask"].includes(entityType)) {
+        return res.status(400).json({ message: "Invalid entityType. Must be 'project', 'task', or 'subtask'" });
+      }
+
+      // Verify entity exists before fetching comments
+      const entityIdNum = parseInt(entityId);
+      let entityExists = false;
       
-      const comments = await storage.getComments(entityType, parseInt(entityId));
+      try {
+        if (entityType === "project") {
+          const project = await storage.getProject(entityIdNum);
+          entityExists = !!project;
+        } else if (entityType === "task") {
+          const task = await storage.getTask(entityIdNum);
+          entityExists = !!task;
+        } else if (entityType === "subtask") {
+          const subtask = await storage.getTask(entityIdNum); // subtasks are tasks with parentTaskId
+          entityExists = !!subtask;
+        }
+      } catch {
+        entityExists = false;
+      }
+
+      if (!entityExists) {
+        return res.status(404).json({ message: `${entityType} not found` });
+      }
+      
+      const comments = await storage.getComments(entityType, entityIdNum);
       res.json(comments);
     } catch (error) {
       console.error("Error fetching comments:", error);
@@ -608,33 +636,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/comments', async (req: any, res) => {
+  app.post('/api/comments', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
-      const commentData = insertCommentSchema.parse({
-        ...req.body,
+      const userId = req.user?.claims?.sub || "admin-user"; // Get userId from session
+      
+      const commentData = insertCommentSchema.parse(req.body);
+      
+      // Verify entity exists before creating comment
+      let entityExists = false;
+      let entityName = "";
+      
+      try {
+        if (commentData.entityType === "project") {
+          const project = await storage.getProject(commentData.entityId);
+          entityExists = !!project;
+          entityName = project?.name || "Unknown project";
+        } else if (commentData.entityType === "task") {
+          const task = await storage.getTask(commentData.entityId);
+          entityExists = !!task;
+          entityName = task?.title || "Unknown task";
+        } else if (commentData.entityType === "subtask") {
+          const subtask = await storage.getTask(commentData.entityId);
+          entityExists = !!subtask;
+          entityName = subtask?.title || "Unknown subtask";
+        }
+      } catch {
+        entityExists = false;
+      }
+
+      if (!entityExists) {
+        return res.status(404).json({ message: `${commentData.entityType} not found` });
+      }
+      
+      // Add userId from session to comment data
+      const comment = await storage.createComment({
+        ...commentData,
         userId,
       });
       
-      const comment = await storage.createComment(commentData);
-      
       // Create activity based on entity type
-      let entityName = "";
       let activityData: any = {
         action: "commented",
         userId,
+        description: `Ajouté un commentaire ${commentData.entityType === "project" ? "au projet" : commentData.entityType === "task" ? "à la tâche" : "à la sous-tâche"} "${entityName}"`,
       };
       
-      if (commentData.entityType === "task") {
+      if (commentData.entityType === "task" || commentData.entityType === "subtask") {
         const task = await storage.getTask(commentData.entityId);
-        entityName = task?.title || "Unknown task";
-        activityData.description = `Ajouté un commentaire à la tâche "${entityName}"`;
         activityData.taskId = commentData.entityId;
         activityData.projectId = task?.projectId;
       } else if (commentData.entityType === "project") {
-        const project = await storage.getProject(commentData.entityId);
-        entityName = project?.name || "Unknown project";
-        activityData.description = `Ajouté un commentaire au projet "${entityName}"`;
         activityData.projectId = commentData.entityId;
       }
       
@@ -643,16 +694,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(comment);
     } catch (error) {
       console.error("Error creating comment:", error);
-      res.status(500).json({ message: "Failed to create comment" });
+      if (error instanceof Error && error.message.includes("validation")) {
+        res.status(400).json({ message: "Invalid comment data" });
+      } else {
+        res.status(500).json({ message: "Failed to create comment" });
+      }
     }
   });
 
-  app.put('/api/comments/:id', async (req: any, res) => {
+  app.put('/api/comments/:id', simulateDemoSession, async (req: any, res) => {
     try {
-      const id = parseInt(req.params.id);
-      const commentData = req.body;
+      const commentId = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || "admin-user";
       
-      const comment = await storage.updateComment(id, commentData);
+      // Get existing comment to check ownership
+      const existingComment = await storage.getCommentById(commentId);
+      if (!existingComment) {
+        return res.status(404).json({ message: "Comment not found" });
+      }
+      
+      // Check ownership - only author or admin can update
+      const userRole = req.user?.claims?.role || "admin";
+      if (existingComment.userId !== userId && userRole !== "admin") {
+        return res.status(403).json({ message: "Permission denied. You can only edit your own comments." });
+      }
+      
+      // Only allow content to be updated
+      const { content } = req.body;
+      if (!content || typeof content !== "string") {
+        return res.status(400).json({ message: "Content is required" });
+      }
+      
+      const comment = await storage.updateComment(commentId, { content });
       res.json(comment);
     } catch (error) {
       console.error("Error updating comment:", error);
@@ -660,10 +733,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/comments/:id', async (req: any, res) => {
+  app.delete('/api/comments/:id', simulateDemoSession, async (req: any, res) => {
     try {
-      const id = parseInt(req.params.id);
-      await storage.deleteComment(id);
+      const commentId = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || "admin-user";
+      
+      // Get existing comment to check ownership
+      const existingComment = await storage.getCommentById(commentId);
+      if (!existingComment) {
+        return res.status(404).json({ message: "Comment not found" });
+      }
+      
+      // Check ownership - only author or admin can delete
+      const userRole = req.user?.claims?.role || "admin";
+      if (existingComment.userId !== userId && userRole !== "admin") {
+        return res.status(403).json({ message: "Permission denied. You can only delete your own comments." });
+      }
+      
+      await storage.deleteComment(commentId);
       res.json({ message: "Comment deleted successfully" });
     } catch (error) {
       console.error("Error deleting comment:", error);

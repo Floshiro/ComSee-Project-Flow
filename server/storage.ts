@@ -132,6 +132,7 @@ export interface IStorage {
   
   // Comment operations (polymorphic - supports projects, tasks, subtasks)
   getComments(entityType: string, entityId: number): Promise<Comment[]>;
+  getCommentById(id: number): Promise<Comment | null>;
   createComment(comment: InsertComment): Promise<Comment>;
   deleteComment(id: number): Promise<void>;
   updateComment(id: number, comment: Partial<InsertComment>): Promise<Comment>;
