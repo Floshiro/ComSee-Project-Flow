@@ -6,13 +6,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, FolderOpen, Calendar, Users, BarChart3 } from "lucide-react";
+import { Plus, FolderOpen, Calendar, Users, BarChart3, Edit, MoreVertical } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { Space, Project } from "@shared/schema";
 
 export default function SpaceDetail() {
   const [, params] = useRoute("/spaces/:spaceId");
   const spaceId = params?.spaceId ? parseInt(params.spaceId) : null;
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
 
   // Récupérer les détails de l'espace
   const { data: space, isLoading: spaceLoading } = useQuery<Space>({
@@ -170,8 +177,8 @@ export default function SpaceDetail() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {projects.map((project) => (
-              <Link key={project.id} href={`/projects/${project.id}`}>
-                <Card className="cursor-pointer hover:shadow-md transition-shadow">
+              <Card key={project.id} className="hover:shadow-md transition-shadow relative group">
+                <Link href={`/projects/${project.id}`} className="block cursor-pointer">
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -181,9 +188,39 @@ export default function SpaceDetail() {
                         />
                         <CardTitle className="text-lg">{project.name}</CardTitle>
                       </div>
-                      <Badge variant="secondary" className={`${getStatusColor(project.status)} text-white`}>
-                        {getStatusLabel(project.status)}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className={`${getStatusColor(project.status)} text-white`}>
+                          {getStatusLabel(project.status)}
+                        </Badge>
+                        {/* Dropdown menu for project actions */}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => e.preventDefault()}
+                              data-testid={`project-menu-${project.id}`}
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setEditingProject(project);
+                                setIsProjectModalOpen(true);
+                              }}
+                              data-testid={`edit-project-${project.id}`}
+                            >
+                              <Edit className="w-4 h-4 mr-2" />
+                              Modifier le projet
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </div>
                     {project.description && (
                       <CardDescription>{project.description}</CardDescription>
@@ -195,20 +232,25 @@ export default function SpaceDetail() {
                       <span>Cliquez pour voir les tâches</span>
                     </div>
                   </CardContent>
-                </Card>
-              </Link>
+                </Link>
+              </Card>
             ))}
           </div>
         )}
       </div>
 
-      {/* Modal de création de projet */}
+      {/* Modal de création/édition de projet */}
       <ProjectModal
         isOpen={isProjectModalOpen}
-        onClose={() => setIsProjectModalOpen(false)}
+        onClose={() => {
+          setIsProjectModalOpen(false);
+          setEditingProject(null);
+        }}
+        project={editingProject}
         spaceId={spaceId}
         onProjectCreated={() => {
           setIsProjectModalOpen(false);
+          setEditingProject(null);
         }}
       />
     </div>
