@@ -37,12 +37,8 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Debug logs
-  console.log("[CommentSection] Rendering with:", { entityType, entityId, isValid: !!(entityId && entityId > 0) });
-
   // Ne pas rendre le composant si entityId n'est pas valide
   if (!entityId || entityId <= 0) {
-    console.log("[CommentSection] Invalid entityId, not rendering:", { entityId });
     return null;
   }
 
@@ -58,14 +54,11 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
   // Create comment mutation
   const createCommentMutation = useMutation({
     mutationFn: async (content: string) => {
-      console.log("[CommentSection] Creating comment with data:", { content, entityType, entityId });
-      const result = await apiRequest("POST", "/api/comments", {
+      return apiRequest("POST", "/api/comments", {
         content,
         entityType,
         entityId,
       });
-      console.log("[CommentSection] Comment creation result:", result);
-      return result;
     },
     onSuccess: () => {
       // Invalidate cache to trigger refetch automatically
