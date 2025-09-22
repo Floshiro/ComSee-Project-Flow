@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask } from "@shared/schema";
+import { CommentSection } from "@/components/CommentSection";
 import { z } from "zod";
 import { Plus, X, Upload, Trash2 } from "lucide-react";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
@@ -683,6 +684,17 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                 <input type="file" multiple className="hidden" />
               </div>
             </div>
+
+            {/* Section commentaires pour les tâches existantes */}
+            {task?.id && (
+              <div className="mt-6">
+                <CommentSection 
+                  entityType="task" 
+                  entityId={task.id} 
+                  data-testid="comment-section-task"
+                />
+              </div>
+            )}
             
             <div className="flex justify-between pt-4">
               <div>
