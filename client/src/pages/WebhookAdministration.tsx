@@ -93,7 +93,7 @@ export default function WebhookAdministration() {
 
   // Mutation pour tester l'intégration email
   const testIntegrationMutation = useMutation({
-    mutationFn: () => apiRequest("/api/email/test", "POST"),
+    mutationFn: () => apiRequest("POST", "/api/email/test"),
     onSuccess: (data) => {
       toast({
         title: "Test réussi",
@@ -112,7 +112,7 @@ export default function WebhookAdministration() {
 
   // Mutation pour envoyer un webhook email simulé
   const webhookEmailMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/email/webhook", "POST", data),
+    mutationFn: (data: any) => apiRequest("POST", "/api/email/webhook", data),
     onSuccess: (data) => {
       toast({
         title: "Webhook traité",
@@ -184,11 +184,11 @@ export default function WebhookAdministration() {
 
       <Tabs defaultValue="make-webhooks" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="make-webhooks" className="flex items-center gap-2">
+          <TabsTrigger value="make-webhooks" className="flex items-center gap-2" data-testid="tab-make-webhooks">
             <Webhook className="h-4 w-4" />
             Webhooks Make.com
           </TabsTrigger>
-          <TabsTrigger value="email-sav" className="flex items-center gap-2">
+          <TabsTrigger value="email-sav" className="flex items-center gap-2" data-testid="tab-email-sav">
             <Mail className="h-4 w-4" />
             Email vers SAV
           </TabsTrigger>
@@ -397,6 +397,7 @@ export default function WebhookAdministration() {
                     onClick={() => testWebhookMutation.mutate()}
                     disabled={testWebhookMutation.isPending || !config?.active}
                     className="flex items-center gap-2"
+                    data-testid="button-test-make-webhook"
                   >
                     <Send className="h-4 w-4" />
                     {testWebhookMutation.isPending ? "Envoi..." : "Envoyer Test"}
