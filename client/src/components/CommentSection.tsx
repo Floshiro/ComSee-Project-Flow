@@ -156,6 +156,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
   const handleSubmitComment = async () => {
     if (!newComment.trim() && selectedFiles.length === 0) return;
     
+    console.log("handleSubmitComment called with:", { newComment, selectedFiles, entityType, entityId });
     setUploading(true);
     try {
       // Créer le commentaire d'abord
@@ -165,8 +166,11 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
         entityId,
       };
       
+      console.log("Sending comment data:", commentData);
       const commentResponse = await apiRequest("POST", "/api/comments", commentData);
+      console.log("Comment response status:", commentResponse.status);
       const comment = await commentResponse.json();
+      console.log("Comment created:", comment);
       
       // Ensuite, uploader les fichiers s'il y en a
       if (selectedFiles.length > 0) {

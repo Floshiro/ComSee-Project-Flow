@@ -746,7 +746,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
           {/* Colonne droite : Commentaires */}
           {task?.id && (
-            <div className="w-96 border-l border-border pl-6 flex flex-col min-h-0">
+            <div className="w-96 border-l border-border pl-6 flex flex-col min-h-0 overflow-y-auto">
               <CommentSection 
                 entityType="task" 
                 entityId={task.id} 
