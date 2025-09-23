@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { insertTaskSchema, type InsertTask } from "@shared/schema";
+import { insertTaskSchema, type InsertTask, type TaskWithDetails } from "@shared/schema";
 import { CommentSection } from "@/components/CommentSection";
 import { z } from "zod";
 import { Plus, X, Upload, Trash2 } from "lucide-react";
@@ -363,7 +363,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl h-[90vh] overflow-hidden" aria-describedby="task-modal-description">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto" aria-describedby="task-modal-description">
         <DialogHeader>
           <DialogTitle>{task ? "Modifier la tâche" : "Créer une nouvelle tâche"}</DialogTitle>
           <p id="task-modal-description" className="text-sm text-muted-foreground">
