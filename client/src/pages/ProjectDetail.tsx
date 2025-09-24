@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { Link } from "wouter";
 import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -192,6 +193,15 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
             </div>
 
             <div className="flex items-center gap-2 flex-shrink-0">
+              {task.assignee && (
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src="" alt={task.assignee?.firstName ?? ""} />
+                  <AvatarFallback className="bg-[hsl(var(--clickup-purple))] text-white text-xs">
+                    {`${task.assignee?.firstName?.[0] || ""}${task.assignee?.lastName?.[0] || ""}`.toUpperCase() || "U"}
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              
               {task.client && (
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Users className="w-4 h-4" />

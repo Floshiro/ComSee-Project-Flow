@@ -226,7 +226,7 @@ export class DatabaseStorage implements IStorage {
         const [assignee, client, comments, files, labels] = await Promise.all([
           task.assigneeId ? this.getUser(task.assigneeId) : undefined,
           task.clientId ? this.getClient(task.clientId) : undefined,
-          this.getComments(task.id),
+          this.getComments("task", task.id),
           this.getFiles(task.id),
           this.getTaskLabels(task.id)
         ]);
@@ -252,7 +252,7 @@ export class DatabaseStorage implements IStorage {
     const [assignee, client, comments, files, labels] = await Promise.all([
       task.assigneeId ? this.getUser(task.assigneeId) : undefined,
       task.clientId ? this.getClient(task.clientId) : undefined,
-      this.getComments(task.id),
+      this.getComments("task", task.id),
       this.getFiles(task.id),
       this.getTaskLabels(task.id)
     ]);
@@ -311,7 +311,7 @@ export class DatabaseStorage implements IStorage {
         const [assignee, client, comments, files, labels] = await Promise.all([
           task.assigneeId ? this.getUser(task.assigneeId) : undefined,
           task.clientId ? this.getClient(task.clientId) : undefined,
-          this.getComments(task.id),
+          this.getComments("task", task.id),
           this.getFiles(task.id),
           this.getTaskLabels(task.id)
         ]);
@@ -373,10 +373,6 @@ export class DatabaseStorage implements IStorage {
     await db.delete(schema.comments).where(eq(schema.comments.id, id));
   }
 
-  async getCommentById(id: number): Promise<Comment | null> {
-    const [comment] = await db.select().from(schema.comments).where(eq(schema.comments.id, id));
-    return comment || null;
-  }
 
   async updateComment(id: number, commentData: Partial<InsertComment>): Promise<Comment> {
     const [comment] = await db
@@ -736,7 +732,7 @@ export class DatabaseStorage implements IStorage {
         const [assignee, client, comments, files, labels] = await Promise.all([
           task.assigneeId ? this.getUser(task.assigneeId) : undefined,
           task.clientId ? this.getClient(task.clientId) : undefined,
-          this.getComments(task.id),
+          this.getComments("task", task.id),
           this.getFiles(task.id),
           this.getTaskLabels(task.id)
         ]);

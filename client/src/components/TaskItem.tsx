@@ -188,7 +188,7 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3 flex-1">
           <Checkbox
-            checked={isChecked}
+            checked={isChecked ?? false}
             onCheckedChange={handleCheckboxChange}
             disabled={updateTaskMutation.isPending}
             onClick={(e) => e.stopPropagation()}
@@ -251,9 +251,9 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
         <div className="flex items-center space-x-3">
           {task.assignee && (
             <Avatar className="w-8 h-8">
-              <AvatarImage src="" alt={task.assignee.firstName || ""} />
+              <AvatarImage src="" alt={task.assignee?.firstName ?? ""} />
               <AvatarFallback className="bg-[hsl(var(--clickup-purple))] text-white text-xs">
-                {getInitials(task.assignee.firstName, task.assignee.lastName)}
+                {getInitials(task.assignee?.firstName, task.assignee?.lastName)}
               </AvatarFallback>
             </Avatar>
           )}
