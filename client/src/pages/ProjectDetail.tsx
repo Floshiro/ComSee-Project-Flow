@@ -1114,7 +1114,7 @@ export default function ProjectDetail() {
       <div className="mt-8">
         <CommentSection
           entityType="project"
-          entityId={parseInt(projectId!)}
+          entityId={Number(projectId!)}
           data-testid="comment-section-project"
         />
       </div>

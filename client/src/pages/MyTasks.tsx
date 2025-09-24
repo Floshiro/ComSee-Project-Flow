@@ -299,8 +299,8 @@ export default function MyTasks() {
     }).format(new Date(date));
   };
 
-  const isOverdue = (dueDate: Date, status: string) => {
-    return new Date(dueDate) < new Date() && status !== "done";
+  const isOverdue = (dueDate: Date | null, status: string) => {
+    return dueDate && new Date(dueDate) < new Date() && status !== "done";
   };
 
   return (
@@ -314,13 +314,13 @@ export default function MyTasks() {
         </div>
         <div className="flex items-center space-x-2">
           <Avatar className="w-8 h-8">
-            <AvatarImage src={user?.profile_image_url || ""} alt={user?.first_name || ""} />
+            <AvatarImage src="" alt={user?.firstName || ""} />
             <AvatarFallback>
               {user?.firstName?.[0]}{user?.lastName?.[0]}
             </AvatarFallback>
           </Avatar>
           <span className="text-sm font-medium">
-            {user?.first_name} {user?.last_name}
+            {user?.firstName} {user?.lastName}
           </span>
         </div>
       </div>
@@ -507,7 +507,7 @@ export default function MyTasks() {
                             </Badge>
                           )}
                           <span className="text-xs text-muted-foreground">
-                            Mis à jour {formatDate(task.updatedAt)}
+                            Mis à jour {formatDate(new Date(task.updatedAt))}
                           </span>
                         </div>
                       </div>
@@ -525,7 +525,7 @@ export default function MyTasks() {
         onClose={handleTaskModalClose}
         task={selectedTask}
         projectId={selectedTask?.projectId || undefined}
-        users={users}
+        users={users as any}
       />
     </div>
   );
