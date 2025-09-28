@@ -76,7 +76,7 @@ export default function MyTasks() {
   // Récupérer les tâches assignées à l'utilisateur depuis l'API
   const { data: allTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
     queryKey: ["/api/tasks"],
-    enabled: !!user,
+    enabled: !!user && !!user.id,
   });
 
   // Filtrer les tâches assignées à l'utilisateur actuel  
