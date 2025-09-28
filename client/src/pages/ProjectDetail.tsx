@@ -196,7 +196,7 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
               {task.assignee && (
                 <Avatar className="w-8 h-8">
                   <AvatarImage src="" alt={task.assignee?.firstName ?? ""} />
-                  <AvatarFallback className="bg-[hsl(var(--clickup-purple))] text-white text-xs">
+                  <AvatarFallback className="bg-purple-600 text-white text-xs">
                     {`${task.assignee?.firstName?.[0] || ""}${task.assignee?.lastName?.[0] || ""}`.toUpperCase() || "U"}
                   </AvatarFallback>
                 </Avatar>
