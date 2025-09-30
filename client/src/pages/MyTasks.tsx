@@ -74,15 +74,11 @@ export default function MyTasks() {
   };
 
   // Récupérer les tâches assignées à l'utilisateur depuis l'API
-  const { data: allTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
+  // Le backend filtre déjà par assigneeId, pas besoin de filtrer côté client
+  const { data: myTasks = [], isLoading: tasksLoading } = useQuery<TaskWithDetails[]>({
     queryKey: ["/api/tasks"],
-    enabled: !!user && !!user.id,
+    enabled: !!user,
   });
-
-  // Filtrer les tâches assignées à l'utilisateur actuel  
-  const myTasks = useMemo(() => {
-    return allTasks.filter(task => task.assigneeId === user?.id);
-  }, [allTasks, user?.id]);
 
   // Données demo obsolètes - remplacées par la vraie API
   const _unusedDemoTasks = [

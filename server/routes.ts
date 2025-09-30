@@ -94,7 +94,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.session.userId;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Alias for /api/auth/user to support frontend compatibility
+  app.get('/api/auth/me', simulateDemoSession, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
@@ -423,23 +435,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Task routes
-  app.get('/api/tasks', async (req: any, res) => {
+  app.get('/api/tasks', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.session.userId;
       const projectId = req.query.projectId ? parseInt(req.query.projectId) : null;
       
       if (projectId) {
         const tasks = await storage.getTasks(projectId);
         res.json(tasks);
       } else {
-        // Retourner toutes les tâches pour l'utilisateur (filtrer par projets de l'utilisateur)
-        const projects = await storage.getProjects(userId);
-        const allTasks = [];
-        for (const project of projects) {
-          const tasks = await storage.getTasks(project.id);
-          allTasks.push(...tasks);
-        }
-        res.json(allTasks);
+        // Retourner toutes les tâches assignées à l'utilisateur
+        const tasks = await storage.getTasksByAssignee(userId);
+        res.json(tasks);
       }
     } catch (error) {
       console.error("Error fetching tasks:", error);

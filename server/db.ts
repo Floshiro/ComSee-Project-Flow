@@ -330,6 +330,33 @@ export class DatabaseStorage implements IStorage {
     return tasksWithDetails;
   }
 
+  async getTasksByAssignee(userId: string): Promise<TaskWithDetails[]> {
+    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.assigneeId, userId));
+    
+    const tasksWithDetails = await Promise.all(
+      tasks.map(async (task) => {
+        const [assignee, client, comments, files, labels] = await Promise.all([
+          task.assigneeId ? this.getUser(task.assigneeId) : undefined,
+          task.clientId ? this.getClient(task.clientId) : undefined,
+          this.getComments("task", task.id),
+          this.getFiles(task.id),
+          this.getTaskLabels(task.id)
+        ]);
+        
+        return {
+          ...task,
+          assignee,
+          client,
+          comments,
+          files,
+          labels
+        };
+      })
+    );
+    
+    return tasksWithDetails;
+  }
+
   async assignTaskToClient(taskId: number, clientId: number): Promise<void> {
     await db
       .update(schema.tasks)
