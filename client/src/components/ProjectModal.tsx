@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { X } from "lucide-react";
+import { X, Plus } from "lucide-react";
 import type { Project, InsertProject, Space } from "@shared/schema";
 
 interface ProjectModalProps {
@@ -31,14 +31,26 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     status: project?.status || "active",
     color: project?.color || "#3B82F6",
     spaceId: project?.spaceId?.toString() || spaceId?.toString() || "",
+    clientId: project?.clientId?.toString() || "",
     templateId: ""
   });
 
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [showNewClientForm, setShowNewClientForm] = useState(false);
+  const [newClientData, setNewClientData] = useState({
+    name: "",
+    email: "",
+    company: "",
+  });
 
   // Récupérer les espaces pour la sélection
   const { data: spaces = [] } = useQuery<Space[]>({
     queryKey: ["/api/spaces"],
+  });
+
+  // Récupérer les clients pour la sélection
+  const { data: clients = [], isLoading: clientsLoading } = useQuery<Array<{ id: number; name: string; company: string }>>({
+    queryKey: ["/api/clients"],
   });
 
   // Récupérer les modèles de projets pour la sélection (seulement lors de la création)
@@ -78,6 +90,51 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     }));
   };
 
+  // Mutation pour créer un nouveau client
+  const createClientMutation = useMutation({
+    mutationFn: async (clientData: { name: string; email: string; company: string }) => {
+      const response = await apiRequest("POST", "/api/clients", {
+        ...clientData,
+        status: "active",
+        ownerId: "admin-user",
+      });
+      return await response.json();
+    },
+    onSuccess: (newClient) => {
+      // Mise à jour optimiste de la liste des clients dans le cache
+      queryClient.setQueryData<Array<{ id: number; name: string; company: string }>>(
+        ["/api/clients"], 
+        (oldClients = []) => [...oldClients, { id: newClient.id, name: newClient.name, company: newClient.company }]
+      );
+      
+      // Sélectionner automatiquement le nouveau client
+      setFormData(prev => ({
+        ...prev,
+        clientId: newClient.id.toString()
+      }));
+      
+      // Fermer le formulaire de création
+      setShowNewClientForm(false);
+      setNewClientData({ name: "", email: "", company: "" });
+      
+      toast({
+        title: "Succès",
+        description: "Client créé avec succès",
+      });
+      
+      // Invalider pour rafraîchir avec les données complètes du serveur
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+    },
+    onError: (error) => {
+      console.error("Error creating client:", error);
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la création du client",
+        variant: "destructive",
+      });
+    },
+  });
+
   const createProjectMutation = useMutation({
     mutationFn: async (data: InsertProject) => {
       const response = await apiRequest("POST", "/api/projects", data);
@@ -92,6 +149,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         status: "active",
         color: "#3B82F6",
         spaceId: spaceId?.toString() || "",
+        clientId: "",
         templateId: ""
       });
       onClose();
@@ -154,6 +212,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         status: "active",
         color: "#3B82F6",
         spaceId: spaceId?.toString() || "",
+        clientId: "",
         templateId: ""
       });
       setSelectedTemplate(null);
@@ -204,6 +263,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         status: formData.status as "active" | "completed" | "archived",
         color: formData.color,
         spaceId: Number(formData.spaceId),
+        clientId: formData.clientId ? Number(formData.clientId) : undefined,
         ownerId: "demo-user",
       };
       updateProjectMutation.mutate(projectData);
@@ -213,6 +273,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         templateId: Number(formData.templateId),
         name: formData.name.trim(),
         spaceId: Number(formData.spaceId),
+        clientId: formData.clientId ? Number(formData.clientId) : undefined,
       });
     } else {
       // Mode création normale - utiliser la mutation classique
@@ -222,6 +283,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         status: formData.status as "active" | "completed" | "archived",
         color: formData.color,
         spaceId: Number(formData.spaceId),
+        clientId: formData.clientId ? Number(formData.clientId) : undefined,
         ownerId: "demo-user",
       };
       createProjectMutation.mutate(projectData);
@@ -357,6 +419,127 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
               <p className="text-sm text-muted-foreground mt-1">
                 Espace automatiquement sélectionné
               </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="client">Client (optionnel)</Label>
+            {!showNewClientForm ? (
+              <>
+                <Select 
+                  value={formData.clientId} 
+                  onValueChange={(value) => {
+                    if (value === "new") {
+                      setShowNewClientForm(true);
+                    } else if (value === "none") {
+                      handleChange("clientId", "");
+                    } else {
+                      handleChange("clientId", value);
+                    }
+                  }}
+                  disabled={clientsLoading}
+                >
+                  <SelectTrigger data-testid="select-client">
+                    <SelectValue placeholder={clientsLoading ? "Chargement..." : "Sélectionnez un client ou créez-en un nouveau"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Aucun client</SelectItem>
+                    {clients.map((client) => (
+                      <SelectItem key={client.id} value={client.id.toString()}>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{client.name}</span>
+                          {client.company && (
+                            <span className="text-xs text-muted-foreground">{client.company}</span>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="new">
+                      <div className="flex items-center gap-2 text-primary font-medium">
+                        <Plus className="w-4 h-4" />
+                        Créer un nouveau client
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                {formData.clientId && formData.clientId !== "none" && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Client sélectionné : {clients.find(c => c.id.toString() === formData.clientId)?.name || "Chargement..."}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-medium">Nouveau client</h4>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setShowNewClientForm(false);
+                      setNewClientData({ name: "", email: "", company: "" });
+                    }}
+                    data-testid="cancel-new-client"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="clientName">Nom *</Label>
+                  <Input
+                    id="clientName"
+                    value={newClientData.name}
+                    onChange={(e) => setNewClientData(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Nom du client"
+                    data-testid="input-client-name"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="clientEmail">Email *</Label>
+                  <Input
+                    id="clientEmail"
+                    type="email"
+                    value={newClientData.email}
+                    onChange={(e) => setNewClientData(prev => ({ ...prev, email: e.target.value }))}
+                    placeholder="email@exemple.com"
+                    data-testid="input-client-email"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="clientCompany">Entreprise</Label>
+                  <Input
+                    id="clientCompany"
+                    value={newClientData.company}
+                    onChange={(e) => setNewClientData(prev => ({ ...prev, company: e.target.value }))}
+                    placeholder="Nom de l'entreprise"
+                    data-testid="input-client-company"
+                  />
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (!newClientData.name.trim() || !newClientData.email.trim()) {
+                      toast({
+                        title: "Erreur",
+                        description: "Le nom et l'email du client sont requis",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    createClientMutation.mutate(newClientData);
+                  }}
+                  disabled={createClientMutation.isPending}
+                  className="w-full"
+                  data-testid="button-create-client"
+                >
+                  {createClientMutation.isPending ? "Création..." : "Créer le client"}
+                </Button>
+              </div>
             )}
           </div>
 
