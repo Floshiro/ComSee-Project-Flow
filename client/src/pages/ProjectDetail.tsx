@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
+import { ImportCSVModal } from "@/components/ImportCSVModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -322,6 +323,7 @@ export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:projectId");
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [isImportCSVModalOpen, setIsImportCSVModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
   const [, setLocation] = useLocation();
@@ -780,6 +782,15 @@ export default function ProjectDetail() {
             <Plus className="w-4 h-4 mr-2" />
             Nouvelle tâche
           </Button>
+
+          <Button 
+            variant="outline" 
+            onClick={() => setIsImportCSVModalOpen(true)}
+            data-testid="import-csv-button"
+          >
+            <FileUp className="w-4 h-4 mr-2" />
+            Importer CSV
+          </Button>
           
           <Button 
             variant="destructive" 
@@ -1136,6 +1147,19 @@ export default function ProjectDetail() {
           setIsTaskModalOpen(false);
         }}
       />
+
+      {/* Modal d'importation CSV */}
+      {projectId && (
+        <ImportCSVModal
+          isOpen={isImportCSVModalOpen}
+          onClose={() => setIsImportCSVModalOpen(false)}
+          projectId={projectId}
+          onImportComplete={() => {
+            queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+          }}
+        />
+      )}
     </div>
   );
 }

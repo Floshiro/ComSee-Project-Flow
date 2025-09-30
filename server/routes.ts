@@ -501,6 +501,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import tasks from CSV
+  app.post('/api/tasks/import-csv', async (req: any, res) => {
+    try {
+      const userId = "demo-user";
+      const { csvData, projectId } = req.body;
+
+      if (!csvData || !projectId) {
+        return res.status(400).json({ message: "CSV data and project ID are required" });
+      }
+
+      // Parse CSV (simple parsing - assumes CSV format: title,description,status,priority,assigneeEmail,listName)
+      const lines = csvData.trim().split('\n');
+      const headers = lines[0].split(',').map((h: string) => h.trim().toLowerCase());
+      
+      const createdTasks = [];
+      const errors = [];
+
+      // Get project lists and users for mapping
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const allLists = await storage.getLists(projectId);
+      const allUsers = await storage.getAllUsers();
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        try {
+          const values = line.split(',').map((v: string) => v.trim());
+          const row: any = {};
+          headers.forEach((header: string, index: number) => {
+            row[header] = values[index] || '';
+          });
+
+          // Build task data
+          const taskData: any = {
+            title: row.titre || row.title || `Tâche ${i}`,
+            description: row.description || '',
+            status: row.statut || row.status || 'todo',
+            priority: row.priorité || row.priority || row.priorite || 'medium',
+            projectId: projectId,
+            position: i - 1,
+          };
+
+          // Map assignee by email or username
+          if (row.assigné || row.assigne || row.assignee) {
+            const assigneeIdentifier = row.assigné || row.assigne || row.assignee;
+            const user = allUsers.find((u: any) => 
+              u.email === assigneeIdentifier || u.username === assigneeIdentifier
+            );
+            if (user) {
+              taskData.assigneeId = user.id;
+            }
+          }
+
+          // Map list by name
+          if (row.liste || row.list) {
+            const listName = row.liste || row.list;
+            const list = allLists.find((l: any) => 
+              l.name.toLowerCase() === listName.toLowerCase()
+            );
+            if (list) {
+              taskData.listId = list.id;
+            }
+          }
+
+          const task = await storage.createTask(taskData);
+          createdTasks.push(task);
+
+          // Create activity
+          await storage.createActivity({
+            action: "created",
+            description: `Imported task "${task.title}" from CSV`,
+            userId,
+            taskId: task.id,
+            projectId: task.projectId,
+          });
+
+          // Get task with full details for webhook
+          const taskWithDetails = await storage.getTask(task.id);
+          if (taskWithDetails) {
+            // Send webhook notification
+            await webhookService.taskCreated(taskWithDetails);
+          }
+        } catch (error: any) {
+          errors.push({ line: i + 1, error: error.message });
+        }
+      }
+
+      res.json({
+        success: true,
+        tasksCreated: createdTasks.length,
+        tasks: createdTasks,
+        errors: errors.length > 0 ? errors : undefined,
+      });
+    } catch (error) {
+      console.error("Error importing CSV:", error);
+      res.status(500).json({ message: "Failed to import CSV" });
+    }
+  });
+
   app.put('/api/tasks/:id', async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
