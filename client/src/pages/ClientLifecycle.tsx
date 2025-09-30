@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search } from "lucide-react";
+import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search, X } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -211,6 +211,14 @@ export default function ClientLifecycle() {
   const [editingLifecycle, setEditingLifecycle] = useState<ClientLifecycle | null>(null);
   const [viewingLifecycle, setViewingLifecycle] = useState<ClientLifecycle | null>(null);
   const [selectedViewSection, setSelectedViewSection] = useState<string>("discovery");
+  
+  // États pour la création inline de client
+  const [showNewClientForm, setShowNewClientForm] = useState(false);
+  const [newClientData, setNewClientData] = useState({
+    name: "",
+    email: "",
+    company: "",
+  });
 
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
@@ -218,8 +226,50 @@ export default function ClientLifecycle() {
   });
 
   // Récupérer les clients pour le dropdown
-  const { data: clients = [] } = useQuery<{ id: number; name: string; company?: string; }[]>({
+  const { data: clients = [], isLoading: clientsLoading } = useQuery<{ id: number; name: string; company?: string; }[]>({
     queryKey: ["/api/clients"],
+  });
+  
+  // Mutation pour créer un nouveau client
+  const createClientMutation = useMutation({
+    mutationFn: async (clientData: { name: string; email: string; company: string }) => {
+      const response = await apiRequest("POST", "/api/clients", {
+        ...clientData,
+        status: "active",
+        ownerId: "admin-user",
+      });
+      return await response.json();
+    },
+    onSuccess: (newClient) => {
+      // Mise à jour optimiste de la liste des clients dans le cache
+      queryClient.setQueryData<Array<{ id: number; name: string; company: string }>>(
+        ["/api/clients"], 
+        (oldClients = []) => [...oldClients, { id: newClient.id, name: newClient.name, company: newClient.company }]
+      );
+      
+      // Sélectionner automatiquement le nouveau client dans le formulaire
+      form.setValue("clientId", newClient.id);
+      
+      // Fermer le formulaire de création
+      setShowNewClientForm(false);
+      setNewClientData({ name: "", email: "", company: "" });
+      
+      toast({
+        title: "Succès",
+        description: "Client créé avec succès",
+      });
+      
+      // Invalider pour rafraîchir avec les données complètes du serveur
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+    },
+    onError: (error) => {
+      console.error("Error creating client:", error);
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la création du client",
+        variant: "destructive",
+      });
+    },
   });
   
   // Récupérer les onglets configurables pour onboarding
@@ -671,23 +721,117 @@ export default function ClientLifecycle() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Client</FormLabel>
-                      <Select 
-                        onValueChange={(value) => field.onChange(parseInt(value))}
-                        value={field.value?.toString()}
-                      >
-                        <FormControl>
-                          <SelectTrigger data-testid="select-client">
-                            <SelectValue placeholder="Sélectionner un client" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id.toString()}>
-                              {client.company || client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {!showNewClientForm ? (
+                        <>
+                          <Select 
+                            onValueChange={(value) => {
+                              if (value === "new") {
+                                setShowNewClientForm(true);
+                              } else {
+                                field.onChange(parseInt(value));
+                              }
+                            }}
+                            value={field.value?.toString()}
+                            disabled={clientsLoading}
+                          >
+                            <FormControl>
+                              <SelectTrigger data-testid="select-client">
+                                <SelectValue placeholder={clientsLoading ? "Chargement..." : "Sélectionner un client"} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {clients.map((client) => (
+                                <SelectItem key={client.id} value={client.id.toString()}>
+                                  {client.company || client.name}
+                                </SelectItem>
+                              ))}
+                              <SelectItem value="new">
+                                <div className="flex items-center gap-2 text-primary font-medium">
+                                  <Plus className="w-4 h-4" />
+                                  Créer un nouveau client
+                                </div>
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {field.value && (
+                            <p className="text-sm text-muted-foreground mt-1">
+                              Client sélectionné : {clients.find(c => c.id === field.value)?.name || "Chargement..."}
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-sm font-medium">Nouveau client</h4>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setShowNewClientForm(false);
+                                setNewClientData({ name: "", email: "", company: "" });
+                              }}
+                              data-testid="cancel-new-client"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <Label htmlFor="clientName">Nom *</Label>
+                            <Input
+                              id="clientName"
+                              value={newClientData.name}
+                              onChange={(e) => setNewClientData(prev => ({ ...prev, name: e.target.value }))}
+                              placeholder="Nom du client"
+                              data-testid="input-client-name"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="clientEmail">Email *</Label>
+                            <Input
+                              id="clientEmail"
+                              type="email"
+                              value={newClientData.email}
+                              onChange={(e) => setNewClientData(prev => ({ ...prev, email: e.target.value }))}
+                              placeholder="email@exemple.com"
+                              data-testid="input-client-email"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="clientCompany">Entreprise</Label>
+                            <Input
+                              id="clientCompany"
+                              value={newClientData.company}
+                              onChange={(e) => setNewClientData(prev => ({ ...prev, company: e.target.value }))}
+                              placeholder="Nom de l'entreprise"
+                              data-testid="input-client-company"
+                            />
+                          </div>
+
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              if (!newClientData.name.trim() || !newClientData.email.trim()) {
+                                toast({
+                                  title: "Erreur",
+                                  description: "Le nom et l'email du client sont requis",
+                                  variant: "destructive",
+                                });
+                                return;
+                              }
+                              createClientMutation.mutate(newClientData);
+                            }}
+                            disabled={createClientMutation.isPending}
+                            className="w-full"
+                            data-testid="button-create-client"
+                          >
+                            {createClientMutation.isPending ? "Création..." : "Créer le client"}
+                          </Button>
+                        </div>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
