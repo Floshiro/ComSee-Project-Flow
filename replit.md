@@ -34,6 +34,7 @@ Client management: Clients represent enterprises/companies, not individual users
     - **Team Management**: Full member editing, deletion, and invitation system with role-based permissions and email notifications.
     - **Assignment System**: Client-project and client-task relationships for comprehensive assignment management.
     - **Inline Client Creation**: Ability to create new clients directly within relevant modals.
+    - **CSV Import**: Bulk task import functionality from CSV files with automatic webhook triggers and activity tracking.
 
 ### System Design Choices
 - **Data Flow**: Frontend (React Query) communicates with backend (Express) via authenticated API calls. Backend performs database operations via Drizzle ORM. React Query manages caching and optimistic updates.
@@ -66,3 +67,20 @@ Client management: Clients represent enterprises/companies, not individual users
     - `tsx`
     - `vite`
     - `@replit/vite-plugin-*`
+
+## Recent Changes
+
+```
+- September 30, 2025. CSV Task Import Feature
+  - Added bulk task import functionality from CSV files
+  - Supports CSV format with columns: titre, description, statut, priorité, assigné, liste
+  - Smart column mapping supporting both French and English headers
+  - Server-side CSV parsing with validation and error reporting per line
+  - Automatic user and list mapping by name/email
+  - Created ImportCSVModal component with file upload and result display
+  - Integrated "Importer CSV" button in project detail page
+  - Each imported task triggers webhooks for external integrations (Make.com, etc.)
+  - Activity tracking for all imported tasks
+  - React Query cache invalidation for instant UI updates
+  - End-to-end tested with automated Playwright validation
+```
