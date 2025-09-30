@@ -262,11 +262,11 @@ export default function ClientLifecycle() {
       // Invalider pour rafraîchir avec les données complètes du serveur
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       console.error("Error creating client:", error);
       toast({
         title: "Erreur",
-        description: "Erreur lors de la création du client",
+        description: error.message || "Erreur lors de la création du client",
         variant: "destructive",
       });
     },

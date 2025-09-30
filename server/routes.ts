@@ -405,9 +405,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clientData = { ...req.body, ownerId: userId };
       const client = await storage.createClient(clientData);
       res.json(client);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating client:", error);
-      res.status(500).json({ message: "Failed to create client" });
+      
+      // Gestion spécifique des erreurs de contrainte d'unicité
+      if (error.code === '23505') {
+        if (error.constraint === 'clients_email_unique') {
+          return res.status(400).json({ 
+            message: "Cet email est déjà utilisé par un autre client",
+            field: "email"
+          });
+        }
+      }
+      
+      res.status(500).json({ message: "Erreur lors de la création du client" });
     }
   });
 
