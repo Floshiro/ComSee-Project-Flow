@@ -71,6 +71,20 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
+- September 30, 2025. Fixed "Mes Tâches" Task Assignment Visibility
+  - CRITICAL FIX: Resolved issue where assigned tasks were not appearing in "Mes Tâches" section
+  - Backend corrections:
+    * Fixed /api/tasks to use req.session.userId instead of hardcoded "demo-user"
+    * Added new storage method getTasksByAssignee(userId) for direct task retrieval by assigneeId
+    * Implemented in DatabaseStorage with optimized SQL query
+    * Added /api/auth/me endpoint as alias to /api/auth/user for frontend compatibility
+  - Frontend corrections:
+    * Removed redundant client-side filtering in MyTasks.tsx (backend now handles filtering)
+    * Simplified React Query enabled condition from `!!user && !!user.id` to `!!user`
+    * Tasks now display directly from API response without transformation
+  - Validated with automated end-to-end testing: 3 assigned tasks correctly displayed with accurate statistics
+  - Files modified: server/routes.ts, server/storage.ts, server/db.ts, client/src/pages/MyTasks.tsx
+
 - September 30, 2025. CSV Task Import Feature
   - Added bulk task import functionality from CSV files
   - Supports CSV format with columns: titre, description, statut, priorité, assigné, liste
