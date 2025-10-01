@@ -1803,20 +1803,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/custom-statuses/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const status = await storage.getCustomStatus(id);
+      
+      if (!status) {
+        return res.status(404).json({ error: "Custom status not found" });
+      }
+      
+      res.json(status);
+    } catch (error) {
+      console.error("Error fetching custom status:", error);
+      res.status(500).json({ error: "Failed to fetch custom status" });
+    }
+  });
+
   app.post("/api/custom-statuses", async (req, res) => {
     try {
-      const statusData = {
-        name: req.body.name,
-        color: req.body.color,
-        position: req.body.position || 0,
-        isDefault: false,
-        spaceId: req.body.spaceId || undefined,
-        projectId: req.body.projectId || undefined,
-      };
-
-      const newStatus = await storage.createCustomStatus(statusData);
+      const validatedData = schema.insertCustomStatusSchema.parse(req.body);
+      const newStatus = await storage.createCustomStatus(validatedData);
       res.status(201).json(newStatus);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
       console.error("Error creating custom status:", error);
       res.status(500).json({ error: "Failed to create custom status" });
     }
@@ -1825,17 +1836,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/custom-statuses/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const statusData = {
-        name: req.body.name,
-        color: req.body.color,
-        position: req.body.position,
-        spaceId: req.body.spaceId || undefined,
-        projectId: req.body.projectId || undefined,
-      };
-
-      const updatedStatus = await storage.updateCustomStatus(id, statusData);
+      
+      const existingStatus = await storage.getCustomStatus(id);
+      if (!existingStatus) {
+        return res.status(404).json({ error: "Custom status not found" });
+      }
+      
+      const validatedData = schema.insertCustomStatusSchema.partial().parse(req.body);
+      const updatedStatus = await storage.updateCustomStatus(id, validatedData);
       res.json(updatedStatus);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
       console.error("Error updating custom status:", error);
       res.status(500).json({ error: "Failed to update custom status" });
     }
@@ -1844,6 +1857,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/custom-statuses/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      
+      const existingStatus = await storage.getCustomStatus(id);
+      if (!existingStatus) {
+        return res.status(404).json({ error: "Custom status not found" });
+      }
+      
       await storage.deleteCustomStatus(id);
       res.json({ message: "Status deleted successfully" });
     } catch (error) {

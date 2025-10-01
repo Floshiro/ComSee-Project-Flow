@@ -71,6 +71,38 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
+- October 1, 2025. Custom Status Database Persistence Implementation
+  - MAJOR FEATURE: Implemented full database persistence for custom statuses with PostgreSQL integration
+  - Backend implementation:
+    * Added complete CRUD methods to IStorage interface (server/storage.ts): getCustomStatuses, getCustomStatus, createCustomStatus, updateCustomStatus, deleteCustomStatus
+    * Implemented DatabaseStorage methods (server/db.ts) using Drizzle ORM with proper ordering by position
+    * Created custom_statuses table in PostgreSQL with snake_case column names (is_default, space_id, project_id, created_at, updated_at)
+    * Added performance indexes: idx_custom_statuses_space_id, idx_custom_statuses_project_id, idx_custom_statuses_project_id_position
+  - API routes enhancements (server/routes.ts):
+    * Replaced hardcoded demo data with real database operations via storage layer
+    * Added GET /api/custom-statuses/:id endpoint for fetching individual statuses
+    * Implemented Zod validation using insertCustomStatusSchema for POST and PUT requests (.partial() for updates)
+    * Added proper 404 error handling for non-existent status IDs in GET/:id, PUT/:id, DELETE/:id
+    * Added 400 error responses for validation failures with detailed Zod error messages
+  - Database schema:
+    * Table: custom_statuses with columns: id (serial PK), name, color (default #6366F1), position (default 0), is_default (default false), space_id (FK), project_id (FK), created_at, updated_at
+    * Foreign key constraints with ON DELETE CASCADE to spaces and projects tables
+    * Three indexes for optimal query performance on space_id, project_id, and (project_id, position)
+  - End-to-end validation:
+    * Automated Playwright test confirms complete CRUD lifecycle
+    * Creation: POST /api/custom-statuses returns 201 with new status
+    * Display: Statuses render in UI with correct colors and names
+    * Update: PUT /api/custom-statuses/:id updates name and color, pre-fills form correctly
+    * Persistence: Page reload maintains all custom statuses from database
+    * Deletion: DELETE /api/custom-statuses/:id removes status with confirmation dialog
+    * All operations trigger proper React Query cache invalidation and toast notifications
+  - Technical improvements:
+    * Follows existing codebase patterns for CRUD operations and error handling
+    * Type-safe operations with TypeScript interfaces and Drizzle ORM
+    * Consistent with other resource management (projects, spaces, tasks)
+    * Proper validation layer prevents invalid data from reaching database
+  - Files modified: server/storage.ts, server/db.ts, server/routes.ts, shared/schema.ts (already had schema)
+
 - October 1, 2025. Complete Project Editing Implementation & Bug Fixes
   - MAJOR FEATURE: Implemented complete project editing functionality with comprehensive bug fixes
   - Frontend changes (ProjectDetail.tsx):
