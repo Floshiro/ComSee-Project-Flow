@@ -340,8 +340,30 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
-      toast({ title: "Article en cours de génération avec l'IA..." });
+      toast({ 
+        title: "Article en cours de génération...", 
+        description: "L'IA génère votre article complet. Cela peut prendre 30-60 secondes." 
+      });
+      
+      // Poll for article completion every 5 seconds for up to 2 minutes
+      let pollCount = 0;
+      const maxPolls = 24; // 2 minutes max
+      const pollInterval = setInterval(async () => {
+        pollCount++;
+        queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
+        
+        if (pollCount >= maxPolls) {
+          clearInterval(pollInterval);
+          toast({ 
+            title: "L'article prend plus de temps que prévu", 
+            description: "Rafraîchissez l'onglet Articles dans quelques instants.",
+            variant: "default"
+          });
+        }
+      }, 5000);
+      
+      // Clear interval after 2 minutes
+      setTimeout(() => clearInterval(pollInterval), 120000);
     },
     onError: () => {
       toast({ title: "Erreur lors de la validation", variant: "destructive" });
