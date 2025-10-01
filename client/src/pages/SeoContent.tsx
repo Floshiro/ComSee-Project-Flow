@@ -30,7 +30,8 @@ import {
   Loader2,
   ExternalLink,
   Settings,
-  Sparkles
+  Sparkles,
+  Check
 } from "lucide-react";
 import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential } from "@shared/schema";
 
@@ -333,6 +334,20 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
     },
   });
 
+  const approveDirectMutation = useMutation({
+    mutationFn: async (ideaId: number) => {
+      return await apiRequest("POST", `/api/seo/ideas/${ideaId}/approve-direct`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
+      toast({ title: "Article en cours de génération avec l'IA..." });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la validation", variant: "destructive" });
+    },
+  });
+
   return (
     <Card>
       <CardHeader>
@@ -405,15 +420,31 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
                     {idea.outline}
                   </div>
                   {idea.status === "draft" && (
-                    <Button
-                      size="sm"
-                      onClick={() => sendValidationMutation.mutate(idea.id)}
-                      disabled={sendValidationMutation.isPending}
-                      data-testid={`button-send-validation-${idea.id}`}
-                    >
-                      <Send className="h-4 w-4 mr-2" />
-                      Envoyer au client
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => sendValidationMutation.mutate(idea.id)}
+                        disabled={sendValidationMutation.isPending}
+                        data-testid={`button-send-validation-${idea.id}`}
+                      >
+                        <Send className="h-4 w-4 mr-2" />
+                        Envoyer au client
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => approveDirectMutation.mutate(idea.id)}
+                        disabled={approveDirectMutation.isPending}
+                        data-testid={`button-approve-direct-${idea.id}`}
+                      >
+                        {approveDirectMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Check className="h-4 w-4 mr-2" />
+                        )}
+                        Valider directement
+                      </Button>
+                    </div>
                   )}
                 </div>
               );

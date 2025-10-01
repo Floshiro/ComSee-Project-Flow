@@ -194,6 +194,42 @@ router.post("/ideas/:id/send-validation", async (req, res) => {
   }
 });
 
+// Direct validation by admin (without client email)
+router.post("/ideas/:id/approve-direct", async (req, res) => {
+  try {
+    const ideaId = parseInt(req.params.id);
+
+    // Update idea status
+    await db
+      .update(articleIdeas)
+      .set({ 
+        status: "approved",
+        validatedAt: new Date(),
+      })
+      .where(eq(articleIdeas.id, ideaId));
+
+    // Get idea details
+    const [idea] = await db
+      .select()
+      .from(articleIdeas)
+      .where(eq(articleIdeas.id, ideaId));
+
+    if (!idea) {
+      return res.status(404).json({ error: "Idée introuvable" });
+    }
+
+    // Generate complete article in background (non-blocking)
+    generateCompleteArticle(idea).catch(err => {
+      console.error("Error generating article in background:", err);
+    });
+
+    res.json({ success: true, message: "Article en cours de génération" });
+  } catch (error) {
+    console.error("Error approving idea:", error);
+    res.status(500).json({ error: "Erreur lors de la validation" });
+  }
+});
+
 // Webhook: Client validates or rejects an idea
 router.get("/ideas/:id/validate", async (req, res) => {
   try {
