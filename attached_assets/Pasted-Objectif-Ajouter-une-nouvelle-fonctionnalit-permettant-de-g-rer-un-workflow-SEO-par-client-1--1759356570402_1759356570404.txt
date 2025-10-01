@@ -1,0 +1,41 @@
+Objectif :
+Ajouter une nouvelle fonctionnalité permettant de gérer un workflow SEO par client :
+1. Enregistrer des mots-clés par client.
+2. Générer des idées d’articles de blog avec l’IA (GPT-5).
+3. Envoyer certaines idées sélectionnées au client par email pour validation.
+4. Une fois validé, générer automatiquement :
+   - Un article complet optimisé SEO (H1/H2/H3, meta-title, meta-description, texte).
+   - Une image illustrative générée par IA.
+5. Publier automatiquement l’article sur le site WordPress du client via l’API REST.
+6. Suivre le statut des articles : proposé → envoyé → validé → publié.
+
+🛠️ Contraintes techniques :
+- Backend : Python (FastAPI).
+- Base de données : PostgreSQL (tables : clients, mots-clés, articles).
+- IA :
+  - Texte : API OpenAI GPT-5.
+  - Image : API DALL·E ou Stable Diffusion.
+- Emails : SendGrid ou Mailjet avec boutons « Valider / Refuser » (webhook de retour).
+- CMS : Intégration API REST WordPress (`/wp-json/wp/v2/posts`).
+- Frontend : React (ajouter un nouvel onglet “SEO Content”).
+- Chaque article doit être lié à son client et à un mot-clé en base.
+
+📦 Livrables attendus :
+1. Modèles SQLAlchemy pour `Client`, `Keyword`, `Article`.
+2. Endpoints FastAPI :
+   - `POST /seo/keywords/{client_id}` → ajouter un mot-clé
+   - `GET /seo/ideas/{keyword_id}` → générer des idées d’articles
+   - `POST /seo/articles/{idea_id}/send-validation` → envoyer au client
+   - `POST /seo/articles/{article_id}/validate` → webhook de validation client
+   - `POST /seo/articles/{article_id}/publish` → publication WordPress
+3. Composants React :
+   - Formulaire d’ajout de mots-clés
+   - Liste d’idées avec bouton “Envoyer au client”
+   - Tableau de bord du statut des articles (Proposé / Validé / Publié)
+4. Exemples de prompts GPT :
+   - Génération d’idées d’articles
+   - Rédaction d’un article complet optimisé SEO
+5. Exemple de prompt image pour DALL·E.
+
+🔑 Sortie attendue :
+Génère les fichiers initiaux du projet (backend + frontend) afin que je puisse exécuter cette fonctionnalité dans mon application existante, avec des emplacements prévus pour les clés API et les identifiants WordPress.
