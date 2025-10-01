@@ -861,11 +861,26 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
       return await apiRequest("POST", `/api/seo/wordpress-credentials/test`, data);
     },
     onSuccess: (result: any) => {
-      if (result.valid) {
-        toast({ title: "Connexion WordPress réussie ✓" });
+      if (result?.valid) {
+        toast({ 
+          title: "Connexion WordPress réussie ✓",
+          description: "Les identifiants sont corrects et fonctionnels"
+        });
       } else {
-        toast({ title: "Connexion échouée", variant: "destructive" });
+        toast({ 
+          title: "Connexion échouée", 
+          description: "Vérifiez vos identifiants WordPress",
+          variant: "destructive" 
+        });
       }
+    },
+    onError: (error: any) => {
+      console.error("Test WordPress error:", error);
+      toast({ 
+        title: "Erreur lors du test", 
+        description: error?.message || "Impossible de tester la connexion",
+        variant: "destructive" 
+      });
     },
   });
 
