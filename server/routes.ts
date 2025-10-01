@@ -1795,30 +1795,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Custom Status Routes pour la gestion des statuts personnalisés
   app.get("/api/custom-statuses", async (req, res) => {
     try {
-      // Pour l'instant, on retourne des statuts de démonstration
-      const demoStatuses = [
-        {
-          id: 1,
-          name: "En attente client",
-          color: "#f59e0b",
-          position: 3,
-          isDefault: false,
-          spaceId: 1,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: "Validation",
-          color: "#8b5cf6",
-          position: 4,
-          isDefault: false,
-          projectId: 2,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
-      res.json(demoStatuses);
+      const statuses = await storage.getCustomStatuses();
+      res.json(statuses);
     } catch (error) {
       console.error("Error fetching custom statuses:", error);
       res.status(500).json({ error: "Failed to fetch custom statuses" });
@@ -1827,22 +1805,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/custom-statuses", async (req, res) => {
     try {
-      console.log("Creating custom status:", req.body);
-      
-      // Simuler la création d'un nouveau statut
-      const newStatus = {
-        id: Date.now(), // ID temporaire
+      const statusData = {
         name: req.body.name,
         color: req.body.color,
         position: req.body.position || 0,
         isDefault: false,
-        spaceId: req.body.spaceId || null,
-        projectId: req.body.projectId || null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        spaceId: req.body.spaceId || undefined,
+        projectId: req.body.projectId || undefined,
       };
 
-      console.log("Created status:", newStatus);
+      const newStatus = await storage.createCustomStatus(statusData);
       res.status(201).json(newStatus);
     } catch (error) {
       console.error("Error creating custom status:", error);
@@ -1853,22 +1825,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/custom-statuses/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      console.log("Updating custom status:", id, req.body);
-      
-      // Simuler la modification d'un statut existant
-      const updatedStatus = {
-        id: id,
+      const statusData = {
         name: req.body.name,
         color: req.body.color,
-        position: req.body.position || 0,
-        isDefault: false,
-        spaceId: req.body.spaceId || null,
-        projectId: req.body.projectId || null,
-        createdAt: new Date("2025-01-01"), // Date factice
-        updatedAt: new Date(),
+        position: req.body.position,
+        spaceId: req.body.spaceId || undefined,
+        projectId: req.body.projectId || undefined,
       };
 
-      console.log("Updated status:", updatedStatus);
+      const updatedStatus = await storage.updateCustomStatus(id, statusData);
       res.json(updatedStatus);
     } catch (error) {
       console.error("Error updating custom status:", error);
@@ -1879,9 +1844,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/custom-statuses/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      console.log("Deleting custom status:", id);
-      
-      // Simuler la suppression
+      await storage.deleteCustomStatus(id);
       res.json({ message: "Status deleted successfully" });
     } catch (error) {
       console.error("Error deleting custom status:", error);
