@@ -179,7 +179,7 @@ function KeywordsTab({ clientId, keywords }: { clientId: number; keywords: Keywo
 
   const addKeywordMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest(`/api/seo/keywords`, "POST", data);
+      return await apiRequest("POST", `/api/seo/keywords`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/keywords/client/${clientId}`] });
@@ -195,7 +195,7 @@ function KeywordsTab({ clientId, keywords }: { clientId: number; keywords: Keywo
 
   const deleteKeywordMutation = useMutation({
     mutationFn: async (keywordId: number) => {
-      return await apiRequest(`/api/seo/keywords/${keywordId}`, "DELETE");
+      return await apiRequest("DELETE", `/api/seo/keywords/${keywordId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/keywords/client/${clientId}`] });
@@ -309,7 +309,7 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
 
   const generateIdeasMutation = useMutation({
     mutationFn: async (keywordId: number) => {
-      return await apiRequest(`/api/seo/ideas/generate/${keywordId}`, "POST", { numberOfIdeas: 5 });
+      return await apiRequest("POST", `/api/seo/ideas/generate/${keywordId}`, { numberOfIdeas: 5 });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
@@ -322,7 +322,7 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
 
   const sendValidationMutation = useMutation({
     mutationFn: async (ideaId: number) => {
-      return await apiRequest(`/api/seo/ideas/${ideaId}/send-validation`, "POST");
+      return await apiRequest("POST", `/api/seo/ideas/${ideaId}/send-validation`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
@@ -431,7 +431,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
 
   const publishMutation = useMutation({
     mutationFn: async (articleId: number) => {
-      return await apiRequest(`/api/seo/articles/${articleId}/publish`, "POST");
+      return await apiRequest("POST", `/api/seo/articles/${articleId}/publish`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
@@ -561,7 +561,7 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
 
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest(`/api/seo/wordpress-credentials`, "POST", data);
+      return await apiRequest("POST", `/api/seo/wordpress-credentials`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/wordpress-credentials/${clientId}`] });
@@ -574,7 +574,7 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
 
   const testMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest(`/api/seo/wordpress-credentials/test`, "POST", data);
+      return await apiRequest("POST", `/api/seo/wordpress-credentials/test`, data);
     },
     onSuccess: (result: any) => {
       if (result.valid) {
