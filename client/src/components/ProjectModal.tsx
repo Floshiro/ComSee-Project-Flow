@@ -59,16 +59,28 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     enabled: !project, // Seulement lors de la création, pas de l'édition
   });
 
-  // Mise à jour automatique du spaceId si fourni
+  // Mise à jour du formulaire quand le projet change (pour le mode édition)
   useEffect(() => {
-    if (spaceId && !project && isOpen) {
-      console.log("Setting spaceId automatically:", spaceId);
+    if (project && isOpen) {
+      console.log("ProjectModal - Updating formData with project:", project);
+      setFormData({
+        name: project.name || "",
+        description: project.description || "",
+        status: project.status || "active",
+        color: project.color || "#3B82F6",
+        spaceId: project.spaceId?.toString() || "",
+        clientId: project.clientId?.toString() || "",
+        templateId: ""
+      });
+    } else if (!project && isOpen && spaceId) {
+      // Mode création avec spaceId pré-sélectionné
+      console.log("ProjectModal - Mode création avec spaceId:", spaceId);
       setFormData(prev => ({
         ...prev,
         spaceId: spaceId.toString()
       }));
     }
-  }, [spaceId, project, isOpen]);
+  }, [project, isOpen, spaceId]);
 
   // Mise à jour automatique des champs selon le modèle sélectionné
   useEffect(() => {
@@ -169,8 +181,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   });
 
   const updateProjectMutation = useMutation({
-    mutationFn: async (data: InsertProject) => {
-      const response = await apiRequest("PUT", `/api/projects/${project!.id}`, data);
+    mutationFn: async (data: { id: number; projectData: InsertProject }) => {
+      const response = await apiRequest("PUT", `/api/projects/${data.id}`, data.projectData);
       return await response.json();
     },
     onSuccess: (updatedProject: Project) => {
@@ -236,6 +248,9 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    console.log("ProjectModal handleSubmit - project:", project);
+    console.log("ProjectModal handleSubmit - formData:", formData);
+
     // Validation
     if (!formData.name.trim()) {
       toast({
@@ -255,7 +270,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       return;
     }
 
-    if (project) {
+    if (project && project.id) {
       // Mode édition - utiliser la mutation classique
       const projectData: InsertProject = {
         name: formData.name.trim(),
@@ -266,7 +281,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         clientId: formData.clientId ? Number(formData.clientId) : undefined,
         ownerId: "demo-user",
       };
-      updateProjectMutation.mutate(projectData);
+      console.log("ProjectModal - Mode édition, project.id:", project.id, "projectData:", projectData);
+      updateProjectMutation.mutate({ id: project.id, projectData });
     } else if (formData.templateId && selectedTemplate) {
       // Mode création avec modèle - utiliser la mutation de déploiement
       deployFromTemplateMutation.mutate({

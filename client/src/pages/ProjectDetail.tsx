@@ -6,8 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TaskModal } from "@/components/TaskModal";
 import { ImportCSVModal } from "@/components/ImportCSVModal";
+import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -324,6 +325,7 @@ export default function ProjectDetail() {
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isImportCSVModalOpen, setIsImportCSVModalOpen] = useState(false);
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
   const [, setLocation] = useLocation();
@@ -793,6 +795,15 @@ export default function ProjectDetail() {
           </Button>
           
           <Button 
+            variant="outline" 
+            onClick={() => setIsProjectModalOpen(true)}
+            data-testid="edit-project-button"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            Modifier
+          </Button>
+          
+          <Button 
             variant="destructive" 
             onClick={handleDeleteProject}
             className="ml-2"
@@ -1160,6 +1171,18 @@ export default function ProjectDetail() {
           }}
         />
       )}
+
+      {/* Modal de modification du projet */}
+      <ProjectModal
+        isOpen={isProjectModalOpen}
+        onClose={() => setIsProjectModalOpen(false)}
+        project={project}
+        onProjectCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
+          queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+          setIsProjectModalOpen(false);
+        }}
+      />
     </div>
   );
 }
