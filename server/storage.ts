@@ -255,6 +255,13 @@ export interface IStorage {
   createOnboardingFieldConfig(config: InsertOnboardingFieldConfig): Promise<OnboardingFieldConfig>;
   updateOnboardingFieldConfig(id: number, config: Partial<InsertOnboardingFieldConfig>): Promise<OnboardingFieldConfig>;
   deleteOnboardingFieldConfig(id: number): Promise<void>;
+  
+  // Custom status operations
+  getCustomStatuses(): Promise<CustomStatus[]>;
+  getCustomStatus(id: number): Promise<CustomStatus | undefined>;
+  createCustomStatus(status: InsertCustomStatus): Promise<CustomStatus>;
+  updateCustomStatus(id: number, status: Partial<InsertCustomStatus>): Promise<CustomStatus>;
+  deleteCustomStatus(id: number): Promise<void>;
 }
 
 // Import and export DatabaseStorage
