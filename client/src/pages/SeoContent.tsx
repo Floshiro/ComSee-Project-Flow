@@ -856,34 +856,6 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
     },
   });
 
-  const testMutation = useMutation({
-    mutationFn: async (data: any) => {
-      return await apiRequest("POST", `/api/seo/wordpress-credentials/test`, data);
-    },
-    onSuccess: (result: any) => {
-      if (result?.valid) {
-        toast({ 
-          title: "Connexion WordPress réussie ✓",
-          description: "Les identifiants sont corrects et fonctionnels"
-        });
-      } else {
-        toast({ 
-          title: "Connexion échouée", 
-          description: "Vérifiez vos identifiants WordPress",
-          variant: "destructive" 
-        });
-      }
-    },
-    onError: (error: any) => {
-      console.error("Test WordPress error:", error);
-      toast({ 
-        title: "Erreur lors du test", 
-        description: error?.message || "Impossible de tester la connexion",
-        variant: "destructive" 
-      });
-    },
-  });
-
   const handleSave = () => {
     if (!siteUrl || !username || !applicationPassword) {
       toast({ title: "Tous les champs sont requis", variant: "destructive" });
@@ -892,19 +864,6 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
 
     saveMutation.mutate({
       clientId,
-      siteUrl: siteUrl.trim(),
-      username: username.trim(),
-      applicationPassword: applicationPassword.trim(),
-    });
-  };
-
-  const handleTest = () => {
-    if (!siteUrl || !username || !applicationPassword) {
-      toast({ title: "Tous les champs sont requis", variant: "destructive" });
-      return;
-    }
-
-    testMutation.mutate({
       siteUrl: siteUrl.trim(),
       username: username.trim(),
       applicationPassword: applicationPassword.trim(),
@@ -954,25 +913,14 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
             Créez un mot de passe d'application dans WordPress : Utilisateurs → Profil → Mots de passe d'application
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={handleTest}
-            variant="outline"
-            disabled={testMutation.isPending}
-            data-testid="button-test-wp"
-          >
-            {testMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Tester la connexion
-          </Button>
-          <Button
-            onClick={handleSave}
-            disabled={saveMutation.isPending}
-            data-testid="button-save-wp"
-          >
-            {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Enregistrer
-          </Button>
-        </div>
+        <Button
+          onClick={handleSave}
+          disabled={saveMutation.isPending}
+          data-testid="button-save-wp"
+        >
+          {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          Enregistrer
+        </Button>
       </CardContent>
     </Card>
   );
