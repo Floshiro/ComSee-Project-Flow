@@ -71,6 +71,16 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
+- October 1, 2025. Enhanced Comment Deletion Permissions
+  - Extended comment deletion permissions to allow administrators to delete any comment
+  - Modified CommentSection.tsx to display delete button for:
+    * Comment authors (can delete their own comments)
+    * Admin users (can delete any comment on projects, tasks, or subtasks)
+  - Edit button remains restricted to comment authors only
+  - Backend already supported admin deletion (server/routes.ts line 884-886)
+  - Frontend now aligns with backend permission model
+  - Files modified: client/src/components/CommentSection.tsx
+
 - September 30, 2025. Fixed "Mes Tâches" Task Assignment Visibility
   - CRITICAL FIX: Resolved issue where assigned tasks were not appearing in "Mes Tâches" section
   - Backend corrections:
