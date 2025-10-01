@@ -1223,4 +1223,41 @@ export class DatabaseStorage implements IStorage {
   async deleteOnboardingFieldConfig(id: number): Promise<void> {
     await db.delete(schema.onboardingFieldConfigs).where(eq(schema.onboardingFieldConfigs.id, id));
   }
+  
+  // Custom status operations
+  async getCustomStatuses(): Promise<CustomStatus[]> {
+    return await db
+      .select()
+      .from(schema.customStatuses)
+      .orderBy(schema.customStatuses.position);
+  }
+
+  async getCustomStatus(id: number): Promise<CustomStatus | undefined> {
+    const [status] = await db
+      .select()
+      .from(schema.customStatuses)
+      .where(eq(schema.customStatuses.id, id));
+    return status;
+  }
+
+  async createCustomStatus(statusData: InsertCustomStatus): Promise<CustomStatus> {
+    const [status] = await db
+      .insert(schema.customStatuses)
+      .values(statusData)
+      .returning();
+    return status;
+  }
+
+  async updateCustomStatus(id: number, statusData: Partial<InsertCustomStatus>): Promise<CustomStatus> {
+    const [status] = await db
+      .update(schema.customStatuses)
+      .set({ ...statusData, updatedAt: new Date() })
+      .where(eq(schema.customStatuses.id, id))
+      .returning();
+    return status;
+  }
+
+  async deleteCustomStatus(id: number): Promise<void> {
+    await db.delete(schema.customStatuses).where(eq(schema.customStatuses.id, id));
+  }
 }
