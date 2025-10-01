@@ -31,7 +31,9 @@ import {
   ExternalLink,
   Settings,
   Sparkles,
-  Check
+  Check,
+  Edit,
+  Save
 } from "lucide-react";
 import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential } from "@shared/schema";
 
@@ -481,6 +483,11 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
 // Articles Tab Component
 function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[] }) {
   const { toast } = useToast();
+  const [editingArticle, setEditingArticle] = useState<any>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editMetaTitle, setEditMetaTitle] = useState("");
+  const [editMetaDescription, setEditMetaDescription] = useState("");
+  const [editContent, setEditContent] = useState("");
 
   const publishMutation = useMutation({
     mutationFn: async (articleId: number) => {
@@ -494,6 +501,44 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
       toast({ title: "Erreur lors de la publication", variant: "destructive" });
     },
   });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: { id: number; title: string; metaTitle: string; metaDescription: string; content: string }) => {
+      return await apiRequest("PATCH", `/api/seo/articles/${data.id}`, {
+        title: data.title,
+        metaTitle: data.metaTitle,
+        metaDescription: data.metaDescription,
+        content: data.content,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
+      toast({ title: "Article modifié avec succès!" });
+      setEditingArticle(null);
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la modification", variant: "destructive" });
+    },
+  });
+
+  const openEditModal = (article: any) => {
+    setEditingArticle(article);
+    setEditTitle(article.title);
+    setEditMetaTitle(article.metaTitle);
+    setEditMetaDescription(article.metaDescription);
+    setEditContent(article.content);
+  };
+
+  const saveChanges = () => {
+    if (!editingArticle) return;
+    updateMutation.mutate({
+      id: editingArticle.id,
+      title: editTitle,
+      metaTitle: editMetaTitle,
+      metaDescription: editMetaDescription,
+      content: editContent,
+    });
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -570,6 +615,15 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                     />
                   )}
                   <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openEditModal(article)}
+                      data-testid={`button-edit-${article.id}`}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Voir/Éditer
+                    </Button>
                     {article.status === "validated" && (
                       <Button
                         size="sm"
@@ -601,6 +655,89 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
           )}
         </div>
       </CardContent>
+
+      {/* Edit Article Modal */}
+      <Dialog open={!!editingArticle} onOpenChange={(open) => !open && setEditingArticle(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Éditer l'article</DialogTitle>
+            <DialogDescription>
+              Modifiez le contenu de votre article SEO
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-title">Titre de l'article</Label>
+              <Input
+                id="edit-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Titre principal"
+                data-testid="input-edit-title"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-meta-title">Meta Titre (SEO)</Label>
+              <Input
+                id="edit-meta-title"
+                value={editMetaTitle}
+                onChange={(e) => setEditMetaTitle(e.target.value)}
+                placeholder="Meta titre pour les moteurs de recherche"
+                data-testid="input-edit-meta-title"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-meta-description">Meta Description (SEO)</Label>
+              <Textarea
+                id="edit-meta-description"
+                value={editMetaDescription}
+                onChange={(e) => setEditMetaDescription(e.target.value)}
+                placeholder="Meta description pour les moteurs de recherche"
+                rows={3}
+                data-testid="input-edit-meta-description"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-content">Contenu HTML</Label>
+              <Textarea
+                id="edit-content"
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                placeholder="Contenu complet de l'article en HTML"
+                rows={20}
+                className="font-mono text-sm"
+                data-testid="input-edit-content"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setEditingArticle(null)}
+                data-testid="button-cancel-edit"
+              >
+                Annuler
+              </Button>
+              <Button
+                onClick={saveChanges}
+                disabled={updateMutation.isPending}
+                data-testid="button-save-article"
+              >
+                {updateMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                Enregistrer
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

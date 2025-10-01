@@ -448,6 +448,35 @@ router.get("/articles/:id", async (req, res) => {
   }
 });
 
+// Update article
+router.patch("/articles/:id", async (req, res) => {
+  try {
+    const articleId = parseInt(req.params.id);
+    const { title, metaTitle, metaDescription, content } = req.body;
+
+    const [updatedArticle] = await db
+      .update(seoArticles)
+      .set({
+        title,
+        metaTitle,
+        metaDescription,
+        content,
+        updatedAt: new Date(),
+      })
+      .where(eq(seoArticles.id, articleId))
+      .returning();
+
+    if (!updatedArticle) {
+      return res.status(404).json({ error: "Article introuvable" });
+    }
+
+    res.json(updatedArticle);
+  } catch (error) {
+    console.error("Error updating article:", error);
+    res.status(500).json({ error: "Erreur lors de la modification de l'article" });
+  }
+});
+
 // Manually publish article to WordPress
 router.post("/articles/:id/publish", async (req, res) => {
   try {
