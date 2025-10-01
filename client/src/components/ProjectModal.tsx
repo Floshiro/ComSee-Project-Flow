@@ -23,15 +23,15 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  console.log("ProjectModal - spaceId:", spaceId, "isOpen:", isOpen, "project:", project);
-  
+  // Initialiser formData avec des valeurs vides - le useEffect le remplira correctement
   const [formData, setFormData] = useState({
-    name: project?.name || "",
-    description: project?.description || "",
-    status: project?.status || "active",
-    color: project?.color || "#3B82F6",
-    spaceId: project?.spaceId?.toString() || spaceId?.toString() || "",
-    clientId: project?.clientId?.toString() || "",
+    id: project?.id,  // Stocker l'ID pour le mode édition
+    name: "",
+    description: "",
+    status: "active",
+    color: "#3B82F6",
+    spaceId: "",
+    clientId: "",
     templateId: ""
   });
 
@@ -59,26 +59,46 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     enabled: !project, // Seulement lors de la création, pas de l'édition
   });
 
-  // Mise à jour du formulaire quand le projet change (pour le mode édition)
+  // Mise à jour du formulaire quand le modal s'ouvre ou que le projet change
   useEffect(() => {
-    if (project && isOpen) {
-      console.log("ProjectModal - Updating formData with project:", project);
-      setFormData({
-        name: project.name || "",
-        description: project.description || "",
-        status: project.status || "active",
-        color: project.color || "#3B82F6",
-        spaceId: project.spaceId?.toString() || "",
-        clientId: project.clientId?.toString() || "",
-        templateId: ""
-      });
-    } else if (!project && isOpen && spaceId) {
-      // Mode création avec spaceId pré-sélectionné
-      console.log("ProjectModal - Mode création avec spaceId:", spaceId);
-      setFormData(prev => ({
-        ...prev,
-        spaceId: spaceId.toString()
-      }));
+    if (isOpen) {
+      if (project) {
+        // Mode édition - pré-remplir avec les données du projet
+        setFormData({
+          id: project.id,  // Inclure l'ID pour le mode édition
+          name: project.name || "",
+          description: project.description || "",
+          status: project.status || "active",
+          color: project.color || "#3B82F6",
+          spaceId: project.spaceId?.toString() || "",
+          clientId: project.clientId?.toString() || "",
+          templateId: ""
+        });
+      } else if (spaceId) {
+        // Mode création avec spaceId pré-sélectionné
+        setFormData({
+          id: undefined,  // Pas d'ID en mode création
+          name: "",
+          description: "",
+          status: "active",
+          color: "#3B82F6",
+          spaceId: spaceId.toString(),
+          clientId: "",
+          templateId: ""
+        });
+      } else {
+        // Mode création sans pré-sélection
+        setFormData({
+          id: undefined,  // Pas d'ID en mode création
+          name: "",
+          description: "",
+          status: "active",
+          color: "#3B82F6",
+          spaceId: "",
+          clientId: "",
+          templateId: ""
+        });
+      }
     }
   }, [project, isOpen, spaceId]);
 
@@ -156,6 +176,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       onProjectCreated?.(newProject);
       setFormData({
+        id: undefined,
         name: "",
         description: "",
         status: "active",
@@ -186,7 +207,12 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       return await response.json();
     },
     onSuccess: (updatedProject: Project) => {
+      // Invalider toutes les clés de cache liées aux projets
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", updatedProject.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", updatedProject.id, "tasks"] });
+      
+      // Appeler le callback fourni par le parent
       onProjectCreated?.(updatedProject);
       onClose();
       toast({
@@ -219,6 +245,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       onProjectCreated?.(newProject);
       setFormData({
+        id: undefined,
         name: "",
         description: "",
         status: "active",
@@ -248,9 +275,6 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    console.log("ProjectModal handleSubmit - project:", project);
-    console.log("ProjectModal handleSubmit - formData:", formData);
-
     // Validation
     if (!formData.name.trim()) {
       toast({
@@ -270,7 +294,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       return;
     }
 
-    if (project && project.id) {
+    if (formData.id) {
       // Mode édition - utiliser la mutation classique
       const projectData: InsertProject = {
         name: formData.name.trim(),
@@ -281,8 +305,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         clientId: formData.clientId ? Number(formData.clientId) : undefined,
         ownerId: "demo-user",
       };
-      console.log("ProjectModal - Mode édition, project.id:", project.id, "projectData:", projectData);
-      updateProjectMutation.mutate({ id: project.id, projectData });
+      updateProjectMutation.mutate({ id: formData.id, projectData });
     } else if (formData.templateId && selectedTemplate) {
       // Mode création avec modèle - utiliser la mutation de déploiement
       deployFromTemplateMutation.mutate({
@@ -326,7 +349,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px]" key={project?.id || 'new'}>
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             {project ? "Modifier le projet" : "Créer un nouveau projet"}
@@ -341,6 +364,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
             <Label htmlFor="name">Nom du projet *</Label>
             <Input
               id="name"
+              data-testid="input-project-name"
               value={formData.name}
               onChange={(e) => handleChange("name", e.target.value)}
               placeholder="Entrez le nom du projet"
@@ -352,6 +376,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
+              data-testid="textarea-project-description"
               value={formData.description}
               onChange={(e) => handleChange("description", e.target.value)}
               placeholder="Décrivez le projet en quelques mots"

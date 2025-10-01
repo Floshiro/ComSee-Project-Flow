@@ -414,7 +414,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/clients', simulateDemoSession, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || "demo-user";
-      const clientData = { ...req.body, ownerId: userId };
+      
+      // Convertir les emails vides en undefined pour éviter les violations de contrainte d'unicité
+      const clientData = { 
+        ...req.body, 
+        ownerId: userId,
+        email: req.body.email && req.body.email.trim() !== '' ? req.body.email : undefined
+      };
+      
       const client = await storage.createClient(clientData);
       res.json(client);
     } catch (error: any) {
@@ -1103,22 +1110,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients", simulateDemoSession, async (req, res) => {
-    try {
-      const client = await storage.createClient(req.body);
-      res.status(201).json(client);
-    } catch (error) {
-      console.error("Error creating client:", error);
-      res.status(500).json({ message: "Failed to create client" });
-    }
-  });
-
   app.patch("/api/clients/:id", simulateDemoSession, async (req, res) => {
     try {
-      const client = await storage.updateClient(parseInt(req.params.id), req.body);
+      // Convertir les emails vides en undefined pour éviter les violations de contrainte d'unicité
+      const updateData = {
+        ...req.body,
+        email: req.body.email && req.body.email.trim() !== '' ? req.body.email : undefined
+      };
+      
+      const client = await storage.updateClient(parseInt(req.params.id), updateData);
       res.json(client);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating client:", error);
+      
+      // Gestion spécifique des erreurs de contrainte d'unicité
+      if (error.code === '23505') {
+        if (error.constraint === 'clients_email_unique') {
+          return res.status(400).json({ 
+            message: "Cet email est déjà utilisé par un autre client",
+            field: "email"
+          });
+        }
+      }
+      
       res.status(500).json({ message: "Failed to update client" });
     }
   });

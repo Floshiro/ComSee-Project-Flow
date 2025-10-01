@@ -350,6 +350,7 @@ export default function ProjectDetail() {
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
     queryKey: ["/api/projects", projectId],
+    queryFn: () => fetch(`/api/projects/${projectId}`).then((res) => res.json()),
     enabled: !!projectId,
   });
 
