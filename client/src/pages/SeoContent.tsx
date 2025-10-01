@@ -488,19 +488,51 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
   const [editMetaTitle, setEditMetaTitle] = useState("");
   const [editMetaDescription, setEditMetaDescription] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [publishingArticle, setPublishingArticle] = useState<any>(null);
+  const [publishDate, setPublishDate] = useState("");
+  const [publishTime, setPublishTime] = useState("");
 
   const publishMutation = useMutation({
-    mutationFn: async (articleId: number) => {
-      return await apiRequest("POST", `/api/seo/articles/${articleId}/publish`);
+    mutationFn: async (data: { articleId: number; scheduledDate?: string }) => {
+      return await apiRequest("POST", `/api/seo/articles/${data.articleId}/publish`, {
+        scheduledDate: data.scheduledDate,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
       toast({ title: "Article publié sur WordPress!" });
+      setPublishingArticle(null);
+      setPublishDate("");
+      setPublishTime("");
     },
     onError: () => {
       toast({ title: "Erreur lors de la publication", variant: "destructive" });
     },
   });
+
+  const openPublishModal = (article: any) => {
+    setPublishingArticle(article);
+    // Default to current date/time
+    const now = new Date();
+    const dateStr = now.toISOString().split('T')[0];
+    const timeStr = now.toTimeString().slice(0, 5);
+    setPublishDate(dateStr);
+    setPublishTime(timeStr);
+  };
+
+  const confirmPublish = () => {
+    if (!publishingArticle) return;
+    
+    let scheduledDate: string | undefined;
+    if (publishDate && publishTime) {
+      scheduledDate = `${publishDate}T${publishTime}:00`;
+    }
+
+    publishMutation.mutate({
+      articleId: publishingArticle.id,
+      scheduledDate,
+    });
+  };
 
   const updateMutation = useMutation({
     mutationFn: async (data: { id: number; title: string; metaTitle: string; metaDescription: string; content: string }) => {
@@ -627,7 +659,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                     {article.status === "validated" && (
                       <Button
                         size="sm"
-                        onClick={() => publishMutation.mutate(article.id)}
+                        onClick={() => openPublishModal(article)}
                         disabled={publishMutation.isPending}
                         data-testid={`button-publish-${article.id}`}
                       >
@@ -733,6 +765,68 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                   <Save className="h-4 w-4 mr-2" />
                 )}
                 Enregistrer
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Publish Schedule Modal */}
+      <Dialog open={!!publishingArticle} onOpenChange={(open) => !open && setPublishingArticle(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Programmer la publication</DialogTitle>
+            <DialogDescription>
+              Choisissez la date et l'heure de publication sur WordPress
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="publish-date">Date de publication</Label>
+              <Input
+                id="publish-date"
+                type="date"
+                value={publishDate}
+                onChange={(e) => setPublishDate(e.target.value)}
+                data-testid="input-publish-date"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="publish-time">Heure de publication</Label>
+              <Input
+                id="publish-time"
+                type="time"
+                value={publishTime}
+                onChange={(e) => setPublishTime(e.target.value)}
+                data-testid="input-publish-time"
+              />
+            </div>
+
+            <div className="text-sm text-muted-foreground">
+              L'article sera {new Date(`${publishDate}T${publishTime}`) > new Date() ? "programmé" : "publié immédiatement"}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setPublishingArticle(null)}
+                data-testid="button-cancel-publish"
+              >
+                Annuler
+              </Button>
+              <Button
+                onClick={confirmPublish}
+                disabled={publishMutation.isPending}
+                data-testid="button-confirm-publish"
+              >
+                {publishMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                )}
+                {new Date(`${publishDate}T${publishTime}`) > new Date() ? "Programmer" : "Publier maintenant"}
               </Button>
             </div>
           </div>

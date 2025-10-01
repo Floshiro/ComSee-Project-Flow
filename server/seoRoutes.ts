@@ -481,6 +481,7 @@ router.patch("/articles/:id", async (req, res) => {
 router.post("/articles/:id/publish", async (req, res) => {
   try {
     const articleId = parseInt(req.params.id);
+    const { scheduledDate } = req.body;
 
     // Get article
     const [article] = await db
@@ -502,14 +503,15 @@ router.post("/articles/:id/publish", async (req, res) => {
       return res.status(400).json({ error: "Identifiants WordPress non configurés pour ce client" });
     }
 
-    // Publish to WordPress
+    // Publish to WordPress with optional scheduled date
     const wpPost = await wordpressService.publishArticle(
       wpCreds,
       article.title,
       article.content,
       article.metaTitle,
       article.metaDescription,
-      article.imageUrl || undefined
+      article.imageUrl || undefined,
+      scheduledDate
     );
 
     // Update article
@@ -519,7 +521,7 @@ router.post("/articles/:id/publish", async (req, res) => {
         status: "published",
         wordpressPostId: wpPost.id,
         wordpressUrl: wpPost.link,
-        publishedAt: new Date(),
+        publishedAt: scheduledDate ? new Date(scheduledDate) : new Date(),
       })
       .where(eq(seoArticles.id, articleId));
 

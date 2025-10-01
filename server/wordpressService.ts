@@ -18,7 +18,8 @@ export class WordPressService {
     content: string,
     metaTitle: string,
     metaDescription: string,
-    featuredImageUrl?: string
+    featuredImageUrl?: string,
+    scheduledDate?: string
   ): Promise<WordPressPost> {
     try {
       // Clean up site URL (remove trailing slash)
@@ -39,11 +40,25 @@ export class WordPressService {
         }
       }
 
+      // Determine status and date based on scheduled date
+      let status = "publish";
+      let postDate: string | undefined;
+      
+      if (scheduledDate) {
+        const scheduledDateTime = new Date(scheduledDate);
+        const now = new Date();
+        
+        if (scheduledDateTime > now) {
+          status = "future"; // WordPress uses 'future' for scheduled posts
+          postDate = scheduledDateTime.toISOString();
+        }
+      }
+
       // Prepare post data
-      const postData = {
+      const postData: any = {
         title: title,
         content: content,
-        status: "publish", // Can be 'draft', 'publish', 'private'
+        status: status,
         featured_media: featuredMediaId,
         // Add Yoast SEO meta fields if Yoast plugin is installed
         yoast_meta: {
@@ -51,6 +66,11 @@ export class WordPressService {
           yoast_wpseo_metadesc: metaDescription,
         },
       };
+
+      // Add date if scheduled
+      if (postDate) {
+        postData.date = postDate;
+      }
 
       // Create post
       const response = await fetch(apiUrl, {
