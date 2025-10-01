@@ -71,6 +71,42 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
+- October 1, 2025. Complete Project Editing Implementation & Bug Fixes
+  - MAJOR FEATURE: Implemented complete project editing functionality with comprehensive bug fixes
+  - Frontend changes (ProjectDetail.tsx):
+    * Added "Modifier" button with Settings icon (data-testid="edit-project-button")
+    * Fixed critical bug: added missing queryFn to project useQuery - was causing project.id to be undefined
+    * Project now loads correctly via GET /api/projects/:id with all fields including ID
+    * Integrated ProjectModal in edit mode with proper prop passing
+  - Frontend changes (ProjectModal.tsx):
+    * Enhanced formData state to include project.id field for reliable edit mode detection
+    * Added comprehensive useEffect to synchronize formData when modal opens or project changes
+    * Fixed form pre-filling: fields now correctly populate with project data in edit mode
+    * Fixed critical bug: handleSubmit now uses formData.id (not project.id) to detect edit mode
+    * formData.id persists through component remounts, ensuring PUT /api/projects/:id is sent correctly
+    * Added key={project?.id || 'new'} to DialogContent to force remount when switching projects
+    * Comprehensive cache invalidation: ['/api/projects'], ['/api/projects', id], ['/api/projects', id, 'tasks']
+    * Removed verbose debug console logs for cleaner production code
+  - Backend changes (server/routes.ts):
+    * Fixed client creation with empty email: empty strings now converted to undefined before insertion
+    * Prevents PostgreSQL unique constraint violations (NULL allows multiple, empty string doesn't)
+    * Removed duplicate POST /api/clients route that was causing conflicts
+    * Enhanced error handling for email uniqueness with French error messages (code 23505)
+    * Applied sanitization to both POST /api/clients and PATCH /api/clients/:id
+  - End-to-end validation:
+    * Automated Playwright test confirms complete flow works correctly
+    * Project loads with correct ID from GET /api/projects/:id
+    * Modal pre-fills all fields correctly in edit mode
+    * Submit sends PUT /api/projects/:id (not POST /api/projects)
+    * UI updates immediately without page refresh
+    * Changes persist correctly after page reload
+    * Client creation without email works without errors
+  - Technical improvements:
+    * Fixed data fetching pattern with explicit queryFn for single-item queries
+    * Improved form state management to handle component lifecycle correctly
+    * Enhanced React Query cache invalidation strategy for immediate UI updates
+  - Files modified: client/src/pages/ProjectDetail.tsx, client/src/components/ProjectModal.tsx, server/routes.ts
+
 - October 1, 2025. Enhanced Comment Deletion Permissions
   - Extended comment deletion permissions to allow administrators to delete any comment
   - Modified CommentSection.tsx to display delete button for:
