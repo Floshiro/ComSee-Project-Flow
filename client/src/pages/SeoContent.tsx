@@ -1,0 +1,680 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  Lightbulb, 
+  Plus, 
+  Trash2, 
+  Send, 
+  FileText, 
+  CheckCircle, 
+  XCircle, 
+  Clock, 
+  Loader2,
+  ExternalLink,
+  Settings,
+  Sparkles
+} from "lucide-react";
+import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential } from "@shared/schema";
+
+export default function SeoContent() {
+  const { toast } = useToast();
+  const [selectedClient, setSelectedClient] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState("keywords");
+
+  // Fetch clients
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  // Fetch keywords for selected client
+  const { data: keywords = [] } = useQuery<Keyword[]>({
+    queryKey: [`/api/seo/keywords/client/${selectedClient}`],
+    enabled: !!selectedClient,
+  });
+
+  // Fetch ideas for selected client
+  const { data: ideas = [] } = useQuery<any[]>({
+    queryKey: [`/api/seo/ideas/client/${selectedClient}`],
+    enabled: !!selectedClient,
+  });
+
+  // Fetch articles for selected client
+  const { data: articles = [] } = useQuery<any[]>({
+    queryKey: [`/api/seo/articles/client/${selectedClient}`],
+    enabled: !!selectedClient,
+  });
+
+  // Fetch WordPress credentials
+  const { data: wpCredentials } = useQuery<WordpressCredential>({
+    queryKey: [`/api/seo/wordpress-credentials/${selectedClient}`],
+    enabled: !!selectedClient,
+  });
+
+  return (
+    <div className="flex-1 overflow-auto p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-3xl font-bold flex items-center gap-2">
+              <Lightbulb className="h-8 w-8 text-yellow-500" />
+              Contenu SEO
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Générez automatiquement des articles de blog optimisés SEO avec l'IA
+            </p>
+          </div>
+        </div>
+
+        {/* Client selector */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Sélectionner un client</CardTitle>
+            <CardDescription>Choisissez le client pour gérer son contenu SEO</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Select
+              value={selectedClient?.toString() || ""}
+              onValueChange={(value) => setSelectedClient(parseInt(value))}
+            >
+              <SelectTrigger data-testid="select-client">
+                <SelectValue placeholder="Choisir un client..." />
+              </SelectTrigger>
+              <SelectContent>
+                {clients.map((client) => (
+                  <SelectItem key={client.id} value={client.id.toString()}>
+                    {client.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+
+        {selectedClient && (
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="keywords" data-testid="tab-keywords">
+                Mots-clés
+              </TabsTrigger>
+              <TabsTrigger value="ideas" data-testid="tab-ideas">
+                Idées d'articles
+              </TabsTrigger>
+              <TabsTrigger value="articles" data-testid="tab-articles">
+                Articles générés
+              </TabsTrigger>
+              <TabsTrigger value="wordpress" data-testid="tab-wordpress">
+                Configuration WordPress
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="keywords">
+              <KeywordsTab
+                clientId={selectedClient}
+                keywords={keywords}
+              />
+            </TabsContent>
+
+            <TabsContent value="ideas">
+              <IdeasTab
+                clientId={selectedClient}
+                ideas={ideas}
+                keywords={keywords}
+              />
+            </TabsContent>
+
+            <TabsContent value="articles">
+              <ArticlesTab
+                clientId={selectedClient}
+                articles={articles}
+              />
+            </TabsContent>
+
+            <TabsContent value="wordpress">
+              <WordPressTab
+                clientId={selectedClient}
+                credentials={wpCredentials}
+              />
+            </TabsContent>
+          </Tabs>
+        )}
+
+        {!selectedClient && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center text-muted-foreground">
+                Sélectionnez un client pour commencer
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Keywords Tab Component
+function KeywordsTab({ clientId, keywords }: { clientId: number; keywords: Keyword[] }) {
+  const { toast } = useToast();
+  const [isOpen, setIsOpen] = useState(false);
+  const [newKeyword, setNewKeyword] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const addKeywordMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest(`/api/seo/keywords`, "POST", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/keywords/client/${clientId}`] });
+      toast({ title: "Mot-clé ajouté avec succès" });
+      setIsOpen(false);
+      setNewKeyword("");
+      setNotes("");
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'ajout du mot-clé", variant: "destructive" });
+    },
+  });
+
+  const deleteKeywordMutation = useMutation({
+    mutationFn: async (keywordId: number) => {
+      return await apiRequest(`/api/seo/keywords/${keywordId}`, "DELETE");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/keywords/client/${clientId}`] });
+      toast({ title: "Mot-clé supprimé" });
+    },
+  });
+
+  const handleAddKeyword = () => {
+    if (!newKeyword.trim()) return;
+    
+    addKeywordMutation.mutate({
+      clientId,
+      keyword: newKeyword.trim(),
+      notes: notes.trim() || null,
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex justify-between items-center">
+          <div>
+            <CardTitle>Mots-clés SEO</CardTitle>
+            <CardDescription>Gérez les mots-clés pour générer du contenu</CardDescription>
+          </div>
+          <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-add-keyword">
+                <Plus className="h-4 w-4 mr-2" />
+                Ajouter un mot-clé
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Nouveau mot-clé</DialogTitle>
+                <DialogDescription>Ajoutez un mot-clé pour générer des idées d'articles</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 mt-4">
+                <div>
+                  <Label>Mot-clé principal</Label>
+                  <Input
+                    value={newKeyword}
+                    onChange={(e) => setNewKeyword(e.target.value)}
+                    placeholder="Ex: marketing digital"
+                    data-testid="input-keyword"
+                  />
+                </div>
+                <div>
+                  <Label>Notes (optionnel)</Label>
+                  <Textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Contexte, objectifs..."
+                    data-testid="textarea-notes"
+                  />
+                </div>
+                <Button
+                  onClick={handleAddKeyword}
+                  disabled={addKeywordMutation.isPending}
+                  className="w-full"
+                  data-testid="button-save-keyword"
+                >
+                  {addKeywordMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Ajouter
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {keywords.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              Aucun mot-clé. Ajoutez-en un pour commencer.
+            </div>
+          ) : (
+            keywords.map((keyword) => (
+              <div
+                key={keyword.id}
+                className="flex justify-between items-center p-4 border rounded-lg"
+                data-testid={`keyword-${keyword.id}`}
+              >
+                <div className="flex-1">
+                  <div className="font-medium">{keyword.keyword}</div>
+                  {keyword.notes && (
+                    <div className="text-sm text-muted-foreground mt-1">{keyword.notes}</div>
+                  )}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => deleteKeywordMutation.mutate(keyword.id)}
+                  data-testid={`button-delete-keyword-${keyword.id}`}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            ))
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Ideas Tab Component
+function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[]; keywords: Keyword[] }) {
+  const { toast } = useToast();
+  const [selectedKeyword, setSelectedKeyword] = useState<number | null>(null);
+
+  const generateIdeasMutation = useMutation({
+    mutationFn: async (keywordId: number) => {
+      return await apiRequest(`/api/seo/ideas/generate/${keywordId}`, "POST", { numberOfIdeas: 5 });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
+      toast({ title: "Idées générées avec succès!" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la génération", variant: "destructive" });
+    },
+  });
+
+  const sendValidationMutation = useMutation({
+    mutationFn: async (ideaId: number) => {
+      return await apiRequest(`/api/seo/ideas/${ideaId}/send-validation`, "POST");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
+      toast({ title: "Email de validation envoyé au client" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'envoi de l'email", variant: "destructive" });
+    },
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex justify-between items-center">
+          <div>
+            <CardTitle>Idées d'articles</CardTitle>
+            <CardDescription>Générez des idées d'articles avec l'IA</CardDescription>
+          </div>
+          <div className="flex gap-2">
+            <Select
+              value={selectedKeyword?.toString() || ""}
+              onValueChange={(value) => setSelectedKeyword(parseInt(value))}
+            >
+              <SelectTrigger className="w-[200px]" data-testid="select-keyword-for-ideas">
+                <SelectValue placeholder="Choisir un mot-clé..." />
+              </SelectTrigger>
+              <SelectContent>
+                {keywords.map((keyword) => (
+                  <SelectItem key={keyword.id} value={keyword.id.toString()}>
+                    {keyword.keyword}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              onClick={() => selectedKeyword && generateIdeasMutation.mutate(selectedKeyword)}
+              disabled={!selectedKeyword || generateIdeasMutation.isPending}
+              data-testid="button-generate-ideas"
+            >
+              {generateIdeasMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4 mr-2" />
+              )}
+              Générer des idées
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {ideas.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              Aucune idée. Générez-en à partir d'un mot-clé.
+            </div>
+          ) : (
+            ideas.map((item) => {
+              const idea = item.idea;
+              const keyword = item.keyword;
+              return (
+                <div key={idea.id} className="border rounded-lg p-4" data-testid={`idea-${idea.id}`}>
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex-1">
+                      <div className="font-medium text-lg">{idea.title}</div>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        Mot-clé: {keyword?.keyword}
+                      </div>
+                    </div>
+                    <Badge
+                      variant={idea.status === "approved" ? "default" : "secondary"}
+                      data-testid={`status-${idea.id}`}
+                    >
+                      {idea.status === "draft" && "Brouillon"}
+                      {idea.status === "sent" && "Envoyé"}
+                      {idea.status === "approved" && "Approuvé"}
+                      {idea.status === "rejected" && "Refusé"}
+                    </Badge>
+                  </div>
+                  <div className="text-sm whitespace-pre-line text-muted-foreground mb-3">
+                    {idea.outline}
+                  </div>
+                  {idea.status === "draft" && (
+                    <Button
+                      size="sm"
+                      onClick={() => sendValidationMutation.mutate(idea.id)}
+                      disabled={sendValidationMutation.isPending}
+                      data-testid={`button-send-validation-${idea.id}`}
+                    >
+                      <Send className="h-4 w-4 mr-2" />
+                      Envoyer au client
+                    </Button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Articles Tab Component
+function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[] }) {
+  const { toast } = useToast();
+
+  const publishMutation = useMutation({
+    mutationFn: async (articleId: number) => {
+      return await apiRequest(`/api/seo/articles/${articleId}/publish`, "POST");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
+      toast({ title: "Article publié sur WordPress!" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la publication", variant: "destructive" });
+    },
+  });
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "proposed":
+        return <Clock className="h-4 w-4" />;
+      case "validated":
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case "published":
+        return <CheckCircle className="h-4 w-4 text-blue-500" />;
+      case "rejected":
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      default:
+        return <FileText className="h-4 w-4" />;
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "proposed":
+        return "Proposé";
+      case "validated":
+        return "Validé";
+      case "published":
+        return "Publié";
+      case "rejected":
+        return "Refusé";
+      default:
+        return status;
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Articles générés</CardTitle>
+        <CardDescription>Articles complets optimisés SEO</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {articles.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              Aucun article généré
+            </div>
+          ) : (
+            articles.map((item) => {
+              const article = item.article;
+              const keyword = item.keyword;
+              return (
+                <div
+                  key={article.id}
+                  className="border rounded-lg p-4"
+                  data-testid={`article-${article.id}`}
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex-1">
+                      <div className="font-medium text-lg">{article.title}</div>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        Mot-clé: {keyword?.keyword}
+                      </div>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        Meta: {article.metaTitle}
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="flex items-center gap-1">
+                      {getStatusIcon(article.status)}
+                      {getStatusLabel(article.status)}
+                    </Badge>
+                  </div>
+                  {article.imageUrl && (
+                    <img
+                      src={article.imageUrl}
+                      alt={article.title}
+                      className="w-full h-48 object-cover rounded-lg mb-3"
+                    />
+                  )}
+                  <div className="flex gap-2">
+                    {article.status === "validated" && (
+                      <Button
+                        size="sm"
+                        onClick={() => publishMutation.mutate(article.id)}
+                        disabled={publishMutation.isPending}
+                        data-testid={`button-publish-${article.id}`}
+                      >
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        Publier sur WordPress
+                      </Button>
+                    )}
+                    {article.wordpressUrl && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        asChild
+                        data-testid={`link-wordpress-${article.id}`}
+                      >
+                        <a href={article.wordpressUrl} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="h-4 w-4 mr-2" />
+                          Voir sur WordPress
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// WordPress Configuration Tab
+function WordPressTab({ clientId, credentials }: { clientId: number; credentials?: WordpressCredential }) {
+  const { toast } = useToast();
+  const [siteUrl, setSiteUrl] = useState(credentials?.siteUrl || "");
+  const [username, setUsername] = useState(credentials?.username || "");
+  const [applicationPassword, setApplicationPassword] = useState(credentials?.applicationPassword || "");
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest(`/api/seo/wordpress-credentials`, "POST", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/wordpress-credentials/${clientId}`] });
+      toast({ title: "Identifiants WordPress enregistrés" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'enregistrement", variant: "destructive" });
+    },
+  });
+
+  const testMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest(`/api/seo/wordpress-credentials/test`, "POST", data);
+    },
+    onSuccess: (result: any) => {
+      if (result.valid) {
+        toast({ title: "Connexion WordPress réussie ✓" });
+      } else {
+        toast({ title: "Connexion échouée", variant: "destructive" });
+      }
+    },
+  });
+
+  const handleSave = () => {
+    if (!siteUrl || !username || !applicationPassword) {
+      toast({ title: "Tous les champs sont requis", variant: "destructive" });
+      return;
+    }
+
+    saveMutation.mutate({
+      clientId,
+      siteUrl: siteUrl.trim(),
+      username: username.trim(),
+      applicationPassword: applicationPassword.trim(),
+    });
+  };
+
+  const handleTest = () => {
+    if (!siteUrl || !username || !applicationPassword) {
+      toast({ title: "Tous les champs sont requis", variant: "destructive" });
+      return;
+    }
+
+    testMutation.mutate({
+      siteUrl: siteUrl.trim(),
+      username: username.trim(),
+      applicationPassword: applicationPassword.trim(),
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Configuration WordPress
+        </CardTitle>
+        <CardDescription>
+          Connectez le site WordPress du client pour la publication automatique
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <Label>URL du site WordPress</Label>
+          <Input
+            value={siteUrl}
+            onChange={(e) => setSiteUrl(e.target.value)}
+            placeholder="https://example.com"
+            data-testid="input-wp-url"
+          />
+        </div>
+        <div>
+          <Label>Nom d'utilisateur WordPress</Label>
+          <Input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="admin"
+            data-testid="input-wp-username"
+          />
+        </div>
+        <div>
+          <Label>Mot de passe d'application</Label>
+          <Input
+            type="password"
+            value={applicationPassword}
+            onChange={(e) => setApplicationPassword(e.target.value)}
+            placeholder="xxxx xxxx xxxx xxxx"
+            data-testid="input-wp-password"
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            Créez un mot de passe d'application dans WordPress : Utilisateurs → Profil → Mots de passe d'application
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={handleTest}
+            variant="outline"
+            disabled={testMutation.isPending}
+            data-testid="button-test-wp"
+          >
+            {testMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Tester la connexion
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+            data-testid="button-save-wp"
+          >
+            {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Enregistrer
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

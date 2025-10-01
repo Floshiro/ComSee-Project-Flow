@@ -110,7 +110,7 @@ Réponds uniquement en JSON.`
         quality: "standard",
       });
 
-      return response.data[0].url || "";
+      return response.data?.[0]?.url || "";
     } catch (error) {
       console.error("Error generating article image:", error);
       throw new Error("Impossible de générer l'image");

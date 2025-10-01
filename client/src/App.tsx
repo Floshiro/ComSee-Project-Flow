@@ -24,6 +24,7 @@ import ProjectTemplates from "@/pages/ProjectTemplates";
 import ClientLifecycle from "@/pages/ClientLifecycle";
 import ClientDocuments from "@/pages/ClientDocuments";
 import EmailToTaskIntegration from "@/pages/EmailToTaskIntegration";
+import SeoContent from "@/pages/SeoContent";
 import InviteAccept from "@/pages/InviteAccept";
 import Team from "@/pages/Team";
 import Login from "@/pages/Login";
@@ -58,6 +59,7 @@ function Router() {
         <Route path="/team" component={Team} />
         <Route path="/clients" component={Clients} />
         <Route path="/products" component={Products} />
+        <Route path="/seo-content" component={SeoContent} />
         <Route path="/webhook-integration" component={WebhookIntegration} />
         <Route path="/webhook-administration" component={WebhookAdministration} />
         <Route path="/status-manager" component={StatusManager} />
