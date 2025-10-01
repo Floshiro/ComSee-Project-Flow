@@ -710,3 +710,115 @@ export type ProjectTemplateWithTasks = ProjectTemplate & {
 export type TemplateTaskWithTemplate = TemplateTask & {
   template: ProjectTemplate;
 };
+
+// SEO Workflow tables
+// Keywords table - stores keywords per client for SEO content generation
+export const keywords = pgTable("keywords", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(), // Link to client
+  keyword: varchar("keyword").notNull(),
+  searchVolume: integer("search_volume"), // Monthly search volume (optional)
+  difficulty: varchar("difficulty"), // low, medium, high (optional)
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Article ideas table - stores AI-generated article ideas
+export const articleIdeas = pgTable("article_ideas", {
+  id: serial("id").primaryKey(),
+  keywordId: integer("keyword_id").notNull(), // Link to keyword
+  clientId: integer("client_id").notNull(), // Link to client
+  title: varchar("title").notNull(),
+  outline: text("outline"), // Article outline/structure
+  targetKeywords: text("target_keywords").array(), // Additional keywords to target
+  status: varchar("status").notNull().default("draft"), // draft, sent, approved, rejected
+  sentAt: timestamp("sent_at"), // When sent to client for approval
+  validatedAt: timestamp("validated_at"), // When client approved/rejected
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// SEO articles table - stores complete generated articles
+export const seoArticles = pgTable("seo_articles", {
+  id: serial("id").primaryKey(),
+  articleIdeaId: integer("article_idea_id").notNull(), // Link to idea
+  clientId: integer("client_id").notNull(), // Link to client
+  keywordId: integer("keyword_id").notNull(), // Link to keyword
+  title: varchar("title").notNull(),
+  metaTitle: varchar("meta_title").notNull(), // SEO meta title
+  metaDescription: text("meta_description").notNull(), // SEO meta description
+  content: text("content").notNull(), // Full HTML content with H1/H2/H3 structure
+  imageUrl: text("image_url"), // AI-generated image URL
+  imagePrompt: text("image_prompt"), // Prompt used for image generation
+  status: varchar("status").notNull().default("proposed"), // proposed, sent, validated, published, rejected
+  wordpressPostId: integer("wordpress_post_id"), // ID of published post on WordPress
+  wordpressUrl: text("wordpress_url"), // URL of published post
+  sentAt: timestamp("sent_at"), // When sent to client for validation
+  validatedAt: timestamp("validated_at"), // When client validated
+  publishedAt: timestamp("published_at"), // When published to WordPress
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// WordPress credentials table - stores WordPress API credentials per client
+export const wordpressCredentials = pgTable("wordpress_credentials", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().unique(), // One credential set per client
+  siteUrl: varchar("site_url").notNull(), // WordPress site URL
+  username: varchar("username").notNull(), // WordPress username
+  applicationPassword: text("application_password").notNull(), // WordPress application password
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas for SEO workflow
+export const insertKeywordSchema = createInsertSchema(keywords).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertArticleIdeaSchema = createInsertSchema(articleIdeas).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertSeoArticleSchema = createInsertSchema(seoArticles).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertWordpressCredentialSchema = createInsertSchema(wordpressCredentials).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+// Types for SEO workflow
+export type InsertKeyword = z.infer<typeof insertKeywordSchema>;
+export type Keyword = typeof keywords.$inferSelect;
+export type InsertArticleIdea = z.infer<typeof insertArticleIdeaSchema>;
+export type ArticleIdea = typeof articleIdeas.$inferSelect;
+export type InsertSeoArticle = z.infer<typeof insertSeoArticleSchema>;
+export type SeoArticle = typeof seoArticles.$inferSelect;
+export type InsertWordpressCredential = z.infer<typeof insertWordpressCredentialSchema>;
+export type WordpressCredential = typeof wordpressCredentials.$inferSelect;
+
+// Extended types for SEO workflow
+export type KeywordWithClient = Keyword & {
+  client: Client;
+};
+
+export type ArticleIdeaWithDetails = ArticleIdea & {
+  keyword: Keyword;
+  client: Client;
+};
+
+export type SeoArticleWithDetails = SeoArticle & {
+  articleIdea: ArticleIdea;
+  keyword: Keyword;
+  client: Client;
+};
