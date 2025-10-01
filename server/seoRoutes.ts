@@ -1,0 +1,542 @@
+import { Router } from "express";
+import { db } from "./db";
+import { eq, desc, and } from "drizzle-orm";
+import {
+  keywords,
+  articleIdeas,
+  seoArticles,
+  wordpressCredentials,
+  clients,
+  insertKeywordSchema,
+  insertArticleIdeaSchema,
+  insertSeoArticleSchema,
+  insertWordpressCredentialSchema,
+} from "@shared/schema";
+import { openaiService } from "./openaiService";
+import { brevoService } from "./brevoService";
+import { wordpressService } from "./wordpressService";
+
+const router = Router();
+
+// ========== KEYWORDS ROUTES ==========
+
+// Get all keywords for a client
+router.get("/keywords/client/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const clientKeywords = await db
+      .select()
+      .from(keywords)
+      .where(eq(keywords.clientId, clientId))
+      .orderBy(desc(keywords.createdAt));
+
+    res.json(clientKeywords);
+  } catch (error) {
+    console.error("Error fetching keywords:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des mots-clés" });
+  }
+});
+
+// Add keyword for a client
+router.post("/keywords", async (req, res) => {
+  try {
+    const validatedData = insertKeywordSchema.parse(req.body);
+    
+    const [newKeyword] = await db
+      .insert(keywords)
+      .values(validatedData)
+      .returning();
+
+    res.json(newKeyword);
+  } catch (error) {
+    console.error("Error adding keyword:", error);
+    res.status(400).json({ error: "Erreur lors de l'ajout du mot-clé" });
+  }
+});
+
+// Delete keyword
+router.delete("/keywords/:id", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.id);
+    await db.delete(keywords).where(eq(keywords.id, keywordId));
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting keyword:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression du mot-clé" });
+  }
+});
+
+// ========== ARTICLE IDEAS ROUTES ==========
+
+// Generate article ideas from a keyword using AI
+router.post("/ideas/generate/:keywordId", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const { numberOfIdeas = 5 } = req.body;
+
+    // Get keyword details
+    const [keyword] = await db
+      .select()
+      .from(keywords)
+      .where(eq(keywords.id, keywordId));
+
+    if (!keyword) {
+      return res.status(404).json({ error: "Mot-clé introuvable" });
+    }
+
+    // Generate ideas using OpenAI
+    const ideas = await openaiService.generateArticleIdeas(keyword.keyword, numberOfIdeas);
+
+    // Save ideas to database
+    const savedIdeas = [];
+    for (const idea of ideas) {
+      const [savedIdea] = await db
+        .insert(articleIdeas)
+        .values({
+          keywordId: keywordId,
+          clientId: keyword.clientId,
+          title: idea.title,
+          outline: idea.outline,
+          targetKeywords: idea.targetKeywords,
+          status: "draft",
+        })
+        .returning();
+      
+      savedIdeas.push(savedIdea);
+    }
+
+    res.json(savedIdeas);
+  } catch (error) {
+    console.error("Error generating ideas:", error);
+    res.status(500).json({ error: "Erreur lors de la génération des idées" });
+  }
+});
+
+// Get all ideas for a client
+router.get("/ideas/client/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const ideas = await db
+      .select({
+        idea: articleIdeas,
+        keyword: keywords,
+      })
+      .from(articleIdeas)
+      .leftJoin(keywords, eq(articleIdeas.keywordId, keywords.id))
+      .where(eq(articleIdeas.clientId, clientId))
+      .orderBy(desc(articleIdeas.createdAt));
+
+    res.json(ideas);
+  } catch (error) {
+    console.error("Error fetching ideas:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des idées" });
+  }
+});
+
+// Send idea to client for validation
+router.post("/ideas/:id/send-validation", async (req, res) => {
+  try {
+    const ideaId = parseInt(req.params.id);
+
+    // Get idea with client details
+    const [result] = await db
+      .select({
+        idea: articleIdeas,
+        client: clients,
+      })
+      .from(articleIdeas)
+      .leftJoin(clients, eq(articleIdeas.clientId, clients.id))
+      .where(eq(articleIdeas.id, ideaId));
+
+    if (!result || !result.client) {
+      return res.status(404).json({ error: "Idée ou client introuvable" });
+    }
+
+    const { idea, client } = result;
+
+    if (!client.email) {
+      return res.status(400).json({ error: "Le client n'a pas d'email" });
+    }
+
+    // Generate validation URLs (these will be webhooks)
+    const baseUrl = process.env.REPLIT_DEV_DOMAIN 
+      ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
+      : `http://localhost:5000`;
+    
+    const validationUrl = `${baseUrl}/api/seo/ideas/${ideaId}/validate?action=approve`;
+    const rejectionUrl = `${baseUrl}/api/seo/ideas/${ideaId}/validate?action=reject`;
+
+    // Send email via Brevo
+    await brevoService.sendValidationEmail(
+      { email: client.email, name: client.name },
+      {
+        clientName: client.name,
+        articleTitle: idea.title,
+        articleOutline: idea.outline || "",
+        validationUrl,
+        rejectionUrl,
+      }
+    );
+
+    // Update idea status
+    await db
+      .update(articleIdeas)
+      .set({ 
+        status: "sent",
+        sentAt: new Date(),
+      })
+      .where(eq(articleIdeas.id, ideaId));
+
+    res.json({ success: true, message: "Email envoyé au client" });
+  } catch (error) {
+    console.error("Error sending validation email:", error);
+    res.status(500).json({ error: "Erreur lors de l'envoi de l'email" });
+  }
+});
+
+// Webhook: Client validates or rejects an idea
+router.get("/ideas/:id/validate", async (req, res) => {
+  try {
+    const ideaId = parseInt(req.params.id);
+    const action = req.query.action as string; // 'approve' or 'reject'
+
+    if (!action || !["approve", "reject"].includes(action)) {
+      return res.status(400).send("Action invalide");
+    }
+
+    const status = action === "approve" ? "approved" : "rejected";
+
+    // Update idea status
+    await db
+      .update(articleIdeas)
+      .set({ 
+        status,
+        validatedAt: new Date(),
+      })
+      .where(eq(articleIdeas.id, ideaId));
+
+    // If approved, generate complete article
+    if (action === "approve") {
+      // Get idea details
+      const [idea] = await db
+        .select()
+        .from(articleIdeas)
+        .where(eq(articleIdeas.id, ideaId));
+
+      if (idea) {
+        // Generate complete article in background (non-blocking)
+        generateCompleteArticle(idea).catch(err => {
+          console.error("Error generating article in background:", err);
+        });
+      }
+    }
+
+    // Send confirmation page
+    res.send(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>${action === "approve" ? "Article validé" : "Article refusé"}</title>
+        <style>
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+          }
+          .card {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 500px;
+          }
+          .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+          }
+          h1 {
+            color: #333;
+            margin: 0 0 10px 0;
+          }
+          p {
+            color: #666;
+            line-height: 1.6;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="icon">${action === "approve" ? "✅" : "❌"}</div>
+          <h1>${action === "approve" ? "Article validé !" : "Article refusé"}</h1>
+          <p>
+            ${action === "approve" 
+              ? "L'article complet est en cours de génération. Vous recevrez un email une fois qu'il sera publié sur votre site." 
+              : "L'article a été refusé. Aucune action supplémentaire ne sera effectuée."}
+          </p>
+        </div>
+      </body>
+      </html>
+    `);
+  } catch (error) {
+    console.error("Error validating idea:", error);
+    res.status(500).send("Erreur lors de la validation");
+  }
+});
+
+// Background function to generate complete article
+async function generateCompleteArticle(idea: any) {
+  try {
+    // Generate complete SEO article
+    const article = await openaiService.generateSeoArticle(
+      idea.title,
+      idea.outline || "",
+      idea.targetKeywords || []
+    );
+
+    // Generate image
+    let imageUrl = "";
+    if (article.imagePrompt) {
+      try {
+        imageUrl = await openaiService.generateArticleImage(article.imagePrompt);
+      } catch (error) {
+        console.error("Error generating image:", error);
+      }
+    }
+
+    // Save to database
+    const [seoArticle] = await db
+      .insert(seoArticles)
+      .values({
+        articleIdeaId: idea.id,
+        clientId: idea.clientId,
+        keywordId: idea.keywordId,
+        title: article.title,
+        metaTitle: article.metaTitle,
+        metaDescription: article.metaDescription,
+        content: article.content,
+        imageUrl: imageUrl,
+        imagePrompt: article.imagePrompt,
+        status: "validated",
+        validatedAt: new Date(),
+      })
+      .returning();
+
+    console.log("Article generated successfully:", seoArticle.id);
+
+    // Auto-publish to WordPress if credentials exist
+    const [wpCreds] = await db
+      .select()
+      .from(wordpressCredentials)
+      .where(eq(wordpressCredentials.clientId, idea.clientId));
+
+    if (wpCreds) {
+      try {
+        const wpPost = await wordpressService.publishArticle(
+          wpCreds,
+          seoArticle.title,
+          seoArticle.content,
+          seoArticle.metaTitle,
+          seoArticle.metaDescription,
+          seoArticle.imageUrl || undefined
+        );
+
+        // Update article with WordPress info
+        await db
+          .update(seoArticles)
+          .set({
+            status: "published",
+            wordpressPostId: wpPost.id,
+            wordpressUrl: wpPost.link,
+            publishedAt: new Date(),
+          })
+          .where(eq(seoArticles.id, seoArticle.id));
+
+        console.log("Article published to WordPress:", wpPost.link);
+      } catch (error) {
+        console.error("Error publishing to WordPress:", error);
+      }
+    }
+  } catch (error) {
+    console.error("Error in generateCompleteArticle:", error);
+  }
+}
+
+// ========== SEO ARTICLES ROUTES ==========
+
+// Get all articles for a client
+router.get("/articles/client/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const articles = await db
+      .select({
+        article: seoArticles,
+        idea: articleIdeas,
+        keyword: keywords,
+      })
+      .from(seoArticles)
+      .leftJoin(articleIdeas, eq(seoArticles.articleIdeaId, articleIdeas.id))
+      .leftJoin(keywords, eq(seoArticles.keywordId, keywords.id))
+      .where(eq(seoArticles.clientId, clientId))
+      .orderBy(desc(seoArticles.createdAt));
+
+    res.json(articles);
+  } catch (error) {
+    console.error("Error fetching articles:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des articles" });
+  }
+});
+
+// Get single article
+router.get("/articles/:id", async (req, res) => {
+  try {
+    const articleId = parseInt(req.params.id);
+    const [article] = await db
+      .select()
+      .from(seoArticles)
+      .where(eq(seoArticles.id, articleId));
+
+    if (!article) {
+      return res.status(404).json({ error: "Article introuvable" });
+    }
+
+    res.json(article);
+  } catch (error) {
+    console.error("Error fetching article:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération de l'article" });
+  }
+});
+
+// Manually publish article to WordPress
+router.post("/articles/:id/publish", async (req, res) => {
+  try {
+    const articleId = parseInt(req.params.id);
+
+    // Get article
+    const [article] = await db
+      .select()
+      .from(seoArticles)
+      .where(eq(seoArticles.id, articleId));
+
+    if (!article) {
+      return res.status(404).json({ error: "Article introuvable" });
+    }
+
+    // Get WordPress credentials
+    const [wpCreds] = await db
+      .select()
+      .from(wordpressCredentials)
+      .where(eq(wordpressCredentials.clientId, article.clientId));
+
+    if (!wpCreds) {
+      return res.status(400).json({ error: "Identifiants WordPress non configurés pour ce client" });
+    }
+
+    // Publish to WordPress
+    const wpPost = await wordpressService.publishArticle(
+      wpCreds,
+      article.title,
+      article.content,
+      article.metaTitle,
+      article.metaDescription,
+      article.imageUrl || undefined
+    );
+
+    // Update article
+    await db
+      .update(seoArticles)
+      .set({
+        status: "published",
+        wordpressPostId: wpPost.id,
+        wordpressUrl: wpPost.link,
+        publishedAt: new Date(),
+      })
+      .where(eq(seoArticles.id, articleId));
+
+    res.json({ success: true, wordpressUrl: wpPost.link });
+  } catch (error) {
+    console.error("Error publishing article:", error);
+    res.status(500).json({ error: "Erreur lors de la publication" });
+  }
+});
+
+// ========== WORDPRESS CREDENTIALS ROUTES ==========
+
+// Get WordPress credentials for a client
+router.get("/wordpress-credentials/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const [creds] = await db
+      .select()
+      .from(wordpressCredentials)
+      .where(eq(wordpressCredentials.clientId, clientId));
+
+    if (!creds) {
+      return res.status(404).json({ error: "Identifiants non trouvés" });
+    }
+
+    res.json(creds);
+  } catch (error) {
+    console.error("Error fetching WordPress credentials:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des identifiants" });
+  }
+});
+
+// Save or update WordPress credentials
+router.post("/wordpress-credentials", async (req, res) => {
+  try {
+    const validatedData = insertWordpressCredentialSchema.parse(req.body);
+
+    // Check if credentials already exist
+    const [existing] = await db
+      .select()
+      .from(wordpressCredentials)
+      .where(eq(wordpressCredentials.clientId, validatedData.clientId));
+
+    let result;
+    if (existing) {
+      // Update existing
+      [result] = await db
+        .update(wordpressCredentials)
+        .set(validatedData)
+        .where(eq(wordpressCredentials.clientId, validatedData.clientId))
+        .returning();
+    } else {
+      // Create new
+      [result] = await db
+        .insert(wordpressCredentials)
+        .values(validatedData)
+        .returning();
+    }
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error saving WordPress credentials:", error);
+    res.status(400).json({ error: "Erreur lors de la sauvegarde des identifiants" });
+  }
+});
+
+// Test WordPress connection
+router.post("/wordpress-credentials/test", async (req, res) => {
+  try {
+    const { siteUrl, username, applicationPassword } = req.body;
+
+    const isValid = await wordpressService.testConnection({
+      siteUrl,
+      username,
+      applicationPassword,
+    });
+
+    res.json({ valid: isValid });
+  } catch (error) {
+    console.error("Error testing WordPress connection:", error);
+    res.status(500).json({ error: "Erreur lors du test de connexion" });
+  }
+});
+
+export default router;

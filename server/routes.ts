@@ -5,6 +5,7 @@ import { setupAuth, isAuthenticated, isDemoAuthenticated } from "./replitAuth";
 import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
 import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
+import seoRoutes from "./seoRoutes";
 import session from "express-session";
 import { requireAuth, requireRole } from "./auth";
 import * as schema from "@shared/schema";
@@ -74,6 +75,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Team management routes
   app.use('/api/team', teamRoutes);
+
+  // SEO workflow routes
+  app.use('/api/seo', seoRoutes);
 
   // Documentation routes
   app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {
