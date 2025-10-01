@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Clock, CheckCircle, AlertCircle, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useQuery } from "@tanstack/react-query";
 import type { TaskWithDetails } from "@shared/schema";
 
 interface TaskTableViewProps {
@@ -20,6 +21,19 @@ interface TaskTableViewProps {
 export function TaskTableView({ tasks, onTaskEdit, onTaskDelete, onTaskUpdate }: TaskTableViewProps) {
   const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
 
+  // Charger les statuts personnalisés
+  const { data: customStatuses = [] } = useQuery<Array<{
+    id: number;
+    name: string;
+    color: string;
+    position: number;
+    isDefault: boolean;
+    spaceId: number | null;
+    projectId: number | null;
+  }>>({
+    queryKey: ["/api/custom-statuses"],
+  });
+
   const getStatusBadge = (status: string, completed: boolean) => {
     if (completed) {
       return (
@@ -30,6 +44,26 @@ export function TaskTableView({ tasks, onTaskEdit, onTaskDelete, onTaskUpdate }:
       );
     }
 
+    // Chercher d'abord dans les statuts personnalisés
+    const customStatus = customStatuses.find(s => s.name === status);
+    if (customStatus) {
+      return (
+        <Badge 
+          variant="secondary" 
+          className="border"
+          style={{ 
+            backgroundColor: `${customStatus.color}20`,
+            color: customStatus.color,
+            borderColor: customStatus.color 
+          }}
+        >
+          <Clock className="w-3 h-3 mr-1" />
+          {customStatus.name}
+        </Badge>
+      );
+    }
+
+    // Sinon utiliser la configuration par défaut
     const statusConfig = {
       todo: { label: "À faire", color: "bg-gray-100 text-gray-800 border-gray-200" },
       in_progress: { label: "En cours", color: "bg-blue-100 text-blue-800 border-blue-200" },

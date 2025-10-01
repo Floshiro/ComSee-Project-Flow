@@ -86,6 +86,38 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
     enabled: isOpen && !!selectedProjectId,
   });
 
+  // Récupérer les statuts personnalisés
+  const { data: customStatuses = [] } = useQuery<Array<{
+    id: number;
+    name: string;
+    color: string;
+    position: number;
+    isDefault: boolean;
+    spaceId: number | null;
+    projectId: number | null;
+  }>>({
+    queryKey: ["/api/custom-statuses"],
+    enabled: isOpen,
+  });
+
+  // Filtrer les statuts pour le projet actuel
+  const availableStatuses = customStatuses
+    .filter(status => !status.projectId || status.projectId === selectedProjectId)
+    .sort((a, b) => a.position - b.position);
+
+  // Statuts par défaut si aucun statut personnalisé n'est défini
+  const defaultStatuses = [
+    { value: "todo", label: "À Faire", color: "#94a3b8" },
+    { value: "in_progress", label: "En Cours", color: "#3b82f6" },
+    { value: "review", label: "En Révision", color: "#f59e0b" },
+    { value: "done", label: "Terminé", color: "#10b981" },
+  ];
+
+  // Utiliser les statuts personnalisés s'ils existent, sinon utiliser les statuts par défaut
+  const statusOptions = availableStatuses.length > 0
+    ? availableStatuses.map(s => ({ value: s.name, label: s.name, color: s.color }))
+    : defaultStatuses;
+
   // Réinitialiser le formulaire quand une tâche est passée pour l'édition
   useEffect(() => {
     if (task && isOpen) {
@@ -576,10 +608,17 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="todo">À Faire</SelectItem>
-                        <SelectItem value="in_progress">En Cours</SelectItem>
-                        <SelectItem value="review">En Révision</SelectItem>
-                        <SelectItem value="done">Terminé</SelectItem>
+                        {statusOptions.map((status) => (
+                          <SelectItem key={status.value} value={status.value}>
+                            <div className="flex items-center gap-2">
+                              <div 
+                                className="w-3 h-3 rounded-full" 
+                                style={{ backgroundColor: status.color }}
+                              />
+                              {status.label}
+                            </div>
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />

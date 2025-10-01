@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +43,19 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
   const [isExpanded, setIsExpanded] = useState(true);
 
   const hasSubtasks = task.subtasks && task.subtasks.length > 0;
+
+  // Charger les statuts personnalisés
+  const { data: customStatuses = [] } = useQuery<Array<{
+    id: number;
+    name: string;
+    color: string;
+    position: number;
+    isDefault: boolean;
+    spaceId: number | null;
+    projectId: number | null;
+  }>>({
+    queryKey: ["/api/custom-statuses"],
+  });
 
   const updateTaskMutation = useMutation({
     mutationFn: async (updates: Partial<TaskWithDetails>) => {
@@ -167,11 +180,22 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
   };
 
   const getStatusConfig = (status: string) => {
+    // Chercher d'abord dans les statuts personnalisés
+    const customStatus = customStatuses.find(s => s.name === status);
+    if (customStatus) {
+      return { 
+        label: customStatus.name, 
+        className: "custom-status",
+        color: customStatus.color
+      };
+    }
+
+    // Sinon utiliser la configuration par défaut
     const config = {
-      todo: { label: "À Faire", className: "status-todo" },
-      in_progress: { label: "En Cours", className: "status-in_progress" },
-      review: { label: "En Révision", className: "status-review" },
-      done: { label: "Terminé", className: "status-done" },
+      todo: { label: "À Faire", className: "status-todo", color: "#94a3b8" },
+      in_progress: { label: "En Cours", className: "status-in_progress", color: "#3b82f6" },
+      review: { label: "En Révision", className: "status-review", color: "#f59e0b" },
+      done: { label: "Terminé", className: "status-done", color: "#10b981" },
     };
     return config[status as keyof typeof config] || config.todo;
   };
@@ -215,7 +239,12 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
               
               <Badge 
                 variant="outline" 
-                className={`${statusConfig.className} border-none px-2 py-1 text-xs font-medium rounded-full`}
+                className={`${statusConfig.className} border px-2 py-1 text-xs font-medium rounded-full`}
+                style={statusConfig.color ? {
+                  backgroundColor: `${statusConfig.color}20`,
+                  color: statusConfig.color,
+                  borderColor: statusConfig.color
+                } : undefined}
               >
                 {task.completed ? (
                   <CheckCircle className="w-3 h-3 mr-1" />
