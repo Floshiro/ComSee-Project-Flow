@@ -57,6 +57,14 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
     queryKey: ["/api/custom-statuses"],
   });
 
+  // Fonction pour convertir hex en rgba
+  const hexToRgba = (hex: string, alpha: number) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+
   const updateTaskMutation = useMutation({
     mutationFn: async (updates: Partial<TaskWithDetails>) => {
       const response = await fetch(`/api/tasks/${task.id}`, {
@@ -185,17 +193,18 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
     if (customStatus) {
       return { 
         label: customStatus.name, 
-        className: "custom-status",
-        color: customStatus.color
+        className: "",
+        color: customStatus.color,
+        isCustom: true
       };
     }
 
     // Sinon utiliser la configuration par défaut
     const config = {
-      todo: { label: "À Faire", className: "status-todo", color: "#94a3b8" },
-      in_progress: { label: "En Cours", className: "status-in_progress", color: "#3b82f6" },
-      review: { label: "En Révision", className: "status-review", color: "#f59e0b" },
-      done: { label: "Terminé", className: "status-done", color: "#10b981" },
+      todo: { label: "À Faire", className: "status-todo", color: undefined, isCustom: false },
+      in_progress: { label: "En Cours", className: "status-in_progress", color: undefined, isCustom: false },
+      review: { label: "En Révision", className: "status-review", color: undefined, isCustom: false },
+      done: { label: "Terminé", className: "status-done", color: undefined, isCustom: false },
     };
     return config[status as keyof typeof config] || config.todo;
   };
@@ -239,12 +248,13 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
               
               <Badge 
                 variant="outline" 
-                className={`${statusConfig.className} border px-2 py-1 text-xs font-medium rounded-full`}
-                style={statusConfig.color ? {
-                  backgroundColor: `${statusConfig.color}20`,
+                className={`border px-2 py-1 text-xs font-medium rounded-full ${statusConfig.className}`}
+                style={'isCustom' in statusConfig && statusConfig.isCustom && statusConfig.color ? {
+                  backgroundColor: hexToRgba(statusConfig.color, 0.1),
                   color: statusConfig.color,
                   borderColor: statusConfig.color
                 } : undefined}
+                data-testid={`status-badge-${task.id}`}
               >
                 {task.completed ? (
                   <CheckCircle className="w-3 h-3 mr-1" />

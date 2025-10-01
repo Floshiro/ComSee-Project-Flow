@@ -27,12 +27,14 @@ import { useToast } from "@/hooks/use-toast";
 import { CommentSection } from "@/components/CommentSection";
 
 // Component for a sortable task item
-const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }: {
+const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, customStatuses = [], hexToRgba }: {
   task: any;
   onEdit: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
   onStatusChange?: (taskId: number, newStatus: string) => Promise<void>;
   level: number;
+  customStatuses?: Array<{ id: number; name: string; color: string; position: number; isDefault: boolean; spaceId: number | null; projectId: number | null; }>;
+  hexToRgba: (hex: string, alpha: number) => string;
 }) => {
   const {
     attributes,
@@ -60,6 +62,13 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
   };
 
   const getStatusColor = (status: string) => {
+    // Chercher d'abord dans les statuts personnalisés
+    const customStatus = customStatuses.find((s: any) => s.name === status);
+    if (customStatus) {
+      return undefined; // Pas de classe Tailwind, on utilise des styles inline
+    }
+
+    // Sinon utiliser la configuration par défaut
     switch (status) {
       case "todo":
         return "bg-gray-500";
@@ -73,6 +82,13 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
   };
 
   const getStatusLabel = (status: string) => {
+    // Chercher d'abord dans les statuts personnalisés
+    const customStatus = customStatuses.find((s: any) => s.name === status);
+    if (customStatus) {
+      return customStatus.name;
+    }
+
+    // Sinon utiliser la configuration par défaut
     switch (status) {
       case "todo":
         return "À faire";
@@ -83,6 +99,18 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
       default:
         return status;
     }
+  };
+
+  const getStatusStyle = (status: string) => {
+    const customStatus = customStatuses.find((s: any) => s.name === status);
+    if (customStatus) {
+      return {
+        backgroundColor: hexToRgba(customStatus.color, 0.1),
+        color: customStatus.color,
+        borderColor: customStatus.color
+      };
+    }
+    return undefined;
   };
 
   const getPriorityColor = (priority: string) => {
@@ -151,9 +179,10 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
                     <DropdownMenuTrigger asChild>
                       <Badge 
                         variant="outline" 
-                        className="text-xs cursor-pointer hover:bg-muted"
+                        className="text-xs cursor-pointer hover:bg-muted border"
                         onClick={(e) => e.stopPropagation()}
                         data-testid={`status-dropdown-${task.id}`}
+                        style={getStatusStyle(task.status)}
                       >
                         {getStatusLabel(task.status)}
                         <ChevronDown className="w-3 h-3 ml-1" />
@@ -249,6 +278,8 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
             onDelete={onDelete}
             onStatusChange={onStatusChange}
             level={level + 1}
+            customStatuses={customStatuses}
+            hexToRgba={hexToRgba}
           />
         </div>
       )}
@@ -257,12 +288,14 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0 }:
 };
 
 // Component for displaying tasks in a tree structure with subtasks
-const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
+const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customStatuses, hexToRgba }: {
   tasks: any[];
   onEdit: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
   onStatusChange?: (taskId: number, newStatus: string) => Promise<void>;
   level?: number;
+  customStatuses?: Array<{ id: number; name: string; color: string; position: number; isDefault: boolean; spaceId: number | null; projectId: number | null; }>;
+  hexToRgba: (hex: string, alpha: number) => string;
 }) => {
   const taskIds = tasks.map(task => task.id.toString());
 
@@ -276,6 +309,8 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0 }: {
           onDelete={onDelete}
           onStatusChange={onStatusChange}
           level={level}
+          customStatuses={customStatuses}
+          hexToRgba={hexToRgba}
         />
       ))}
     </SortableContext>
@@ -347,6 +382,32 @@ export default function ProjectDetail() {
     }
   }, [projectId, queryClient]);
 
+  // Récupérer les statuts personnalisés
+  const { data: customStatuses = [] } = useQuery<Array<{
+    id: number;
+    name: string;
+    color: string;
+    position: number;
+    isDefault: boolean;
+    spaceId: number | null;
+    projectId: number | null;
+  }>>({
+    queryKey: ["/api/custom-statuses"],
+  });
+
+  // Filtrer les statuts pour le projet actuel
+  const availableStatuses = customStatuses
+    .filter(status => !status.projectId || status.projectId === projectId)
+    .sort((a, b) => a.position - b.position);
+
+  // Fonction pour convertir hex en rgba
+  const hexToRgba = (hex: string, alpha: number) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+
   // Récupérer les détails du projet
   const { data: project, isLoading: projectLoading } = useQuery<Project>({
     queryKey: ["/api/projects", projectId],
@@ -405,6 +466,13 @@ export default function ProjectDetail() {
   });
 
   const getStatusColor = (status: string) => {
+    // Chercher d'abord dans les statuts personnalisés
+    const customStatus = customStatuses.find((s: any) => s.name === status);
+    if (customStatus) {
+      return undefined; // Pas de classe Tailwind, on utilise des styles inline
+    }
+
+    // Sinon utiliser la configuration par défaut
     switch (status) {
       case "todo":
         return "bg-gray-500";
@@ -418,6 +486,13 @@ export default function ProjectDetail() {
   };
 
   const getStatusLabel = (status: string) => {
+    // Chercher d'abord dans les statuts personnalisés
+    const customStatus = customStatuses.find((s: any) => s.name === status);
+    if (customStatus) {
+      return customStatus.name;
+    }
+
+    // Sinon utiliser la configuration par défaut
     switch (status) {
       case "todo":
         return "À faire";
@@ -428,6 +503,18 @@ export default function ProjectDetail() {
       default:
         return status;
     }
+  };
+
+  const getStatusStyle = (status: string) => {
+    const customStatus = customStatuses.find((s: any) => s.name === status);
+    if (customStatus) {
+      return {
+        backgroundColor: hexToRgba(customStatus.color, 0.1),
+        color: customStatus.color,
+        borderColor: customStatus.color
+      };
+    }
+    return undefined;
   };
 
   const getPriorityColor = (priority: string) => {
@@ -1012,6 +1099,8 @@ export default function ProjectDetail() {
                     onEdit={handleTaskEdit}
                     onDelete={deleteTask}
                     onStatusChange={updateTaskStatus}
+                    customStatuses={availableStatuses}
+                    hexToRgba={hexToRgba}
                   />
                 </DndContext>
               </div>
