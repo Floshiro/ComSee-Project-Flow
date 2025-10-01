@@ -450,8 +450,8 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
                           {comment.createdAt ? format(new Date(comment.createdAt), "PPP 'à' HH:mm", { locale: fr }) : "Date inconnue"}
                         </Badge>
                       </div>
-                      {/* Afficher les actions seulement pour l'auteur du commentaire */}
-                      {comment.userId === user?.id && (
+                      {/* Afficher les actions pour l'auteur du commentaire ou pour les admins */}
+                      {(comment.userId === user?.id || user?.role === "admin") && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button 
@@ -464,13 +464,15 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem 
-                              onClick={() => handleEditComment(comment)}
-                              data-testid={`button-edit-comment-${comment.id}`}
-                            >
-                              <Edit2 className="h-4 w-4 mr-2" />
-                              Modifier
-                            </DropdownMenuItem>
+                            {comment.userId === user?.id && (
+                              <DropdownMenuItem 
+                                onClick={() => handleEditComment(comment)}
+                                data-testid={`button-edit-comment-${comment.id}`}
+                              >
+                                <Edit2 className="h-4 w-4 mr-2" />
+                                Modifier
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem 
                               onClick={() => handleDeleteComment(comment.id)}
                               className="text-destructive"
