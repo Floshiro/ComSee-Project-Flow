@@ -67,3 +67,39 @@ Client management: Clients represent enterprises/companies, not individual users
     - `tsx`
     - `vite`
     - `@replit/vite-plugin-*`
+
+## Recent Changes
+
+```
+- October 1, 2025. Custom Status Integration with Task System - COMPLETE
+  - MAJOR FEATURE: Full integration of custom statuses with task display across all views (List, Kanban, Table)
+  - Frontend implementations:
+    * TaskModal: Loads custom statuses via GET /api/custom-statuses and displays them in status selector with colored badges
+    * TaskItem: Renders task status badges with custom colors using inline styles (rgba background with 0.1 alpha, hex border/text)
+    * TaskTableView: Displays custom status badges with proper color styling in table view
+    * ProjectDetail: Complete integration with custom statuses loaded at page level, passed through TaskTree → SortableTaskItem hierarchy
+  - View-specific implementations:
+    * List View: SortableTaskItem dropdown displays all project statuses with colors, custom statuses show colored dots
+    * Kanban View: Dynamic columns based on availableStatuses (default + custom), custom columns show colored indicators, card dropdowns include all statuses with colors
+    * All views properly scope statuses by project using availableStatuses filter
+  - Color implementation:
+    * Created hexToRgba utility function to convert hex colors to rgba with transparency
+    * Custom statuses use inline styles: backgroundColor rgba(color, 0.1), color and borderColor use hex value
+    * Status badges (data-testid=status-dropdown-*) render with custom colors in all views
+  - Architecture improvements:
+    * Helper functions (getStatusColor, getStatusLabel, getStatusStyle) now use availableStatuses (filtered by project) instead of unfiltered customStatuses
+    * This prevents cross-project status conflicts when multiple projects have statuses with same name but different colors
+    * SortableTaskItem receives project-scoped statuses via customStatuses prop (actually contains availableStatuses)
+    * Kanban columns dynamically created from availableStatuses, ensuring only project-relevant statuses appear
+  - Prop threading:
+    * customStatuses and hexToRgba correctly passed through component hierarchy
+    * SortableTaskItem receives and uses custom status props for color rendering
+    * TaskTree recursively passes props to nested task components
+  - End-to-end validation:
+    * Automated Playwright tests confirm custom status "En validation" displays with violet color in all views
+    * Status colors persist correctly after page reload
+    * Dropdown menus in List and Kanban views show all available statuses with correct colors
+    * Status changes work correctly across all views
+    * Tasks move between Kanban columns when status changes
+  - Files modified: client/src/components/TaskModal.tsx, client/src/components/TaskItem.tsx, client/src/components/TaskTableView.tsx, client/src/pages/ProjectDetail.tsx
+```
