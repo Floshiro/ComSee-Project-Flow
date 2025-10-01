@@ -61,10 +61,11 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
     transition,
   };
 
+  // Note: customStatuses prop contient déjà availableStatuses (filtrés par projet) passé depuis ProjectDetail
   const getStatusColor = (status: string) => {
-    // Chercher d'abord dans les statuts personnalisés
-    const customStatus = customStatuses.find((s: any) => s.name === status);
-    if (customStatus) {
+    // Chercher d'abord dans les statuts disponibles (filtrés par projet)
+    const statusObj = customStatuses?.find((s: any) => s.name === status);
+    if (statusObj) {
       return undefined; // Pas de classe Tailwind, on utilise des styles inline
     }
 
@@ -82,10 +83,10 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
   };
 
   const getStatusLabel = (status: string) => {
-    // Chercher d'abord dans les statuts personnalisés
-    const customStatus = customStatuses.find((s: any) => s.name === status);
-    if (customStatus) {
-      return customStatus.name;
+    // Chercher d'abord dans les statuts disponibles (filtrés par projet)
+    const statusObj = customStatuses?.find((s: any) => s.name === status);
+    if (statusObj) {
+      return statusObj.name;
     }
 
     // Sinon utiliser la configuration par défaut
@@ -102,12 +103,12 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
   };
 
   const getStatusStyle = (status: string) => {
-    const customStatus = customStatuses.find((s: any) => s.name === status);
-    if (customStatus) {
+    const statusObj = customStatuses?.find((s: any) => s.name === status);
+    if (statusObj) {
       return {
-        backgroundColor: hexToRgba(customStatus.color, 0.1),
-        color: customStatus.color,
-        borderColor: customStatus.color
+        backgroundColor: hexToRgba(statusObj.color, 0.1),
+        color: statusObj.color,
+        borderColor: statusObj.color
       };
     }
     return undefined;
@@ -189,27 +190,50 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
                       </Badge>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={(e) => {
-                        e.stopPropagation();
-                        onStatusChange(task.id, 'todo');
-                      }}>
-                        <Clock className="w-4 h-4 mr-2" />
-                        À faire
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => {
-                        e.stopPropagation();
-                        onStatusChange(task.id, 'in_progress');
-                      }}>
-                        <PlayCircle className="w-4 h-4 mr-2" />
-                        En cours
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => {
-                        e.stopPropagation();
-                        onStatusChange(task.id, 'done');
-                      }}>
-                        <Check className="w-4 h-4 mr-2" />
-                        Terminé
-                      </DropdownMenuItem>
+                      {customStatuses && customStatuses.length > 0 ? (
+                        customStatuses.map((status) => (
+                          <DropdownMenuItem 
+                            key={status.name}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onStatusChange(task.id, status.name);
+                            }}
+                            style={status.isDefault ? undefined : { color: status.color }}
+                          >
+                            {!status.isDefault && (
+                              <div 
+                                className="w-3 h-3 rounded-full mr-2" 
+                                style={{ backgroundColor: status.color }}
+                              />
+                            )}
+                            {status.name}
+                          </DropdownMenuItem>
+                        ))
+                      ) : (
+                        <>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(task.id, 'todo');
+                          }}>
+                            <Clock className="w-4 h-4 mr-2" />
+                            À faire
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(task.id, 'in_progress');
+                          }}>
+                            <PlayCircle className="w-4 h-4 mr-2" />
+                            En cours
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(task.id, 'done');
+                          }}>
+                            <Check className="w-4 h-4 mr-2" />
+                            Terminé
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
@@ -465,10 +489,11 @@ export default function ProjectDetail() {
     },
   });
 
+  // Utiliser availableStatuses (filtrés par projet) au lieu de customStatuses
   const getStatusColor = (status: string) => {
-    // Chercher d'abord dans les statuts personnalisés
-    const customStatus = customStatuses.find((s: any) => s.name === status);
-    if (customStatus) {
+    // Chercher d'abord dans les statuts disponibles (filtrés par projet)
+    const statusObj = availableStatuses.find((s: any) => s.name === status);
+    if (statusObj) {
       return undefined; // Pas de classe Tailwind, on utilise des styles inline
     }
 
@@ -486,10 +511,10 @@ export default function ProjectDetail() {
   };
 
   const getStatusLabel = (status: string) => {
-    // Chercher d'abord dans les statuts personnalisés
-    const customStatus = customStatuses.find((s: any) => s.name === status);
-    if (customStatus) {
-      return customStatus.name;
+    // Chercher d'abord dans les statuts disponibles (filtrés par projet)
+    const statusObj = availableStatuses.find((s: any) => s.name === status);
+    if (statusObj) {
+      return statusObj.name;
     }
 
     // Sinon utiliser la configuration par défaut
@@ -506,12 +531,12 @@ export default function ProjectDetail() {
   };
 
   const getStatusStyle = (status: string) => {
-    const customStatus = customStatuses.find((s: any) => s.name === status);
-    if (customStatus) {
+    const statusObj = availableStatuses.find((s: any) => s.name === status);
+    if (statusObj) {
       return {
-        backgroundColor: hexToRgba(customStatus.color, 0.1),
-        color: customStatus.color,
-        borderColor: customStatus.color
+        backgroundColor: hexToRgba(statusObj.color, 0.1),
+        color: statusObj.color,
+        borderColor: statusObj.color
       };
     }
     return undefined;
