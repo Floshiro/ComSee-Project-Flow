@@ -1109,113 +1109,120 @@ export default function ProjectDetail() {
             {/* Vue Kanban */}
             {viewMode === "kanban" && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {["todo", "in_progress", "done"].map((status) => (
-                  <div key={status} className="space-y-3">
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className={`w-3 h-3 rounded-full ${getStatusColor(status)}`} />
-                      <h3 className="font-semibold text-sm">{getStatusLabel(status)}</h3>
-                      <Badge variant="secondary" className="text-xs">
-                        {Array.isArray(tasks) ? tasks.filter(t => t.status === status).length : 0}
-                      </Badge>
-                    </div>
-                    
-                    <div className="space-y-3 min-h-[200px] bg-muted/30 rounded-lg p-3">
-                      {Array.isArray(tasks) && tasks
-                        .filter(task => task.status === status)
-                        .map((task) => (
-                          <Card key={task.id} className="group hover:shadow-md transition-all cursor-pointer bg-background relative" 
-                                onClick={() => handleTaskEdit(task)}>
-                            {/* Menu d'actions */}
-                            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    className="h-6 w-6 p-0"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <MoreVertical className="w-3 h-3" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateTaskStatus(task.id, 'todo');
-                                  }}>
-                                    <Clock className="w-4 h-4 mr-2" />
-                                    À faire
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateTaskStatus(task.id, 'in_progress');
-                                  }}>
-                                    <PlayCircle className="w-4 h-4 mr-2" />
-                                    En cours
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateTaskStatus(task.id, 'done');
-                                  }}>
-                                    <Check className="w-4 h-4 mr-2" />
-                                    Terminé
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleTaskEdit(task);
-                                  }}>
-                                    Modifier
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={(e) => {
+                {availableStatuses.map((statusObj) => {
+                  const statusName = statusObj.name;
+                  const customStyle = statusObj.isDefault ? undefined : {
+                    backgroundColor: statusObj.color
+                  };
+                  
+                  return (
+                    <div key={statusName} className="space-y-3">
+                      <div className="flex items-center gap-2 mb-4">
+                        <div 
+                          className={statusObj.isDefault ? `w-3 h-3 rounded-full ${getStatusColor(statusName)}` : 'w-3 h-3 rounded-full'}
+                          style={customStyle}
+                        />
+                        <h3 className="font-semibold text-sm">{statusObj.name}</h3>
+                        <Badge variant="secondary" className="text-xs">
+                          {Array.isArray(tasks) ? tasks.filter(t => t.status === statusName).length : 0}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-3 min-h-[200px] bg-muted/30 rounded-lg p-3">
+                        {Array.isArray(tasks) && tasks
+                          .filter(task => task.status === statusName)
+                          .map((task) => (
+                            <Card key={task.id} className="group hover:shadow-md transition-all cursor-pointer bg-background relative" 
+                                  onClick={() => handleTaskEdit(task)}>
+                              {/* Menu d'actions */}
+                              <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm"
+                                      className="h-6 w-6 p-0"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <MoreVertical className="w-3 h-3" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    {availableStatuses.map((status) => (
+                                      <DropdownMenuItem 
+                                        key={status.name}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          updateTaskStatus(task.id, status.name);
+                                        }}
+                                        style={status.isDefault ? undefined : { color: status.color }}
+                                      >
+                                        {!status.isDefault && (
+                                          <div 
+                                            className="w-3 h-3 rounded-full mr-2" 
+                                            style={{ backgroundColor: status.color }}
+                                          />
+                                        )}
+                                        {status.name}
+                                      </DropdownMenuItem>
+                                    ))}
+                                    <DropdownMenuItem onClick={(e) => {
                                       e.stopPropagation();
-                                      deleteTask(task.id, task.title);
-                                    }}
-                                    className="text-red-600"
-                                  >
-                                    <Trash2 className="w-4 h-4 mr-2" />
-                                    Supprimer
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                            
-                            <CardContent className="p-3">
-                              <h4 className="font-medium text-sm mb-2 group-hover:text-primary transition-colors pr-6">
-                                {task.title}
-                              </h4>
-                              
-                              {task.description && (
-                                <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
-                                  {task.description}
-                                </p>
-                              )}
-                              
-                              <div className="flex items-center justify-between">
-                                <Badge variant="outline" className={`${getPriorityColor(task.priority)} text-xs`}>
-                                  {getPriorityLabel(task.priority)}
-                                </Badge>
-                                
-                                {task.client && (
-                                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                                    <Users className="w-3 h-3" />
-                                    <span className="truncate max-w-20">{task.client.company || task.client.name}</span>
-                                  </div>
-                                )}
+                                      handleTaskEdit(task);
+                                    }}>
+                                      Modifier
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteTask(task.id, task.title);
+                                      }}
+                                      className="text-red-600"
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" />
+                                      Supprimer
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </div>
                               
-                              {task.dueDate && (
-                                <div className={`flex items-center gap-1 text-xs mt-2 ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
-                                  <Calendar className="w-3 h-3" />
-                                  {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Pas de date'}
+                              <CardContent className="p-3">
+                                <h4 className="font-medium text-sm mb-2 group-hover:text-primary transition-colors pr-6">
+                                  {task.title}
+                                </h4>
+                                
+                                {task.description && (
+                                  <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
+                                    {task.description}
+                                  </p>
+                                )}
+                                
+                                <div className="flex items-center justify-between">
+                                  <Badge variant="outline" className={`${getPriorityColor(task.priority)} text-xs`}>
+                                    {getPriorityLabel(task.priority)}
+                                  </Badge>
+                                  
+                                  {task.client && (
+                                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                      <Users className="w-3 h-3" />
+                                      <span className="truncate max-w-20">{task.client.company || task.client.name}</span>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </CardContent>
-                          </Card>
-                        ))}
+                                
+                                {task.dueDate && (
+                                  <div className={`flex items-center gap-1 text-xs mt-2 ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                    <Calendar className="w-3 h-3" />
+                                    {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Pas de date'}
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
