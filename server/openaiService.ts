@@ -19,8 +19,12 @@ export interface SeoArticleContent {
 
 export class OpenAIService {
   // Generate article ideas from a keyword
-  async generateArticleIdeas(keyword: string, numberOfIdeas: number = 5): Promise<ArticleIdea[]> {
+  async generateArticleIdeas(keyword: string, numberOfIdeas: number = 5, clientContext?: string): Promise<ArticleIdea[]> {
     try {
+      const contextInfo = clientContext 
+        ? `\n\nContexte du client :\n${clientContext}\n\nTiens compte de ce contexte pour adapter le ton, l'audience et les angles d'approche.`
+        : '';
+
       const response = await openai.chat.completions.create({
         model: "gpt-5",
         messages: [
@@ -33,7 +37,7 @@ export class OpenAIService {
             content: `Génère ${numberOfIdeas} idées d'articles de blog optimisés SEO autour du mot-clé principal "${keyword}". Chaque idée doit avoir :
 - Un titre accrocheur et optimisé SEO (60-70 caractères)
 - Un plan détaillé avec sections H2 et H3
-- Une liste de 3-5 mots-clés cibles connexes
+- Une liste de 3-5 mots-clés cibles connexes${contextInfo}
 
 Réponds uniquement en JSON.`
           },
@@ -50,8 +54,12 @@ Réponds uniquement en JSON.`
   }
 
   // Generate complete SEO-optimized article from an idea
-  async generateSeoArticle(title: string, outline: string, keywords: string[]): Promise<SeoArticleContent> {
+  async generateSeoArticle(title: string, outline: string, keywords: string[], clientContext?: string): Promise<SeoArticleContent> {
     try {
+      const contextInfo = clientContext 
+        ? `\n\nContexte du client :\n${clientContext}\n\nAdapte le ton, le style et les exemples en fonction de ce contexte.`
+        : '';
+
       const response = await openai.chat.completions.create({
         model: "gpt-5",
         messages: [
@@ -69,7 +77,7 @@ Réponds en JSON avec ce format: { "title": "...", "metaTitle": "...", "metaDesc
             content: `Rédige un article de blog complet basé sur :
 - Titre : ${title}
 - Plan : ${outline}
-- Mots-clés cibles : ${keywords.join(", ")}
+- Mots-clés cibles : ${keywords.join(", ")}${contextInfo}
 
 L'article doit inclure :
 1. Un titre H1 optimisé

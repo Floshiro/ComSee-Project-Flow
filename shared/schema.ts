@@ -159,6 +159,7 @@ export const clients = pgTable("clients", {
   address: text("address"),
   status: varchar("status").notNull().default("active"), // active, inactive
   notes: text("notes"),
+  seoContext: text("seo_context"), // Context for SEO content generation
   ownerId: varchar("owner_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

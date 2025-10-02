@@ -187,6 +187,12 @@ export default function SeoContent() {
     enabled: !!selectedClient,
   });
 
+  // Fetch client SEO context
+  const { data: clientContext } = useQuery<{ seoContext: string }>({
+    queryKey: [`/api/seo/client-context/${selectedClient}`],
+    enabled: !!selectedClient,
+  });
+
   return (
     <div className="flex-1 overflow-auto p-8">
       <div className="max-w-7xl mx-auto">
@@ -203,21 +209,24 @@ export default function SeoContent() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="calendar" data-testid="tab-calendar">
-              Calendrier de publication
+              Calendrier
+            </TabsTrigger>
+            <TabsTrigger value="context" data-testid="tab-context">
+              Contexte
             </TabsTrigger>
             <TabsTrigger value="keywords" data-testid="tab-keywords">
               Mots-clés
             </TabsTrigger>
             <TabsTrigger value="ideas" data-testid="tab-ideas">
-              Idées d'articles
+              Idées
             </TabsTrigger>
             <TabsTrigger value="articles" data-testid="tab-articles">
-              Articles générés
+              Articles
             </TabsTrigger>
             <TabsTrigger value="wordpress" data-testid="tab-wordpress">
-              Configuration WordPress
+              WordPress
             </TabsTrigger>
           </TabsList>
 
@@ -227,6 +236,13 @@ export default function SeoContent() {
 
           {selectedClient ? (
             <>
+              <TabsContent value="context">
+                <ContextTab
+                  clientId={selectedClient}
+                  seoContext={clientContext?.seoContext}
+                />
+              </TabsContent>
+
               <TabsContent value="keywords">
                 <KeywordsTab
                   clientId={selectedClient}
@@ -258,6 +274,30 @@ export default function SeoContent() {
             </>
           ) : (
             <>
+              <TabsContent value="context">
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="mb-4">
+                      <Label>Sélectionner un client</Label>
+                      <Select
+                        value={selectedClient?.toString() || ""}
+                        onValueChange={(value) => setSelectedClient(parseInt(value))}
+                      >
+                        <SelectTrigger data-testid="select-client-context">
+                          <SelectValue placeholder="Choisir un client..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id.toString()}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
               <TabsContent value="keywords">
                 <Card>
                   <CardContent className="pt-6">
@@ -1021,6 +1061,67 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
           </div>
         </DialogContent>
       </Dialog>
+    </Card>
+  );
+}
+
+// Context Tab - Manage client SEO context for better content generation
+function ContextTab({ clientId, seoContext }: { clientId: number; seoContext?: string }) {
+  const { toast } = useToast();
+  const [context, setContext] = useState(seoContext || "");
+
+  const saveMutation = useMutation({
+    mutationFn: async (contextData: string) => {
+      return await apiRequest("PATCH", `/api/seo/client-context/${clientId}`, { seoContext: contextData });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/client-context/${clientId}`] });
+      toast({ title: "Contexte SEO enregistré" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'enregistrement", variant: "destructive" });
+    },
+  });
+
+  const handleSave = () => {
+    saveMutation.mutate(context);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FileText className="h-5 w-5" />
+          Contexte du client
+        </CardTitle>
+        <CardDescription>
+          Fournissez des informations contextuelles sur le client pour améliorer la génération d'idées et d'articles par l'IA
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <Label>Informations contextuelles</Label>
+          <Textarea
+            value={context}
+            onChange={(e) => setContext(e.target.value)}
+            placeholder="Décrivez le secteur d'activité du client, ses objectifs, son audience cible, le ton souhaité pour les articles, etc.&#10;&#10;Exemple:&#10;- Secteur : Conseil en transformation digitale&#10;- Audience : PME et ETI françaises&#10;- Objectif : Générer des leads qualifiés via du contenu éducatif&#10;- Ton : Professionnel mais accessible, pédagogique&#10;- Expertise : Cloud, cybersécurité, data"
+            className="min-h-[300px] resize-y"
+            data-testid="textarea-seo-context"
+          />
+          <p className="text-xs text-muted-foreground mt-2">
+            Plus vous donnez d'informations précises, meilleurs seront les résultats générés par l'IA.
+          </p>
+        </div>
+        <Button
+          onClick={handleSave}
+          disabled={saveMutation.isPending}
+          data-testid="button-save-context"
+        >
+          {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          <Save className="h-4 w-4 mr-2" />
+          Enregistrer le contexte
+        </Button>
+      </CardContent>
     </Card>
   );
 }

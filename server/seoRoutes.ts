@@ -84,8 +84,16 @@ router.post("/ideas/generate/:keywordId", async (req, res) => {
       return res.status(404).json({ error: "Mot-clé introuvable" });
     }
 
-    // Generate ideas using OpenAI
-    const ideas = await openaiService.generateArticleIdeas(keyword.keyword, numberOfIdeas);
+    // Get client SEO context
+    const [client] = await db
+      .select()
+      .from(clients)
+      .where(eq(clients.id, keyword.clientId));
+
+    const clientContext = client?.seoContext || undefined;
+
+    // Generate ideas using OpenAI with client context
+    const ideas = await openaiService.generateArticleIdeas(keyword.keyword, numberOfIdeas, clientContext);
 
     // Save ideas to database
     const savedIdeas = [];
@@ -328,11 +336,20 @@ router.get("/ideas/:id/validate", async (req, res) => {
 // Background function to generate complete article
 async function generateCompleteArticle(idea: any) {
   try {
-    // Generate complete SEO article
+    // Get client SEO context
+    const [client] = await db
+      .select()
+      .from(clients)
+      .where(eq(clients.id, idea.clientId));
+
+    const clientContext = client?.seoContext || undefined;
+
+    // Generate complete SEO article with client context
     const article = await openaiService.generateSeoArticle(
       idea.title,
       idea.outline || "",
-      idea.targetKeywords || []
+      idea.targetKeywords || [],
+      clientContext
     );
 
     // Generate image
@@ -624,6 +641,54 @@ router.post("/wordpress-credentials/test", async (req, res) => {
   } catch (error) {
     console.error("Error testing WordPress connection:", error);
     res.status(500).json({ error: "Erreur lors du test de connexion" });
+  }
+});
+
+// ========== CLIENT SEO CONTEXT ROUTES ==========
+
+// Get client SEO context
+router.get("/client-context/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const [client] = await db
+      .select()
+      .from(clients)
+      .where(eq(clients.id, clientId));
+
+    if (!client) {
+      return res.status(404).json({ error: "Client introuvable" });
+    }
+
+    res.json({ seoContext: client.seoContext || "" });
+  } catch (error) {
+    console.error("Error fetching client SEO context:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération du contexte" });
+  }
+});
+
+// Update client SEO context
+router.patch("/client-context/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const { seoContext } = req.body;
+
+    const [updatedClient] = await db
+      .update(clients)
+      .set({ 
+        seoContext,
+        updatedAt: new Date(),
+      })
+      .where(eq(clients.id, clientId))
+      .returning();
+
+    if (!updatedClient) {
+      return res.status(404).json({ error: "Client introuvable" });
+    }
+
+    res.json({ seoContext: updatedClient.seoContext });
+  } catch (error) {
+    console.error("Error updating client SEO context:", error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour du contexte" });
   }
 });
 
