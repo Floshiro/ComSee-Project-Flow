@@ -405,6 +405,27 @@ async function generateCompleteArticle(idea: any) {
 
 // ========== SEO ARTICLES ROUTES ==========
 
+// Get all published articles (all clients)
+router.get("/articles/all", async (req, res) => {
+  try {
+    const articles = await db
+      .select({
+        article: seoArticles,
+        client: clients,
+        keyword: keywords,
+      })
+      .from(seoArticles)
+      .leftJoin(clients, eq(seoArticles.clientId, clients.id))
+      .leftJoin(keywords, eq(seoArticles.keywordId, keywords.id))
+      .orderBy(desc(seoArticles.publishedAt));
+
+    res.json(articles);
+  } catch (error) {
+    console.error("Error fetching all articles:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des articles" });
+  }
+});
+
 // Get all articles for a client
 router.get("/articles/client/:clientId", async (req, res) => {
   try {

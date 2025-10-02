@@ -37,14 +37,130 @@ import {
 } from "lucide-react";
 import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential } from "@shared/schema";
 
+// Calendar Tab - Shows all published articles grouped by month
+function CalendarTab({ articles }: { articles: any[] }) {
+  // Group articles by month
+  const articlesByMonth = articles.reduce((acc: any, item: any) => {
+    const article = item.article;
+    const client = item.client;
+    const keyword = item.keyword;
+    
+    if (!article.publishedAt) return acc;
+    
+    const date = new Date(article.publishedAt);
+    const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    
+    if (!acc[monthKey]) {
+      acc[monthKey] = [];
+    }
+    
+    acc[monthKey].push({
+      article,
+      client,
+      keyword,
+    });
+    
+    return acc;
+  }, {});
+
+  // Sort months in descending order (most recent first)
+  const sortedMonths = Object.keys(articlesByMonth).sort((a, b) => b.localeCompare(a));
+
+  const getMonthLabel = (monthKey: string) => {
+    const [year, month] = monthKey.split('-');
+    const date = new Date(parseInt(year), parseInt(month) - 1);
+    return date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long' });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FileText className="h-5 w-5" />
+          Calendrier de publication
+        </CardTitle>
+        <CardDescription>
+          Vue mensuelle de tous les articles publiés
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {sortedMonths.length === 0 ? (
+          <div className="text-center text-muted-foreground py-8">
+            Aucun article publié
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {sortedMonths.map((monthKey) => (
+              <div key={monthKey}>
+                <h3 className="text-lg font-semibold mb-3 capitalize">
+                  {getMonthLabel(monthKey)}
+                </h3>
+                <div className="space-y-2">
+                  {articlesByMonth[monthKey].map(({ article, client, keyword }: any) => (
+                    <div
+                      key={article.id}
+                      className="border rounded-lg p-4 hover:bg-accent/50 transition-colors"
+                      data-testid={`calendar-article-${article.id}`}
+                    >
+                      <div className="flex justify-between items-start gap-4">
+                        <div className="flex-1">
+                          <h4 className="font-medium mb-1">{article.title}</h4>
+                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Badge variant="outline">{client?.name || 'Client inconnu'}</Badge>
+                            </span>
+                            {keyword && (
+                              <span className="text-xs">
+                                Mot-clé : <span className="font-medium">{keyword.keyword}</span>
+                              </span>
+                            )}
+                            <span>
+                              {new Date(article.publishedAt).toLocaleDateString('fr-FR', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          </div>
+                        </div>
+                        {article.wordpressUrl && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            asChild
+                            data-testid={`link-wp-${article.id}`}
+                          >
+                            <a href={article.wordpressUrl} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink className="h-4 w-4" />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function SeoContent() {
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState("keywords");
+  const [activeTab, setActiveTab] = useState("calendar");
 
   // Fetch clients
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
+  });
+
+  // Fetch all published articles (for calendar view)
+  const { data: allArticles = [] } = useQuery<any[]>({
+    queryKey: ["/api/seo/articles/all"],
   });
 
   // Fetch keywords for selected client
@@ -86,88 +202,161 @@ export default function SeoContent() {
           </div>
         </div>
 
-        {/* Client selector */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Sélectionner un client</CardTitle>
-            <CardDescription>Choisissez le client pour gérer son contenu SEO</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Select
-              value={selectedClient?.toString() || ""}
-              onValueChange={(value) => setSelectedClient(parseInt(value))}
-            >
-              <SelectTrigger data-testid="select-client">
-                <SelectValue placeholder="Choisir un client..." />
-              </SelectTrigger>
-              <SelectContent>
-                {clients.map((client) => (
-                  <SelectItem key={client.id} value={client.id.toString()}>
-                    {client.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </CardContent>
-        </Card>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="calendar" data-testid="tab-calendar">
+              Calendrier de publication
+            </TabsTrigger>
+            <TabsTrigger value="keywords" data-testid="tab-keywords">
+              Mots-clés
+            </TabsTrigger>
+            <TabsTrigger value="ideas" data-testid="tab-ideas">
+              Idées d'articles
+            </TabsTrigger>
+            <TabsTrigger value="articles" data-testid="tab-articles">
+              Articles générés
+            </TabsTrigger>
+            <TabsTrigger value="wordpress" data-testid="tab-wordpress">
+              Configuration WordPress
+            </TabsTrigger>
+          </TabsList>
 
-        {selectedClient && (
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="keywords" data-testid="tab-keywords">
-                Mots-clés
-              </TabsTrigger>
-              <TabsTrigger value="ideas" data-testid="tab-ideas">
-                Idées d'articles
-              </TabsTrigger>
-              <TabsTrigger value="articles" data-testid="tab-articles">
-                Articles générés
-              </TabsTrigger>
-              <TabsTrigger value="wordpress" data-testid="tab-wordpress">
-                Configuration WordPress
-              </TabsTrigger>
-            </TabsList>
+          <TabsContent value="calendar">
+            <CalendarTab articles={allArticles} />
+          </TabsContent>
 
-            <TabsContent value="keywords">
-              <KeywordsTab
-                clientId={selectedClient}
-                keywords={keywords}
-              />
-            </TabsContent>
+          {selectedClient ? (
+            <>
+              <TabsContent value="keywords">
+                <KeywordsTab
+                  clientId={selectedClient}
+                  keywords={keywords}
+                />
+              </TabsContent>
 
-            <TabsContent value="ideas">
-              <IdeasTab
-                clientId={selectedClient}
-                ideas={ideas}
-                keywords={keywords}
-              />
-            </TabsContent>
+              <TabsContent value="ideas">
+                <IdeasTab
+                  clientId={selectedClient}
+                  ideas={ideas}
+                  keywords={keywords}
+                />
+              </TabsContent>
 
-            <TabsContent value="articles">
-              <ArticlesTab
-                clientId={selectedClient}
-                articles={articles}
-              />
-            </TabsContent>
+              <TabsContent value="articles">
+                <ArticlesTab
+                  clientId={selectedClient}
+                  articles={articles}
+                />
+              </TabsContent>
 
-            <TabsContent value="wordpress">
-              <WordPressTab
-                clientId={selectedClient}
-                credentials={wpCredentials}
-              />
-            </TabsContent>
-          </Tabs>
-        )}
-
-        {!selectedClient && (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center text-muted-foreground">
-                Sélectionnez un client pour commencer
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              <TabsContent value="wordpress">
+                <WordPressTab
+                  clientId={selectedClient}
+                  credentials={wpCredentials}
+                />
+              </TabsContent>
+            </>
+          ) : (
+            <>
+              <TabsContent value="keywords">
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="mb-4">
+                      <Label>Sélectionner un client</Label>
+                      <Select
+                        value={selectedClient?.toString() || ""}
+                        onValueChange={(value) => setSelectedClient(parseInt(value))}
+                      >
+                        <SelectTrigger data-testid="select-client-keywords">
+                          <SelectValue placeholder="Choisir un client..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id.toString()}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="ideas">
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="mb-4">
+                      <Label>Sélectionner un client</Label>
+                      <Select
+                        value={selectedClient?.toString() || ""}
+                        onValueChange={(value) => setSelectedClient(parseInt(value))}
+                      >
+                        <SelectTrigger data-testid="select-client-ideas">
+                          <SelectValue placeholder="Choisir un client..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id.toString()}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="articles">
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="mb-4">
+                      <Label>Sélectionner un client</Label>
+                      <Select
+                        value={selectedClient?.toString() || ""}
+                        onValueChange={(value) => setSelectedClient(parseInt(value))}
+                      >
+                        <SelectTrigger data-testid="select-client-articles">
+                          <SelectValue placeholder="Choisir un client..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id.toString()}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="wordpress">
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="mb-4">
+                      <Label>Sélectionner un client</Label>
+                      <Select
+                        value={selectedClient?.toString() || ""}
+                        onValueChange={(value) => setSelectedClient(parseInt(value))}
+                      >
+                        <SelectTrigger data-testid="select-client-wordpress">
+                          <SelectValue placeholder="Choisir un client..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id.toString()}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </>
+          )}
+        </Tabs>
       </div>
     </div>
   );
