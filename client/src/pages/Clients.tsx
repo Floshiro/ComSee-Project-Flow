@@ -508,6 +508,15 @@ export default function Clients() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button 
+                    variant="default" 
+                    size="sm"
+                    onClick={() => setLocation(`/clients/${client.id}`)}
+                    data-testid={`button-view-client-${client.id}`}
+                  >
+                    <User className="h-4 w-4 mr-1" />
+                    Fiche d'identité
+                  </Button>
+                  <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => setLocation(`/client-documents?clientId=${client.id}`)}

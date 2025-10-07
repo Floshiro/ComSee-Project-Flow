@@ -80,32 +80,30 @@ export default function ClientDetail() {
   const editForm = useForm<InsertClient>({
     resolver: zodResolver(insertClientSchema),
     defaultValues: {
-      name: client?.name || "",
-      email: client?.email || "",
-      phone: client?.phone || "",
-      company: client?.company || "",
-      address: client?.address || "",
-      status: client?.status || "active",
-      notes: client?.notes || "",
-      seoContext: client?.seoContext || "",
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      address: "",
+      status: "active",
+      notes: "",
+      seoContext: "",
     },
   });
 
   // Mettre à jour les valeurs par défaut quand le client est chargé
-  useState(() => {
-    if (client) {
-      editForm.reset({
-        name: client.name,
-        email: client.email || "",
-        phone: client.phone || "",
-        company: client.company || "",
-        address: client.address || "",
-        status: client.status,
-        notes: client.notes || "",
-        seoContext: client.seoContext || "",
-      });
-    }
-  });
+  if (client && !editForm.formState.isDirty) {
+    editForm.reset({
+      name: client.name,
+      email: client.email ?? "",
+      phone: client.phone ?? "",
+      company: client.company ?? "",
+      address: client.address ?? "",
+      status: client.status,
+      notes: client.notes ?? "",
+      seoContext: client.seoContext ?? "",
+    });
+  }
 
   // Mutation pour modifier le client
   const updateClientMutation = useMutation({
@@ -456,7 +454,7 @@ export default function ClientDetail() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input {...field} type="email" data-testid="input-email" />
+                        <Input {...field} value={field.value ?? ""} type="email" data-testid="input-email" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -470,7 +468,7 @@ export default function ClientDetail() {
                     <FormItem>
                       <FormLabel>Téléphone</FormLabel>
                       <FormControl>
-                        <Input {...field} data-testid="input-phone" />
+                        <Input {...field} value={field.value ?? ""} data-testid="input-phone" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -485,7 +483,7 @@ export default function ClientDetail() {
                   <FormItem>
                     <FormLabel>Entreprise</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-company" />
+                      <Input {...field} value={field.value ?? ""} data-testid="input-company" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -499,7 +497,7 @@ export default function ClientDetail() {
                   <FormItem>
                     <FormLabel>Adresse</FormLabel>
                     <FormControl>
-                      <Textarea {...field} data-testid="input-address" />
+                      <Textarea {...field} value={field.value ?? ""} data-testid="input-address" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -535,7 +533,7 @@ export default function ClientDetail() {
                   <FormItem>
                     <FormLabel>Notes</FormLabel>
                     <FormControl>
-                      <Textarea {...field} rows={3} data-testid="input-notes" />
+                      <Textarea {...field} value={field.value ?? ""} rows={3} data-testid="input-notes" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -549,7 +547,7 @@ export default function ClientDetail() {
                   <FormItem>
                     <FormLabel>Contexte SEO</FormLabel>
                     <FormControl>
-                      <Textarea {...field} rows={3} data-testid="input-seo-context" />
+                      <Textarea {...field} value={field.value ?? ""} rows={3} data-testid="input-seo-context" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -575,19 +573,17 @@ export default function ClientDetail() {
       </Dialog>
 
       {/* Modals pour produits et contacts */}
-      {productAssignmentOpen && (
-        <ProductAssignmentModal
-          client={client}
-          onClose={() => setProductAssignmentOpen(false)}
-        />
-      )}
+      <ProductAssignmentModal
+        isOpen={productAssignmentOpen}
+        client={client}
+        onClose={() => setProductAssignmentOpen(false)}
+      />
 
-      {contactsModalOpen && (
-        <ClientContactsModal
-          client={client}
-          onClose={() => setContactsModalOpen(false)}
-        />
-      )}
+      <ClientContactsModal
+        isOpen={contactsModalOpen}
+        client={client}
+        onClose={() => setContactsModalOpen(false)}
+      />
     </div>
   );
 }
