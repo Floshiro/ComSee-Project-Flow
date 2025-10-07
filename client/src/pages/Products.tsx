@@ -130,6 +130,7 @@ export default function Products() {
       description: "",
       category: "",
       price: null,
+      productionTime: null,
       options: [],
       status: "active",
       ownerId: "demo-user",
@@ -142,6 +143,7 @@ export default function Products() {
       description: "",
       category: "",
       price: null,
+      productionTime: null,
       options: [],
       status: "active",
       ownerId: "demo-user",
@@ -165,6 +167,7 @@ export default function Products() {
       description: product.description || "",
       category: product.category || "",
       price: product.price ? parseFloat(product.price) : null,
+      productionTime: product.productionTime || null,
       options: (product.options as ProductOption[]) || [],
       status: product.status,
       ownerId: product.ownerId,
@@ -252,17 +255,30 @@ export default function Products() {
                   rows={3}
                 />
               </div>
-              <div>
-                <Label htmlFor="price">Prix (€)</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  step="0.01"
-                  {...createForm.register("price", { 
-                    setValueAs: (v) => v === "" ? null : parseFloat(v) 
-                  })}
-                  placeholder="0.00"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="price">Prix (€)</Label>
+                  <Input
+                    id="price"
+                    type="number"
+                    step="0.01"
+                    {...createForm.register("price", { 
+                      setValueAs: (v) => v === "" ? null : parseFloat(v) 
+                    })}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="productionTime">Temps de production (jours)</Label>
+                  <Input
+                    id="productionTime"
+                    type="number"
+                    {...createForm.register("productionTime", { 
+                      setValueAs: (v) => v === "" ? null : parseInt(v) 
+                    })}
+                    placeholder="Ex: 5"
+                  />
+                </div>
               </div>
               <div>
                 <Label>Options</Label>
@@ -414,6 +430,11 @@ export default function Products() {
                     {product.price && (
                       <p className="text-lg font-semibold text-gray-900">{parseFloat(product.price as string).toFixed(2)} €</p>
                     )}
+                    {product.productionTime && (
+                      <p className="text-sm text-gray-600">
+                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} jour{product.productionTime > 1 ? 's' : ''}</span>
+                      </p>
+                    )}
                     {product.options && Array.isArray(product.options) && (product.options as ProductOption[]).length > 0 && (
                       <div className="text-sm text-gray-600">
                         <p className="font-medium">Options disponibles:</p>
@@ -474,17 +495,30 @@ export default function Products() {
                   rows={3}
                 />
               </div>
-              <div>
-                <Label htmlFor="edit-price">Prix (€)</Label>
-                <Input
-                  id="edit-price"
-                  type="number"
-                  step="0.01"
-                  {...editForm.register("price", { 
-                    setValueAs: (v) => v === "" ? null : parseFloat(v) 
-                  })}
-                  placeholder="0.00"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="edit-price">Prix (€)</Label>
+                  <Input
+                    id="edit-price"
+                    type="number"
+                    step="0.01"
+                    {...editForm.register("price", { 
+                      setValueAs: (v) => v === "" ? null : parseFloat(v) 
+                    })}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-productionTime">Temps de production (jours)</Label>
+                  <Input
+                    id="edit-productionTime"
+                    type="number"
+                    {...editForm.register("productionTime", { 
+                      setValueAs: (v) => v === "" ? null : parseInt(v) 
+                    })}
+                    placeholder="Ex: 5"
+                  />
+                </div>
               </div>
               <div>
                 <Label>Options</Label>
