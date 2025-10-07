@@ -1,0 +1,593 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useRoute, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  ArrowLeft, 
+  Mail, 
+  Phone, 
+  Building2, 
+  MapPin, 
+  Edit, 
+  User,
+  FolderOpen,
+  CheckSquare,
+  Package,
+  Users,
+  FileText
+} from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertClientSchema, type Client, type InsertClient, type Project, type Task } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { queryClient } from "@/lib/queryClient";
+import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
+import { ClientContactsModal } from "@/components/ClientContactsModal";
+
+export default function ClientDetail() {
+  const [, params] = useRoute("/clients/:id");
+  const [, setLocation] = useLocation();
+  const clientId = params?.id ? parseInt(params.id) : null;
+  const { toast } = useToast();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [productAssignmentOpen, setProductAssignmentOpen] = useState(false);
+  const [contactsModalOpen, setContactsModalOpen] = useState(false);
+
+  // Récupérer les détails du client
+  const { data: client, isLoading: clientLoading } = useQuery<Client>({
+    queryKey: ["/api/clients", clientId],
+    queryFn: async () => {
+      const response = await fetch(`/api/clients/${clientId}`);
+      if (!response.ok) throw new Error("Failed to fetch client");
+      return response.json();
+    },
+    enabled: !!clientId,
+  });
+
+  // Récupérer les projets du client
+  const { data: projects = [] } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+    queryFn: async () => {
+      const response = await fetch("/api/projects");
+      if (!response.ok) throw new Error("Failed to fetch projects");
+      return response.json();
+    },
+  });
+
+  // Récupérer les tâches du client
+  const { data: tasks = [] } = useQuery<Task[]>({
+    queryKey: ["/api/tasks"],
+    queryFn: async () => {
+      const response = await fetch("/api/tasks");
+      if (!response.ok) throw new Error("Failed to fetch tasks");
+      return response.json();
+    },
+  });
+
+  // Filtrer les projets et tâches du client
+  const clientProjects = projects.filter((p) => p.clientId === clientId);
+  const clientTasks = tasks.filter((t) => t.clientId === clientId);
+
+  // Formulaire d'édition
+  const editForm = useForm<InsertClient>({
+    resolver: zodResolver(insertClientSchema),
+    defaultValues: {
+      name: client?.name || "",
+      email: client?.email || "",
+      phone: client?.phone || "",
+      company: client?.company || "",
+      address: client?.address || "",
+      status: client?.status || "active",
+      notes: client?.notes || "",
+      seoContext: client?.seoContext || "",
+    },
+  });
+
+  // Mettre à jour les valeurs par défaut quand le client est chargé
+  useState(() => {
+    if (client) {
+      editForm.reset({
+        name: client.name,
+        email: client.email || "",
+        phone: client.phone || "",
+        company: client.company || "",
+        address: client.address || "",
+        status: client.status,
+        notes: client.notes || "",
+        seoContext: client.seoContext || "",
+      });
+    }
+  });
+
+  // Mutation pour modifier le client
+  const updateClientMutation = useMutation({
+    mutationFn: async (clientData: InsertClient) => {
+      const response = await fetch(`/api/clients/${clientId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(clientData),
+      });
+      if (!response.ok) throw new Error("Failed to update client");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients", clientId] });
+      setIsEditModalOpen(false);
+      toast({
+        title: "Succès",
+        description: "Client modifié avec succès !",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Échec de la modification du client.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onEditSubmit = (data: InsertClient) => {
+    updateClientMutation.mutate(data);
+  };
+
+  if (!clientId) {
+    return (
+      <div className="container mx-auto p-6">
+        <p className="text-red-500">ID client invalide</p>
+      </div>
+    );
+  }
+
+  if (clientLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <p>Chargement...</p>
+      </div>
+    );
+  }
+
+  if (!client) {
+    return (
+      <div className="container mx-auto p-6">
+        <p className="text-red-500">Client non trouvé</p>
+      </div>
+    );
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active":
+        return "bg-green-100 text-green-800";
+      case "inactive":
+        return "bg-gray-100 text-gray-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "active":
+        return "Actif";
+      case "inactive":
+        return "Inactif";
+      default:
+        return status;
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      {/* En-tête */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setLocation("/clients")}
+            data-testid="button-back"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Fiche d'identité</h1>
+            <p className="text-gray-600">{client.name}</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsEditModalOpen(true)}
+            data-testid="button-edit-client"
+          >
+            <Edit className="h-4 w-4 mr-2" />
+            Modifier
+          </Button>
+        </div>
+      </div>
+
+      {/* Fiche d'identité principale */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <User className="h-5 w-5" />
+            Informations générales
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Nom</p>
+              <p className="text-lg font-semibold text-gray-900">{client.name}</p>
+            </div>
+            
+            <div>
+              <p className="text-sm font-medium text-gray-500">Statut</p>
+              <Badge className={getStatusColor(client.status)}>
+                {getStatusLabel(client.status)}
+              </Badge>
+            </div>
+
+            {client.email && (
+              <div>
+                <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
+                  <Mail className="h-4 w-4" />
+                  Email
+                </p>
+                <p className="text-gray-900">{client.email}</p>
+              </div>
+            )}
+
+            {client.phone && (
+              <div>
+                <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
+                  <Phone className="h-4 w-4" />
+                  Téléphone
+                </p>
+                <p className="text-gray-900">{client.phone}</p>
+              </div>
+            )}
+
+            {client.company && (
+              <div>
+                <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
+                  <Building2 className="h-4 w-4" />
+                  Entreprise
+                </p>
+                <p className="text-gray-900">{client.company}</p>
+              </div>
+            )}
+
+            {client.address && (
+              <div>
+                <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
+                  <MapPin className="h-4 w-4" />
+                  Adresse
+                </p>
+                <p className="text-gray-900">{client.address}</p>
+              </div>
+            )}
+          </div>
+
+          {client.notes && (
+            <div className="mt-6 pt-6 border-t">
+              <p className="text-sm font-medium text-gray-500 mb-2">Notes</p>
+              <p className="text-gray-900 whitespace-pre-wrap">{client.notes}</p>
+            </div>
+          )}
+
+          {client.seoContext && (
+            <div className="mt-6 pt-6 border-t">
+              <p className="text-sm font-medium text-gray-500 mb-2 flex items-center gap-1">
+                <FileText className="h-4 w-4" />
+                Contexte SEO
+              </p>
+              <p className="text-gray-900 whitespace-pre-wrap">{client.seoContext}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Onglets pour projets, tâches, produits, contacts */}
+      <Tabs defaultValue="projects" className="w-full">
+        <TabsList>
+          <TabsTrigger value="projects">
+            <FolderOpen className="h-4 w-4 mr-2" />
+            Projets ({clientProjects.length})
+          </TabsTrigger>
+          <TabsTrigger value="tasks">
+            <CheckSquare className="h-4 w-4 mr-2" />
+            Tâches ({clientTasks.length})
+          </TabsTrigger>
+          <TabsTrigger value="products">
+            <Package className="h-4 w-4 mr-2" />
+            Produits
+          </TabsTrigger>
+          <TabsTrigger value="contacts">
+            <Users className="h-4 w-4 mr-2" />
+            Contacts
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="projects" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Projets assignés</h3>
+          </div>
+          {clientProjects.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-gray-500">
+                Aucun projet assigné à ce client
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {clientProjects.map((project) => (
+                <Card key={project.id} className="cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={() => setLocation(`/projects/${project.id}`)}
+                  data-testid={`card-project-${project.id}`}
+                >
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: project.color }}
+                      />
+                      {project.name}
+                    </CardTitle>
+                  </CardHeader>
+                  {project.description && (
+                    <CardContent>
+                      <p className="text-sm text-gray-600">{project.description}</p>
+                    </CardContent>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="tasks" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Tâches assignées</h3>
+          </div>
+          {clientTasks.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-gray-500">
+                Aucune tâche assignée à ce client
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {clientTasks.map((task) => (
+                <Card key={task.id} data-testid={`card-task-${task.id}`}>
+                  <CardContent className="py-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-900">{task.title}</p>
+                        {task.description && (
+                          <p className="text-sm text-gray-600 mt-1">{task.description}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline">{task.status}</Badge>
+                        <Badge variant="outline">{task.priority}</Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="products" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Produits assignés</h3>
+            <Button
+              onClick={() => setProductAssignmentOpen(true)}
+              data-testid="button-assign-products"
+            >
+              <Package className="h-4 w-4 mr-2" />
+              Gérer les produits
+            </Button>
+          </div>
+          <Card>
+            <CardContent className="py-8 text-center text-gray-500">
+              Cliquez sur "Gérer les produits" pour assigner des produits à ce client
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="contacts" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Contacts liés</h3>
+            <Button
+              onClick={() => setContactsModalOpen(true)}
+              data-testid="button-manage-contacts"
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Gérer les contacts
+            </Button>
+          </div>
+          <Card>
+            <CardContent className="py-8 text-center text-gray-500">
+              Cliquez sur "Gérer les contacts" pour voir et modifier les contacts
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Modal d'édition */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Modifier le client</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nom *</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={editForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="email" data-testid="input-email" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Téléphone</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-phone" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={editForm.control}
+                name="company"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Entreprise</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-company" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Adresse</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} data-testid="input-address" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Statut</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="active">Actif</SelectItem>
+                        <SelectItem value="inactive">Inactif</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Notes</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} rows={3} data-testid="input-notes" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="seoContext"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contexte SEO</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} rows={3} data-testid="input-seo-context" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsEditModalOpen(false)}
+                  data-testid="button-cancel"
+                >
+                  Annuler
+                </Button>
+                <Button type="submit" data-testid="button-save">
+                  Enregistrer
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modals pour produits et contacts */}
+      {productAssignmentOpen && (
+        <ProductAssignmentModal
+          client={client}
+          onClose={() => setProductAssignmentOpen(false)}
+        />
+      )}
+
+      {contactsModalOpen && (
+        <ClientContactsModal
+          client={client}
+          onClose={() => setContactsModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

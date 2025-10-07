@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth.tsx";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Clients from "@/pages/Clients";
+import ClientDetail from "@/pages/ClientDetail";
 import Products from "@/pages/Products";
 import Calendar from "@/pages/Calendar";
 import { Spaces } from "@/pages/Spaces";
@@ -58,6 +59,7 @@ function Router() {
         <Route path="/calendar" component={Calendar} />
         <Route path="/team" component={Team} />
         <Route path="/clients" component={Clients} />
+        <Route path="/clients/:id" component={ClientDetail} />
         <Route path="/products" component={Products} />
         <Route path="/seo-content" component={SeoContent} />
         <Route path="/webhook-integration" component={WebhookIntegration} />
