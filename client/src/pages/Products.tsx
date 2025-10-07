@@ -106,7 +106,7 @@ export default function Products() {
       if (!response.ok) {
         throw new Error("Failed to delete product");
       }
-      return response.json();
+      return null;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
