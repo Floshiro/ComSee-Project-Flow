@@ -17,6 +17,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 type ProductOption = {
   name: string;
   price?: number;
+  productionTime?: number;
 };
 
 export default function Products() {
@@ -284,7 +285,7 @@ export default function Products() {
                 <Label>Options</Label>
                 <div className="space-y-2">
                   {(createForm.watch("options") || []).map((option, index: number) => (
-                    <div key={index} className="flex gap-2">
+                    <div key={index} className="grid grid-cols-[2fr,1fr,1fr,auto] gap-2">
                       <Input
                         placeholder="Nom de l'option"
                         value={option.name}
@@ -297,11 +298,21 @@ export default function Products() {
                       <Input
                         type="number"
                         step="0.01"
-                        placeholder="Prix (optionnel)"
+                        placeholder="Prix (€)"
                         value={option.price || ""}
                         onChange={(e) => {
                           const options = createForm.watch("options") || [];
                           options[index] = { ...options[index], price: e.target.value ? parseFloat(e.target.value) : undefined };
+                          createForm.setValue("options", options);
+                        }}
+                      />
+                      <Input
+                        type="number"
+                        placeholder="Temps (h)"
+                        value={option.productionTime || ""}
+                        onChange={(e) => {
+                          const options = createForm.watch("options") || [];
+                          options[index] = { ...options[index], productionTime: e.target.value ? parseInt(e.target.value) : undefined };
                           createForm.setValue("options", options);
                         }}
                       />
@@ -441,7 +452,9 @@ export default function Products() {
                         <ul className="ml-4 list-disc">
                           {(product.options as ProductOption[]).map((option, index) => (
                             <li key={index}>
-                              {option.name} {option.price ? `(+${option.price.toFixed(2)} €)` : ''}
+                              {option.name}
+                              {option.price && ` (+${option.price.toFixed(2)} €)`}
+                              {option.productionTime && ` • ${option.productionTime}h`}
                             </li>
                           ))}
                         </ul>
@@ -524,7 +537,7 @@ export default function Products() {
                 <Label>Options</Label>
                 <div className="space-y-2">
                   {(editForm.watch("options") || []).map((option, index: number) => (
-                    <div key={index} className="flex gap-2">
+                    <div key={index} className="grid grid-cols-[2fr,1fr,1fr,auto] gap-2">
                       <Input
                         placeholder="Nom de l'option"
                         value={option.name}
@@ -537,11 +550,21 @@ export default function Products() {
                       <Input
                         type="number"
                         step="0.01"
-                        placeholder="Prix (optionnel)"
+                        placeholder="Prix (€)"
                         value={option.price || ""}
                         onChange={(e) => {
                           const options = editForm.watch("options") || [];
                           options[index] = { ...options[index], price: e.target.value ? parseFloat(e.target.value) : undefined };
+                          editForm.setValue("options", options);
+                        }}
+                      />
+                      <Input
+                        type="number"
+                        placeholder="Temps (h)"
+                        value={option.productionTime || ""}
+                        onChange={(e) => {
+                          const options = editForm.watch("options") || [];
+                          options[index] = { ...options[index], productionTime: e.target.value ? parseInt(e.target.value) : undefined };
                           editForm.setValue("options", options);
                         }}
                       />
