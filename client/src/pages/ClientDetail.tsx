@@ -27,7 +27,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient, type Project, type Task } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { ProductAssignmentModal } from "@/components/ProductAssignmentModal";
 import { ClientContactsModal } from "@/components/ClientContactsModal";
@@ -40,6 +40,7 @@ export default function ClientDetail() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [productAssignmentOpen, setProductAssignmentOpen] = useState(false);
   const [contactsModalOpen, setContactsModalOpen] = useState(false);
+  const lastInitializedClientId = useRef<number | null>(null);
 
   // Récupérer les détails du client
   const { data: client, isLoading: clientLoading } = useQuery<Client>({
@@ -92,18 +93,21 @@ export default function ClientDetail() {
   });
 
   // Mettre à jour les valeurs par défaut quand le client est chargé
-  if (client && !editForm.formState.isDirty) {
-    editForm.reset({
-      name: client.name,
-      email: client.email ?? "",
-      phone: client.phone ?? "",
-      company: client.company ?? "",
-      address: client.address ?? "",
-      status: client.status,
-      notes: client.notes ?? "",
-      seoContext: client.seoContext ?? "",
-    });
-  }
+  useEffect(() => {
+    if (client && client.id !== lastInitializedClientId.current) {
+      lastInitializedClientId.current = client.id;
+      editForm.reset({
+        name: client.name,
+        email: client.email ?? "",
+        phone: client.phone ?? "",
+        company: client.company ?? "",
+        address: client.address ?? "",
+        status: client.status,
+        notes: client.notes ?? "",
+        seoContext: client.seoContext ?? "",
+      });
+    }
+  }, [client]);
 
   // Mutation pour modifier le client
   const updateClientMutation = useMutation({
