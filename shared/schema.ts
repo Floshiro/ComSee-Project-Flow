@@ -173,6 +173,7 @@ export const products = pgTable("products", {
   price: numeric("price", { precision: 10, scale: 2 }), // Prix avec 2 décimales
   productionTime: integer("production_time"), // Temps de production (valeur numérique)
   productionTimeUnit: varchar("production_time_unit"), // Unité: 'minutes', 'hours', 'days'
+  isRecurring: boolean("is_recurring").default(false), // Produit récurrent (mensuel) ou ponctuel
   options: jsonb("options"), // Options flexibles (ex: [{name: "Option 1", price: 10.00, productionTime: 24, productionTimeUnit: 'hours'}, ...])
   status: varchar("status").notNull().default("active"), // active, inactive, discontinued
   ownerId: varchar("owner_id").notNull(),
@@ -423,7 +424,9 @@ export const insertProductSchema = createInsertSchema(products).omit({ id: true,
   options: z.array(z.object({
     name: z.string(),
     price: z.number().optional(),
-  })).optional().nullable(), // Array d'options avec nom et prix optionnel
+    productionTime: z.number().optional(),
+    productionTimeUnit: z.enum(['minutes', 'hours', 'days']).optional(),
+  })).optional().nullable(), // Array d'options avec nom, prix, temps de production et unité
 });
 export const insertClientProductSchema = createInsertSchema(clientProducts).omit({ id: true, assignedAt: true });
 export const insertDiscoveryFieldConfigSchema = createInsertSchema(discoveryFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });

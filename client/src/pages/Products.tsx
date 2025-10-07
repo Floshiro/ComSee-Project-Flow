@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Package, Edit, Trash2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Search, Plus, Package, Edit, Trash2, RotateCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -134,6 +135,7 @@ export default function Products() {
       price: null,
       productionTime: null,
       productionTimeUnit: "hours",
+      isRecurring: false,
       options: [],
       status: "active",
       ownerId: "demo-user",
@@ -148,6 +150,7 @@ export default function Products() {
       price: null,
       productionTime: null,
       productionTimeUnit: "hours",
+      isRecurring: false,
       options: [],
       status: "active",
       ownerId: "demo-user",
@@ -173,6 +176,7 @@ export default function Products() {
       price: product.price ? parseFloat(product.price) : null,
       productionTime: product.productionTime || null,
       productionTimeUnit: product.productionTimeUnit || "hours",
+      isRecurring: product.isRecurring || false,
       options: (product.options as ProductOption[]) || [],
       status: product.status,
       ownerId: product.ownerId,
@@ -400,6 +404,17 @@ export default function Products() {
                   </Button>
                 </div>
               </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={createForm.watch("isRecurring") || false}
+                  onCheckedChange={(checked) => createForm.setValue("isRecurring", checked)}
+                  id="isRecurring"
+                />
+                <Label htmlFor="isRecurring" className="flex items-center gap-2 cursor-pointer">
+                  <RotateCw className="h-4 w-4" />
+                  Produit récurrent (mensuel)
+                </Label>
+              </div>
               <div>
                 <Label htmlFor="status">Statut</Label>
                 <Select
@@ -481,10 +496,18 @@ export default function Products() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Badge className={getStatusColor(product.status)}>
-                        {getStatusLabel(product.status)}
-                      </Badge>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex gap-2">
+                        <Badge className={getStatusColor(product.status)}>
+                          {getStatusLabel(product.status)}
+                        </Badge>
+                        {product.isRecurring && (
+                          <Badge className="bg-blue-100 text-blue-800 flex items-center gap-1">
+                            <RotateCw className="h-3 w-3" />
+                            Récurrent
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                     {product.category && (
                       <p className="text-sm text-gray-600 flex items-center">
@@ -500,7 +523,7 @@ export default function Products() {
                     )}
                     {product.productionTime && (
                       <p className="text-sm text-gray-600">
-                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} {getTimeUnitLabel(product.productionTimeUnit, product.productionTime)}</span>
+                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} {getTimeUnitLabel(product.productionTimeUnit ?? undefined, product.productionTime)}</span>
                       </p>
                     )}
                     {product.options && Array.isArray(product.options) && (product.options as ProductOption[]).length > 0 && (
@@ -511,7 +534,7 @@ export default function Products() {
                             <li key={index}>
                               {option.name}
                               {option.price && ` (+${option.price.toFixed(2)} €)`}
-                              {option.productionTime && ` • ${option.productionTime} ${getTimeUnitLabel(option.productionTimeUnit, option.productionTime)}`}
+                              {option.productionTime && ` • ${option.productionTime} ${getTimeUnitLabel(option.productionTimeUnit ?? undefined, option.productionTime)}`}
                             </li>
                           ))}
                         </ul>
@@ -687,6 +710,17 @@ export default function Products() {
                     Ajouter une option
                   </Button>
                 </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={editForm.watch("isRecurring") || false}
+                  onCheckedChange={(checked) => editForm.setValue("isRecurring", checked)}
+                  id="edit-isRecurring"
+                />
+                <Label htmlFor="edit-isRecurring" className="flex items-center gap-2 cursor-pointer">
+                  <RotateCw className="h-4 w-4" />
+                  Produit récurrent (mensuel)
+                </Label>
               </div>
               <div>
                 <Label htmlFor="edit-status">Statut</Label>
