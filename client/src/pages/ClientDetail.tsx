@@ -21,7 +21,8 @@ import {
   CheckSquare,
   Package,
   Users,
-  FileText
+  FileText,
+  Info
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -318,6 +319,14 @@ export default function ClientDetail() {
             <Users className="h-4 w-4 mr-2" />
             Contacts
           </TabsTrigger>
+          <TabsTrigger value="compte-rendu">
+            <FileText className="h-4 w-4 mr-2" />
+            Compte rendu
+          </TabsTrigger>
+          <TabsTrigger value="infos">
+            <Info className="h-4 w-4 mr-2" />
+            Infos
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="projects" className="space-y-4">
@@ -423,6 +432,32 @@ export default function ClientDetail() {
           <Card>
             <CardContent className="py-8 text-center text-gray-500">
               Cliquez sur "Gérer les contacts" pour voir et modifier les contacts
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="compte-rendu" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Compte rendu</h3>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <p className="text-gray-600">
+                Section compte rendu pour le client {client.name}
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="infos" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Informations complémentaires</h3>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <p className="text-gray-600">
+                Section informations complémentaires pour le client {client.name}
+              </p>
             </CardContent>
           </Card>
         </TabsContent>
