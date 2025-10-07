@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2 } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2, User } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
