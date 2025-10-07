@@ -269,14 +269,14 @@ export default function Products() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="productionTime">Temps de production (jours)</Label>
+                  <Label htmlFor="productionTime">Temps de production (heures)</Label>
                   <Input
                     id="productionTime"
                     type="number"
                     {...createForm.register("productionTime", { 
                       setValueAs: (v) => v === "" ? null : parseInt(v) 
                     })}
-                    placeholder="Ex: 5"
+                    placeholder="Ex: 24"
                   />
                 </div>
               </div>
@@ -432,7 +432,7 @@ export default function Products() {
                     )}
                     {product.productionTime && (
                       <p className="text-sm text-gray-600">
-                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} jour{product.productionTime > 1 ? 's' : ''}</span>
+                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} heure{product.productionTime > 1 ? 's' : ''}</span>
                       </p>
                     )}
                     {product.options && Array.isArray(product.options) && (product.options as ProductOption[]).length > 0 && (
@@ -509,14 +509,14 @@ export default function Products() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-productionTime">Temps de production (jours)</Label>
+                  <Label htmlFor="edit-productionTime">Temps de production (heures)</Label>
                   <Input
                     id="edit-productionTime"
                     type="number"
                     {...editForm.register("productionTime", { 
                       setValueAs: (v) => v === "" ? null : parseInt(v) 
                     })}
-                    placeholder="Ex: 5"
+                    placeholder="Ex: 24"
                   />
                 </div>
               </div>
