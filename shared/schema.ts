@@ -171,8 +171,9 @@ export const products = pgTable("products", {
   description: text("description"),
   category: varchar("category"),
   price: numeric("price", { precision: 10, scale: 2 }), // Prix avec 2 décimales
-  productionTime: integer("production_time"), // Temps de production en heures
-  options: jsonb("options"), // Options flexibles (ex: [{name: "Option 1", price: 10.00}, ...])
+  productionTime: integer("production_time"), // Temps de production (valeur numérique)
+  productionTimeUnit: varchar("production_time_unit"), // Unité: 'minutes', 'hours', 'days'
+  options: jsonb("options"), // Options flexibles (ex: [{name: "Option 1", price: 10.00, productionTime: 24, productionTimeUnit: 'hours'}, ...])
   status: varchar("status").notNull().default("active"), // active, inactive, discontinued
   ownerId: varchar("owner_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),

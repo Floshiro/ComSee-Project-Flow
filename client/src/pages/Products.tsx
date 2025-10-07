@@ -18,6 +18,7 @@ type ProductOption = {
   name: string;
   price?: number;
   productionTime?: number;
+  productionTimeUnit?: 'minutes' | 'hours' | 'days';
 };
 
 export default function Products() {
@@ -132,6 +133,7 @@ export default function Products() {
       category: "",
       price: null,
       productionTime: null,
+      productionTimeUnit: "hours",
       options: [],
       status: "active",
       ownerId: "demo-user",
@@ -145,6 +147,7 @@ export default function Products() {
       category: "",
       price: null,
       productionTime: null,
+      productionTimeUnit: "hours",
       options: [],
       status: "active",
       ownerId: "demo-user",
@@ -169,6 +172,7 @@ export default function Products() {
       category: product.category || "",
       price: product.price ? parseFloat(product.price) : null,
       productionTime: product.productionTime || null,
+      productionTimeUnit: product.productionTimeUnit || "hours",
       options: (product.options as ProductOption[]) || [],
       status: product.status,
       ownerId: product.ownerId,
@@ -205,6 +209,20 @@ export default function Products() {
       case "inactive": return "Inactif";
       case "discontinued": return "Discontinué";
       default: return status;
+    }
+  };
+
+  const getTimeUnitLabel = (unit: string | undefined, value: number) => {
+    if (!unit) unit = "hours";
+    switch (unit) {
+      case "minutes":
+        return value > 1 ? "minutes" : "minute";
+      case "hours":
+        return value > 1 ? "heures" : "heure";
+      case "days":
+        return value > 1 ? "jours" : "jour";
+      default:
+        return unit;
     }
   };
 
@@ -270,22 +288,38 @@ export default function Products() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="productionTime">Temps de production (heures)</Label>
-                  <Input
-                    id="productionTime"
-                    type="number"
-                    {...createForm.register("productionTime", { 
-                      setValueAs: (v) => v === "" ? null : parseInt(v) 
-                    })}
-                    placeholder="Ex: 24"
-                  />
+                  <Label htmlFor="productionTime">Temps de production</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="productionTime"
+                      type="number"
+                      {...createForm.register("productionTime", { 
+                        setValueAs: (v) => v === "" ? null : parseInt(v) 
+                      })}
+                      placeholder="Ex: 24"
+                      className="flex-1"
+                    />
+                    <Select
+                      value={createForm.watch("productionTimeUnit") || "hours"}
+                      onValueChange={(value) => createForm.setValue("productionTimeUnit", value)}
+                    >
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="minutes">Minutes</SelectItem>
+                        <SelectItem value="hours">Heures</SelectItem>
+                        <SelectItem value="days">Jours</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
               <div>
                 <Label>Options</Label>
                 <div className="space-y-2">
                   {(createForm.watch("options") || []).map((option, index: number) => (
-                    <div key={index} className="grid grid-cols-[2fr,1fr,1fr,auto] gap-2">
+                    <div key={index} className="grid grid-cols-[2fr,1fr,1.5fr,auto] gap-2">
                       <Input
                         placeholder="Nom de l'option"
                         value={option.name}
@@ -306,16 +340,36 @@ export default function Products() {
                           createForm.setValue("options", options);
                         }}
                       />
-                      <Input
-                        type="number"
-                        placeholder="Temps (h)"
-                        value={option.productionTime || ""}
-                        onChange={(e) => {
-                          const options = createForm.watch("options") || [];
-                          options[index] = { ...options[index], productionTime: e.target.value ? parseInt(e.target.value) : undefined };
-                          createForm.setValue("options", options);
-                        }}
-                      />
+                      <div className="flex gap-1">
+                        <Input
+                          type="number"
+                          placeholder="Temps"
+                          value={option.productionTime || ""}
+                          onChange={(e) => {
+                            const options = createForm.watch("options") || [];
+                            options[index] = { ...options[index], productionTime: e.target.value ? parseInt(e.target.value) : undefined };
+                            createForm.setValue("options", options);
+                          }}
+                          className="flex-1"
+                        />
+                        <Select
+                          value={option.productionTimeUnit || "hours"}
+                          onValueChange={(value: 'minutes' | 'hours' | 'days') => {
+                            const options = createForm.watch("options") || [];
+                            options[index] = { ...options[index], productionTimeUnit: value };
+                            createForm.setValue("options", options);
+                          }}
+                        >
+                          <SelectTrigger className="w-20">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="minutes">min</SelectItem>
+                            <SelectItem value="hours">h</SelectItem>
+                            <SelectItem value="days">j</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <Button
                         type="button"
                         variant="ghost"
@@ -443,7 +497,7 @@ export default function Products() {
                     )}
                     {product.productionTime && (
                       <p className="text-sm text-gray-600">
-                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} heure{product.productionTime > 1 ? 's' : ''}</span>
+                        ⏱️ Temps de production : <span className="font-medium">{product.productionTime} {getTimeUnitLabel(product.productionTimeUnit, product.productionTime)}</span>
                       </p>
                     )}
                     {product.options && Array.isArray(product.options) && (product.options as ProductOption[]).length > 0 && (
@@ -454,7 +508,7 @@ export default function Products() {
                             <li key={index}>
                               {option.name}
                               {option.price && ` (+${option.price.toFixed(2)} €)`}
-                              {option.productionTime && ` • ${option.productionTime}h`}
+                              {option.productionTime && ` • ${option.productionTime} ${getTimeUnitLabel(option.productionTimeUnit, option.productionTime)}`}
                             </li>
                           ))}
                         </ul>
@@ -522,22 +576,38 @@ export default function Products() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-productionTime">Temps de production (heures)</Label>
-                  <Input
-                    id="edit-productionTime"
-                    type="number"
-                    {...editForm.register("productionTime", { 
-                      setValueAs: (v) => v === "" ? null : parseInt(v) 
-                    })}
-                    placeholder="Ex: 24"
-                  />
+                  <Label htmlFor="edit-productionTime">Temps de production</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="edit-productionTime"
+                      type="number"
+                      {...editForm.register("productionTime", { 
+                        setValueAs: (v) => v === "" ? null : parseInt(v) 
+                      })}
+                      placeholder="Ex: 24"
+                      className="flex-1"
+                    />
+                    <Select
+                      value={editForm.watch("productionTimeUnit") || "hours"}
+                      onValueChange={(value) => editForm.setValue("productionTimeUnit", value)}
+                    >
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="minutes">Minutes</SelectItem>
+                        <SelectItem value="hours">Heures</SelectItem>
+                        <SelectItem value="days">Jours</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
               <div>
                 <Label>Options</Label>
                 <div className="space-y-2">
                   {(editForm.watch("options") || []).map((option, index: number) => (
-                    <div key={index} className="grid grid-cols-[2fr,1fr,1fr,auto] gap-2">
+                    <div key={index} className="grid grid-cols-[2fr,1fr,1.5fr,auto] gap-2">
                       <Input
                         placeholder="Nom de l'option"
                         value={option.name}
@@ -558,16 +628,36 @@ export default function Products() {
                           editForm.setValue("options", options);
                         }}
                       />
-                      <Input
-                        type="number"
-                        placeholder="Temps (h)"
-                        value={option.productionTime || ""}
-                        onChange={(e) => {
-                          const options = editForm.watch("options") || [];
-                          options[index] = { ...options[index], productionTime: e.target.value ? parseInt(e.target.value) : undefined };
-                          editForm.setValue("options", options);
-                        }}
-                      />
+                      <div className="flex gap-1">
+                        <Input
+                          type="number"
+                          placeholder="Temps"
+                          value={option.productionTime || ""}
+                          onChange={(e) => {
+                            const options = editForm.watch("options") || [];
+                            options[index] = { ...options[index], productionTime: e.target.value ? parseInt(e.target.value) : undefined };
+                            editForm.setValue("options", options);
+                          }}
+                          className="flex-1"
+                        />
+                        <Select
+                          value={option.productionTimeUnit || "hours"}
+                          onValueChange={(value: 'minutes' | 'hours' | 'days') => {
+                            const options = editForm.watch("options") || [];
+                            options[index] = { ...options[index], productionTimeUnit: value };
+                            editForm.setValue("options", options);
+                          }}
+                        >
+                          <SelectTrigger className="w-20">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="minutes">min</SelectItem>
+                            <SelectItem value="hours">h</SelectItem>
+                            <SelectItem value="days">j</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <Button
                         type="button"
                         variant="ghost"
