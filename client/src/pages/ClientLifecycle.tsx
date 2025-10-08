@@ -1505,9 +1505,19 @@ export default function ClientLifecycle() {
                       control={form.control}
                       name="selectedProducts"
                       render={({ field }) => {
-                        const selectedIds = field.value ? JSON.parse(field.value) : [];
+                        const parseSelectedIds = (value: string | undefined): number[] => {
+                          if (!value || value.trim() === '') return [];
+                          try {
+                            const parsed = JSON.parse(value);
+                            return Array.isArray(parsed) ? parsed : [];
+                          } catch {
+                            return [];
+                          }
+                        };
+                        
+                        const selectedIds = parseSelectedIds(field.value);
                         const handleProductToggle = (productId: number) => {
-                          const currentIds = field.value ? JSON.parse(field.value) : [];
+                          const currentIds = parseSelectedIds(field.value);
                           const newIds = currentIds.includes(productId)
                             ? currentIds.filter((id: number) => id !== productId)
                             : [...currentIds, productId];
@@ -1815,7 +1825,14 @@ export default function ClientLifecycle() {
                       <div className="mt-2 space-y-2">
                         {(() => {
                           try {
-                            const productIds = JSON.parse(viewingLifecycle.selectedProducts);
+                            const value = viewingLifecycle.selectedProducts;
+                            if (!value || value.trim() === '') {
+                              return <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>;
+                            }
+                            const productIds = JSON.parse(value);
+                            if (!Array.isArray(productIds)) {
+                              return <p className="text-sm text-gray-500">(Données invalides)</p>;
+                            }
                             const selectedProducts = products.filter(p => productIds.includes(p.id));
                             return selectedProducts.length > 0 ? (
                               selectedProducts.map(product => (
