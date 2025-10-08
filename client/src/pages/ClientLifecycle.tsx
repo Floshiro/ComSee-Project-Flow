@@ -332,6 +332,7 @@ export default function ClientLifecycle() {
       priority: "medium",
       title: "",
       description: "",
+      selectedProducts: "",
     },
   });
 
@@ -458,6 +459,9 @@ export default function ClientLifecycle() {
   });
 
   const onSubmit = (data: ClientLifecycleForm) => {
+    console.log("Form submitted with data:", data);
+    console.log("selectedProducts value:", data.selectedProducts);
+    
     if (editingLifecycle) {
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
     } else {
