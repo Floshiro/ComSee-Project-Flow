@@ -630,17 +630,124 @@ export default function ClientDetail() {
                       .map((doc) => (
                         <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
                           <CardContent className="p-4">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
                                 <h5 className="font-medium text-gray-900">{doc.title}</h5>
-                                {doc.description && (
-                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
-                                )}
-                                <div className="flex flex-col items-start gap-2 mt-2">
-                                  <Badge variant="outline">{doc.status}</Badge>
-                                  <Badge variant="outline">{doc.priority}</Badge>
-                                </div>
+                                <Badge variant="outline">{doc.status}</Badge>
+                                <Badge variant="outline">{doc.priority}</Badge>
                               </div>
+                              
+                              {doc.description && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Description : </span>
+                                  <span className="text-sm text-gray-600">{doc.description}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessContext && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Contexte métier : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessContext}</span>
+                                </div>
+                              )}
+                              
+                              {doc.objectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs : </span>
+                                  <span className="text-sm text-gray-600">{doc.objectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.budget && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Budget : </span>
+                                  <span className="text-sm text-gray-600">{doc.budget}</span>
+                                </div>
+                              )}
+                              
+                              {doc.timeline && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Timeline : </span>
+                                  <span className="text-sm text-gray-600">{doc.timeline}</span>
+                                </div>
+                              )}
+                              
+                              {doc.contactPerson && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Personne de contact : </span>
+                                  <span className="text-sm text-gray-600">{doc.contactPerson}</span>
+                                </div>
+                              )}
+                              
+                              {doc.companyPresentation && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Présentation entreprise : </span>
+                                  <span className="text-sm text-gray-600">{doc.companyPresentation}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessObjectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs business : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessObjectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentProblem && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Problème actuel : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentProblem}</span>
+                                </div>
+                              )}
+                              
+                              {doc.longTermVision && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Vision long terme : </span>
+                                  <span className="text-sm text-gray-600">{doc.longTermVision}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainTargets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Cibles principales : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainTargets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainProductsServices && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Produits/Services principaux : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainProductsServices}</span>
+                                </div>
+                              )}
+                              
+                              {doc.uniqueDifferentiators && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Différenciateurs uniques : </span>
+                                  <span className="text-sm text-gray-600">{doc.uniqueDifferentiators}</span>
+                                </div>
+                              )}
+                              
+                              {doc.existingBrandingAssets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Assets de branding existants : </span>
+                                  <span className="text-sm text-gray-600">{doc.existingBrandingAssets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentWebState && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">État actuel du site web : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentWebState}</span>
+                                </div>
+                              )}
+                              
+                              {doc.expectedFeatures && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Fonctionnalités attendues : </span>
+                                  <span className="text-sm text-gray-600">{doc.expectedFeatures}</span>
+                                </div>
+                              )}
                             </div>
                           </CardContent>
                         </Card>
@@ -662,17 +769,124 @@ export default function ClientDetail() {
                       .map((doc) => (
                         <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
                           <CardContent className="p-4">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
                                 <h5 className="font-medium text-gray-900">{doc.title}</h5>
-                                {doc.description && (
-                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
-                                )}
-                                <div className="flex flex-col items-start gap-2 mt-2">
-                                  <Badge variant="outline">{doc.status}</Badge>
-                                  <Badge variant="outline">{doc.priority}</Badge>
-                                </div>
+                                <Badge variant="outline">{doc.status}</Badge>
+                                <Badge variant="outline">{doc.priority}</Badge>
                               </div>
+                              
+                              {doc.description && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Description : </span>
+                                  <span className="text-sm text-gray-600">{doc.description}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessContext && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Contexte métier : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessContext}</span>
+                                </div>
+                              )}
+                              
+                              {doc.objectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs : </span>
+                                  <span className="text-sm text-gray-600">{doc.objectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.budget && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Budget : </span>
+                                  <span className="text-sm text-gray-600">{doc.budget}</span>
+                                </div>
+                              )}
+                              
+                              {doc.timeline && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Timeline : </span>
+                                  <span className="text-sm text-gray-600">{doc.timeline}</span>
+                                </div>
+                              )}
+                              
+                              {doc.contactPerson && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Personne de contact : </span>
+                                  <span className="text-sm text-gray-600">{doc.contactPerson}</span>
+                                </div>
+                              )}
+                              
+                              {doc.companyPresentation && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Présentation entreprise : </span>
+                                  <span className="text-sm text-gray-600">{doc.companyPresentation}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessObjectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs business : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessObjectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentProblem && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Problème actuel : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentProblem}</span>
+                                </div>
+                              )}
+                              
+                              {doc.longTermVision && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Vision long terme : </span>
+                                  <span className="text-sm text-gray-600">{doc.longTermVision}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainTargets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Cibles principales : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainTargets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainProductsServices && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Produits/Services principaux : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainProductsServices}</span>
+                                </div>
+                              )}
+                              
+                              {doc.uniqueDifferentiators && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Différenciateurs uniques : </span>
+                                  <span className="text-sm text-gray-600">{doc.uniqueDifferentiators}</span>
+                                </div>
+                              )}
+                              
+                              {doc.existingBrandingAssets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Assets de branding existants : </span>
+                                  <span className="text-sm text-gray-600">{doc.existingBrandingAssets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentWebState && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">État actuel du site web : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentWebState}</span>
+                                </div>
+                              )}
+                              
+                              {doc.expectedFeatures && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Fonctionnalités attendues : </span>
+                                  <span className="text-sm text-gray-600">{doc.expectedFeatures}</span>
+                                </div>
+                              )}
                             </div>
                           </CardContent>
                         </Card>
@@ -694,17 +908,124 @@ export default function ClientDetail() {
                       .map((doc) => (
                         <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
                           <CardContent className="p-4">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
                                 <h5 className="font-medium text-gray-900">{doc.title}</h5>
-                                {doc.description && (
-                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
-                                )}
-                                <div className="flex flex-col items-start gap-2 mt-2">
-                                  <Badge variant="outline">{doc.status}</Badge>
-                                  <Badge variant="outline">{doc.priority}</Badge>
-                                </div>
+                                <Badge variant="outline">{doc.status}</Badge>
+                                <Badge variant="outline">{doc.priority}</Badge>
                               </div>
+                              
+                              {doc.description && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Description : </span>
+                                  <span className="text-sm text-gray-600">{doc.description}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessContext && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Contexte métier : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessContext}</span>
+                                </div>
+                              )}
+                              
+                              {doc.objectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs : </span>
+                                  <span className="text-sm text-gray-600">{doc.objectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.budget && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Budget : </span>
+                                  <span className="text-sm text-gray-600">{doc.budget}</span>
+                                </div>
+                              )}
+                              
+                              {doc.timeline && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Timeline : </span>
+                                  <span className="text-sm text-gray-600">{doc.timeline}</span>
+                                </div>
+                              )}
+                              
+                              {doc.contactPerson && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Personne de contact : </span>
+                                  <span className="text-sm text-gray-600">{doc.contactPerson}</span>
+                                </div>
+                              )}
+                              
+                              {doc.companyPresentation && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Présentation entreprise : </span>
+                                  <span className="text-sm text-gray-600">{doc.companyPresentation}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessObjectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs business : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessObjectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentProblem && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Problème actuel : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentProblem}</span>
+                                </div>
+                              )}
+                              
+                              {doc.longTermVision && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Vision long terme : </span>
+                                  <span className="text-sm text-gray-600">{doc.longTermVision}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainTargets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Cibles principales : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainTargets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainProductsServices && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Produits/Services principaux : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainProductsServices}</span>
+                                </div>
+                              )}
+                              
+                              {doc.uniqueDifferentiators && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Différenciateurs uniques : </span>
+                                  <span className="text-sm text-gray-600">{doc.uniqueDifferentiators}</span>
+                                </div>
+                              )}
+                              
+                              {doc.existingBrandingAssets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Assets de branding existants : </span>
+                                  <span className="text-sm text-gray-600">{doc.existingBrandingAssets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentWebState && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">État actuel du site web : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentWebState}</span>
+                                </div>
+                              )}
+                              
+                              {doc.expectedFeatures && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Fonctionnalités attendues : </span>
+                                  <span className="text-sm text-gray-600">{doc.expectedFeatures}</span>
+                                </div>
+                              )}
                             </div>
                           </CardContent>
                         </Card>
@@ -726,17 +1047,124 @@ export default function ClientDetail() {
                       .map((doc) => (
                         <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
                           <CardContent className="p-4">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
                                 <h5 className="font-medium text-gray-900">{doc.title}</h5>
-                                {doc.description && (
-                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
-                                )}
-                                <div className="flex flex-col items-start gap-2 mt-2">
-                                  <Badge variant="outline">{doc.status}</Badge>
-                                  <Badge variant="outline">{doc.priority}</Badge>
-                                </div>
+                                <Badge variant="outline">{doc.status}</Badge>
+                                <Badge variant="outline">{doc.priority}</Badge>
                               </div>
+                              
+                              {doc.description && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Description : </span>
+                                  <span className="text-sm text-gray-600">{doc.description}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessContext && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Contexte métier : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessContext}</span>
+                                </div>
+                              )}
+                              
+                              {doc.objectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs : </span>
+                                  <span className="text-sm text-gray-600">{doc.objectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.budget && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Budget : </span>
+                                  <span className="text-sm text-gray-600">{doc.budget}</span>
+                                </div>
+                              )}
+                              
+                              {doc.timeline && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Timeline : </span>
+                                  <span className="text-sm text-gray-600">{doc.timeline}</span>
+                                </div>
+                              )}
+                              
+                              {doc.contactPerson && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Personne de contact : </span>
+                                  <span className="text-sm text-gray-600">{doc.contactPerson}</span>
+                                </div>
+                              )}
+                              
+                              {doc.companyPresentation && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Présentation entreprise : </span>
+                                  <span className="text-sm text-gray-600">{doc.companyPresentation}</span>
+                                </div>
+                              )}
+                              
+                              {doc.businessObjectives && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Objectifs business : </span>
+                                  <span className="text-sm text-gray-600">{doc.businessObjectives}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentProblem && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Problème actuel : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentProblem}</span>
+                                </div>
+                              )}
+                              
+                              {doc.longTermVision && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Vision long terme : </span>
+                                  <span className="text-sm text-gray-600">{doc.longTermVision}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainTargets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Cibles principales : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainTargets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.mainProductsServices && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Produits/Services principaux : </span>
+                                  <span className="text-sm text-gray-600">{doc.mainProductsServices}</span>
+                                </div>
+                              )}
+                              
+                              {doc.uniqueDifferentiators && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Différenciateurs uniques : </span>
+                                  <span className="text-sm text-gray-600">{doc.uniqueDifferentiators}</span>
+                                </div>
+                              )}
+                              
+                              {doc.existingBrandingAssets && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Assets de branding existants : </span>
+                                  <span className="text-sm text-gray-600">{doc.existingBrandingAssets}</span>
+                                </div>
+                              )}
+                              
+                              {doc.currentWebState && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">État actuel du site web : </span>
+                                  <span className="text-sm text-gray-600">{doc.currentWebState}</span>
+                                </div>
+                              )}
+                              
+                              {doc.expectedFeatures && (
+                                <div>
+                                  <span className="text-sm font-medium text-gray-700">Fonctionnalités attendues : </span>
+                                  <span className="text-sm text-gray-600">{doc.expectedFeatures}</span>
+                                </div>
+                              )}
                             </div>
                           </CardContent>
                         </Card>
