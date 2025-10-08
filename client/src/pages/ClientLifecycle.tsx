@@ -489,6 +489,14 @@ export default function ClientLifecycle() {
       budget: lifecycle.budget || "",
       timeline: lifecycle.timeline || "",
       contactPerson: lifecycle.contactPerson || "",
+      // Proposition fields
+      selectedProducts: lifecycle.selectedProducts || "",
+      proposedSolution: lifecycle.proposedSolution || "",
+      deliverables: lifecycle.deliverables || "",
+      pricing: lifecycle.pricing || "",
+      termsConditions: lifecycle.termsConditions || "",
+      validUntil: lifecycle.validUntil || "",
+      quoteNumber: lifecycle.quoteNumber || "",
       // Onboarding fields
       kickoffDate: lifecycle.kickoffDate || "",
       teamAssignment: lifecycle.teamAssignment || "",
@@ -562,6 +570,226 @@ export default function ClientLifecycle() {
   };
 
   const stats = getStageStats();
+
+  // Fonction pour générer un devis PDF
+  const generateQuotePDF = (lifecycle: any, client: any, selectedProducts: any[]) => {
+    const quoteWindow = window.open('', '_blank');
+    if (!quoteWindow) {
+      toast({
+        title: "Erreur",
+        description: "Impossible d'ouvrir une nouvelle fenêtre. Vérifiez les paramètres de votre navigateur.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const today = new Date().toLocaleDateString('fr-FR');
+    const clientName = client?.company || client?.name || 'Client';
+    
+    const html = `
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Devis - ${lifecycle.quoteNumber || 'N/A'}</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { 
+            font-family: Arial, sans-serif; 
+            line-height: 1.6; 
+            color: #333; 
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+          }
+          .header { 
+            border-bottom: 3px solid #3B82F6; 
+            padding-bottom: 20px; 
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+          }
+          .header h1 { color: #3B82F6; font-size: 32px; }
+          .header .quote-number { font-size: 14px; color: #666; margin-top: 5px; }
+          .header .date { text-align: right; color: #666; }
+          .section { margin-bottom: 30px; }
+          .section-title { 
+            font-size: 18px; 
+            font-weight: bold; 
+            color: #3B82F6; 
+            margin-bottom: 15px;
+            border-bottom: 2px solid #E5E7EB;
+            padding-bottom: 8px;
+          }
+          .client-info { background: #F3F4F6; padding: 15px; border-radius: 8px; }
+          .client-info p { margin-bottom: 5px; }
+          .products-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 10px;
+          }
+          .products-table th { 
+            background: #3B82F6; 
+            color: white; 
+            padding: 12px; 
+            text-align: left;
+            font-weight: 600;
+          }
+          .products-table td { 
+            padding: 12px; 
+            border-bottom: 1px solid #E5E7EB;
+          }
+          .products-table tr:hover { background: #F9FAFB; }
+          .info-block { 
+            background: #F9FAFB; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin-bottom: 15px;
+          }
+          .info-block h3 { 
+            font-size: 14px; 
+            font-weight: bold; 
+            color: #374151; 
+            margin-bottom: 8px;
+          }
+          .info-block p { 
+            font-size: 14px; 
+            color: #6B7280; 
+            white-space: pre-wrap;
+          }
+          .total { 
+            text-align: right; 
+            font-size: 20px; 
+            font-weight: bold; 
+            color: #3B82F6;
+            margin-top: 20px;
+          }
+          .footer { 
+            margin-top: 50px; 
+            padding-top: 20px; 
+            border-top: 2px solid #E5E7EB;
+            text-align: center;
+            color: #6B7280;
+            font-size: 12px;
+          }
+          @media print {
+            body { padding: 20px; }
+            .no-print { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <h1>PROPOSITION COMMERCIALE</h1>
+            <p class="quote-number">N° ${lifecycle.quoteNumber || 'N/A'}</p>
+          </div>
+          <div class="date">
+            <p><strong>Date :</strong> ${today}</p>
+            ${lifecycle.validUntil ? `<p><strong>Valide jusqu'au :</strong> ${new Date(lifecycle.validUntil).toLocaleDateString('fr-FR')}</p>` : ''}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Informations Client</div>
+          <div class="client-info">
+            <p><strong>Nom/Entreprise :</strong> ${clientName}</p>
+            ${client?.email ? `<p><strong>Email :</strong> ${client.email}</p>` : ''}
+            ${client?.phone ? `<p><strong>Téléphone :</strong> ${client.phone}</p>` : ''}
+            ${client?.address ? `<p><strong>Adresse :</strong> ${client.address}</p>` : ''}
+            ${lifecycle.contactPerson ? `<p><strong>Contact :</strong> ${lifecycle.contactPerson}</p>` : ''}
+          </div>
+        </div>
+
+        ${lifecycle.proposedSolution ? `
+        <div class="section">
+          <div class="section-title">Solution Proposée</div>
+          <div class="info-block">
+            <p>${lifecycle.proposedSolution}</p>
+          </div>
+        </div>
+        ` : ''}
+
+        ${selectedProducts.length > 0 ? `
+        <div class="section">
+          <div class="section-title">Produits / Services</div>
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Produit/Service</th>
+                <th>Catégorie</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${selectedProducts.map(product => `
+                <tr>
+                  <td><strong>${product.name}</strong></td>
+                  <td>${product.category || '-'}</td>
+                  <td>${product.description || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        ` : ''}
+
+        ${lifecycle.deliverables ? `
+        <div class="section">
+          <div class="section-title">Livrables</div>
+          <div class="info-block">
+            <p>${lifecycle.deliverables}</p>
+          </div>
+        </div>
+        ` : ''}
+
+        ${lifecycle.pricing ? `
+        <div class="section">
+          <div class="section-title">Tarification</div>
+          <div class="info-block">
+            <p>${lifecycle.pricing}</p>
+          </div>
+        </div>
+        ` : ''}
+
+        ${lifecycle.timeline ? `
+        <div class="section">
+          <div class="section-title">Timeline</div>
+          <div class="info-block">
+            <p>${lifecycle.timeline}</p>
+          </div>
+        </div>
+        ` : ''}
+
+        ${lifecycle.termsConditions ? `
+        <div class="section">
+          <div class="section-title">Conditions Générales</div>
+          <div class="info-block">
+            <p>${lifecycle.termsConditions}</p>
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="footer">
+          <p>Ce document a été généré le ${today}</p>
+          <p class="no-print" style="margin-top: 20px;">
+            <button onclick="window.print()" style="padding: 10px 20px; background: #3B82F6; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px;">
+              Imprimer / Enregistrer en PDF
+            </button>
+            <button onclick="window.close()" style="padding: 10px 20px; background: #6B7280; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; margin-left: 10px;">
+              Fermer
+            </button>
+          </p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    quoteWindow.document.write(html);
+    quoteWindow.document.close();
+  };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -1528,7 +1756,22 @@ export default function ClientLifecycle() {
               {/* Section Proposition */}
               {selectedViewSection === "quote" && (
                 <div className="space-y-4">
-                <h4 className="font-semibold text-lg">Informations Proposition</h4>
+                <div className="flex justify-between items-center">
+                  <h4 className="font-semibold text-lg">Informations Proposition</h4>
+                  <Button
+                    onClick={() => {
+                      const client = clients.find(c => c.id === viewingLifecycle.clientId);
+                      const productIds = viewingLifecycle.selectedProducts ? JSON.parse(viewingLifecycle.selectedProducts) : [];
+                      const selectedProducts = products.filter(p => productIds.includes(p.id));
+                      generateQuotePDF(viewingLifecycle, client, selectedProducts);
+                    }}
+                    variant="outline"
+                    data-testid="button-generate-quote-pdf"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Générer le devis PDF
+                  </Button>
+                </div>
                 <div className="space-y-3">
                   {viewingLifecycle.proposedSolution && (
                     <div>
