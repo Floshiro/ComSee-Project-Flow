@@ -41,6 +41,8 @@ export default function ClientDetail() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [productAssignmentOpen, setProductAssignmentOpen] = useState(false);
   const [contactsModalOpen, setContactsModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const lastInitializedClientId = useRef<number | null>(null);
 
   // Récupérer les détails du client
@@ -90,6 +92,8 @@ export default function ClientDetail() {
       status: "active",
       notes: "",
       seoContext: "",
+      reportContent: "",
+      additionalInfo: "",
     },
   });
 
@@ -106,6 +110,8 @@ export default function ClientDetail() {
         status: client.status,
         notes: client.notes ?? "",
         seoContext: client.seoContext ?? "",
+        reportContent: client.reportContent ?? "",
+        additionalInfo: client.additionalInfo ?? "",
       });
     }
   }, [client]);
@@ -141,6 +147,62 @@ export default function ClientDetail() {
   const onEditSubmit = (data: InsertClient) => {
     updateClientMutation.mutate(data);
   };
+
+  // Mutation pour le compte rendu
+  const updateReportMutation = useMutation({
+    mutationFn: async (reportContent: string) => {
+      const response = await fetch(`/api/clients/${clientId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reportContent }),
+      });
+      if (!response.ok) throw new Error("Failed to update report");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients", clientId] });
+      setIsReportModalOpen(false);
+      toast({
+        title: "Succès",
+        description: "Compte rendu mis à jour avec succès !",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Échec de la mise à jour du compte rendu.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutation pour les infos complémentaires
+  const updateInfoMutation = useMutation({
+    mutationFn: async (additionalInfo: string) => {
+      const response = await fetch(`/api/clients/${clientId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ additionalInfo }),
+      });
+      if (!response.ok) throw new Error("Failed to update info");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients", clientId] });
+      setIsInfoModalOpen(false);
+      toast({
+        title: "Succès",
+        description: "Informations complémentaires mises à jour avec succès !",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Échec de la mise à jour des informations.",
+        variant: "destructive",
+      });
+    },
+  });
 
   if (!clientId) {
     return (
@@ -439,12 +501,23 @@ export default function ClientDetail() {
         <TabsContent value="compte-rendu" className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-semibold">Compte rendu</h3>
+            <Button
+              onClick={() => setIsReportModalOpen(true)}
+              data-testid="button-edit-report"
+            >
+              <Edit className="h-4 w-4 mr-2" />
+              Modifier
+            </Button>
           </div>
           <Card>
             <CardContent className="py-8">
-              <p className="text-gray-600">
-                Section compte rendu pour le client {client.name}
-              </p>
+              {client.reportContent ? (
+                <div className="text-gray-900 whitespace-pre-wrap">{client.reportContent}</div>
+              ) : (
+                <p className="text-gray-500 text-center">
+                  Aucun compte rendu. Cliquez sur "Modifier" pour en ajouter un.
+                </p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -452,12 +525,23 @@ export default function ClientDetail() {
         <TabsContent value="infos" className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-semibold">Informations complémentaires</h3>
+            <Button
+              onClick={() => setIsInfoModalOpen(true)}
+              data-testid="button-edit-info"
+            >
+              <Edit className="h-4 w-4 mr-2" />
+              Modifier
+            </Button>
           </div>
           <Card>
             <CardContent className="py-8">
-              <p className="text-gray-600">
-                Section informations complémentaires pour le client {client.name}
-              </p>
+              {client.additionalInfo ? (
+                <div className="text-gray-900 whitespace-pre-wrap">{client.additionalInfo}</div>
+              ) : (
+                <p className="text-gray-500 text-center">
+                  Aucune information complémentaire. Cliquez sur "Modifier" pour en ajouter.
+                </p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -623,6 +707,78 @@ export default function ClientDetail() {
         client={client}
         onClose={() => setContactsModalOpen(false)}
       />
+
+      {/* Modal pour compte rendu */}
+      <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
+        <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle>Modifier le compte rendu</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const formData = new FormData(e.currentTarget);
+            const reportContent = formData.get("reportContent") as string;
+            updateReportMutation.mutate(reportContent);
+          }} className="space-y-4">
+            <Textarea
+              name="reportContent"
+              defaultValue={client.reportContent ?? ""}
+              rows={10}
+              placeholder="Saisissez le compte rendu..."
+              data-testid="input-report-content"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsReportModalOpen(false)}
+                data-testid="button-cancel-report"
+              >
+                Annuler
+              </Button>
+              <Button type="submit" data-testid="button-save-report">
+                Enregistrer
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal pour infos complémentaires */}
+      <Dialog open={isInfoModalOpen} onOpenChange={setIsInfoModalOpen}>
+        <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle>Modifier les informations complémentaires</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const formData = new FormData(e.currentTarget);
+            const additionalInfo = formData.get("additionalInfo") as string;
+            updateInfoMutation.mutate(additionalInfo);
+          }} className="space-y-4">
+            <Textarea
+              name="additionalInfo"
+              defaultValue={client.additionalInfo ?? ""}
+              rows={10}
+              placeholder="Saisissez les informations complémentaires..."
+              data-testid="input-additional-info"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsInfoModalOpen(false)}
+                data-testid="button-cancel-info"
+              >
+                Annuler
+              </Button>
+              <Button type="submit" data-testid="button-save-info">
+                Enregistrer
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
