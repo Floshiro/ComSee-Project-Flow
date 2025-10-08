@@ -161,7 +161,7 @@ const stageConfig = {
     description: "Analyse des besoins et contexte client"
   },
   quote: {
-    label: "Devis",
+    label: "Proposition",
     icon: FileText,
     color: "bg-yellow-100 text-yellow-800",
     description: "Proposition commerciale et pricing"
@@ -314,6 +314,15 @@ export default function ClientLifecycle() {
     queryKey: ["/api/discovery-field-configs"],
   });
   
+  // Récupérer les produits pour la sélection dans l'étape proposition
+  const { data: products = [] } = useQuery<{
+    id: number;
+    name: string;
+    description: string | null;
+    category: string | null;
+  }[]>({
+    queryKey: ["/api/products"],
+  });
 
   const form = useForm<ClientLifecycleForm>({
     resolver: zodResolver(clientLifecycleSchema),
@@ -1259,6 +1268,63 @@ export default function ClientLifecycle() {
                 </div>
               )}
 
+              {/* Section Proposition (Quote) */}
+              {form.watch("stage") === "quote" && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-4">Proposition commerciale</h3>
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="selectedProducts"
+                      render={({ field }) => {
+                        const selectedIds = field.value ? JSON.parse(field.value) : [];
+                        const handleProductToggle = (productId: number) => {
+                          const currentIds = field.value ? JSON.parse(field.value) : [];
+                          const newIds = currentIds.includes(productId)
+                            ? currentIds.filter((id: number) => id !== productId)
+                            : [...currentIds, productId];
+                          field.onChange(JSON.stringify(newIds));
+                        };
+
+                        return (
+                          <FormItem>
+                            <FormLabel>Produits/Services proposés</FormLabel>
+                            <div className="border rounded-lg p-4 space-y-3">
+                              {products.length === 0 ? (
+                                <p className="text-sm text-gray-500">Aucun produit disponible</p>
+                              ) : (
+                                products.map((product) => (
+                                  <div key={product.id} className="flex items-start space-x-3">
+                                    <Checkbox
+                                      id={`product-${product.id}`}
+                                      checked={selectedIds.includes(product.id)}
+                                      onCheckedChange={() => handleProductToggle(product.id)}
+                                      data-testid={`checkbox-product-${product.id}`}
+                                    />
+                                    <div className="flex-1">
+                                      <Label htmlFor={`product-${product.id}`} className="font-medium cursor-pointer">
+                                        {product.name}
+                                      </Label>
+                                      {product.description && (
+                                        <p className="text-sm text-gray-600 mt-1">{product.description}</p>
+                                      )}
+                                      {product.category && (
+                                        <Badge variant="outline" className="mt-1">{product.category}</Badge>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <DialogFooter>
                 <Button 
                   type="button" 
@@ -1342,7 +1408,7 @@ export default function ClientLifecycle() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="discovery">Découverte Client</SelectItem>
-                    <SelectItem value="quote">Devis</SelectItem>
+                    <SelectItem value="quote">Proposition</SelectItem>
                     <SelectItem value="onboarding">Onboarding</SelectItem>
                     <SelectItem value="specification">Cahier des charges</SelectItem>
                   </SelectContent>
@@ -1409,10 +1475,10 @@ export default function ClientLifecycle() {
                 </div>
               )}
 
-              {/* Section Devis */}
+              {/* Section Proposition */}
               {selectedViewSection === "quote" && (
                 <div className="space-y-4">
-                <h4 className="font-semibold text-lg">Informations Devis</h4>
+                <h4 className="font-semibold text-lg">Informations Proposition</h4>
                 <div className="space-y-3">
                   {viewingLifecycle.proposedSolution && (
                     <div>
@@ -1446,13 +1512,40 @@ export default function ClientLifecycle() {
                   )}
                   {viewingLifecycle.quoteNumber && (
                     <div>
-                      <Label>Numéro de devis</Label>
+                      <Label>Numéro de proposition</Label>
                       <p className="text-sm mt-1">{viewingLifecycle.quoteNumber}</p>
                     </div>
                   )}
-                  {!viewingLifecycle.proposedSolution && !viewingLifecycle.deliverables && !viewingLifecycle.pricing && (
+                  {viewingLifecycle.selectedProducts && (
+                    <div>
+                      <Label>Produits/Services proposés</Label>
+                      <div className="mt-2 space-y-2">
+                        {(() => {
+                          try {
+                            const productIds = JSON.parse(viewingLifecycle.selectedProducts);
+                            const selectedProducts = products.filter(p => productIds.includes(p.id));
+                            return selectedProducts.length > 0 ? (
+                              selectedProducts.map(product => (
+                                <div key={product.id} className="flex items-center gap-2 text-sm">
+                                  <Badge variant="outline">{product.name}</Badge>
+                                  {product.category && (
+                                    <span className="text-gray-600">({product.category})</span>
+                                  )}
+                                </div>
+                              ))
+                            ) : (
+                              <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>
+                            );
+                          } catch {
+                            return <p className="text-sm text-gray-500">(Données invalides)</p>;
+                          }
+                        })()}
+                      </div>
+                    </div>
+                  )}
+                  {!viewingLifecycle.proposedSolution && !viewingLifecycle.deliverables && !viewingLifecycle.pricing && !viewingLifecycle.selectedProducts && (
                     <div className="text-gray-500">
-                      Aucune information de devis renseignée.
+                      Aucune information de proposition renseignée.
                     </div>
                   )}
                 </div>
