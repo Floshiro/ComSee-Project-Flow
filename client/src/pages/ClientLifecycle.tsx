@@ -1772,7 +1772,19 @@ export default function ClientLifecycle() {
                   <Button
                     onClick={() => {
                       const client = clients.find(c => c.id === viewingLifecycle.clientId);
-                      const productIds = viewingLifecycle.selectedProducts ? JSON.parse(viewingLifecycle.selectedProducts) : [];
+                      
+                      // Parse sécurisé des IDs de produits
+                      const parseProductIds = (value: string | undefined): number[] => {
+                        if (!value || value.trim() === '') return [];
+                        try {
+                          const parsed = JSON.parse(value);
+                          return Array.isArray(parsed) ? parsed : [];
+                        } catch {
+                          return [];
+                        }
+                      };
+                      
+                      const productIds = parseProductIds(viewingLifecycle.selectedProducts);
                       const selectedProducts = products.filter(p => productIds.includes(p.id));
                       generateQuotePDF(viewingLifecycle, client, selectedProducts);
                     }}
