@@ -957,73 +957,38 @@ export default function ClientDetail() {
                                 </div>
                               )}
                               
-                              {doc.companyPresentation && (
+                              {doc.kickoffDate && (
                                 <div>
-                                  <span className="text-sm font-medium text-gray-700">Présentation entreprise : </span>
-                                  <span className="text-sm text-gray-600">{doc.companyPresentation}</span>
+                                  <span className="text-sm font-medium text-gray-700">Date de lancement : </span>
+                                  <span className="text-sm text-gray-600">{new Date(doc.kickoffDate).toLocaleDateString('fr-FR')}</span>
                                 </div>
                               )}
                               
-                              {doc.businessObjectives && (
+                              {doc.teamAssignment && (
                                 <div>
-                                  <span className="text-sm font-medium text-gray-700">Objectifs business : </span>
-                                  <span className="text-sm text-gray-600">{doc.businessObjectives}</span>
+                                  <span className="text-sm font-medium text-gray-700">Affectation équipe : </span>
+                                  <span className="text-sm text-gray-600">{doc.teamAssignment}</span>
                                 </div>
                               )}
                               
-                              {doc.currentProblem && (
+                              {doc.communicationPlan && (
                                 <div>
-                                  <span className="text-sm font-medium text-gray-700">Problème actuel : </span>
-                                  <span className="text-sm text-gray-600">{doc.currentProblem}</span>
+                                  <span className="text-sm font-medium text-gray-700">Plan de communication : </span>
+                                  <span className="text-sm text-gray-600">{doc.communicationPlan}</span>
                                 </div>
                               )}
                               
-                              {doc.longTermVision && (
+                              {doc.milestones && (
                                 <div>
-                                  <span className="text-sm font-medium text-gray-700">Vision long terme : </span>
-                                  <span className="text-sm text-gray-600">{doc.longTermVision}</span>
+                                  <span className="text-sm font-medium text-gray-700">Jalons : </span>
+                                  <span className="text-sm text-gray-600">{doc.milestones}</span>
                                 </div>
                               )}
                               
-                              {doc.mainTargets && (
+                              {doc.riskAssessment && (
                                 <div>
-                                  <span className="text-sm font-medium text-gray-700">Cibles principales : </span>
-                                  <span className="text-sm text-gray-600">{doc.mainTargets}</span>
-                                </div>
-                              )}
-                              
-                              {doc.mainProductsServices && (
-                                <div>
-                                  <span className="text-sm font-medium text-gray-700">Produits/Services principaux : </span>
-                                  <span className="text-sm text-gray-600">{doc.mainProductsServices}</span>
-                                </div>
-                              )}
-                              
-                              {doc.uniqueDifferentiators && (
-                                <div>
-                                  <span className="text-sm font-medium text-gray-700">Différenciateurs uniques : </span>
-                                  <span className="text-sm text-gray-600">{doc.uniqueDifferentiators}</span>
-                                </div>
-                              )}
-                              
-                              {doc.existingBrandingAssets && (
-                                <div>
-                                  <span className="text-sm font-medium text-gray-700">Assets de branding existants : </span>
-                                  <span className="text-sm text-gray-600">{doc.existingBrandingAssets}</span>
-                                </div>
-                              )}
-                              
-                              {doc.currentWebState && (
-                                <div>
-                                  <span className="text-sm font-medium text-gray-700">État actuel du site web : </span>
-                                  <span className="text-sm text-gray-600">{doc.currentWebState}</span>
-                                </div>
-                              )}
-                              
-                              {doc.expectedFeatures && (
-                                <div>
-                                  <span className="text-sm font-medium text-gray-700">Fonctionnalités attendues : </span>
-                                  <span className="text-sm text-gray-600">{doc.expectedFeatures}</span>
+                                  <span className="text-sm font-medium text-gray-700">Évaluation des risques : </span>
+                                  <span className="text-sm text-gray-600">{doc.riskAssessment}</span>
                                 </div>
                               )}
                             </div>
