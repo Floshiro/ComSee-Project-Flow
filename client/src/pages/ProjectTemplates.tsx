@@ -195,11 +195,12 @@ export default function ProjectTemplates() {
   const [isDeployModalOpen, setIsDeployModalOpen] = useState(false);
   const [parentTaskForSubtask, setParentTaskForSubtask] = useState<TemplateTask | null>(null);
   const [isTemplateDetailModalOpen, setIsTemplateDetailModalOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Query pour récupérer les modèles
-  const { data: templates = [], isLoading } = useQuery({
+  const { data: templates = [], isLoading } = useQuery<ProjectTemplate[]>({
     queryKey: ["/api/project-templates"],
   });
 
@@ -504,6 +505,16 @@ export default function ProjectTemplates() {
     }
   };
 
+  // Extraire les catégories uniques des templates
+  const uniqueCategories = Array.from(
+    new Set(templates.map((t: ProjectTemplate) => t.category).filter(Boolean))
+  ).sort();
+
+  // Filtrer les templates selon la catégorie sélectionnée
+  const filteredTemplates = selectedCategory
+    ? templates.filter((t: ProjectTemplate) => t.category === selectedCategory)
+    : templates;
+
   if (isLoading) {
     return (
       <div className="p-6">
@@ -645,9 +656,36 @@ export default function ProjectTemplates() {
           </Dialog>
         </div>
 
+        {/* Filtres par catégorie */}
+        {uniqueCategories.length > 0 && (
+          <div className="mb-6">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={selectedCategory === null ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCategory(null)}
+                data-testid="filter-all"
+              >
+                Tous ({templates.length})
+              </Button>
+              {uniqueCategories.map((category) => (
+                <Button
+                  key={category}
+                  variant={selectedCategory === category ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedCategory(category as string)}
+                  data-testid={`filter-${category}`}
+                >
+                  {category} ({templates.filter((t: ProjectTemplate) => t.category === category).length})
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Liste des modèles */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {(templates as ProjectTemplate[]).map((template: ProjectTemplate) => (
+          {(filteredTemplates as ProjectTemplate[]).map((template: ProjectTemplate) => (
             <Card 
               key={template.id} 
               className="cursor-pointer transition-all hover:shadow-lg"
