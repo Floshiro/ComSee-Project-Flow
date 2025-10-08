@@ -1286,14 +1286,22 @@ export default function ClientLifecycle() {
                           field.onChange(JSON.stringify(newIds));
                         };
 
+                        // Extraire les catégories uniques
+                        const categories = Array.from(new Set(products.map(p => p.category).filter(Boolean))) as string[];
+                        
+                        // Créer la liste d'onglets
+                        const tabs = categories.length === 0 ? ["Tous"] : categories.length === 1 ? categories : ["Tous", ...categories];
+                        const showTabs = categories.length === 0 || categories.length > 1;
+
                         return (
                           <FormItem>
                             <FormLabel>Produits/Services proposés</FormLabel>
-                            <div className="border rounded-lg p-4 space-y-3">
-                              {products.length === 0 ? (
-                                <p className="text-sm text-gray-500">Aucun produit disponible</p>
-                              ) : (
-                                products.map((product) => (
+                            {products.length === 0 ? (
+                              <p className="text-sm text-gray-500">Aucun produit disponible</p>
+                            ) : !showTabs ? (
+                              // Si une seule catégorie, pas besoin d'onglets
+                              <div className="border rounded-lg p-4 space-y-3">
+                                {products.map((product) => (
                                   <div key={product.id} className="flex items-start space-x-3">
                                     <Checkbox
                                       id={`product-${product.id}`}
@@ -1313,9 +1321,51 @@ export default function ClientLifecycle() {
                                       )}
                                     </div>
                                   </div>
-                                ))
-                              )}
-                            </div>
+                                ))}
+                              </div>
+                            ) : (
+                              // Avec plusieurs catégories, utiliser des onglets
+                              <Tabs defaultValue={tabs[0]} className="w-full">
+                                <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+                                  {tabs.map((category) => (
+                                    <TabsTrigger key={category} value={category}>
+                                      {category}
+                                    </TabsTrigger>
+                                  ))}
+                                </TabsList>
+                                {tabs.map((category) => {
+                                  const categoryProducts = category === "Tous" 
+                                    ? products 
+                                    : products.filter(p => p.category === category);
+                                  
+                                  return (
+                                    <TabsContent key={category} value={category} className="border rounded-lg p-4 space-y-3 mt-4">
+                                      {categoryProducts.map((product) => (
+                                        <div key={product.id} className="flex items-start space-x-3">
+                                          <Checkbox
+                                            id={`product-${product.id}`}
+                                            checked={selectedIds.includes(product.id)}
+                                            onCheckedChange={() => handleProductToggle(product.id)}
+                                            data-testid={`checkbox-product-${product.id}`}
+                                          />
+                                          <div className="flex-1">
+                                            <Label htmlFor={`product-${product.id}`} className="font-medium cursor-pointer">
+                                              {product.name}
+                                            </Label>
+                                            {product.description && (
+                                              <p className="text-sm text-gray-600 mt-1">{product.description}</p>
+                                            )}
+                                            {product.category && (
+                                              <Badge variant="outline" className="mt-1">{product.category}</Badge>
+                                            )}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </TabsContent>
+                                  );
+                                })}
+                              </Tabs>
+                            )}
                             <FormMessage />
                           </FormItem>
                         );
