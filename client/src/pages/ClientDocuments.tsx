@@ -150,7 +150,7 @@ export default function ClientDocuments() {
       case "discovery":
         return "Découverte";
       case "quote":
-        return "Devis";
+        return "Proposition";
       case "onboarding":
         return "Onboarding";
       case "specification":

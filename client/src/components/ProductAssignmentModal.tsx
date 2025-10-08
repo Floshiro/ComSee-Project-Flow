@@ -31,6 +31,11 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
       ownerId: "demo-user",
       createdAt: new Date("2024-01-01"),
       updatedAt: new Date("2024-01-01"),
+      options: {},
+      price: null,
+      productionTime: null,
+      productionTimeUnit: null,
+      isRecurring: null,
     },
     {
       id: 2,
@@ -41,6 +46,11 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
       ownerId: "demo-user",
       createdAt: new Date("2024-01-15"),
       updatedAt: new Date("2024-01-15"),
+      options: {},
+      price: null,
+      productionTime: null,
+      productionTimeUnit: null,
+      isRecurring: null,
     },
     {
       id: 3,
@@ -51,6 +61,11 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
       ownerId: "demo-user",
       createdAt: new Date("2024-02-01"),
       updatedAt: new Date("2024-02-01"),
+      options: {},
+      price: null,
+      productionTime: null,
+      productionTimeUnit: null,
+      isRecurring: null,
     },
   ]);
 
