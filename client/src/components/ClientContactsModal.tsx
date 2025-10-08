@@ -469,7 +469,7 @@ export function ClientContactsModal({ client, isOpen, onClose }: ClientContactsM
                     <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                       <FormControl>
                         <Checkbox
-                          checked={field.value}
+                          checked={field.value ?? false}
                           onCheckedChange={field.onChange}
                         />
                       </FormControl>
@@ -487,7 +487,7 @@ export function ClientContactsModal({ client, isOpen, onClose }: ClientContactsM
                     <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                       <FormControl>
                         <Checkbox
-                          checked={field.value}
+                          checked={field.value ?? true}
                           onCheckedChange={field.onChange}
                         />
                       </FormControl>

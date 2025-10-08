@@ -696,17 +696,21 @@ export default function ClientDetail() {
       </Dialog>
 
       {/* Modals pour produits et contacts */}
-      <ProductAssignmentModal
-        isOpen={productAssignmentOpen}
-        client={client}
-        onClose={() => setProductAssignmentOpen(false)}
-      />
+      {client && (
+        <ProductAssignmentModal
+          isOpen={productAssignmentOpen}
+          client={client}
+          onClose={() => setProductAssignmentOpen(false)}
+        />
+      )}
 
-      <ClientContactsModal
-        isOpen={contactsModalOpen}
-        client={client}
-        onClose={() => setContactsModalOpen(false)}
-      />
+      {client && (
+        <ClientContactsModal
+          isOpen={contactsModalOpen}
+          client={client}
+          onClose={() => setContactsModalOpen(false)}
+        />
+      )}
 
       {/* Modal pour compte rendu */}
       <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
