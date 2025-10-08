@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertClientSchema, type Client, type InsertClient, type Project, type Task, type ClientContact } from "@shared/schema";
+import { insertClientSchema, type Client, type InsertClient, type Project, type Task, type ClientContact, type ClientLifecycle } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -89,9 +89,22 @@ export default function ClientDetail() {
     enabled: !!clientId,
   });
 
+  // Récupérer les documents du cycle de vie client
+  const { data: lifecycleDocuments = [] } = useQuery<ClientLifecycle[]>({
+    queryKey: ["/api/client-lifecycle"],
+    queryFn: async () => {
+      const response = await fetch("/api/client-lifecycle");
+      if (!response.ok) throw new Error("Failed to fetch lifecycle documents");
+      return response.json();
+    },
+  });
+
   // Filtrer les projets et tâches du client
   const clientProjects = projects.filter((p) => p.clientId === clientId);
   const clientTasks = tasks.filter((t) => t.clientId === clientId);
+  
+  // Filtrer les documents du cycle de vie pour ce client
+  const clientLifecycleDocs = lifecycleDocuments.filter((doc) => doc.clientId === clientId);
 
   // Formulaire d'édition
   const editForm = useForm<InsertClient>({
@@ -394,6 +407,10 @@ export default function ClientDetail() {
             <Users className="h-4 w-4 mr-2" />
             Contacts
           </TabsTrigger>
+          <TabsTrigger value="documents-projets">
+            <FileText className="h-4 w-4 mr-2" />
+            Documents projets
+          </TabsTrigger>
           <TabsTrigger value="compte-rendu">
             <FileText className="h-4 w-4 mr-2" />
             Compte rendu
@@ -582,6 +599,151 @@ export default function ClientDetail() {
                   </CardContent>
                 </Card>
               ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="documents-projets" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Documents projets clients</h3>
+          </div>
+          
+          {clientLifecycleDocs.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-gray-500">
+                <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun document pour ce client</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-6">
+              {/* Découverte */}
+              {clientLifecycleDocs.filter(doc => doc.stage === "discovery").length > 0 && (
+                <div>
+                  <h4 className="text-md font-semibold mb-3 flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Découverte
+                  </h4>
+                  <div className="grid gap-3">
+                    {clientLifecycleDocs
+                      .filter(doc => doc.stage === "discovery")
+                      .map((doc) => (
+                        <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h5 className="font-medium text-gray-900">{doc.title}</h5>
+                                {doc.description && (
+                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
+                                )}
+                                <div className="flex items-center gap-2 mt-2">
+                                  <Badge variant="outline">{doc.status}</Badge>
+                                  <Badge variant="outline">{doc.priority}</Badge>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Proposition */}
+              {clientLifecycleDocs.filter(doc => doc.stage === "quote").length > 0 && (
+                <div>
+                  <h4 className="text-md font-semibold mb-3 flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Proposition
+                  </h4>
+                  <div className="grid gap-3">
+                    {clientLifecycleDocs
+                      .filter(doc => doc.stage === "quote")
+                      .map((doc) => (
+                        <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h5 className="font-medium text-gray-900">{doc.title}</h5>
+                                {doc.description && (
+                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
+                                )}
+                                <div className="flex items-center gap-2 mt-2">
+                                  <Badge variant="outline">{doc.status}</Badge>
+                                  <Badge variant="outline">{doc.priority}</Badge>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Onboarding */}
+              {clientLifecycleDocs.filter(doc => doc.stage === "onboarding").length > 0 && (
+                <div>
+                  <h4 className="text-md font-semibold mb-3 flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Onboarding
+                  </h4>
+                  <div className="grid gap-3">
+                    {clientLifecycleDocs
+                      .filter(doc => doc.stage === "onboarding")
+                      .map((doc) => (
+                        <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h5 className="font-medium text-gray-900">{doc.title}</h5>
+                                {doc.description && (
+                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
+                                )}
+                                <div className="flex items-center gap-2 mt-2">
+                                  <Badge variant="outline">{doc.status}</Badge>
+                                  <Badge variant="outline">{doc.priority}</Badge>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Cahier des charges */}
+              {clientLifecycleDocs.filter(doc => doc.stage === "specification").length > 0 && (
+                <div>
+                  <h4 className="text-md font-semibold mb-3 flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Cahier des charges
+                  </h4>
+                  <div className="grid gap-3">
+                    {clientLifecycleDocs
+                      .filter(doc => doc.stage === "specification")
+                      .map((doc) => (
+                        <Card key={doc.id} data-testid={`doc-card-${doc.id}`}>
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h5 className="font-medium text-gray-900">{doc.title}</h5>
+                                {doc.description && (
+                                  <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
+                                )}
+                                <div className="flex items-center gap-2 mt-2">
+                                  <Badge variant="outline">{doc.status}</Badge>
+                                  <Badge variant="outline">{doc.priority}</Badge>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </TabsContent>
