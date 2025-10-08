@@ -636,7 +636,7 @@ export default function ClientDetail() {
                                 {doc.description && (
                                   <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
                                 )}
-                                <div className="flex items-center gap-2 mt-2">
+                                <div className="flex flex-col items-start gap-2 mt-2">
                                   <Badge variant="outline">{doc.status}</Badge>
                                   <Badge variant="outline">{doc.priority}</Badge>
                                 </div>
@@ -668,7 +668,7 @@ export default function ClientDetail() {
                                 {doc.description && (
                                   <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
                                 )}
-                                <div className="flex items-center gap-2 mt-2">
+                                <div className="flex flex-col items-start gap-2 mt-2">
                                   <Badge variant="outline">{doc.status}</Badge>
                                   <Badge variant="outline">{doc.priority}</Badge>
                                 </div>
@@ -700,7 +700,7 @@ export default function ClientDetail() {
                                 {doc.description && (
                                   <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
                                 )}
-                                <div className="flex items-center gap-2 mt-2">
+                                <div className="flex flex-col items-start gap-2 mt-2">
                                   <Badge variant="outline">{doc.status}</Badge>
                                   <Badge variant="outline">{doc.priority}</Badge>
                                 </div>
@@ -732,7 +732,7 @@ export default function ClientDetail() {
                                 {doc.description && (
                                   <p className="text-sm text-gray-600 mt-1">{doc.description}</p>
                                 )}
-                                <div className="flex items-center gap-2 mt-2">
+                                <div className="flex flex-col items-start gap-2 mt-2">
                                   <Badge variant="outline">{doc.status}</Badge>
                                   <Badge variant="outline">{doc.priority}</Badge>
                                 </div>
