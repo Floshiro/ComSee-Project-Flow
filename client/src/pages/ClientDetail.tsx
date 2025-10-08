@@ -22,11 +22,13 @@ import {
   Package,
   Users,
   FileText,
-  Info
+  Info,
+  Smartphone,
+  Star
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertClientSchema, type Client, type InsertClient, type Project, type Task } from "@shared/schema";
+import { insertClientSchema, type Client, type InsertClient, type Project, type Task, type ClientContact } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -74,6 +76,17 @@ export default function ClientDetail() {
       if (!response.ok) throw new Error("Failed to fetch tasks");
       return response.json();
     },
+  });
+
+  // Récupérer les contacts du client
+  const { data: contacts = [] } = useQuery<ClientContact[]>({
+    queryKey: [`/api/client-contacts/${clientId}`],
+    queryFn: async () => {
+      const response = await fetch(`/api/client-contacts/${clientId}`);
+      if (!response.ok) throw new Error("Failed to fetch contacts");
+      return response.json();
+    },
+    enabled: !!clientId,
   });
 
   // Filtrer les projets et tâches du client
@@ -491,11 +504,86 @@ export default function ClientDetail() {
               Gérer les contacts
             </Button>
           </div>
-          <Card>
-            <CardContent className="py-8 text-center text-gray-500">
-              Cliquez sur "Gérer les contacts" pour voir et modifier les contacts
-            </CardContent>
-          </Card>
+          
+          {contacts.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-gray-500">
+                <User className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun contact pour ce client</p>
+                <Button 
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => setContactsModalOpen(true)}
+                  data-testid="button-add-first-contact"
+                >
+                  Ajouter le premier contact
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {contacts.map((contact) => (
+                <Card key={contact.id} data-testid={`contact-card-${contact.id}`}>
+                  <CardContent className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h4 className="font-semibold text-lg">
+                            {contact.firstName} {contact.lastName}
+                          </h4>
+                          {contact.isPrimary && (
+                            <Badge variant="default" className="bg-yellow-500">
+                              <Star className="h-3 w-3 mr-1" />
+                              Principal
+                            </Badge>
+                          )}
+                          <Badge variant="outline">{contact.role}</Badge>
+                          {!contact.isActive && (
+                            <Badge variant="secondary">Inactif</Badge>
+                          )}
+                        </div>
+                        
+                        {contact.position && (
+                          <p className="text-sm text-muted-foreground mb-2">{contact.position}</p>
+                        )}
+                        
+                        <div className="flex flex-wrap gap-4 text-sm">
+                          {contact.email && (
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <Mail className="h-3 w-3" />
+                              <a href={`mailto:${contact.email}`} className="hover:underline">
+                                {contact.email}
+                              </a>
+                            </div>
+                          )}
+                          {contact.phone && (
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <Phone className="h-3 w-3" />
+                              <a href={`tel:${contact.phone}`} className="hover:underline">
+                                {contact.phone}
+                              </a>
+                            </div>
+                          )}
+                          {contact.mobile && (
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <Smartphone className="h-3 w-3" />
+                              <a href={`tel:${contact.mobile}`} className="hover:underline">
+                                {contact.mobile}
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                        
+                        {contact.notes && (
+                          <p className="text-sm text-muted-foreground mt-2 italic">{contact.notes}</p>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="compte-rendu" className="space-y-4">
