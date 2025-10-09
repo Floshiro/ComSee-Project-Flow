@@ -1633,7 +1633,16 @@ export default function ClientLifecycle() {
                 >
                   Annuler
                 </Button>
-                <Button type="submit" data-testid="button-submit">
+                <Button 
+                  type="submit" 
+                  data-testid="button-submit"
+                  onClick={() => {
+                    console.log("=== BUTTON CLICKED ===");
+                    console.log("Form errors:", form.formState.errors);
+                    console.log("Form values:", form.getValues());
+                    console.log("Is valid?:", form.formState.isValid);
+                  }}
+                >
                   {editingLifecycle ? "Modifier" : "Créer"}
                 </Button>
               </DialogFooter>
