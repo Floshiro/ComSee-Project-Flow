@@ -459,13 +459,7 @@ export default function ClientLifecycle() {
   });
 
   const onSubmit = (data: ClientLifecycleForm) => {
-    console.log("=== Form submitted ===");
-    console.log("Full form data:", data);
-    console.log("selectedProducts field:", data.selectedProducts);
-    console.log("selectedProducts type:", typeof data.selectedProducts);
-    
     if (editingLifecycle) {
-      console.log("Updating lifecycle ID:", editingLifecycle.id);
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
     } else {
       const selectedClient = clients?.find(c => c.id === data.clientId);
@@ -473,7 +467,6 @@ export default function ClientLifecycle() {
       const clientName = selectedClient?.company || selectedClient?.name || "Client";
       const autoTitle = `${stageLabel} - ${clientName}`;
       
-      console.log("Creating new lifecycle with title:", autoTitle);
       createMutation.mutate({
         ...data,
         title: autoTitle
@@ -1525,19 +1518,11 @@ export default function ClientLifecycle() {
                         
                         const selectedIds = parseSelectedIds(field.value);
                         const handleProductToggle = (productId: number) => {
-                          console.log("=== Product toggle ===");
-                          console.log("Product ID:", productId);
-                          console.log("Current field value:", field.value);
                           const currentIds = parseSelectedIds(field.value);
-                          console.log("Current IDs parsed:", currentIds);
                           const newIds = currentIds.includes(productId)
                             ? currentIds.filter((id: number) => id !== productId)
                             : [...currentIds, productId];
-                          console.log("New IDs:", newIds);
-                          const newValue = JSON.stringify(newIds);
-                          console.log("New value to save:", newValue);
-                          field.onChange(newValue);
-                          console.log("Field onChange called");
+                          field.onChange(JSON.stringify(newIds));
                         };
 
                         // Extraire les catégories uniques
