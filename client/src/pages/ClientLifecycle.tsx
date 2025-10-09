@@ -459,9 +459,15 @@ export default function ClientLifecycle() {
   });
 
   const onSubmit = (data: ClientLifecycleForm) => {
+    console.log("=== FORM SUBMIT ===");
+    console.log("Data:", data);
+    console.log("selectedProducts:", data.selectedProducts);
+    
     if (editingLifecycle) {
+      console.log("MODE: UPDATE - ID:", editingLifecycle.id);
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
     } else {
+      console.log("MODE: CREATE");
       const selectedClient = clients?.find(c => c.id === data.clientId);
       const stageLabel = stageConfig[data.stage as keyof typeof stageConfig]?.label;
       const clientName = selectedClient?.company || selectedClient?.name || "Client";
