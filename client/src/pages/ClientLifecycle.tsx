@@ -31,115 +31,115 @@ const clientLifecycleSchema = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
   
   // Champs communs
-  businessContext: z.string().optional(),
-  objectives: z.string().optional(),
-  budget: z.string().optional(),
-  timeline: z.string().optional(),
-  contactPerson: z.string().optional(),
+  businessContext: z.string().nullish(),
+  objectives: z.string().nullish(),
+  budget: z.string().nullish(),
+  timeline: z.string().nullish(),
+  contactPerson: z.string().nullish(),
   
   // Découverte client - 1) Contexte & Objectifs
-  companyPresentation: z.string().optional(),
-  businessObjectives: z.string().optional(),
-  currentProblem: z.string().optional(),
-  longTermVision: z.string().optional(),
-  budgetRange: z.string().optional(),
-  timelineExpected: z.string().optional(),
+  companyPresentation: z.string().nullish(),
+  businessObjectives: z.string().nullish(),
+  currentProblem: z.string().nullish(),
+  longTermVision: z.string().nullish(),
+  budgetRange: z.string().nullish(),
+  timelineExpected: z.string().nullish(),
   
   // 2) Cible & Personas
-  mainTargets: z.string().optional(),
-  prioritySegments: z.string().optional(),
-  clientPainPoints: z.string().optional(),
-  buyingMotivations: z.string().optional(),
-  customerJourney: z.string().optional(),
+  mainTargets: z.string().nullish(),
+  prioritySegments: z.string().nullish(),
+  clientPainPoints: z.string().nullish(),
+  buyingMotivations: z.string().nullish(),
+  customerJourney: z.string().nullish(),
   
   // 3) Offre & Produits/Services
-  mainProductsServices: z.string().optional(),
-  uniqueDifferentiators: z.string().optional(),
-  identifiedCompetitors: z.string().optional(),
-  competitiveBenchmark: z.string().optional(),
+  mainProductsServices: z.string().nullish(),
+  uniqueDifferentiators: z.string().nullish(),
+  identifiedCompetitors: z.string().nullish(),
+  competitiveBenchmark: z.string().nullish(),
   
   // 4) Communication & Branding
-  existingBrandingAssets: z.string().optional(),
-  communicationTone: z.string().optional(),
-  visualUniverse: z.string().optional(),
-  existingContent: z.string().optional(),
-  socialProof: z.string().optional(),
+  existingBrandingAssets: z.string().nullish(),
+  communicationTone: z.string().nullish(),
+  visualUniverse: z.string().nullish(),
+  existingContent: z.string().nullish(),
+  socialProof: z.string().nullish(),
   
   // 5) Site Web / Outils digitaux
-  currentWebState: z.string().optional(),
-  expectedFeatures: z.string().optional(),
-  desiredStructure: z.string().optional(),
-  currentSeo: z.string().optional(),
-  trackingAnalytics: z.string().optional(),
-  thirdPartyTools: z.string().optional(),
+  currentWebState: z.string().nullish(),
+  expectedFeatures: z.string().nullish(),
+  desiredStructure: z.string().nullish(),
+  currentSeo: z.string().nullish(),
+  trackingAnalytics: z.string().nullish(),
+  thirdPartyTools: z.string().nullish(),
   
   // 6) Marketing & Acquisition
-  usedChannels: z.string().optional(),
-  campaignHistory: z.string().optional(),
-  acquisitionObjectives: z.string().optional(),
-  advertisingTargets: z.string().optional(),
-  retargetingStrategy: z.string().optional(),
+  usedChannels: z.string().nullish(),
+  campaignHistory: z.string().nullish(),
+  acquisitionObjectives: z.string().nullish(),
+  advertisingTargets: z.string().nullish(),
+  retargetingStrategy: z.string().nullish(),
   
   // 7) Organisation & Process
-  mainContactPerson: z.string().optional(),
-  involvedTeam: z.string().optional(),
-  validationWorkflow: z.string().optional(),
-  clientAvailability: z.string().optional(),
-  expectedInvolvement: z.string().optional(),
+  mainContactPerson: z.string().nullish(),
+  involvedTeam: z.string().nullish(),
+  validationWorkflow: z.string().nullish(),
+  clientAvailability: z.string().nullish(),
+  expectedInvolvement: z.string().nullish(),
   
   // 8) Contraintes & Risques
-  legalConstraints: z.string().optional(),
-  technicalConstraints: z.string().optional(),
-  identifiedRisks: z.string().optional(),
-  planB: z.string().optional(),
+  legalConstraints: z.string().nullish(),
+  technicalConstraints: z.string().nullish(),
+  identifiedRisks: z.string().nullish(),
+  planB: z.string().nullish(),
   
   // 9) Livrables & Suivi
-  expectedDeliverables: z.string().optional(),
-  successIndicators: z.string().optional(),
-  postProjectMaintenance: z.string().optional(),
-  futureEvolution: z.string().optional(),
+  expectedDeliverables: z.string().nullish(),
+  successIndicators: z.string().nullish(),
+  postProjectMaintenance: z.string().nullish(),
+  futureEvolution: z.string().nullish(),
   
   // 10) Validation finale
-  finalSummary: z.string().optional(),
-  checkedValidations: z.string().optional(),
+  finalSummary: z.string().nullish(),
+  checkedValidations: z.string().nullish(),
   signedAgreement: z.boolean().optional(),
   
   // Liste produits/services
-  selectedProducts: z.string().optional(),
+  selectedProducts: z.string().nullish(),
   
   // Anciens champs (compatibilité)
-  companySize: z.string().optional(),
-  currentSolution: z.string().optional(),
-  painPoints: z.string().optional(),
-  successCriteria: z.string().optional(),
-  stakeholders: z.string().optional(),
+  companySize: z.string().nullish(),
+  currentSolution: z.string().nullish(),
+  painPoints: z.string().nullish(),
+  successCriteria: z.string().nullish(),
+  stakeholders: z.string().nullish(),
   
   // Devis
-  proposedSolution: z.string().optional(),
-  deliverables: z.string().optional(),
-  pricing: z.string().optional(),
-  termsConditions: z.string().optional(),
-  validUntil: z.string().optional(),
-  quoteNumber: z.string().optional(),
+  proposedSolution: z.string().nullish(),
+  deliverables: z.string().nullish(),
+  pricing: z.string().nullish(),
+  termsConditions: z.string().nullish(),
+  validUntil: z.string().nullish(),
+  quoteNumber: z.string().nullish(),
   
   // Onboarding
-  kickoffDate: z.string().optional(),
-  teamAssignment: z.string().optional(),
-  communicationPlan: z.string().optional(),
-  milestones: z.string().optional(),
-  riskAssessment: z.string().optional(),
-  contingencyPlan: z.string().optional(),
+  kickoffDate: z.string().nullish(),
+  teamAssignment: z.string().nullish(),
+  communicationPlan: z.string().nullish(),
+  milestones: z.string().nullish(),
+  riskAssessment: z.string().nullish(),
+  contingencyPlan: z.string().nullish(),
   
   // Cahier des charges
-  functionalRequirements: z.string().optional(),
-  userStories: z.string().optional(),
-  technicalRequirements: z.string().optional(),
-  uiUxRequirements: z.string().optional(),
-  accessibilityRequirements: z.string().optional(),
-  integrationRequirements: z.string().optional(),
-  performanceRequirements: z.string().optional(),
-  securityRequirements: z.string().optional(),
-  acceptanceCriteria: z.string().optional(),
+  functionalRequirements: z.string().nullish(),
+  userStories: z.string().nullish(),
+  technicalRequirements: z.string().nullish(),
+  uiUxRequirements: z.string().nullish(),
+  accessibilityRequirements: z.string().nullish(),
+  integrationRequirements: z.string().nullish(),
+  performanceRequirements: z.string().nullish(),
+  securityRequirements: z.string().nullish(),
+  acceptanceCriteria: z.string().nullish(),
 }).passthrough(); // Permet d'accepter les champs dynamiques configurés dans onboarding-tabs-admin
 
 type ClientLifecycleForm = z.infer<typeof clientLifecycleSchema>;
@@ -459,15 +459,9 @@ export default function ClientLifecycle() {
   });
 
   const onSubmit = (data: ClientLifecycleForm) => {
-    console.log("=== FORM SUBMIT ===");
-    console.log("Data:", data);
-    console.log("selectedProducts:", data.selectedProducts);
-    
     if (editingLifecycle) {
-      console.log("MODE: UPDATE - ID:", editingLifecycle.id);
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
     } else {
-      console.log("MODE: CREATE");
       const selectedClient = clients?.find(c => c.id === data.clientId);
       const stageLabel = stageConfig[data.stage as keyof typeof stageConfig]?.label;
       const clientName = selectedClient?.company || selectedClient?.name || "Client";
@@ -1512,7 +1506,7 @@ export default function ClientLifecycle() {
                       control={form.control}
                       name="selectedProducts"
                       render={({ field }) => {
-                        const parseSelectedIds = (value: string | undefined): number[] => {
+                        const parseSelectedIds = (value: string | null | undefined): number[] => {
                           if (!value || value.trim() === '') return [];
                           try {
                             const parsed = JSON.parse(value);
@@ -1636,18 +1630,6 @@ export default function ClientLifecycle() {
                 <Button 
                   type="submit" 
                   data-testid="button-submit"
-                  onClick={async (e) => {
-                    const errors = form.formState.errors;
-                    const values = form.getValues();
-                    
-                    if (Object.keys(errors).length > 0) {
-                      alert("Erreurs de validation:\n" + JSON.stringify(errors, null, 2));
-                      e.preventDefault();
-                      return;
-                    }
-                    
-                    alert(`Valeurs du formulaire:\nselectedProducts: ${values.selectedProducts || 'vide'}\nclientId: ${values.clientId}`);
-                  }}
                 >
                   {editingLifecycle ? "Modifier" : "Créer"}
                 </Button>
@@ -1795,7 +1777,7 @@ export default function ClientLifecycle() {
                       const client = clients.find(c => c.id === viewingLifecycle.clientId);
                       
                       // Parse sécurisé des IDs de produits
-                      const parseProductIds = (value: string | undefined): number[] => {
+                      const parseProductIds = (value: string | null | undefined): number[] => {
                         if (!value || value.trim() === '') return [];
                         try {
                           const parsed = JSON.parse(value);
