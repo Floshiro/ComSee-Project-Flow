@@ -320,6 +320,8 @@ export default function ClientLifecycle() {
     name: string;
     description: string | null;
     category: string | null;
+    price: string | null;
+    isRecurring: boolean | null;
   }[]>({
     queryKey: ["/api/products"],
   });
@@ -1838,7 +1840,7 @@ export default function ClientLifecycle() {
                   {viewingLifecycle.selectedProducts && (
                     <div>
                       <Label>Produits/Services proposés</Label>
-                      <div className="mt-2 space-y-2">
+                      <div className="mt-2 space-y-3">
                         {(() => {
                           try {
                             const value = viewingLifecycle.selectedProducts;
@@ -1850,17 +1852,50 @@ export default function ClientLifecycle() {
                               return <p className="text-sm text-gray-500">(Données invalides)</p>;
                             }
                             const selectedProducts = products.filter(p => productIds.includes(p.id));
-                            return selectedProducts.length > 0 ? (
-                              selectedProducts.map(product => (
-                                <div key={product.id} className="flex items-center gap-2 text-sm">
-                                  <Badge variant="outline">{product.name}</Badge>
-                                  {product.category && (
-                                    <span className="text-gray-600">({product.category})</span>
-                                  )}
+                            
+                            if (selectedProducts.length === 0) {
+                              return <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>;
+                            }
+                            
+                            const calculatePrice = (product: any) => {
+                              return parseFloat(product.price || '0');
+                            };
+                            
+                            const totalPrice = selectedProducts.reduce((sum, p) => sum + calculatePrice(p), 0);
+                            
+                            return (
+                              <>
+                                <div className="border rounded-lg divide-y">
+                                  {selectedProducts.map(product => {
+                                    const price = calculatePrice(product);
+                                    return (
+                                      <div key={product.id} className="p-3">
+                                        <div className="flex justify-between items-start mb-2">
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-medium">{product.name}</span>
+                                            {product.category && (
+                                              <Badge variant="outline" className="text-xs">{product.category}</Badge>
+                                            )}
+                                          </div>
+                                          <div className="text-right">
+                                            <span className="font-semibold text-primary">{price.toFixed(2)} €</span>
+                                            {product.isRecurring && (
+                                              <span className="text-xs text-gray-500 block">/mois</span>
+                                            )}
+                                          </div>
+                                        </div>
+                                        {product.description && (
+                                          <p className="text-sm text-gray-600">{product.description}</p>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
                                 </div>
-                              ))
-                            ) : (
-                              <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>
+                                <div className="flex justify-between items-center pt-3 border-t-2 border-primary">
+                                  <span className="font-semibold text-lg">Total</span>
+                                  <span className="font-bold text-xl text-primary">{totalPrice.toFixed(2)} €</span>
+                                </div>
+                              </>
                             );
                           } catch {
                             return <p className="text-sm text-gray-500">(Données invalides)</p>;
