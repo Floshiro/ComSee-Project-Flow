@@ -1656,7 +1656,7 @@ export default function ClientLifecycle() {
         setIsDetailModalOpen(open); 
         if (!open) setViewingLifecycle(null); 
       }}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[100vw] w-[100vw] h-[100vh] max-h-[100vh] overflow-y-auto m-0 p-8">
           <DialogHeader>
             <DialogTitle>Détails du dossier</DialogTitle>
           </DialogHeader>
