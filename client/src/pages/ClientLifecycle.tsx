@@ -1636,9 +1636,17 @@ export default function ClientLifecycle() {
                 <Button 
                   type="submit" 
                   data-testid="button-submit"
-                  onClick={() => {
+                  onClick={async (e) => {
+                    const errors = form.formState.errors;
                     const values = form.getValues();
-                    alert(`Bouton cliqué!\nselectedProducts: ${values.selectedProducts || 'vide'}`);
+                    
+                    if (Object.keys(errors).length > 0) {
+                      alert("Erreurs de validation:\n" + JSON.stringify(errors, null, 2));
+                      e.preventDefault();
+                      return;
+                    }
+                    
+                    alert(`Valeurs du formulaire:\nselectedProducts: ${values.selectedProducts || 'vide'}\nclientId: ${values.clientId}`);
                   }}
                 >
                   {editingLifecycle ? "Modifier" : "Créer"}
