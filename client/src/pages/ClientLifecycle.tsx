@@ -220,6 +220,10 @@ export default function ClientLifecycle() {
     email: "",
     company: "",
   });
+  
+  // États pour l'édition des prix
+  const [editingPrices, setEditingPrices] = useState(false);
+  const [tempPrices, setTempPrices] = useState<{[key: number]: string}>({});
 
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
@@ -535,7 +539,15 @@ export default function ClientLifecycle() {
   const handleViewDetails = (lifecycle: ClientLifecycle) => {
     setViewingLifecycle(lifecycle);
     setIsDetailModalOpen(true);
+    setEditingPrices(false);
+    setTempPrices({});
   };
+  
+  // Réinitialiser l'édition des prix quand on change de dossier
+  useEffect(() => {
+    setEditingPrices(false);
+    setTempPrices({});
+  }, [viewingLifecycle]);
 
   const handleDelete = (id: number) => {
     if (confirm("Êtes-vous sûr de vouloir supprimer ce dossier ?")) {
@@ -1875,9 +1887,6 @@ export default function ClientLifecycle() {
                     </div>
                   )}
                   {viewingLifecycle.selectedProducts && (() => {
-                    const [editingPrices, setEditingPrices] = useState(false);
-                    const [tempPrices, setTempPrices] = useState<{[key: number]: string}>({});
-                    
                     const parseAdjustedPrices = (value: string | null | undefined): {[key: number]: number} => {
                       if (!value || value.trim() === '') return {};
                       try {
