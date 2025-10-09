@@ -1637,10 +1637,8 @@ export default function ClientLifecycle() {
                   type="submit" 
                   data-testid="button-submit"
                   onClick={() => {
-                    console.log("=== BUTTON CLICKED ===");
-                    console.log("Form errors:", form.formState.errors);
-                    console.log("Form values:", form.getValues());
-                    console.log("Is valid?:", form.formState.isValid);
+                    const values = form.getValues();
+                    alert(`Bouton cliqué!\nselectedProducts: ${values.selectedProducts || 'vide'}`);
                   }}
                 >
                   {editingLifecycle ? "Modifier" : "Créer"}
