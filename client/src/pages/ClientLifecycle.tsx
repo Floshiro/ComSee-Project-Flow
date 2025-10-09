@@ -724,18 +724,27 @@ export default function ClientLifecycle() {
                 <th>Produit/Service</th>
                 <th>Catégorie</th>
                 <th>Description</th>
+                <th style="text-align: right;">Prix</th>
               </tr>
             </thead>
             <tbody>
-              ${selectedProducts.map(product => `
+              ${selectedProducts.map(product => {
+                const price = parseFloat(product.price || '0');
+                return `
                 <tr>
                   <td><strong>${product.name}</strong></td>
                   <td>${product.category || '-'}</td>
                   <td>${product.description || '-'}</td>
+                  <td style="text-align: right;">
+                    ${price.toFixed(2)} €${product.isRecurring ? '/mois' : ''}
+                  </td>
                 </tr>
-              `).join('')}
+              `}).join('')}
             </tbody>
           </table>
+          <div class="total">
+            Total : ${selectedProducts.reduce((sum, p) => sum + parseFloat(p.price || '0'), 0).toFixed(2)} €
+          </div>
         </div>
         ` : ''}
 
