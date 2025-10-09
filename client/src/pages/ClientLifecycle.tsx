@@ -106,6 +106,7 @@ const clientLifecycleSchema = z.object({
   
   // Liste produits/services
   selectedProducts: z.string().nullish(),
+  adjustedPrices: z.string().nullish(), // JSON des prix ajustés: {"productId": "prix"}
   
   // Anciens champs (compatibilité)
   companySize: z.string().nullish(),
@@ -335,6 +336,7 @@ export default function ClientLifecycle() {
       title: "",
       description: "",
       selectedProducts: "",
+      adjustedPrices: "",
     },
   });
 
@@ -494,6 +496,7 @@ export default function ClientLifecycle() {
       contactPerson: lifecycle.contactPerson || "",
       // Proposition fields
       selectedProducts: lifecycle.selectedProducts || "",
+      adjustedPrices: lifecycle.adjustedPrices || "",
       proposedSolution: lifecycle.proposedSolution || "",
       deliverables: lifecycle.deliverables || "",
       pricing: lifecycle.pricing || "",
@@ -715,7 +718,29 @@ export default function ClientLifecycle() {
         </div>
         ` : ''}
 
-        ${selectedProducts.length > 0 ? `
+        ${selectedProducts.length > 0 ? (() => {
+          const parseAdjustedPrices = (value: any) => {
+            if (!value || value.trim() === '') return {};
+            try {
+              return JSON.parse(value);
+            } catch {
+              return {};
+            }
+          };
+          
+          const adjustedPrices = parseAdjustedPrices(lifecycle.adjustedPrices);
+          
+          const getPrice = (product: any) => {
+            if (adjustedPrices[product.id] !== undefined) {
+              const adjusted = parseFloat(adjustedPrices[product.id]);
+              return isNaN(adjusted) ? parseFloat(product.price || '0') : adjusted;
+            }
+            return parseFloat(product.price || '0');
+          };
+          
+          const totalPrice = selectedProducts.reduce((sum, p) => sum + getPrice(p), 0);
+          
+          return `
         <div class="section">
           <div class="section-title">Produits / Services</div>
           <table class="products-table">
@@ -729,24 +754,27 @@ export default function ClientLifecycle() {
             </thead>
             <tbody>
               ${selectedProducts.map(product => {
-                const price = parseFloat(product.price || '0');
+                const price = getPrice(product);
+                const originalPrice = parseFloat(product.price || '0');
+                const hasDiscount = adjustedPrices[product.id] !== undefined && adjustedPrices[product.id] < originalPrice;
                 return `
                 <tr>
                   <td><strong>${product.name}</strong></td>
                   <td>${product.category || '-'}</td>
                   <td>${product.description || '-'}</td>
                   <td style="text-align: right;">
-                    ${price.toFixed(2)} €${product.isRecurring ? '/mois' : ''}
+                    ${hasDiscount ? `<span style="text-decoration: line-through; color: #999; font-size: 0.85em;">${originalPrice.toFixed(2)} €</span><br>` : ''}
+                    <span style="color: ${hasDiscount ? '#16a34a' : '#3B82F6'}; font-weight: bold;">${price.toFixed(2)} €${product.isRecurring ? '/mois' : ''}</span>
                   </td>
                 </tr>
               `}).join('')}
             </tbody>
           </table>
           <div class="total">
-            Total : ${selectedProducts.reduce((sum, p) => sum + parseFloat(p.price || '0'), 0).toFixed(2)} €
+            Total : ${totalPrice.toFixed(2)} €
           </div>
         </div>
-        ` : ''}
+        `})() : ''}
 
         ${lifecycle.deliverables ? `
         <div class="section">
@@ -1846,73 +1874,184 @@ export default function ClientLifecycle() {
                       <p className="text-sm mt-1">{viewingLifecycle.quoteNumber}</p>
                     </div>
                   )}
-                  {viewingLifecycle.selectedProducts && (
-                    <div>
-                      <Label>Produits/Services proposés</Label>
-                      <div className="mt-2 space-y-3">
-                        {(() => {
-                          try {
-                            const value = viewingLifecycle.selectedProducts;
-                            if (!value || value.trim() === '') {
-                              return <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>;
-                            }
-                            const productIds = JSON.parse(value);
-                            if (!Array.isArray(productIds)) {
+                  {viewingLifecycle.selectedProducts && (() => {
+                    const [editingPrices, setEditingPrices] = useState(false);
+                    const [tempPrices, setTempPrices] = useState<{[key: number]: string}>({});
+                    
+                    const parseAdjustedPrices = (value: string | null | undefined): {[key: number]: number} => {
+                      if (!value || value.trim() === '') return {};
+                      try {
+                        return JSON.parse(value);
+                      } catch {
+                        return {};
+                      }
+                    };
+                    
+                    const adjustedPrices = parseAdjustedPrices(viewingLifecycle.adjustedPrices);
+                    
+                    const savePrices = async () => {
+                      const newAdjustedPrices: {[key: number]: number} = {};
+                      Object.entries(tempPrices).forEach(([id, price]) => {
+                        const numPrice = parseFloat(price);
+                        if (!isNaN(numPrice)) {
+                          newAdjustedPrices[parseInt(id)] = numPrice;
+                        }
+                      });
+                      
+                      try {
+                        await apiRequest("PATCH", `/api/client-lifecycle/${viewingLifecycle.id}`, {
+                          adjustedPrices: JSON.stringify(newAdjustedPrices)
+                        });
+                        
+                        queryClient.invalidateQueries({ queryKey: ["/api/client-lifecycle"] });
+                        setEditingPrices(false);
+                        toast({
+                          title: "Succès",
+                          description: "Prix modifiés avec succès",
+                        });
+                      } catch (error) {
+                        toast({
+                          title: "Erreur",
+                          description: "Erreur lors de la modification des prix",
+                          variant: "destructive",
+                        });
+                      }
+                    };
+                    
+                    return (
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <Label>Produits/Services proposés</Label>
+                          {!editingPrices ? (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => setEditingPrices(true)}
+                              data-testid="button-edit-prices"
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              Modifier les prix
+                            </Button>
+                          ) : (
+                            <div className="flex gap-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => {
+                                  setEditingPrices(false);
+                                  setTempPrices({});
+                                }}
+                              >
+                                Annuler
+                              </Button>
+                              <Button 
+                                size="sm"
+                                onClick={savePrices}
+                                data-testid="button-save-prices"
+                              >
+                                Enregistrer
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="mt-2 space-y-3">
+                          {(() => {
+                            try {
+                              const value = viewingLifecycle.selectedProducts;
+                              if (!value || value.trim() === '') {
+                                return <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>;
+                              }
+                              const productIds = JSON.parse(value);
+                              if (!Array.isArray(productIds)) {
+                                return <p className="text-sm text-gray-500">(Données invalides)</p>;
+                              }
+                              const selectedProducts = products.filter(p => productIds.includes(p.id));
+                              
+                              if (selectedProducts.length === 0) {
+                                return <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>;
+                              }
+                              
+                              const getPrice = (product: any): number => {
+                                if (editingPrices && tempPrices[product.id]) {
+                                  return parseFloat(tempPrices[product.id] || '0');
+                                }
+                                if (adjustedPrices[product.id] !== undefined) {
+                                  return adjustedPrices[product.id];
+                                }
+                                return parseFloat(product.price || '0');
+                              };
+                              
+                              const totalPrice = selectedProducts.reduce((sum, p) => sum + getPrice(p), 0);
+                              
+                              return (
+                                <>
+                                  <div className="border rounded-lg divide-y">
+                                    {selectedProducts.map(product => {
+                                      const price = getPrice(product);
+                                      const originalPrice = parseFloat(product.price || '0');
+                                      const hasDiscount = adjustedPrices[product.id] !== undefined && adjustedPrices[product.id] < originalPrice;
+                                      
+                                      return (
+                                        <div key={product.id} className="p-3">
+                                          <div className="flex justify-between items-start mb-2">
+                                            <div className="flex items-center gap-2 flex-1">
+                                              <span className="font-medium">{product.name}</span>
+                                              {product.category && (
+                                                <Badge variant="outline" className="text-xs">{product.category}</Badge>
+                                              )}
+                                            </div>
+                                            <div className="text-right ml-4">
+                                              {editingPrices ? (
+                                                <div className="flex items-center gap-2">
+                                                  <Input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={tempPrices[product.id] ?? (adjustedPrices[product.id] ?? product.price ?? '0')}
+                                                    onChange={(e) => setTempPrices({...tempPrices, [product.id]: e.target.value})}
+                                                    className="w-24 text-right"
+                                                    data-testid={`input-price-${product.id}`}
+                                                  />
+                                                  <span className="text-sm">€</span>
+                                                  {product.isRecurring && (
+                                                    <span className="text-xs text-gray-500">/mois</span>
+                                                  )}
+                                                </div>
+                                              ) : (
+                                                <div>
+                                                  {hasDiscount && (
+                                                    <span className="text-xs text-gray-400 line-through block">{originalPrice.toFixed(2)} €</span>
+                                                  )}
+                                                  <span className={`font-semibold ${hasDiscount ? 'text-green-600' : 'text-primary'}`}>
+                                                    {price.toFixed(2)} €
+                                                  </span>
+                                                  {product.isRecurring && (
+                                                    <span className="text-xs text-gray-500 block">/mois</span>
+                                                  )}
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+                                          {product.description && (
+                                            <p className="text-sm text-gray-600">{product.description}</p>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                  <div className="flex justify-between items-center pt-3 border-t-2 border-primary">
+                                    <span className="font-semibold text-lg">Total</span>
+                                    <span className="font-bold text-xl text-primary">{totalPrice.toFixed(2)} €</span>
+                                  </div>
+                                </>
+                              );
+                            } catch {
                               return <p className="text-sm text-gray-500">(Données invalides)</p>;
                             }
-                            const selectedProducts = products.filter(p => productIds.includes(p.id));
-                            
-                            if (selectedProducts.length === 0) {
-                              return <p className="text-sm text-gray-500">(Aucun produit sélectionné)</p>;
-                            }
-                            
-                            const calculatePrice = (product: any) => {
-                              return parseFloat(product.price || '0');
-                            };
-                            
-                            const totalPrice = selectedProducts.reduce((sum, p) => sum + calculatePrice(p), 0);
-                            
-                            return (
-                              <>
-                                <div className="border rounded-lg divide-y">
-                                  {selectedProducts.map(product => {
-                                    const price = calculatePrice(product);
-                                    return (
-                                      <div key={product.id} className="p-3">
-                                        <div className="flex justify-between items-start mb-2">
-                                          <div className="flex items-center gap-2">
-                                            <span className="font-medium">{product.name}</span>
-                                            {product.category && (
-                                              <Badge variant="outline" className="text-xs">{product.category}</Badge>
-                                            )}
-                                          </div>
-                                          <div className="text-right">
-                                            <span className="font-semibold text-primary">{price.toFixed(2)} €</span>
-                                            {product.isRecurring && (
-                                              <span className="text-xs text-gray-500 block">/mois</span>
-                                            )}
-                                          </div>
-                                        </div>
-                                        {product.description && (
-                                          <p className="text-sm text-gray-600">{product.description}</p>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                                <div className="flex justify-between items-center pt-3 border-t-2 border-primary">
-                                  <span className="font-semibold text-lg">Total</span>
-                                  <span className="font-bold text-xl text-primary">{totalPrice.toFixed(2)} €</span>
-                                </div>
-                              </>
-                            );
-                          } catch {
-                            return <p className="text-sm text-gray-500">(Données invalides)</p>;
-                          }
-                        })()}
+                          })()}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                   {!viewingLifecycle.proposedSolution && !viewingLifecycle.deliverables && !viewingLifecycle.pricing && !viewingLifecycle.selectedProducts && (
                     <div className="text-gray-500">
                       Aucune information de proposition renseignée.
