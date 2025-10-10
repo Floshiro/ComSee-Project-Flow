@@ -830,3 +830,34 @@ export type SeoArticleWithDetails = SeoArticle & {
   keyword: Keyword;
   client: Client;
 };
+
+// Secure Vault - Credentials storage with encryption
+export const credentials = pgTable("credentials", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(), // Service name (e.g., "Site WordPress Client X", "Compte SendGrid")
+  category: varchar("category").notNull(), // "client_website" or "tool"
+  clientId: integer("client_id"), // Optional: linked to a specific client
+  url: text("url"), // Service URL
+  username: varchar("username"), // Username/login
+  encryptedPassword: text("encrypted_password").notNull(), // AES-256 encrypted password
+  notes: text("notes"), // Additional notes (not encrypted)
+  createdBy: varchar("created_by").notNull(), // User who created this credential
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schema for credentials
+export const insertCredentialSchema = createInsertSchema(credentials).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+// Types for credentials
+export type InsertCredential = z.infer<typeof insertCredentialSchema>;
+export type Credential = typeof credentials.$inferSelect;
+
+// Extended type with client information
+export type CredentialWithClient = Credential & {
+  client?: Client;
+};
