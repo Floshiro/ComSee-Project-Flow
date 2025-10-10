@@ -24,10 +24,12 @@ import {
   insertOnboardingTabSchema,
   insertOnboardingFieldConfigSchema,
   insertClientContactSchema,
-  taskReorderSchema
+  taskReorderSchema,
+  insertCredentialSchema
 } from "@shared/schema";
 import { EmailService } from "./emailService";
 import { webhookService } from "./webhookService";
+import { encryptPassword, decryptPassword } from "./encryption";
 import multer from "multer";
 import path from "path";
 import { db } from "./db";
@@ -2188,6 +2190,178 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         message: "Erreur lors du test d'intégration email" 
       });
+    }
+  });
+
+  // ========== SECURE VAULT / CREDENTIALS ROUTES ==========
+  // NOTE: All credentials routes require REAL admin authentication
+  
+  // Strict authentication middleware for vault
+  const requireRealAdmin = async (req: any, res: any, next: any) => {
+    try {
+      // Check if user is authenticated
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      // Verify user exists and is truly admin (from database, not session)
+      const user = await storage.getUser(req.session.userId);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Access forbidden - Admin only" });
+      }
+      
+      next();
+    } catch (error) {
+      console.error("Auth check error:", error);
+      return res.status(500).json({ message: "Authentication error" });
+    }
+  };
+  
+  // Get all credentials (WITHOUT decrypted passwords for security)
+  app.get("/api/credentials", requireRealAdmin, async (req: any, res) => {
+    try {
+      
+      const credentials = await db.select().from(schema.credentials).orderBy(desc(schema.credentials.createdAt));
+      
+      // NEVER send decrypted passwords in list responses
+      // Remove encryptedPassword field for security
+      const safeCredentials = credentials.map(cred => {
+        const { encryptedPassword, ...safeCred } = cred;
+        return safeCred;
+      });
+      
+      res.json(safeCredentials);
+    } catch (error) {
+      console.error("Error fetching credentials:", error);
+      res.status(500).json({ message: "Failed to fetch credentials" });
+    }
+  });
+
+  // Get decrypted password for a single credential (explicit request only)
+  app.get("/api/credentials/:id/password", requireRealAdmin, async (req: any, res) => {
+    try {
+      
+      const id = parseInt(req.params.id);
+      const [credential] = await db.select().from(schema.credentials).where(eq(schema.credentials.id, id));
+      
+      if (!credential) {
+        return res.status(404).json({ message: "Credential not found" });
+      }
+      
+      // Decrypt password only when explicitly requested
+      const decryptedPassword = decryptPassword(credential.encryptedPassword);
+      
+      // Log access for security audit
+      console.log(`[SECURITY AUDIT] User ${req.session.userId} accessed password for credential ${id} (${credential.name}) at ${new Date().toISOString()}`);
+      
+      res.json({ password: decryptedPassword });
+    } catch (error) {
+      console.error("Error fetching credential password:", error);
+      res.status(500).json({ message: "Failed to fetch credential password" });
+    }
+  });
+
+  // Create a new credential
+  app.post("/api/credentials", requireRealAdmin, async (req: any, res) => {
+    try {
+      
+      const { password, encryptedPassword, ...otherData } = req.body;
+      
+      // Security: Prevent direct manipulation of encryptedPassword
+      if (encryptedPassword) {
+        return res.status(400).json({ message: "Cannot set encryptedPassword directly" });
+      }
+      
+      if (!password) {
+        return res.status(400).json({ message: "Password is required" });
+      }
+      
+      // Validate data (excluding password which isn't in schema)
+      const validatedData = insertCredentialSchema.parse({
+        ...otherData,
+        encryptedPassword: "placeholder", // Will be replaced
+        createdBy: req.session.userId || "admin-user"
+      });
+      
+      // Encrypt the password immediately
+      const encrypted = encryptPassword(password);
+      
+      // Create the credential
+      const [credential] = await db.insert(schema.credentials).values({
+        ...validatedData,
+        encryptedPassword: encrypted
+      }).returning();
+      
+      // Log creation for security audit
+      console.log(`[SECURITY AUDIT] User ${req.session.userId} created credential ${credential.id} (${credential.name}) at ${new Date().toISOString()}`);
+      
+      // NEVER return password in response - client already has it from input
+      const { encryptedPassword: _, ...safeCredential } = credential;
+      res.status(201).json(safeCredential);
+    } catch (error) {
+      console.error("Error creating credential:", error);
+      res.status(500).json({ message: "Failed to create credential" });
+    }
+  });
+
+  // Update a credential
+  app.put("/api/credentials/:id", requireRealAdmin, async (req: any, res) => {
+    try {
+      
+      const id = parseInt(req.params.id);
+      const { password, encryptedPassword, ...otherData } = req.body;
+      
+      // Security: Prevent direct manipulation of encryptedPassword
+      if (encryptedPassword) {
+        return res.status(400).json({ message: "Cannot set encryptedPassword directly" });
+      }
+      
+      let updateData: any = { ...otherData };
+      
+      // If password is provided, encrypt it
+      if (password) {
+        updateData.encryptedPassword = encryptPassword(password);
+      }
+      
+      const [credential] = await db.update(schema.credentials)
+        .set({ ...updateData, updatedAt: new Date() })
+        .where(eq(schema.credentials.id, id))
+        .returning();
+      
+      if (!credential) {
+        return res.status(404).json({ message: "Credential not found" });
+      }
+      
+      // Log update for security audit
+      console.log(`[SECURITY AUDIT] User ${req.session.userId} updated credential ${id} (${credential.name}) at ${new Date().toISOString()}`);
+      
+      // NEVER return decrypted password - client already has it if they provided it
+      const { encryptedPassword: _, ...safeCredential } = credential;
+      res.json(safeCredential);
+    } catch (error) {
+      console.error("Error updating credential:", error);
+      res.status(500).json({ message: "Failed to update credential" });
+    }
+  });
+
+  // Delete a credential
+  app.delete("/api/credentials/:id", requireRealAdmin, async (req: any, res) => {
+    try {
+      
+      const id = parseInt(req.params.id);
+      
+      // Get credential info for audit log before deletion
+      const [credential] = await db.select().from(schema.credentials).where(eq(schema.credentials.id, id));
+      
+      await db.delete(schema.credentials).where(eq(schema.credentials.id, id));
+      
+      // Log deletion for security audit
+      console.log(`[SECURITY AUDIT] User ${req.session.userId} deleted credential ${id} (${credential?.name || 'unknown'}) at ${new Date().toISOString()}`);
+      
+      res.json({ message: "Credential deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting credential:", error);
+      res.status(500).json({ message: "Failed to delete credential" });
     }
   });
 

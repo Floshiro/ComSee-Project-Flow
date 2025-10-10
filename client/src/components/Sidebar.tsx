@@ -26,7 +26,8 @@ import {
   Settings,
   FileText,
   Sliders,
-  Lightbulb
+  Lightbulb,
+  Lock
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -94,6 +95,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
     { href: "/client-lifecycle", icon: FileText, label: "Documents projets client" },
     { href: "/products", icon: Package, label: "Produits" },
     { href: "/seo-content", icon: Lightbulb, label: "Contenu SEO" },
+    { href: "/secure-vault", icon: Lock, label: "Coffre-fort Sécurisé" },
   ];
 
   const toggleSpaceExpansion = (spaceId: number) => {

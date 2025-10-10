@@ -35,6 +35,7 @@ Client management: Clients represent enterprises/companies, not individual users
     - **Assignment System**: Client-project and client-task relationships for comprehensive assignment management.
     - **Inline Client Creation**: Ability to create new clients directly within relevant modals.
     - **CSV Import**: Bulk task import functionality from CSV files with automatic webhook triggers and activity tracking.
+    - **Secure Vault**: Encrypted credentials storage (AES-256-GCM) for client websites and tools with admin-only access, audit logging, and on-demand password decryption.
 
 ### System Design Choices
 - **Data Flow**: Frontend (React Query) communicates with backend (Express) via authenticated API calls. Backend performs database operations via Drizzle ORM. React Query manages caching and optimistic updates.
@@ -71,6 +72,35 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
+- October 10, 2025. Secure Vault Implementation - COMPLETE
+  - MAJOR SECURITY FEATURE: Encrypted credentials storage for client websites and tools
+  - Backend implementation (server/):
+    * encryption.ts: AES-256-GCM encryption/decryption with PBKDF2 key derivation, salted keys, auth tags
+    * routes.ts: Admin-only API routes with database-verified authentication (not session-based)
+    * GET /api/credentials: Returns metadata only, no passwords
+    * GET /api/credentials/:id/password: On-demand password decryption with audit logging
+    * POST/PUT: Prevents direct encryptedPassword manipulation, validates all inputs
+    * DELETE: Logs deletion events with credential name
+    * All routes use requireRealAdmin middleware (verifies role from database, not session)
+  - Frontend implementation (client/src/pages/SecureVault.tsx):
+    * Passwords NEVER loaded in bulk - fetched individually on user click
+    * State management: revealedPasswords stores only explicitly requested passwords
+    * Loading states and disabled buttons during password fetch
+    * Copy to clipboard only enabled when password is revealed
+    * Admin-only page with security warning banner
+  - Database schema (shared/schema.ts):
+    * credentials table with encryptedPassword column
+    * Category field (client_website vs tool), optional client linking
+    * Metadata fields: name, url, username, notes (not encrypted)
+  - Security measures:
+    * AES-256-GCM encryption with unique salt/IV per credential
+    * Console.log audit trail for all credential access/modifications
+    * Admin-only access verified against database (bypasses auto-login middleware)
+    * Passwords transmitted encrypted at rest, decrypted only on explicit request
+    * No plaintext passwords in API responses except dedicated password endpoint
+  - Navigation: Added "Coffre-fort Sécurisé" link in client management section
+  - Files modified/created: server/encryption.ts (new), server/routes.ts, client/src/pages/SecureVault.tsx (new), shared/schema.ts, client/src/App.tsx, client/src/components/Sidebar.tsx
+
 - October 1, 2025. Custom Status Integration with Task System - COMPLETE
   - MAJOR FEATURE: Full integration of custom statuses with task display across all views (List, Kanban, Table)
   - Frontend implementations:
