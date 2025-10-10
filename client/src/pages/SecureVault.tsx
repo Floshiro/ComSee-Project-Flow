@@ -290,10 +290,11 @@ export default function SecureVault() {
         <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5" />
           <div className="flex-1">
-            <h3 className="font-semibold text-amber-900 mb-1">Sécurité renforcée</h3>
+            <h3 className="font-semibold text-amber-900 mb-1">Sécurité et Mode Démo</h3>
             <p className="text-sm text-amber-800">
               Tous les mots de passe sont chiffrés avec AES-256-GCM avant d'être stockés. 
-              Seuls les administrateurs peuvent accéder à cette section.
+              <strong> Note importante :</strong> Cette application fonctionne actuellement en mode démo sans authentification réelle. 
+              Pour une sécurité complète en production, activez l'authentification Replit (désactiver l'auto-login et activer setupAuth dans server/routes.ts).
             </p>
           </div>
         </div>

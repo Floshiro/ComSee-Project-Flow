@@ -95,9 +95,15 @@ Client management: Clients represent enterprises/companies, not individual users
   - Security measures:
     * AES-256-GCM encryption with unique salt/IV per credential
     * Console.log audit trail for all credential access/modifications
-    * Admin-only access verified against database (bypasses auto-login middleware)
+    * Admin-only access control via requireRealAdmin middleware (verifies role from database)
     * Passwords transmitted encrypted at rest, decrypted only on explicit request
     * No plaintext passwords in API responses except dedicated password endpoint
+  - Production security notes:
+    * DEMO MODE: Currently uses auto-login (all users = admin). For production:
+      1. Disable auto-login middleware in server/routes.ts (line 66-74)
+      2. Enable setupAuth() for Replit authentication (uncomment line 77)
+      3. requireRealAdmin middleware will then enforce true admin-only access
+    * Frontend displays security warning about demo mode
   - Navigation: Added "Coffre-fort Sécurisé" link in client management section
   - Files modified/created: server/encryption.ts (new), server/routes.ts, client/src/pages/SecureVault.tsx (new), shared/schema.ts, client/src/App.tsx, client/src/components/Sidebar.tsx
 

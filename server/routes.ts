@@ -62,6 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Global middleware to bypass auth for demo mode
   app.use('/api', (req: any, res: any, next: any) => {
     // Auto-login for demo mode
+    // NOTE: In production, disable this and enable real authentication (setupAuth)
     if (!req.session.userId) {
       req.session.userId = 'admin-user';
       req.session.userRole = 'admin';
