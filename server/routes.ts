@@ -2195,10 +2195,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ========== SECURE VAULT / CREDENTIALS ROUTES ==========
-  // NOTE: All credentials routes require REAL admin authentication
+  // NOTE: All credentials routes require REAL admin authentication + PIN verification
+  
+  // Vault PIN verification (additional security layer)
+  app.post("/api/vault/verify-pin", async (req: any, res) => {
+    try {
+      const { pin } = req.body;
+      const VAULT_PIN = process.env.VAULT_PIN || "1234"; // Default PIN for development
+      
+      if (pin === VAULT_PIN) {
+        req.session.vaultAccess = true;
+        console.log(`[VAULT] PIN verified successfully by user ${req.session.userId || 'anonymous'}`);
+        return res.json({ success: true });
+      } else {
+        console.log(`[VAULT] Failed PIN attempt by user ${req.session.userId || 'anonymous'}`);
+        return res.status(401).json({ success: false, message: "Code PIN incorrect" });
+      }
+    } catch (error) {
+      console.error("PIN verification error:", error);
+      return res.status(500).json({ message: "Erreur de vérification" });
+    }
+  });
+  
+  // Check vault access status
+  app.get("/api/vault/access-status", async (req: any, res) => {
+    res.json({ hasAccess: req.session.vaultAccess === true });
+  });
+  
+  // Revoke vault access (logout from vault)
+  app.post("/api/vault/revoke-access", async (req: any, res) => {
+    req.session.vaultAccess = false;
+    console.log(`[VAULT] Access revoked for user ${req.session.userId || 'anonymous'}`);
+    res.json({ success: true });
+  });
   
   // Strict authentication middleware for vault
-  const requireRealAdmin = async (req: any, res: any, next: any) => {
+  const requireVaultAccess = async (req: any, res: any, next: any) => {
     try {
       // Check if user is authenticated
       if (!req.session.userId) {
@@ -2211,6 +2243,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access forbidden - Admin only" });
       }
       
+      // Additional PIN verification
+      if (!req.session.vaultAccess) {
+        return res.status(403).json({ message: "Vault PIN required" });
+      }
+      
       next();
     } catch (error) {
       console.error("Auth check error:", error);
@@ -2219,7 +2256,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   };
   
   // Get all credentials (WITHOUT decrypted passwords for security)
-  app.get("/api/credentials", requireRealAdmin, async (req: any, res) => {
+  app.get("/api/credentials", requireVaultAccess, async (req: any, res) => {
     try {
       
       const credentials = await db.select().from(schema.credentials).orderBy(desc(schema.credentials.createdAt));
@@ -2239,7 +2276,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get decrypted password for a single credential (explicit request only)
-  app.get("/api/credentials/:id/password", requireRealAdmin, async (req: any, res) => {
+  app.get("/api/credentials/:id/password", requireVaultAccess, async (req: any, res) => {
     try {
       
       const id = parseInt(req.params.id);
@@ -2263,7 +2300,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create a new credential
-  app.post("/api/credentials", requireRealAdmin, async (req: any, res) => {
+  app.post("/api/credentials", requireVaultAccess, async (req: any, res) => {
     try {
       
       const { password, encryptedPassword, ...otherData } = req.body;
@@ -2306,7 +2343,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update a credential
-  app.put("/api/credentials/:id", requireRealAdmin, async (req: any, res) => {
+  app.put("/api/credentials/:id", requireVaultAccess, async (req: any, res) => {
     try {
       
       const id = parseInt(req.params.id);
@@ -2346,7 +2383,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete a credential
-  app.delete("/api/credentials/:id", requireRealAdmin, async (req: any, res) => {
+  app.delete("/api/credentials/:id", requireVaultAccess, async (req: any, res) => {
     try {
       
       const id = parseInt(req.params.id);
