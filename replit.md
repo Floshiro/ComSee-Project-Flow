@@ -72,17 +72,24 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
-- October 10, 2025. Secure Vault Implementation - COMPLETE
-  - MAJOR SECURITY FEATURE: Encrypted credentials storage for client websites and tools
+- October 10, 2025. Secure Vault Implementation with PIN Authentication - COMPLETE
+  - MAJOR SECURITY FEATURE: Encrypted credentials storage with dual-layer authentication (Admin role + PIN verification)
   - Backend implementation (server/):
     * encryption.ts: AES-256-GCM encryption/decryption with PBKDF2 key derivation, salted keys, auth tags
-    * routes.ts: Admin-only API routes with database-verified authentication (not session-based)
-    * GET /api/credentials: Returns metadata only, no passwords
-    * GET /api/credentials/:id/password: On-demand password decryption with audit logging
-    * POST/PUT: Prevents direct encryptedPassword manipulation, validates all inputs
-    * DELETE: Logs deletion events with credential name
-    * All routes use requireRealAdmin middleware (verifies role from database, not session)
+    * routes.ts: Admin-only API routes with database-verified authentication + PIN verification
+    * PIN Authentication Routes:
+      - POST /api/vault/verify-pin: Verifies PIN code and grants vault access (default PIN: 1234, configurable via VAULT_PIN env var)
+      - GET /api/vault/access-status: Returns current vault access status
+      - POST /api/vault/revoke-access: Revokes vault access
+    * Credential Routes (all protected by requireVaultAccess middleware):
+      - GET /api/credentials: Returns metadata only, no passwords
+      - GET /api/credentials/:id/password: On-demand password decryption with audit logging
+      - POST/PUT: Prevents direct encryptedPassword manipulation, validates all inputs
+      - DELETE: Logs deletion events with credential name
+    * requireVaultAccess middleware: Verifies admin role (from database) + session.vaultAccess flag
   - Frontend implementation (client/src/pages/SecureVault.tsx):
+    * PIN verification dialog displayed on load (blocks interaction until verified)
+    * Credentials query disabled until vault access granted (hasVaultAccess = true)
     * Passwords NEVER loaded in bulk - fetched individually on user click
     * State management: revealedPasswords stores only explicitly requested passwords
     * Loading states and disabled buttons during password fetch
@@ -93,17 +100,27 @@ Client management: Clients represent enterprises/companies, not individual users
     * Category field (client_website vs tool), optional client linking
     * Metadata fields: name, url, username, notes (not encrypted)
   - Security measures:
+    * Dual-layer protection: Admin role verification + PIN authentication
     * AES-256-GCM encryption with unique salt/IV per credential
     * Console.log audit trail for all credential access/modifications
-    * Admin-only access control via requireRealAdmin middleware (verifies role from database)
+    * Session-based vault access control (req.session.vaultAccess)
     * Passwords transmitted encrypted at rest, decrypted only on explicit request
     * No plaintext passwords in API responses except dedicated password endpoint
+    * PIN verification works even in demo mode (bypasses auto-login limitation)
   - Production security notes:
-    * DEMO MODE: Currently uses auto-login (all users = admin). For production:
-      1. Disable auto-login middleware in server/routes.ts (line 66-74)
-      2. Enable setupAuth() for Replit authentication (uncomment line 77)
-      3. requireRealAdmin middleware will then enforce true admin-only access
-    * Frontend displays security warning about demo mode
+    * PIN provides additional security layer even with demo auto-login
+    * Default PIN (1234) should be changed via VAULT_PIN environment variable in production
+    * For full security in production:
+      1. Set custom VAULT_PIN environment variable
+      2. Disable auto-login middleware in server/routes.ts (line 66-74)
+      3. Enable setupAuth() for Replit authentication (uncomment line 77)
+    * Consider adding rate limiting on /api/vault/verify-pin to prevent brute-force attacks
+  - E2E Testing validated:
+    * PIN dialog displays on load
+    * Incorrect PIN rejected with error message
+    * Correct PIN grants access with success message
+    * Vault content accessible after authentication
+    * Credential creation works after PIN verification
   - Navigation: Added "Coffre-fort Sécurisé" link in client management section
   - Files modified/created: server/encryption.ts (new), server/routes.ts, client/src/pages/SecureVault.tsx (new), shared/schema.ts, client/src/App.tsx, client/src/components/Sidebar.tsx
 
