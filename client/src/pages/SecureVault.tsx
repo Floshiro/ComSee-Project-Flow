@@ -49,6 +49,10 @@ export default function SecureVault() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
+  const [isPinDialogOpen, setIsPinDialogOpen] = useState(true);
+  const [hasVaultAccess, setHasVaultAccess] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [isPinVerifying, setIsPinVerifying] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingCredential, setEditingCredential] = useState<Credential | null>(null);
@@ -68,9 +72,53 @@ export default function SecureVault() {
     notes: "",
   });
 
-  // Fetch credentials
+  // Verify PIN function
+  const verifyPin = async () => {
+    if (!pinInput.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez entrer le code PIN",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsPinVerifying(true);
+    try {
+      const response = await apiRequest("POST", "/api/vault/verify-pin", { pin: pinInput });
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setHasVaultAccess(true);
+        setIsPinDialogOpen(false);
+        setPinInput("");
+        toast({
+          title: "Accès autorisé",
+          description: "Vous avez maintenant accès au coffre-fort sécurisé",
+        });
+      } else {
+        toast({
+          title: "Code PIN incorrect",
+          description: "Le code PIN que vous avez saisi est incorrect",
+          variant: "destructive",
+        });
+        setPinInput("");
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de vérifier le code PIN",
+        variant: "destructive",
+      });
+    } finally {
+      setIsPinVerifying(false);
+    }
+  };
+
+  // Fetch credentials (only when vault access is granted)
   const { data: credentials = [], isLoading } = useQuery<Credential[]>({
     queryKey: ["/api/credentials"],
+    enabled: hasVaultAccess, // Only fetch when access is granted
   });
 
   // Fetch clients for dropdown
@@ -276,6 +324,50 @@ export default function SecureVault() {
 
   return (
     <div className="container mx-auto p-6 max-w-7xl">
+      {/* PIN Verification Dialog */}
+      <Dialog open={isPinDialogOpen} onOpenChange={setIsPinDialogOpen}>
+        <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lock className="h-5 w-5" />
+              Accès Sécurisé au Coffre-fort
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-gray-600">
+              Pour accéder au coffre-fort sécurisé, veuillez entrer votre code PIN.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="pin">Code PIN</Label>
+              <Input
+                id="pin"
+                type="password"
+                placeholder="Entrez votre code PIN"
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && verifyPin()}
+                disabled={isPinVerifying}
+                autoFocus
+                data-testid="input-vault-pin"
+              />
+              <p className="text-xs text-gray-500">
+                Code PIN par défaut en mode développement : 1234
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              onClick={verifyPin} 
+              disabled={isPinVerifying}
+              className="w-full"
+              data-testid="button-verify-pin"
+            >
+              {isPinVerifying ? "Vérification..." : "Accéder au Coffre-fort"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
