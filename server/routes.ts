@@ -420,7 +420,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const headers = lines[0].toLowerCase().split(',').map((h: string) => h.trim());
       const createdTasks = [];
       const errors = [];
-      const tasksByTitle = new Map(); // Map to track created tasks by title for parent lookup
+      const tasksByRowIndex = new Map(); // Map row index to created task
+      const processedRows = new Set(); // Track which rows have been processed
 
       // Get template to verify it exists
       const template = await storage.getProjectTemplate(templateId);
@@ -428,8 +429,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Template not found" });
       }
 
-      // Parse all rows first to prepare task data
+      // Parse all rows first to prepare task data and build title-to-row mapping
       const taskRows = [];
+      const titleToRowIndices = new Map<string, number[]>(); // Map title to row indices (for parent lookup)
+      
       for (let i = 1; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
@@ -440,19 +443,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           row[header] = values[index] || '';
         });
         
+        const taskTitle = row.titre || row.title || `Tâche ${i}`;
+        if (!titleToRowIndices.has(taskTitle)) {
+          titleToRowIndices.set(taskTitle, []);
+        }
+        titleToRowIndices.get(taskTitle)!.push(i);
+        
         taskRows.push({ lineNumber: i, row });
       }
 
       // Create tasks in multiple passes to handle parent-child relationships
       // Pass 1: Create tasks without parents (root tasks)
-      for (const { lineNumber, row } of taskRows) {
+      for (let i = 0; i < taskRows.length; i++) {
+        const { lineNumber, row } = taskRows[i];
         const parentTitle = row.parent || row.parent_task || '';
         
         if (!parentTitle) {
           try {
+            const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+            
             // Build template task data
             const taskData: any = {
-              title: row.titre || row.title || `Tâche ${lineNumber}`,
+              title: taskTitle,
               description: row.description || '',
               status: row.statut || row.status || 'todo',
               priority: row.priorité || row.priority || row.priorite || 'medium',
@@ -471,7 +483,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
             const task = await storage.createTemplateTask(taskData);
             createdTasks.push(task);
-            tasksByTitle.set(task.title, task);
+            tasksByRowIndex.set(lineNumber, task);
+            processedRows.add(i);
           } catch (error: any) {
             errors.push({
               line: lineNumber + 1,
@@ -490,17 +503,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tasksCreatedInPass = 0;
         passNumber++;
         
-        for (const { lineNumber, row } of taskRows) {
-          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
-          const parentTitle = row.parent || row.parent_task || '';
+        for (let i = 0; i < taskRows.length; i++) {
+          const { lineNumber, row } = taskRows[i];
           
-          // Skip if already created or has no parent
-          if (!parentTitle || tasksByTitle.has(taskTitle)) {
+          // Skip if already processed
+          if (processedRows.has(i)) {
             continue;
           }
           
-          // Check if parent exists
-          const parentTask = tasksByTitle.get(parentTitle);
+          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+          const parentTitle = row.parent || row.parent_task || '';
+          
+          // Skip if has no parent (should have been created in pass 1)
+          if (!parentTitle) {
+            continue;
+          }
+          
+          // Find parent task by title among tasks that appear BEFORE this line
+          // Check the most recent occurrence of parent title (closest ancestor)
+          let parentTask = null;
+          const parentRowIndices = titleToRowIndices.get(parentTitle) || [];
+          
+          // Search backwards from current line to find the closest parent
+          for (let j = parentRowIndices.length - 1; j >= 0; j--) {
+            const parentLineNum = parentRowIndices[j];
+            if (parentLineNum < lineNumber && tasksByRowIndex.has(parentLineNum)) {
+              parentTask = tasksByRowIndex.get(parentLineNum);
+              break;
+            }
+          }
+          
           if (!parentTask) {
             continue; // Parent not created yet, will try in next pass
           }
@@ -528,7 +560,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
             const task = await storage.createTemplateTask(taskData);
             createdTasks.push(task);
-            tasksByTitle.set(task.title, task);
+            tasksByRowIndex.set(lineNumber, task);
+            processedRows.add(i);
             tasksCreatedInPass++;
           } catch (error: any) {
             errors.push({
@@ -540,11 +573,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } while (tasksCreatedInPass > 0 && passNumber < maxPasses);
 
       // Check for orphaned tasks (tasks with parents that were never created)
-      for (const { lineNumber, row } of taskRows) {
-        const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+      for (let i = 0; i < taskRows.length; i++) {
+        const { lineNumber, row } = taskRows[i];
         const parentTitle = row.parent || row.parent_task || '';
         
-        if (parentTitle && !tasksByTitle.has(taskTitle)) {
+        if (parentTitle && !processedRows.has(i)) {
           errors.push({ 
             line: lineNumber + 1, 
             error: `Parent task "${parentTitle}" not found` 
@@ -694,7 +727,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const createdTasks = [];
       const errors = [];
-      const tasksByTitle = new Map(); // Map to track created tasks by title for parent lookup
+      const tasksByRowIndex = new Map(); // Map row index to created task
+      const processedRows = new Set(); // Track which rows have been processed
 
       // Get project lists and users for mapping
       const project = await storage.getProject(projectId);
@@ -705,8 +739,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allLists = await storage.getLists(projectId);
       const allUsers = await storage.getAllUsers();
 
-      // Parse all rows first to prepare task data
+      // Parse all rows first to prepare task data and build title-to-row mapping
       const taskRows = [];
+      const titleToRowIndices = new Map<string, number[]>(); // Map title to row indices (for parent lookup)
+      
       for (let i = 1; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
@@ -717,19 +753,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           row[header] = values[index] || '';
         });
         
+        const taskTitle = row.titre || row.title || `Tâche ${i}`;
+        if (!titleToRowIndices.has(taskTitle)) {
+          titleToRowIndices.set(taskTitle, []);
+        }
+        titleToRowIndices.get(taskTitle)!.push(i);
+        
         taskRows.push({ lineNumber: i, row });
       }
 
       // Create tasks in multiple passes to handle parent-child relationships
       // Pass 1: Create tasks without parents (root tasks)
-      for (const { lineNumber, row } of taskRows) {
+      for (let i = 0; i < taskRows.length; i++) {
+        const { lineNumber, row } = taskRows[i];
         const parentTitle = row.parent || row.parent_task || '';
         
         if (!parentTitle) {
           try {
+            const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+            
             // Build task data
             const taskData: any = {
-              title: row.titre || row.title || `Tâche ${lineNumber}`,
+              title: taskTitle,
               description: row.description || '',
               status: row.statut || row.status || 'todo',
               priority: row.priorité || row.priority || row.priorite || 'medium',
@@ -770,7 +815,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
             const task = await storage.createTask(taskData);
             createdTasks.push(task);
-            tasksByTitle.set(task.title, task);
+            tasksByRowIndex.set(lineNumber, task);
+            processedRows.add(i);
 
             // Create activity
             await storage.createActivity({
@@ -802,17 +848,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tasksCreatedInPass = 0;
         passNumber++;
         
-        for (const { lineNumber, row } of taskRows) {
-          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
-          const parentTitle = row.parent || row.parent_task || '';
+        for (let i = 0; i < taskRows.length; i++) {
+          const { lineNumber, row } = taskRows[i];
           
-          // Skip if already created or has no parent
-          if (!parentTitle || tasksByTitle.has(taskTitle)) {
+          // Skip if already processed
+          if (processedRows.has(i)) {
             continue;
           }
           
-          // Check if parent exists
-          const parentTask = tasksByTitle.get(parentTitle);
+          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+          const parentTitle = row.parent || row.parent_task || '';
+          
+          // Skip if has no parent (should have been created in pass 1)
+          if (!parentTitle) {
+            continue;
+          }
+          
+          // Find parent task by title among tasks that appear BEFORE this line
+          // Check the most recent occurrence of parent title (closest ancestor)
+          let parentTask = null;
+          const parentRowIndices = titleToRowIndices.get(parentTitle) || [];
+          
+          // Search backwards from current line to find the closest parent
+          for (let j = parentRowIndices.length - 1; j >= 0; j--) {
+            const parentLineNum = parentRowIndices[j];
+            if (parentLineNum < lineNumber && tasksByRowIndex.has(parentLineNum)) {
+              parentTask = tasksByRowIndex.get(parentLineNum);
+              break;
+            }
+          }
+          
           if (!parentTask) {
             continue; // Parent not created yet, will try in next pass
           }
@@ -862,7 +927,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
             const task = await storage.createTask(taskData);
             createdTasks.push(task);
-            tasksByTitle.set(task.title, task);
+            tasksByRowIndex.set(lineNumber, task);
+            processedRows.add(i);
             tasksCreatedInPass++;
 
             // Create activity
@@ -887,11 +953,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } while (tasksCreatedInPass > 0 && passNumber < maxPasses);
 
       // Check for orphaned tasks (tasks with parents that were never created)
-      for (const { lineNumber, row } of taskRows) {
-        const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+      for (let i = 0; i < taskRows.length; i++) {
+        const { lineNumber, row } = taskRows[i];
         const parentTitle = row.parent || row.parent_task || '';
         
-        if (parentTitle && !tasksByTitle.has(taskTitle)) {
+        if (parentTitle && !processedRows.has(i)) {
           errors.push({ 
             line: lineNumber + 1, 
             error: `Parent task "${parentTitle}" not found` 
