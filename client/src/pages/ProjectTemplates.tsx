@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Settings, Play, Edit, Trash2, Clock, Users, List, ChevronRight } from "lucide-react";
+import { Plus, Settings, Play, Edit, Trash2, Clock, Users, List, ChevronRight, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
+import { ImportTemplateCSVModal } from "@/components/ImportTemplateCSVModal";
 
 // Component for displaying tasks in a tree structure with subtasks
 const TaskTree = ({ tasks, onEdit, onDelete, onCreateSubtask, level = 0 }: {
@@ -196,6 +197,7 @@ export default function ProjectTemplates() {
   const [parentTaskForSubtask, setParentTaskForSubtask] = useState<TemplateTask | null>(null);
   const [isTemplateDetailModalOpen, setIsTemplateDetailModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [isImportCSVModalOpen, setIsImportCSVModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -800,9 +802,20 @@ export default function ProjectTemplates() {
                         variant="outline"
                         onClick={() => handleCreateTask()}
                         className="text-xs h-7"
+                        data-testid="button-add-template-task"
                       >
                         <Plus size={12} className="mr-1" />
                         Ajouter
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setIsImportCSVModalOpen(true)}
+                        className="text-xs h-7"
+                        data-testid="button-import-csv"
+                      >
+                        <Upload size={12} className="mr-1" />
+                        Importer CSV
                       </Button>
                       <Button
                         size="sm"
@@ -1301,6 +1314,19 @@ export default function ProjectTemplates() {
             </Form>
           </DialogContent>
         </Dialog>
+
+        {/* Import CSV Modal */}
+        {selectedTemplate && (
+          <ImportTemplateCSVModal
+            isOpen={isImportCSVModalOpen}
+            onClose={() => setIsImportCSVModalOpen(false)}
+            templateId={selectedTemplate.id}
+            onImportComplete={() => {
+              queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate.id] });
+              queryClient.invalidateQueries({ queryKey: ["/api/project-templates", selectedTemplate.id, "tasks"] });
+            }}
+          />
+        )}
       </div>
     </div>
   );
