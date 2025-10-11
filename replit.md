@@ -72,6 +72,30 @@ Client management: Clients represent enterprises/companies, not individual users
 ## Recent Changes
 
 ```
+- October 11, 2025. CSV Import Integration in Project Templates - COMPLETE
+  - Added CSV import functionality directly in the template detail modal for easier template management
+  - Frontend implementation (client/src/pages/ProjectTemplates.tsx):
+    * New "Importer CSV" button in template tasks toolbar (data-testid="button-import-csv")
+    * ImportTemplateCSVModal component integrated with proper state management
+    * Cache invalidation after import refreshes template and tasks data automatically
+    * Upload icon from lucide-react for visual consistency
+  - Integration points:
+    * Button positioned next to "Ajouter" and "Gérer" buttons in tasks section
+    * Modal controlled by isImportCSVModalOpen state
+    * Reuses existing ImportTemplateCSVModal component (created previously)
+    * onImportComplete callback invalidates both template detail and tasks queries
+  - E2E Testing validated:
+    * Button appears in template detail modal tasks section
+    * Click opens CSV import modal with correct template ID
+    * CSV file upload creates template tasks successfully
+    * Task count updates immediately after import
+    * UI reflects imported tasks without page reload
+  - User experience:
+    * Seamless integration in existing workflow
+    * No need to navigate to separate import page
+    * Immediate visual feedback after import
+  - Files modified: client/src/pages/ProjectTemplates.tsx
+
 - October 10, 2025. Secure Vault Implementation with PIN Authentication - COMPLETE
   - MAJOR SECURITY FEATURE: Encrypted credentials storage with dual-layer authentication (Admin role + PIN verification)
   - Backend implementation (server/):
