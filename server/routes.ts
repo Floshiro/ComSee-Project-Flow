@@ -603,12 +603,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "CSV data and project ID are required" });
       }
 
-      // Parse CSV (simple parsing - assumes CSV format: title,description,status,priority,assigneeEmail,listName)
+      // Parse CSV (simple parsing - assumes CSV format: title,description,status,priority,assigneeEmail,listName,duration,parent)
       const lines = csvData.trim().split('\n');
       const headers = lines[0].split(',').map((h: string) => h.trim().toLowerCase());
       
       const createdTasks = [];
       const errors = [];
+      const tasksByTitle = new Map(); // Map to track created tasks by title for parent lookup
 
       // Get project lists and users for mapping
       const project = await storage.getProject(projectId);
@@ -619,69 +620,197 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allLists = await storage.getLists(projectId);
       const allUsers = await storage.getAllUsers();
 
+      // Parse all rows first to prepare task data
+      const taskRows = [];
       for (let i = 1; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
 
-        try {
-          const values = line.split(',').map((v: string) => v.trim());
-          const row: any = {};
-          headers.forEach((header: string, index: number) => {
-            row[header] = values[index] || '';
-          });
+        const values = line.split(',').map((v: string) => v.trim());
+        const row: any = {};
+        headers.forEach((header: string, index: number) => {
+          row[header] = values[index] || '';
+        });
+        
+        taskRows.push({ lineNumber: i, row });
+      }
 
-          // Build task data
-          const taskData: any = {
-            title: row.titre || row.title || `Tâche ${i}`,
-            description: row.description || '',
-            status: row.statut || row.status || 'todo',
-            priority: row.priorité || row.priority || row.priorite || 'medium',
-            projectId: projectId,
-            position: i - 1,
-          };
+      // Create tasks in multiple passes to handle parent-child relationships
+      // Pass 1: Create tasks without parents (root tasks)
+      for (const { lineNumber, row } of taskRows) {
+        const parentTitle = row.parent || row.parent_task || '';
+        
+        if (!parentTitle) {
+          try {
+            // Build task data
+            const taskData: any = {
+              title: row.titre || row.title || `Tâche ${lineNumber}`,
+              description: row.description || '',
+              status: row.statut || row.status || 'todo',
+              priority: row.priorité || row.priority || row.priorite || 'medium',
+              projectId: projectId,
+              position: lineNumber - 1,
+            };
 
-          // Map assignee by email or username
-          if (row.assigné || row.assigne || row.assignee) {
-            const assigneeIdentifier = row.assigné || row.assigne || row.assignee;
-            const user = allUsers.find((u: any) => 
-              u.email === assigneeIdentifier || u.username === assigneeIdentifier
-            );
-            if (user) {
-              taskData.assigneeId = user.id;
+            // Map assignee by email or username
+            if (row.assigné || row.assigne || row.assignee) {
+              const assigneeIdentifier = row.assigné || row.assigne || row.assignee;
+              const user = allUsers.find((u: any) => 
+                u.email === assigneeIdentifier || u.username === assigneeIdentifier
+              );
+              if (user) {
+                taskData.assigneeId = user.id;
+              }
             }
-          }
 
-          // Map list by name
-          if (row.liste || row.list) {
-            const listName = row.liste || row.list;
-            const list = allLists.find((l: any) => 
-              l.name.toLowerCase() === listName.toLowerCase()
-            );
-            if (list) {
-              taskData.listId = list.id;
+            // Map list by name
+            if (row.liste || row.list) {
+              const listName = row.liste || row.list;
+              const list = allLists.find((l: any) => 
+                l.name.toLowerCase() === listName.toLowerCase()
+              );
+              if (list) {
+                taskData.listId = list.id;
+              }
             }
+
+            // Add duration if provided
+            if (row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree) {
+              const durationValue = row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree;
+              const duration = parseFloat(durationValue);
+              if (!isNaN(duration)) {
+                taskData.duration = duration;
+              }
+            }
+
+            const task = await storage.createTask(taskData);
+            createdTasks.push(task);
+            tasksByTitle.set(task.title, task);
+
+            // Create activity
+            await storage.createActivity({
+              action: "created",
+              description: `Imported task "${task.title}" from CSV`,
+              userId,
+              taskId: task.id,
+              projectId: task.projectId,
+            });
+
+            // Get task with full details for webhook
+            const taskWithDetails = await storage.getTask(task.id);
+            if (taskWithDetails) {
+              // Send webhook notification
+              await webhookService.taskCreated(taskWithDetails);
+            }
+          } catch (error: any) {
+            errors.push({ line: lineNumber + 1, error: error.message });
           }
+        }
+      }
 
-          const task = await storage.createTask(taskData);
-          createdTasks.push(task);
+      // Pass 2+: Create child tasks (repeat until no more tasks can be created)
+      let maxPasses = 10; // Prevent infinite loops
+      let passNumber = 0;
+      let tasksCreatedInPass = 0;
+      
+      do {
+        tasksCreatedInPass = 0;
+        passNumber++;
+        
+        for (const { lineNumber, row } of taskRows) {
+          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+          const parentTitle = row.parent || row.parent_task || '';
+          
+          // Skip if already created or has no parent
+          if (!parentTitle || tasksByTitle.has(taskTitle)) {
+            continue;
+          }
+          
+          // Check if parent exists
+          const parentTask = tasksByTitle.get(parentTitle);
+          if (!parentTask) {
+            continue; // Parent not created yet, will try in next pass
+          }
+          
+          try {
+            // Build task data
+            const taskData: any = {
+              title: taskTitle,
+              description: row.description || '',
+              status: row.statut || row.status || 'todo',
+              priority: row.priorité || row.priority || row.priorite || 'medium',
+              projectId: projectId,
+              parentTaskId: parentTask.id, // Link to parent
+              position: lineNumber - 1,
+            };
 
-          // Create activity
-          await storage.createActivity({
-            action: "created",
-            description: `Imported task "${task.title}" from CSV`,
-            userId,
-            taskId: task.id,
-            projectId: task.projectId,
+            // Map assignee by email or username
+            if (row.assigné || row.assigne || row.assignee) {
+              const assigneeIdentifier = row.assigné || row.assigne || row.assignee;
+              const user = allUsers.find((u: any) => 
+                u.email === assigneeIdentifier || u.username === assigneeIdentifier
+              );
+              if (user) {
+                taskData.assigneeId = user.id;
+              }
+            }
+
+            // Map list by name
+            if (row.liste || row.list) {
+              const listName = row.liste || row.list;
+              const list = allLists.find((l: any) => 
+                l.name.toLowerCase() === listName.toLowerCase()
+              );
+              if (list) {
+                taskData.listId = list.id;
+              }
+            }
+
+            // Add duration if provided
+            if (row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree) {
+              const durationValue = row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree;
+              const duration = parseFloat(durationValue);
+              if (!isNaN(duration)) {
+                taskData.duration = duration;
+              }
+            }
+
+            const task = await storage.createTask(taskData);
+            createdTasks.push(task);
+            tasksByTitle.set(task.title, task);
+            tasksCreatedInPass++;
+
+            // Create activity
+            await storage.createActivity({
+              action: "created",
+              description: `Imported subtask "${task.title}" from CSV`,
+              userId,
+              taskId: task.id,
+              projectId: task.projectId,
+            });
+
+            // Get task with full details for webhook
+            const taskWithDetails = await storage.getTask(task.id);
+            if (taskWithDetails) {
+              // Send webhook notification
+              await webhookService.taskCreated(taskWithDetails);
+            }
+          } catch (error: any) {
+            errors.push({ line: lineNumber + 1, error: error.message });
+          }
+        }
+      } while (tasksCreatedInPass > 0 && passNumber < maxPasses);
+
+      // Check for orphaned tasks (tasks with parents that were never created)
+      for (const { lineNumber, row } of taskRows) {
+        const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+        const parentTitle = row.parent || row.parent_task || '';
+        
+        if (parentTitle && !tasksByTitle.has(taskTitle)) {
+          errors.push({ 
+            line: lineNumber + 1, 
+            error: `Parent task "${parentTitle}" not found` 
           });
-
-          // Get task with full details for webhook
-          const taskWithDetails = await storage.getTask(task.id);
-          if (taskWithDetails) {
-            // Send webhook notification
-            await webhookService.taskCreated(taskWithDetails);
-          }
-        } catch (error: any) {
-          errors.push({ line: i + 1, error: error.message });
         }
       }
 
