@@ -406,6 +406,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import template tasks from CSV
+  app.post('/api/template-tasks/import-csv', async (req: any, res) => {
+    try {
+      const { csvData, templateId } = req.body;
+      
+      if (!csvData || !templateId) {
+        return res.status(400).json({ message: "CSV data and template ID are required" });
+      }
+
+      // Parse CSV (simple parsing - assumes CSV format: title,description,status,priority,estimatedHours)
+      const lines = csvData.trim().split('\n');
+      const headers = lines[0].toLowerCase().split(',').map((h: string) => h.trim());
+      const createdTasks = [];
+      const errors = [];
+
+      // Get template to verify it exists
+      const template = await storage.getProjectTemplate(templateId);
+      if (!template) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        try {
+          const values = line.split(',').map((v: string) => v.trim());
+          const row: any = {};
+          headers.forEach((header: string, index: number) => {
+            row[header] = values[index] || '';
+          });
+
+          // Build template task data
+          const taskData: any = {
+            title: row.titre || row.title || `Tâche ${i}`,
+            description: row.description || '',
+            status: row.statut || row.status || 'todo',
+            priority: row.priorité || row.priority || row.priorite || 'medium',
+            templateId: templateId,
+            position: i - 1,
+          };
+
+          // Add estimated hours if provided
+          if (row.heures || row.hours || row['estimated hours'] || row['heures estimées']) {
+            const hoursValue = row.heures || row.hours || row['estimated hours'] || row['heures estimées'];
+            const hours = parseFloat(hoursValue);
+            if (!isNaN(hours)) {
+              taskData.estimatedHours = hours;
+            }
+          }
+
+          const task = await storage.createTemplateTask(taskData);
+          createdTasks.push(task);
+        } catch (error: any) {
+          errors.push({
+            line: i + 1,
+            error: error.message || "Unknown error"
+          });
+        }
+      }
+
+      res.json({
+        tasksCreated: createdTasks.length,
+        errors: errors.length > 0 ? errors : undefined
+      });
+    } catch (error) {
+      console.error("Error importing CSV:", error);
+      res.status(500).json({ message: "Failed to import CSV" });
+    }
+  });
+
   // Client routes
   app.get('/api/clients', async (req: any, res) => {
     try {
