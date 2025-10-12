@@ -1,0 +1,14 @@
+Titre,Description,Statut,Priorité,Assigné,Liste,Durée (heures),Parent
+Phase de conception,Concevoir l'architecture du projet,À faire,Haute,,,40,
+Wireframes,Créer les maquettes basse fidélité,À faire,Moyenne,,,8,Phase de conception
+Design système,Définir la charte graphique,À faire,Moyenne,,,12,Phase de conception
+Phase de développement,Développer les fonctionnalités,À faire,Haute,,,120,
+Backend API,Créer les routes API REST,En cours,Haute,,,40,Phase de développement
+Base de données,Modéliser et créer les tables,Terminé,Haute,,,16,Backend API
+Authentification,Système de connexion utilisateur,À faire,Haute,,,12,Backend API
+Frontend,Interface utilisateur React,À faire,Moyenne,,,50,Phase de développement
+Composants UI,Créer les composants réutilisables,À faire,Moyenne,,,20,Frontend
+Pages,Implémenter les différentes pages,À faire,Moyenne,,,30,Frontend
+Phase de tests,Tests et qualité,À faire,Moyenne,,,30,
+Tests unitaires,Écrire les tests des fonctions,À faire,Moyenne,,,15,Phase de tests
+Tests E2E,Tests de bout en bout,À faire,Basse,,,15,Phase de tests
