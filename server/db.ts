@@ -303,6 +303,13 @@ export class DatabaseStorage implements IStorage {
     await db.delete(schema.tasks).where(eq(schema.tasks.id, id));
   }
 
+  async updateProjectTasksClient(projectId: number, clientId: number | null): Promise<void> {
+    await db
+      .update(schema.tasks)
+      .set({ clientId, updatedAt: new Date() })
+      .where(eq(schema.tasks.projectId, projectId));
+  }
+
   async getTasksByClient(clientId: number): Promise<TaskWithDetails[]> {
     const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.clientId, clientId));
     

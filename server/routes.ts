@@ -241,8 +241,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/projects/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      const userId = "demo-user";
       const projectData = insertProjectSchema.partial().parse(req.body);
+      
+      // Get current project to check if client changed
+      const currentProject = await storage.getProject(id);
+      if (!currentProject) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      const oldClientId = currentProject.clientId;
+      const newClientId = projectData.clientId;
+      
+      // Update the project
       const project = await storage.updateProject(id, projectData);
+      
+      // If client changed, update all tasks in this project
+      if (oldClientId !== newClientId) {
+        await storage.updateProjectTasksClient(id, newClientId ?? null);
+        
+        // Create activity for client change
+        let activityDescription = '';
+        if (newClientId && !oldClientId) {
+          const client = await storage.getClient(newClientId);
+          activityDescription = `Assigned client "${client?.name}" to project "${project.name}"`;
+        } else if (!newClientId && oldClientId) {
+          activityDescription = `Removed client from project "${project.name}"`;
+        } else if (newClientId && oldClientId) {
+          const newClient = await storage.getClient(newClientId);
+          const oldClient = await storage.getClient(oldClientId);
+          activityDescription = `Changed project "${project.name}" client from "${oldClient?.name}" to "${newClient?.name}"`;
+        }
+        
+        if (activityDescription) {
+          await storage.createActivity({
+            action: "updated",
+            description: activityDescription,
+            userId,
+            projectId: project.id,
+          });
+        }
+      }
+      
       res.json(project);
     } catch (error) {
       console.error("Error updating project:", error);
