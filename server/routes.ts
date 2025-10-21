@@ -250,36 +250,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Project not found" });
       }
       
-      const oldClientId = currentProject.clientId;
-      const newClientId = projectData.clientId;
-      
       // Update the project
       const project = await storage.updateProject(id, projectData);
       
-      // If client changed, update all tasks in this project
-      if (oldClientId !== newClientId) {
-        await storage.updateProjectTasksClient(id, newClientId ?? null);
+      // Only propagate client changes if clientId was explicitly provided in the request
+      if ('clientId' in req.body) {
+        const oldClientId = currentProject.clientId;
+        const newClientId = projectData.clientId;
         
-        // Create activity for client change
-        let activityDescription = '';
-        if (newClientId && !oldClientId) {
-          const client = await storage.getClient(newClientId);
-          activityDescription = `Assigned client "${client?.name}" to project "${project.name}"`;
-        } else if (!newClientId && oldClientId) {
-          activityDescription = `Removed client from project "${project.name}"`;
-        } else if (newClientId && oldClientId) {
-          const newClient = await storage.getClient(newClientId);
-          const oldClient = await storage.getClient(oldClientId);
-          activityDescription = `Changed project "${project.name}" client from "${oldClient?.name}" to "${newClient?.name}"`;
-        }
-        
-        if (activityDescription) {
-          await storage.createActivity({
-            action: "updated",
-            description: activityDescription,
-            userId,
-            projectId: project.id,
-          });
+        // If client changed, update all tasks in this project
+        if (oldClientId !== newClientId) {
+          await storage.updateProjectTasksClient(id, newClientId ?? null);
+          
+          // Create activity for client change
+          let activityDescription = '';
+          if (newClientId && !oldClientId) {
+            const client = await storage.getClient(newClientId);
+            activityDescription = `Assigned client "${client?.name}" to project "${project.name}"`;
+          } else if (!newClientId && oldClientId) {
+            activityDescription = `Removed client from project "${project.name}"`;
+          } else if (newClientId && oldClientId) {
+            const newClient = await storage.getClient(newClientId);
+            const oldClient = await storage.getClient(oldClientId);
+            activityDescription = `Changed project "${project.name}" client from "${oldClient?.name}" to "${newClient?.name}"`;
+          }
+          
+          if (activityDescription) {
+            await storage.createActivity({
+              action: "updated",
+              description: activityDescription,
+              userId,
+              projectId: project.id,
+            });
+          }
         }
       }
       
@@ -726,6 +729,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = "demo-user"; // Fixed demo user ID
       const taskData = insertTaskSchema.parse(req.body);
+      
+      // If task doesn't have a clientId but has a projectId, inherit the project's client
+      if (!taskData.clientId && taskData.projectId) {
+        const project = await storage.getProject(taskData.projectId);
+        if (project?.clientId) {
+          taskData.clientId = project.clientId;
+        }
+      }
+      
       const task = await storage.createTask(taskData);
       
       // Create activity
