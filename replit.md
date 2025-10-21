@@ -67,3 +67,38 @@ Client management: Clients represent enterprises/companies, not individual users
     - `tsx`
     - `vite`
     - `@replit/vite-plugin-*`
+
+## Recent Changes
+
+### Client Propagation and Auto-Inheritance (October 21, 2025)
+Implemented comprehensive client management system for seamless project-task client relationships:
+
+#### Features Implemented
+1. **Client Propagation on Project Update**
+   - When a project's client is changed via PUT /api/projects/:id, all tasks in the project automatically inherit the new client
+   - Uses bulk update `updateProjectTasksClient(projectId, clientId)` for efficiency
+   - Creates detailed activity log entries tracking client changes (add/change/remove)
+
+2. **Auto-Inheritance on Task Creation**
+   - When creating a task without specifying clientId, it automatically inherits the project's client
+   - Implementation: POST /api/tasks fetches parent project and applies project.clientId to new task
+   - Preserves explicit clientId overrides when provided
+
+3. **Partial Update Safety**
+   - Fixed bug where updating project without clientId field would nullify all task clients
+   - Now checks `'clientId' in req.body` before triggering propagation
+   - Ensures updating project name/description/etc doesn't affect task client assignments
+
+#### Technical Implementation
+- **Database Method**: `updateProjectTasksClient()` in server/db.ts - single bulk UPDATE for all project tasks
+- **API Route**: PUT /api/projects/:id enhanced with client change detection and propagation
+- **API Route**: POST /api/tasks enhanced with automatic project client inheritance
+- **Activity Tracking**: Descriptive messages for assign/change/remove client scenarios
+
+#### Test Coverage
+- ✅ Tasks auto-inherit project client on creation
+- ✅ Changing project client propagates to all tasks
+- ✅ Updating project name/description preserves task clients
+- ✅ Activity log tracks all client changes
+
+Files modified: server/routes.ts, server/db.ts, server/storage.ts
