@@ -452,15 +452,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Import template tasks from CSV
   app.post('/api/template-tasks/import-csv', async (req: any, res) => {
     try {
-      const { csvData, templateId } = req.body;
+      const { csvData, templateId, columnMapping } = req.body;
       
       if (!csvData || !templateId) {
         return res.status(400).json({ message: "CSV data and template ID are required" });
       }
 
-      // Parse CSV (simple parsing - assumes CSV format: title,description,status,priority,estimatedHours,parent)
-      const lines = csvData.trim().split('\n');
-      const headers = lines[0].toLowerCase().split(',').map((h: string) => h.trim());
+      // Parse CSV using Papaparse for proper handling of quotes, commas, etc.
+      const Papa = require('papaparse');
+      const parseResult = Papa.parse(csvData, {
+        header: false,
+        skipEmptyLines: true,
+        delimiter: ',',
+        quoteChar: '"',
+        escapeChar: '"',
+      });
+
+      if (!parseResult.data || parseResult.data.length === 0) {
+        return res.status(400).json({ message: "CSV file is empty or invalid" });
+      }
+
+      const allRows = parseResult.data as string[][];
+      const headers = allRows[0].map((h: string) => h.trim());
+      const dataRows = allRows.slice(1);
+
       const createdTasks = [];
       const errors = [];
       const tasksByRowIndex = new Map(); // Map row index to created task
@@ -472,52 +487,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Template not found" });
       }
 
+      // Helper function to get value from row using column mapping
+      const getMappedValue = (row: any, fieldName: string): string => {
+        if (!columnMapping) {
+          // Fallback to old behavior if no mapping provided
+          const possibleNames = {
+            title: ['titre', 'title'],
+            description: ['description'],
+            status: ['statut', 'status'],
+            priority: ['priorité', 'priority', 'priorite'],
+            estimatedHours: ['heures', 'hours', 'estimated hours', 'heures estimées', 'durée (heures)', 'duree (heures)'],
+            parent: ['parent', 'parent_task']
+          };
+          const names = possibleNames[fieldName as keyof typeof possibleNames] || [fieldName];
+          for (const name of names) {
+            const lowerName = name.toLowerCase();
+            if (row[lowerName]) return row[lowerName];
+          }
+          return '';
+        }
+
+        // Use column mapping to find the CSV column that maps to this field
+        for (const [csvColumn, appField] of Object.entries(columnMapping)) {
+          if (appField === fieldName && row[csvColumn]) {
+            return row[csvColumn];
+          }
+        }
+        return '';
+      };
+
       // Parse all rows first to prepare task data and build title-to-row mapping
       const taskRows = [];
       const titleToRowIndices = new Map<string, number[]>(); // Map title to row indices (for parent lookup)
       
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        const values = line.split(',').map((v: string) => v.trim());
+      for (let i = 0; i < dataRows.length; i++) {
+        const values = dataRows[i];
         const row: any = {};
         headers.forEach((header: string, index: number) => {
-          row[header] = values[index] || '';
+          row[header] = (values[index] || '').toString().trim();
         });
         
-        const taskTitle = row.titre || row.title || `Tâche ${i}`;
+        const lineNumber = i + 2; // +2 because: +1 for header row, +1 for 1-based indexing
+        const taskTitle = getMappedValue(row, 'title') || `Tâche ${lineNumber}`;
         if (!titleToRowIndices.has(taskTitle)) {
           titleToRowIndices.set(taskTitle, []);
         }
-        titleToRowIndices.get(taskTitle)!.push(i);
+        titleToRowIndices.get(taskTitle)!.push(lineNumber);
         
-        taskRows.push({ lineNumber: i, row });
+        taskRows.push({ lineNumber, row });
       }
 
       // Create tasks in multiple passes to handle parent-child relationships
       // Pass 1: Create tasks without parents (root tasks)
       for (let i = 0; i < taskRows.length; i++) {
         const { lineNumber, row } = taskRows[i];
-        const parentTitle = row.parent || row.parent_task || '';
+        const parentTitle = getMappedValue(row, 'parent');
         
         if (!parentTitle) {
           try {
-            const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+            const taskTitle = getMappedValue(row, 'title') || `Tâche ${lineNumber}`;
             
             // Build template task data
             const taskData: any = {
               title: taskTitle,
-              description: row.description || '',
-              status: row.statut || row.status || 'todo',
-              priority: row.priorité || row.priority || row.priorite || 'medium',
+              description: getMappedValue(row, 'description') || '',
+              status: getMappedValue(row, 'status') || 'todo',
+              priority: getMappedValue(row, 'priority') || 'medium',
               templateId: templateId,
               position: lineNumber - 1,
             };
 
             // Add estimated hours if provided
-            if (row.heures || row.hours || row['estimated hours'] || row['heures estimées'] || row['durée (heures)'] || row['duree (heures)']) {
-              const hoursValue = row.heures || row.hours || row['estimated hours'] || row['heures estimées'] || row['durée (heures)'] || row['duree (heures)'];
+            const hoursValue = getMappedValue(row, 'estimatedHours');
+            if (hoursValue) {
               const hours = parseFloat(hoursValue);
               if (!isNaN(hours)) {
                 taskData.estimatedHours = hours;
@@ -554,8 +596,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             continue;
           }
           
-          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
-          const parentTitle = row.parent || row.parent_task || '';
+          const taskTitle = getMappedValue(row, 'title') || `Tâche ${lineNumber}`;
+          const parentTitle = getMappedValue(row, 'parent');
           
           // Skip if has no parent (should have been created in pass 1)
           if (!parentTitle) {
@@ -584,17 +626,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Build template task data
             const taskData: any = {
               title: taskTitle,
-              description: row.description || '',
-              status: row.statut || row.status || 'todo',
-              priority: row.priorité || row.priority || row.priorite || 'medium',
+              description: getMappedValue(row, 'description') || '',
+              status: getMappedValue(row, 'status') || 'todo',
+              priority: getMappedValue(row, 'priority') || 'medium',
               templateId: templateId,
               parentId: parentTask.id, // Link to parent
               position: lineNumber - 1,
             };
 
             // Add estimated hours if provided
-            if (row.heures || row.hours || row['estimated hours'] || row['heures estimées'] || row['durée (heures)'] || row['duree (heures)']) {
-              const hoursValue = row.heures || row.hours || row['estimated hours'] || row['heures estimées'] || row['durée (heures)'] || row['duree (heures)'];
+            const hoursValue = getMappedValue(row, 'estimatedHours');
+            if (hoursValue) {
               const hours = parseFloat(hoursValue);
               if (!isNaN(hours)) {
                 taskData.estimatedHours = hours;
@@ -618,7 +660,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check for orphaned tasks (tasks with parents that were never created)
       for (let i = 0; i < taskRows.length; i++) {
         const { lineNumber, row } = taskRows[i];
-        const parentTitle = row.parent || row.parent_task || '';
+        const parentTitle = getMappedValue(row, 'parent');
         
         if (parentTitle && !processedRows.has(i)) {
           errors.push({ 
