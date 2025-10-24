@@ -133,7 +133,7 @@ export function ImportTemplateCSVModal({ isOpen, onClose, templateId, onImportCo
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto" data-testid="import-template-csv-modal">
+      <DialogContent className="w-screen h-screen max-w-none m-0 rounded-none flex flex-col" data-testid="import-template-csv-modal">
         <DialogHeader>
           <DialogTitle>
             Importer des tâches de modèle depuis un CSV
@@ -148,7 +148,7 @@ export function ImportTemplateCSVModal({ isOpen, onClose, templateId, onImportCo
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="flex-1 overflow-y-auto space-y-4 py-4 px-1">
           {step === "select" && (
             <>
               <Alert>
@@ -191,7 +191,7 @@ export function ImportTemplateCSVModal({ isOpen, onClose, templateId, onImportCo
               csvData={csvData}
               availableFields={TEMPLATE_TASK_FIELDS}
               onMappingChange={setColumnMapping}
-              previewRows={3}
+              previewRows={5}
             />
           )}
 
