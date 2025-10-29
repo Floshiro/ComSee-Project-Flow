@@ -1171,6 +1171,50 @@ export default function ProjectTemplates() {
                     </FormItem>
                   )}
                 />
+
+                <FormField
+                  control={taskForm.control}
+                  name="parentId"
+                  render={({ field }) => {
+                    // Filtrer les tâches disponibles comme parent (exclure la tâche en cours d'édition et ses enfants)
+                    const availableParentTasks = templateTasks.filter((task: TemplateTask) => {
+                      if (editingTask && task.id === editingTask.id) return false;
+                      if (editingTask && task.parentId === editingTask.id) return false;
+                      return true;
+                    });
+
+                    return (
+                      <FormItem>
+                        <FormLabel>Tâche parente (optionnel)</FormLabel>
+                        <FormControl>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value ? parseInt(value) : undefined)} 
+                            value={field.value?.toString() || ""}
+                            disabled={!!parentTaskForSubtask}
+                          >
+                            <SelectTrigger data-testid="parent-task-select">
+                              <SelectValue placeholder="Aucune (tâche racine)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="">Aucune (tâche racine)</SelectItem>
+                              {availableParentTasks.map((task: TemplateTask) => (
+                                <SelectItem key={task.id} value={task.id.toString()}>
+                                  {task.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        {parentTaskForSubtask && (
+                          <p className="text-xs text-gray-500">
+                            Cette tâche sera une sous-tâche de "{parentTaskForSubtask.title}"
+                          </p>
+                        )}
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
                 
                 <div className="flex justify-end gap-3 pt-4">
                   <Button 
