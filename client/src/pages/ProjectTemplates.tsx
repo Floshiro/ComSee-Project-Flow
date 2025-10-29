@@ -1188,15 +1188,15 @@ export default function ProjectTemplates() {
                         <FormLabel>Tâche parente (optionnel)</FormLabel>
                         <FormControl>
                           <Select 
-                            onValueChange={(value) => field.onChange(value ? parseInt(value) : undefined)} 
-                            value={field.value?.toString() || ""}
+                            onValueChange={(value) => field.onChange(value === "none" ? undefined : parseInt(value))} 
+                            value={field.value?.toString() || "none"}
                             disabled={!!parentTaskForSubtask}
                           >
                             <SelectTrigger data-testid="parent-task-select">
                               <SelectValue placeholder="Aucune (tâche racine)" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="">Aucune (tâche racine)</SelectItem>
+                              <SelectItem value="none">Aucune (tâche racine)</SelectItem>
                               {availableParentTasks.map((task: TemplateTask) => (
                                 <SelectItem key={task.id} value={task.id.toString()}>
                                   {task.title}
