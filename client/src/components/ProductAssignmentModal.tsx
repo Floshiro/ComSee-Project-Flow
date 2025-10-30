@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Checkbox } from "@/components/ui/checkbox";
 import { Package, Plus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
 interface ProductAssignmentModalProps {
   client: Client;
@@ -20,58 +21,14 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
   const [notes, setNotes] = useState("");
   const { toast } = useToast();
 
-  // Demo data - produits disponibles
-  const [allProducts] = useState<Product[]>([
-    {
-      id: 1,
-      name: "Site Web Corporate",
-      description: "Développement d'un site web professionnel responsive",
-      category: "Développement Web",
-      status: "active",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-01"),
-      updatedAt: new Date("2024-01-01"),
-      options: {},
-      price: null,
-      productionTime: null,
-      productionTimeUnit: null,
-      isRecurring: null,
-    },
-    {
-      id: 2,
-      name: "Application Mobile",
-      description: "Développement d'une application mobile iOS/Android",
-      category: "Développement Mobile",
-      status: "active",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-01-15"),
-      updatedAt: new Date("2024-01-15"),
-      options: {},
-      price: null,
-      productionTime: null,
-      productionTimeUnit: null,
-      isRecurring: null,
-    },
-    {
-      id: 3,
-      name: "Consulting SEO",
-      description: "Optimisation du référencement naturel",
-      category: "Marketing Digital",
-      status: "active",
-      ownerId: "demo-user",
-      createdAt: new Date("2024-02-01"),
-      updatedAt: new Date("2024-02-01"),
-      options: {},
-      price: null,
-      productionTime: null,
-      productionTimeUnit: null,
-      isRecurring: null,
-    },
-  ]);
+  // Charger tous les produits depuis l'API
+  const { data: allProducts = [], isLoading: isLoadingProducts } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+    enabled: isOpen,
+  });
 
   // Produits assignés au client (données de démonstration)
   const [clientProducts, setClientProducts] = useState<Product[]>([]);
-  const isLoadingProducts = false;
   const isLoadingClientProducts = false;
 
   const assignProduct = async (productId: number) => {
