@@ -485,61 +485,6 @@ router.patch("/articles/:id", async (req, res) => {
   }
 });
 
-// Manually publish article to WordPress
-router.post("/articles/:id/publish", async (req, res) => {
-  try {
-    const articleId = parseInt(req.params.id);
-    const { scheduledDate } = req.body;
-
-    // Get article
-    const [article] = await db
-      .select()
-      .from(seoArticles)
-      .where(eq(seoArticles.id, articleId));
-
-    if (!article) {
-      return res.status(404).json({ error: "Article introuvable" });
-    }
-
-    // Get WordPress credentials
-    const [wpCreds] = await db
-      .select()
-      .from(wordpressCredentials)
-      .where(eq(wordpressCredentials.clientId, article.clientId));
-
-    if (!wpCreds) {
-      return res.status(400).json({ error: "Identifiants WordPress non configurés pour ce client" });
-    }
-
-    // Publish to WordPress with optional scheduled date
-    const wpPost = await wordpressService.publishArticle(
-      wpCreds,
-      article.title,
-      article.content,
-      article.metaTitle,
-      article.metaDescription,
-      article.imageUrl || undefined,
-      scheduledDate
-    );
-
-    // Update article
-    await db
-      .update(seoArticles)
-      .set({
-        status: "published",
-        wordpressPostId: wpPost.id,
-        wordpressUrl: wpPost.link,
-        publishedAt: scheduledDate ? new Date(scheduledDate) : new Date(),
-      })
-      .where(eq(seoArticles.id, articleId));
-
-    res.json({ success: true, wordpressUrl: wpPost.link });
-  } catch (error) {
-    console.error("Error publishing article:", error);
-    res.status(500).json({ error: "Erreur lors de la publication" });
-  }
-});
-
 // ========== WORDPRESS CREDENTIALS ROUTES ==========
 
 // Get WordPress credentials for a client
