@@ -7,6 +7,7 @@ import {
   seoArticles,
   wordpressCredentials,
   clients,
+  acfConfigurations,
   insertKeywordSchema,
   insertArticleIdeaSchema,
   insertSeoArticleSchema,
@@ -658,6 +659,139 @@ router.patch("/client-context/:clientId", async (req, res) => {
   } catch (error) {
     console.error("Error updating client SEO context:", error);
     res.status(500).json({ error: "Erreur lors de la mise à jour du contexte" });
+  }
+});
+
+// ========== ACF CONFIGURATION ROUTES ==========
+
+// Get ACF configuration for a client
+router.get("/acf-config/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    
+    const [config] = await db
+      .select()
+      .from(acfConfigurations)
+      .where(eq(acfConfigurations.clientId, clientId));
+
+    if (!config) {
+      return res.json({ fields: null });
+    }
+
+    res.json({ fields: config.fields });
+  } catch (error) {
+    console.error("Error fetching ACF config:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération de la configuration ACF" });
+  }
+});
+
+// Save/Update ACF configuration for a client
+router.post("/acf-config/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const { fields } = req.body;
+
+    if (!fields) {
+      return res.status(400).json({ error: "Les champs ACF sont requis" });
+    }
+
+    // Check if config exists
+    const [existingConfig] = await db
+      .select()
+      .from(acfConfigurations)
+      .where(eq(acfConfigurations.clientId, clientId));
+
+    let config;
+    if (existingConfig) {
+      // Update existing config
+      [config] = await db
+        .update(acfConfigurations)
+        .set({
+          fields,
+          updatedAt: new Date(),
+        })
+        .where(eq(acfConfigurations.clientId, clientId))
+        .returning();
+    } else {
+      // Create new config
+      [config] = await db
+        .insert(acfConfigurations)
+        .values({
+          clientId,
+          fields,
+        })
+        .returning();
+    }
+
+    res.json({ success: true, config });
+  } catch (error) {
+    console.error("Error saving ACF config:", error);
+    res.status(500).json({ error: "Erreur lors de la sauvegarde de la configuration ACF" });
+  }
+});
+
+// ========== MANUAL PUBLICATION ROUTE ==========
+
+// Manually publish article to WordPress with ACF fields
+router.post("/articles/:id/publish", async (req, res) => {
+  try {
+    const articleId = parseInt(req.params.id);
+    const { acfValues } = req.body; // ACF field values from the form
+
+    // Get article
+    const [article] = await db
+      .select()
+      .from(seoArticles)
+      .where(eq(seoArticles.id, articleId));
+
+    if (!article) {
+      return res.status(404).json({ error: "Article introuvable" });
+    }
+
+    if (article.status === "published") {
+      return res.status(400).json({ error: "Article déjà publié" });
+    }
+
+    // Get WordPress credentials
+    const [wpCreds] = await db
+      .select()
+      .from(wordpressCredentials)
+      .where(eq(wordpressCredentials.clientId, article.clientId));
+
+    if (!wpCreds) {
+      return res.status(400).json({ error: "Identifiants WordPress non configurés pour ce client" });
+    }
+
+    // Publish to WordPress with ACF fields
+    const wpPost = await wordpressService.publishArticle(
+      wpCreds,
+      article.title,
+      article.content,
+      article.metaTitle,
+      article.metaDescription,
+      article.imageUrl || undefined,
+      acfValues || undefined
+    );
+
+    // Update article with WordPress info
+    await db
+      .update(seoArticles)
+      .set({
+        status: "published",
+        wordpressPostId: wpPost.id,
+        wordpressUrl: wpPost.link,
+        publishedAt: new Date(),
+      })
+      .where(eq(seoArticles.id, articleId));
+
+    res.json({ 
+      success: true, 
+      message: "Article publié avec succès",
+      wordpressUrl: wpPost.link 
+    });
+  } catch (error) {
+    console.error("Error publishing article:", error);
+    res.status(500).json({ error: "Erreur lors de la publication de l'article" });
   }
 });
 
