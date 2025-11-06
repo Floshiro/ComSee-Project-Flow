@@ -34,6 +34,8 @@ import multer from "multer";
 import path from "path";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
+import Papa from "papaparse";
+import fs from "fs";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -719,6 +721,160 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       res.status(500).json({ message: "Erreur lors de la création du client" });
+    }
+  });
+
+  // Import clients and products from CSV
+  app.post('/api/clients/import-csv', upload.single('file'), simulateDemoSession, async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "Aucun fichier fourni" });
+      }
+
+      const userId = req.user?.claims?.sub || "demo-user";
+      const fileContent = fs.readFileSync(req.file.path, 'utf-8');
+      
+      // Parse CSV with papaparse (delimiter is semicolon based on the file)
+      const parseResult = Papa.parse(fileContent, {
+        header: true,
+        delimiter: ";",
+        skipEmptyLines: true,
+        transformHeader: (header: string) => header.trim()
+      });
+
+      if (parseResult.errors.length > 0) {
+        console.error("CSV parsing errors:", parseResult.errors);
+        return res.status(400).json({ 
+          message: "Erreur lors de l'analyse du fichier CSV",
+          errors: parseResult.errors 
+        });
+      }
+
+      const rows = parseResult.data as any[];
+      const results = {
+        clientsCreated: 0,
+        clientsUpdated: 0,
+        productsCreated: 0,
+        assignmentsCreated: 0,
+        errors: [] as string[]
+      };
+
+      // Product columns mapping (column name -> product name)
+      const productColumns: { [key: string]: string } = {
+        "Site (drop down)": "Site",
+        "Abonnement (drop down)": "Abonnement",
+        "Community (short text)": "Community",
+        "Social Ads": "Social Ads",
+        "Google Ads": "Google Ads",
+        "Pack Wedoor (short text)": "Pack Wedoor",
+        "Pack Réputation (short text)": "Pack Réputation",
+        "SEO (short text)": "SEO",
+        "Pack Print (short text)": "Pack Print"
+      };
+
+      // Cache for products and clients to avoid duplicate lookups
+      const productCache = new Map<string, number>();
+      const clientCache = new Map<string, any>();
+      
+      // Preload all existing products and clients
+      const existingProducts = await storage.getProducts(userId);
+      for (const product of existingProducts) {
+        productCache.set(product.name, product.id);
+      }
+      
+      const existingClients = await storage.getClients(userId);
+      for (const client of existingClients) {
+        clientCache.set(client.name, client);
+      }
+
+      // Process each row
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const clientName = row["Task Name"]?.trim();
+        
+        // Skip rows without client name
+        if (!clientName) {
+          continue;
+        }
+
+        try {
+          // Check if client already exists in cache
+          let client = clientCache.get(clientName);
+          
+          if (!client) {
+            // Create new client
+            client = await storage.createClient({
+              name: clientName,
+              ownerId: userId,
+              status: "active"
+            });
+            clientCache.set(clientName, client);
+            results.clientsCreated++;
+          } else {
+            results.clientsUpdated++;
+          }
+
+          // Process product assignments
+          for (const [columnName, productName] of Object.entries(productColumns)) {
+            const cellValue = row[columnName]?.trim();
+            
+            // Skip empty cells
+            if (!cellValue) {
+              continue;
+            }
+
+            // Get or create product
+            let productId = productCache.get(productName);
+            
+            if (!productId) {
+              // Create product if it doesn't exist
+              const newProduct = await storage.createProduct({
+                name: productName,
+                description: `Importé depuis CSV`,
+                status: "active",
+                ownerId: userId
+              });
+              productId = newProduct.id;
+              productCache.set(productName, productId);
+              results.productsCreated++;
+            }
+
+            // Check if product is already assigned to client
+            const clientProducts = await storage.getClientProducts(client.id);
+            const alreadyAssigned = clientProducts.some(cp => cp.id === productId);
+            
+            if (!alreadyAssigned) {
+              // Assign product to client with the cell value as notes
+              await storage.assignProductToClient(client.id, productId, cellValue);
+              results.assignmentsCreated++;
+            }
+          }
+        } catch (error: any) {
+          console.error(`Error processing row ${i + 1} (${clientName}):`, error);
+          results.errors.push(`Ligne ${i + 1} (${clientName}): ${error.message}`);
+        }
+      }
+
+      // Clean up uploaded file
+      fs.unlinkSync(req.file.path);
+
+      res.json({
+        success: true,
+        ...results
+      });
+    } catch (error) {
+      console.error("Error importing CSV:", error);
+      
+      // Clean up file on error
+      if (req.file?.path) {
+        try {
+          fs.unlinkSync(req.file.path);
+        } catch (cleanupError) {
+          console.error("Error cleaning up file:", cleanupError);
+        }
+      }
+      
+      res.status(500).json({ message: "Erreur lors de l'import du CSV" });
     }
   });
 

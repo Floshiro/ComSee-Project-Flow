@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2, User } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2, User, Upload } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
@@ -37,6 +37,8 @@ export default function Clients() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [productAssignmentClient, setProductAssignmentClient] = useState<Client | null>(null);
   const [contactsClient, setContactsClient] = useState<Client | null>(null);
@@ -148,6 +150,55 @@ export default function Clients() {
     },
   });
 
+  // Mutation pour importer des clients depuis CSV
+  const importCsvMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/clients/import-csv', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to import CSV');
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setIsImportModalOpen(false);
+      setImportFile(null);
+      toast({
+        title: "Import réussi",
+        description: `${data.clientsCreated} clients créés, ${data.assignmentsCreated} produits assignés`,
+      });
+    },
+    onError: (error: any) => {
+      console.error('Error importing CSV:', error);
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec de l'import du CSV. Veuillez réessayer.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleImportCsv = () => {
+    if (!importFile) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez sélectionner un fichier CSV",
+        variant: "destructive",
+      });
+      return;
+    }
+    importCsvMutation.mutate(importFile);
+  };
+
   const form = useForm<InsertClient>({
     resolver: zodResolver(insertClientSchema),
     defaultValues: {
@@ -258,14 +309,72 @@ export default function Clients() {
             <p className="text-muted-foreground">Gérez vos clients et prospects</p>
           </div>
         
-          <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Nouveau Client
-              </Button>
-            </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+          <div className="flex gap-2">
+            <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" data-testid="button-import-csv">
+                  <Upload className="h-4 w-4 mr-2" />
+                  Importer CSV
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Importer clients depuis CSV</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                    <Input
+                      type="file"
+                      accept=".csv"
+                      onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                      data-testid="input-csv-file"
+                    />
+                    {importFile && (
+                      <p className="mt-2 text-sm text-muted-foreground" data-testid="text-selected-file">
+                        Fichier sélectionné: {importFile.name}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    <p className="font-semibold mb-2">Format attendu du CSV :</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      <li>Séparateur : point-virgule (;)</li>
+                      <li>Colonne "Task Name" : nom du client</li>
+                      <li>Colonnes produits : Site, Abonnement, Community, Social Ads, Google Ads, Pack Wedoor, Pack Réputation, SEO, Pack Print</li>
+                    </ul>
+                  </div>
+                  <div className="flex justify-end space-x-2">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => {
+                        setIsImportModalOpen(false);
+                        setImportFile(null);
+                      }}
+                      data-testid="button-cancel-import"
+                    >
+                      Annuler
+                    </Button>
+                    <Button 
+                      onClick={handleImportCsv}
+                      disabled={!importFile || importCsvMutation.isPending}
+                      data-testid="button-confirm-import"
+                    >
+                      {importCsvMutation.isPending ? "Import en cours..." : "Importer"}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nouveau Client
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Nouveau Client</DialogTitle>
             </DialogHeader>
@@ -347,8 +456,9 @@ export default function Clients() {
                 </div>
               </form>
             </Form>
-          </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
+          </div>
           
           {/* Modal d'édition de client */}
           <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
