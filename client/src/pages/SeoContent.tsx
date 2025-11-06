@@ -1132,6 +1132,19 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
   const [siteUrl, setSiteUrl] = useState(credentials?.siteUrl || "");
   const [username, setUsername] = useState(credentials?.username || "");
   const [applicationPassword, setApplicationPassword] = useState(credentials?.applicationPassword || "");
+  const [acfFields, setAcfFields] = useState<any>(null);
+
+  // Fetch ACF configuration
+  const { data: acfConfig } = useQuery({
+    queryKey: [`/api/seo/acf-config/${clientId}`],
+    enabled: !!clientId,
+  });
+
+  useEffect(() => {
+    if (acfConfig?.fields) {
+      setAcfFields(acfConfig.fields);
+    }
+  }, [acfConfig]);
 
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -1143,6 +1156,19 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
     },
     onError: () => {
       toast({ title: "Erreur lors de l'enregistrement", variant: "destructive" });
+    },
+  });
+
+  const saveAcfMutation = useMutation({
+    mutationFn: async (fields: any) => {
+      return await apiRequest("POST", `/api/seo/acf-config/${clientId}`, { fields });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/acf-config/${clientId}`] });
+      toast({ title: "Configuration ACF enregistrée" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'enregistrement ACF", variant: "destructive" });
     },
   });
 
@@ -1160,58 +1186,125 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
     });
   };
 
+  const handleAcfFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const json = JSON.parse(e.target?.result as string);
+        setAcfFields(json);
+        saveAcfMutation.mutate(json);
+      } catch (error) {
+        toast({ title: "Fichier JSON invalide", variant: "destructive" });
+      }
+    };
+    reader.readAsText(file);
+  };
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings className="h-5 w-5" />
-          Configuration WordPress
-        </CardTitle>
-        <CardDescription>
-          Connectez le site WordPress du client pour la publication automatique
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <Label>URL du site WordPress</Label>
-          <Input
-            value={siteUrl}
-            onChange={(e) => setSiteUrl(e.target.value)}
-            placeholder="https://example.com"
-            data-testid="input-wp-url"
-          />
-        </div>
-        <div>
-          <Label>Nom d'utilisateur WordPress</Label>
-          <Input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="admin"
-            data-testid="input-wp-username"
-          />
-        </div>
-        <div>
-          <Label>Mot de passe d'application</Label>
-          <Input
-            type="password"
-            value={applicationPassword}
-            onChange={(e) => setApplicationPassword(e.target.value)}
-            placeholder="xxxx xxxx xxxx xxxx"
-            data-testid="input-wp-password"
-          />
-          <p className="text-xs text-muted-foreground mt-1">
-            Créez un mot de passe d'application dans WordPress : Utilisateurs → Profil → Mots de passe d'application
-          </p>
-        </div>
-        <Button
-          onClick={handleSave}
-          disabled={saveMutation.isPending}
-          data-testid="button-save-wp"
-        >
-          {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-          Enregistrer
-        </Button>
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Configuration WordPress
+          </CardTitle>
+          <CardDescription>
+            Connectez le site WordPress du client pour la publication manuelle
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>URL du site WordPress</Label>
+            <Input
+              value={siteUrl}
+              onChange={(e) => setSiteUrl(e.target.value)}
+              placeholder="https://example.com"
+              data-testid="input-wp-url"
+            />
+          </div>
+          <div>
+            <Label>Nom d'utilisateur WordPress</Label>
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="admin"
+              data-testid="input-wp-username"
+            />
+          </div>
+          <div>
+            <Label>Mot de passe d'application</Label>
+            <Input
+              type="password"
+              value={applicationPassword}
+              onChange={(e) => setApplicationPassword(e.target.value)}
+              placeholder="xxxx xxxx xxxx xxxx"
+              data-testid="input-wp-password"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Créez un mot de passe d'application dans WordPress : Utilisateurs → Profil → Mots de passe d'application
+            </p>
+          </div>
+          <Button
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+            data-testid="button-save-wp"
+          >
+            {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Enregistrer
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Champs ACF (Advanced Custom Fields)
+          </CardTitle>
+          <CardDescription>
+            Importez le fichier JSON d'export ACF pour configurer les champs personnalisés lors de la publication
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="acf-upload">Fichier JSON ACF</Label>
+            <Input
+              id="acf-upload"
+              type="file"
+              accept=".json"
+              onChange={handleAcfFileUpload}
+              data-testid="input-acf-file"
+              className="cursor-pointer"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Exportez vos champs ACF depuis WordPress : ACF → Outils → Exporter les groupes de champs
+            </p>
+          </div>
+
+          {acfFields && (
+            <div className="p-4 bg-muted rounded-lg">
+              <h4 className="text-sm font-semibold mb-2">Configuration ACF chargée</h4>
+              <p className="text-xs text-muted-foreground">
+                {Array.isArray(acfFields) ? `${acfFields.length} groupe(s) de champs configuré(s)` : "Configuration personnalisée"}
+              </p>
+              <pre className="text-xs mt-2 max-h-40 overflow-auto bg-background p-2 rounded">
+                {JSON.stringify(acfFields, null, 2)}
+              </pre>
+            </div>
+          )}
+
+          {!acfFields && (
+            <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">
+              <p className="text-sm text-muted-foreground text-center">
+                Aucune configuration ACF. Importez un fichier JSON pour configurer les champs personnalisés.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }
