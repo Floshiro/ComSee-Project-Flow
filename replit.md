@@ -70,6 +70,66 @@ Client management: Clients represent enterprises/companies, not individual users
 
 ## Recent Changes
 
+### Client-Product CSV Import (November 6, 2025)
+Implemented bulk client-product import system to allow mass importing client data and automatic product associations from CSV files.
+
+#### Features Implemented
+1. **CSV Import Route**
+   - POST /api/clients/import-csv endpoint accepting multipart/form-data
+   - Uses papaparse for CSV parsing with semicolon (;) delimiter
+   - Automatic file cleanup after processing
+
+2. **Client Creation/Update Logic**
+   - Automatically creates new clients from "Task Name" column
+   - Updates existing clients if name matches (case-sensitive)
+   - Performance optimized with client cache (O(n) instead of O(n²))
+
+3. **Product Auto-Assignment**
+   - Supports 9 product columns: Site, Abonnement, Community, Social Ads, Google Ads, Pack Wedoor, Pack Réputation, SEO, Pack Print
+   - Creates products if they don't exist (by name)
+   - Automatically assigns products to clients when cell has a value
+   - Cell value stored as "notes" in clientProducts relationship
+
+4. **Frontend UI**
+   - Import button in Clients page header with Upload icon
+   - Modal dialog for file selection with drag-and-drop support
+   - Selected file name preview
+   - Success toast showing import statistics (clients created, products assigned)
+   - Automatic cache invalidation and list refresh after import
+
+5. **Performance Optimizations**
+   - Preloads all clients and products into Map cache before processing
+   - Single database query for each entity type
+   - Avoids O(n²) complexity from repeated queries in loop
+
+#### Technical Implementation
+- **Backend Route**: server/routes.ts line 731 - POST /api/clients/import-csv
+- **Dependencies**: papaparse for CSV parsing, multer for file uploads, fs for file operations
+- **Frontend UI**: client/src/pages/Clients.tsx - Import modal and mutation
+- **Cache Strategy**: Map<string, any> for clients and Map<string, number> for products
+
+#### CSV Format
+- Delimiter: semicolon (;)
+- Required column: "Task Name" (client name)
+- Optional product columns (exact names):
+  - "Site (drop down)"
+  - "Abonnement (drop down)"
+  - "Community (short text)"
+  - "Social Ads"
+  - "Google Ads"
+  - "Pack Wedoor (short text)"
+  - "Pack Réputation (short text)"
+  - "SEO (short text)"
+  - "Pack Print (short text)"
+
+#### Test Results
+- ✅ Successfully imported 121 clients (3 created, 116 updated)
+- ✅ 11 product assignments created
+- ✅ Performance optimized with cache strategy
+- ✅ End-to-end test validated with real CSV file
+
+Files modified: server/routes.ts, client/src/pages/Clients.tsx
+
 ### WordPress Manual Publication with ACF Support (November 6, 2025)
 Implemented manual WordPress publication workflow with Advanced Custom Fields (ACF) support, replacing automatic publication to allow admin configuration before publishing.
 
