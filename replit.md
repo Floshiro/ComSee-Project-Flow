@@ -70,6 +70,55 @@ Client management: Clients represent enterprises/companies, not individual users
 
 ## Recent Changes
 
+### WordPress Manual Publication with ACF Support (November 6, 2025)
+Implemented manual WordPress publication workflow with Advanced Custom Fields (ACF) support, replacing automatic publication to allow admin configuration before publishing.
+
+#### Features Implemented
+1. **ACF Configuration Storage**
+   - New table `acf_configurations` with JSONB field for flexible storage of ACF field definitions per client
+   - Supports WordPress ACF JSON export format for easy configuration import
+   - One configuration per client (unique constraint on clientId)
+
+2. **Manual Publication Workflow**
+   - Disabled automatic publication in `generateCompleteArticle()` - articles now stop at "validated" status
+   - New route POST /api/seo/articles/:id/publish for manual publication with ACF field values
+   - Admin must explicitly trigger publication via "Publier" button in Articles tab
+
+3. **ACF Configuration Management**
+   - GET /api/seo/acf-config/:clientId - Retrieve ACF configuration for a client
+   - POST /api/seo/acf-config/:clientId - Save/update ACF configuration from uploaded JSON
+   - WordPress tab includes file upload for ACF JSON export with preview of loaded configuration
+
+4. **Dynamic ACF Fields in Publication Modal**
+   - Publication modal dynamically renders form fields based on ACF configuration
+   - Supports text, textarea, and URL field types with proper input components
+   - Displays field labels, instructions, and required indicators from ACF config
+   - Collected ACF values sent to WordPress REST API during publication
+
+5. **WordPress Service Enhancement**
+   - `wordpressService.publishArticle()` enhanced to accept optional `acfValues` parameter
+   - ACF values added to WordPress post data as `acf` field for REST API integration
+   - Maintains backward compatibility with non-ACF publications
+
+#### Technical Implementation
+- **Database Schema**: `acf_configurations` table in shared/schema.ts with jsonb field
+- **Backend Routes**: server/seoRoutes.ts - ACF config routes and enhanced publish route
+- **WordPress Service**: server/wordpressService.ts - ACF parameter support
+- **Frontend UI**: client/src/pages/SeoContent.tsx - ACF upload in WordPressTab, dynamic fields in ArticlesTab publication modal
+- **Type Safety**: Full TypeScript support with proper type annotations
+
+#### Workflow
+1. Admin uploads ACF JSON export in WordPress tab
+2. Configuration saved to database for client
+3. Article generated via existing SEO workflow (stops at "validated" status)
+4. Admin clicks "Publier" button in Articles tab
+5. Modal displays dynamically generated ACF fields based on client configuration
+6. Admin fills ACF field values
+7. Article published to WordPress with ACF fields
+8. Article status updated to "published" with WordPress post ID and URL
+
+Files modified: shared/schema.ts, server/seoRoutes.ts, server/wordpressService.ts, client/src/pages/SeoContent.tsx
+
 ### Client Propagation and Auto-Inheritance (October 21, 2025)
 Implemented comprehensive client management system for seamless project-task client relationships:
 
