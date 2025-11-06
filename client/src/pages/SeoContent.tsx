@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -718,48 +718,42 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
   const [editMetaDescription, setEditMetaDescription] = useState("");
   const [editContent, setEditContent] = useState("");
   const [publishingArticle, setPublishingArticle] = useState<any>(null);
-  const [publishDate, setPublishDate] = useState("");
-  const [publishTime, setPublishTime] = useState("");
+  const [acfValues, setAcfValues] = useState<Record<string, any>>({});
+
+  // Fetch ACF configuration
+  const { data: acfConfig } = useQuery({
+    queryKey: [`/api/seo/acf-config/${clientId}`],
+    enabled: !!clientId,
+  });
 
   const publishMutation = useMutation({
-    mutationFn: async (data: { articleId: number; scheduledDate?: string }) => {
+    mutationFn: async (data: { articleId: number; acfValues?: Record<string, any> }) => {
       return await apiRequest("POST", `/api/seo/articles/${data.articleId}/publish`, {
-        scheduledDate: data.scheduledDate,
+        acfValues: data.acfValues,
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
       toast({ title: "Article publié sur WordPress!" });
       setPublishingArticle(null);
-      setPublishDate("");
-      setPublishTime("");
+      setAcfValues({});
     },
-    onError: () => {
-      toast({ title: "Erreur lors de la publication", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: error?.message || "Erreur lors de la publication", variant: "destructive" });
     },
   });
 
   const openPublishModal = (article: any) => {
     setPublishingArticle(article);
-    // Default to current date/time
-    const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
-    const timeStr = now.toTimeString().slice(0, 5);
-    setPublishDate(dateStr);
-    setPublishTime(timeStr);
+    setAcfValues({});
   };
 
   const confirmPublish = () => {
     if (!publishingArticle) return;
-    
-    let scheduledDate: string | undefined;
-    if (publishDate && publishTime) {
-      scheduledDate = `${publishDate}T${publishTime}:00`;
-    }
 
     publishMutation.mutate({
       articleId: publishingArticle.id,
-      scheduledDate,
+      acfValues: Object.keys(acfValues).length > 0 ? acfValues : undefined,
     });
   };
 
@@ -1000,44 +994,69 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
         </DialogContent>
       </Dialog>
 
-      {/* Publish Schedule Modal */}
+      {/* Publish Modal with ACF Fields */}
       <Dialog open={!!publishingArticle} onOpenChange={(open) => !open && setPublishingArticle(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Programmer la publication</DialogTitle>
+            <DialogTitle>Publier sur WordPress</DialogTitle>
             <DialogDescription>
-              Choisissez la date et l'heure de publication sur WordPress
+              Configurez les champs ACF avant de publier l'article
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
-            <div>
-              <Label htmlFor="publish-date">Date de publication</Label>
-              <Input
-                id="publish-date"
-                type="date"
-                value={publishDate}
-                onChange={(e) => setPublishDate(e.target.value)}
-                data-testid="input-publish-date"
-              />
-            </div>
+            {acfConfig?.fields && (
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold">Champs personnalisés ACF</h4>
+                {(() => {
+                  const fields = acfConfig.fields;
+                  if (Array.isArray(fields)) {
+                    return fields.flatMap((group: any) => 
+                      group.fields?.map((field: any) => (
+                        <div key={field.key}>
+                          <Label htmlFor={`acf-${field.key}`}>
+                            {field.label}
+                            {field.required === 1 && <span className="text-red-500 ml-1">*</span>}
+                          </Label>
+                          {field.type === "textarea" ? (
+                            <Textarea
+                              id={`acf-${field.key}`}
+                              value={acfValues[field.key] || ""}
+                              onChange={(e) => setAcfValues({ ...acfValues, [field.key]: e.target.value })}
+                              placeholder={field.instructions || ""}
+                              data-testid={`input-acf-${field.key}`}
+                            />
+                          ) : (
+                            <Input
+                              id={`acf-${field.key}`}
+                              type={field.type === "url" ? "url" : "text"}
+                              value={acfValues[field.key] || ""}
+                              onChange={(e) => setAcfValues({ ...acfValues, [field.key]: e.target.value })}
+                              placeholder={field.instructions || ""}
+                              data-testid={`input-acf-${field.key}`}
+                            />
+                          )}
+                          {field.instructions && (
+                            <p className="text-xs text-muted-foreground mt-1">{field.instructions}</p>
+                          )}
+                        </div>
+                      )) || []
+                    );
+                  }
+                  return null;
+                })()}
+              </div>
+            )}
 
-            <div>
-              <Label htmlFor="publish-time">Heure de publication</Label>
-              <Input
-                id="publish-time"
-                type="time"
-                value={publishTime}
-                onChange={(e) => setPublishTime(e.target.value)}
-                data-testid="input-publish-time"
-              />
-            </div>
+            {!acfConfig?.fields && (
+              <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">
+                <p className="text-sm text-muted-foreground text-center">
+                  Aucune configuration ACF. L'article sera publié sans champs personnalisés.
+                </p>
+              </div>
+            )}
 
-            <div className="text-sm text-muted-foreground">
-              L'article sera {new Date(`${publishDate}T${publishTime}`) > new Date() ? "programmé" : "publié immédiatement"}
-            </div>
-
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-4 border-t">
               <Button
                 variant="outline"
                 onClick={() => setPublishingArticle(null)}
@@ -1055,7 +1074,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                 ) : (
                   <ExternalLink className="h-4 w-4 mr-2" />
                 )}
-                {new Date(`${publishDate}T${publishTime}`) > new Date() ? "Programmer" : "Publier maintenant"}
+                Publier maintenant
               </Button>
             </div>
           </div>
