@@ -382,39 +382,8 @@ async function generateCompleteArticle(idea: any) {
 
     console.log("Article generated successfully:", seoArticle.id);
 
-    // Auto-publish to WordPress if credentials exist
-    const [wpCreds] = await db
-      .select()
-      .from(wordpressCredentials)
-      .where(eq(wordpressCredentials.clientId, idea.clientId));
-
-    if (wpCreds) {
-      try {
-        const wpPost = await wordpressService.publishArticle(
-          wpCreds,
-          seoArticle.title,
-          seoArticle.content,
-          seoArticle.metaTitle,
-          seoArticle.metaDescription,
-          seoArticle.imageUrl || undefined
-        );
-
-        // Update article with WordPress info
-        await db
-          .update(seoArticles)
-          .set({
-            status: "published",
-            wordpressPostId: wpPost.id,
-            wordpressUrl: wpPost.link,
-            publishedAt: new Date(),
-          })
-          .where(eq(seoArticles.id, seoArticle.id));
-
-        console.log("Article published to WordPress:", wpPost.link);
-      } catch (error) {
-        console.error("Error publishing to WordPress:", error);
-      }
-    }
+    // Note: Manual publication is now required via the "Publier" button
+    // This allows admins to configure ACF fields before publishing
   } catch (error) {
     console.error("Error in generateCompleteArticle:", error);
   }
