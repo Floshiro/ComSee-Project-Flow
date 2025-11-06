@@ -19,7 +19,7 @@ export class WordPressService {
     metaTitle: string,
     metaDescription: string,
     featuredImageUrl?: string,
-    scheduledDate?: string
+    acfValues?: Record<string, any>
   ): Promise<WordPressPost> {
     try {
       // Clean up site URL (remove trailing slash)
@@ -40,25 +40,11 @@ export class WordPressService {
         }
       }
 
-      // Determine status and date based on scheduled date
-      let status = "publish";
-      let postDate: string | undefined;
-      
-      if (scheduledDate) {
-        const scheduledDateTime = new Date(scheduledDate);
-        const now = new Date();
-        
-        if (scheduledDateTime > now) {
-          status = "future"; // WordPress uses 'future' for scheduled posts
-          postDate = scheduledDateTime.toISOString();
-        }
-      }
-
       // Prepare post data
       const postData: any = {
         title: title,
         content: content,
-        status: status,
+        status: "publish",
         featured_media: featuredMediaId,
         // Add Yoast SEO meta fields if Yoast plugin is installed
         yoast_meta: {
@@ -67,9 +53,9 @@ export class WordPressService {
         },
       };
 
-      // Add date if scheduled
-      if (postDate) {
-        postData.date = postDate;
+      // Add ACF fields if provided
+      if (acfValues && Object.keys(acfValues).length > 0) {
+        postData.acf = acfValues;
       }
 
       // Create post
