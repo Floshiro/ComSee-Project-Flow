@@ -16,6 +16,7 @@ import SpaceDetail from "@/pages/SpaceDetail";
 import ProjectDetail from "@/pages/ProjectDetail";
 import { Lists } from "@/pages/Lists";
 import MyTasks from "@/pages/MyTasks";
+import TasksTable from "@/pages/TasksTable";
 import WebhookIntegration from "@/pages/WebhookIntegration";
 import WebhookAdministration from "@/pages/WebhookAdministration";
 import StatusManager from "@/pages/StatusManager";
@@ -58,6 +59,7 @@ function Router() {
         <Route path="/projects/:projectId/lists" component={Lists} />
         <Route path="/projects/:projectId/lists/:listId" component={Dashboard} />
         <Route path="/tasks" component={MyTasks} />
+        <Route path="/tasks-table" component={TasksTable} />
         <Route path="/calendar" component={Calendar} />
         <Route path="/team" component={Team} />
         <Route path="/clients" component={Clients} />

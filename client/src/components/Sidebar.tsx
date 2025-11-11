@@ -27,7 +27,8 @@ import {
   FileText,
   Sliders,
   Lightbulb,
-  Lock
+  Lock,
+  Table
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -78,6 +79,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const mainNavItems = [
     { href: "/", icon: Home, label: "Tableau de Bord" },
     { href: "/tasks", icon: CheckSquare, label: "Mes Tâches" },
+    { href: "/tasks-table", icon: Table, label: "Vue Tableau" },
     { href: "/calendar", icon: Calendar, label: "Calendrier" },
   ];
 
