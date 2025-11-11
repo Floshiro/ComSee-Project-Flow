@@ -153,12 +153,25 @@ export function ImportTemplateCSVModal({ isOpen, onClose, templateId, onImportCo
             <>
               <Alert>
                 <FileText className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>Format flexible :</strong> Vous pourrez mapper les colonnes de votre CSV avec les champs de l'application à l'étape suivante.
-                  <br />
-                  <strong>Champ obligatoire :</strong> Titre
-                  <br />
-                  <strong>Champs optionnels :</strong> Description, Statut, Priorité, Durée estimée, Parent
+                <AlertDescription className="space-y-2">
+                  <div>
+                    <strong>Format flexible :</strong> Vous pourrez mapper les colonnes de votre CSV avec les champs de l'application à l'étape suivante.
+                  </div>
+                  <div>
+                    <strong>Champ obligatoire :</strong> Titre
+                  </div>
+                  <div>
+                    <strong>Champs optionnels :</strong> Description, Statut, Priorité, Durée estimée, Parent
+                  </div>
+                  <div className="mt-3 pt-3 border-t">
+                    <strong>💡 Créer des sous-tâches :</strong>
+                    <div className="text-sm mt-1 space-y-1">
+                      <div>• Ajoutez une colonne "Parent" dans votre CSV</div>
+                      <div>• Indiquez le <em>titre exact</em> de la tâche parente pour chaque sous-tâche</div>
+                      <div>• Exemple : Si vous avez une tâche "Design UI", créez une sous-tâche avec Parent = "Design UI"</div>
+                      <div>• Les sous-tâches peuvent avoir leurs propres sous-tâches (hiérarchie à plusieurs niveaux)</div>
+                    </div>
+                  </div>
                 </AlertDescription>
               </Alert>
 
