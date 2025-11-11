@@ -160,8 +160,8 @@ export class EmailToTaskService {
   }
 
   private stripHtml(html: string): string {
-    let text = html.replace(/<style[^>]*>.*?<\/style>/gis, "");
-    text = text.replace(/<script[^>]*>.*?<\/script>/gis, "");
+    let text = html.replace(/<style[^>]*>.*?<\/style>/gi, "");
+    text = text.replace(/<script[^>]*>.*?<\/script>/gi, "");
     text = text.replace(/<br\s*\/?>/gi, "\n");
     text = text.replace(/<\/p>/gi, "\n\n");
     text = text.replace(/<[^>]+>/g, "");

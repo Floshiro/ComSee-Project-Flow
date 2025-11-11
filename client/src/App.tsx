@@ -25,6 +25,7 @@ import ProjectTemplates from "@/pages/ProjectTemplates";
 import ClientLifecycle from "@/pages/ClientLifecycle";
 import ClientDocuments from "@/pages/ClientDocuments";
 import EmailToTaskIntegration from "@/pages/EmailToTaskIntegration";
+import EmailIntegrations from "@/pages/EmailIntegrations";
 import SeoContent from "@/pages/SeoContent";
 import SecureVault from "@/pages/SecureVault";
 import InviteAccept from "@/pages/InviteAccept";
@@ -73,6 +74,7 @@ function Router() {
         <Route path="/client-lifecycle" component={ClientLifecycle} />
         <Route path="/client-documents" component={ClientDocuments} />
         <Route path="/email-to-task" component={EmailToTaskIntegration} />
+        <Route path="/email-integrations" component={EmailIntegrations} />
         <Route path="/invite/:invitationId" component={InviteAccept} />
         <Route path="/landing" component={Landing} />
         <Route component={NotFound} />

@@ -6,6 +6,7 @@ import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
 import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
 import seoRoutes from "./seoRoutes";
+import { createEmailIntegrationRoutes } from "./emailIntegrationRoutes";
 import session from "express-session";
 import { requireAuth, requireRole } from "./auth";
 import * as schema from "@shared/schema";
@@ -57,9 +58,6 @@ const simulateDemoSession = (req: any, res: any, next: any) => {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Configure sessions for authentication
   app.use(session(sessionConfig));
-
-  // Auth routes (login, logout, etc.)
-  app.use('/api/auth', authRoutes);
   
   // Global middleware to bypass auth for demo mode
   app.use('/api', (req: any, res: any, next: any) => {
@@ -72,6 +70,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   });
 
+  // Auth routes (login, logout, etc.)
+  app.use('/api/auth', authRoutes);
+
   // Old auth middleware (disabled for demo mode)
   // await setupAuth(app);
 
@@ -83,6 +84,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // SEO workflow routes
   app.use('/api/seo', seoRoutes);
+
+  // Email integration routes
+  app.use('/api/email-integrations', createEmailIntegrationRoutes(storage));
 
   // Documentation routes
   app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {

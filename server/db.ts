@@ -61,7 +61,9 @@ import type {
   OnboardingTab,
   InsertOnboardingTab,
   OnboardingFieldConfig,
-  InsertOnboardingFieldConfig
+  InsertOnboardingFieldConfig,
+  EmailIntegrationConfig,
+  InsertEmailIntegrationConfig
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -815,11 +817,32 @@ export class DatabaseStorage implements IStorage {
     return email;
   }
 
-  async markEmailAsProcessed(id: number, taskId: number): Promise<void> {
+  async checkEmailProcessed(messageId: string): Promise<boolean> {
+    const [result] = await db
+      .select()
+      .from(schema.emailIntegration)
+      .where(eq(schema.emailIntegration.messageId, messageId));
+    return !!result;
+  }
+
+  async markEmailAsProcessed(data: { messageId: string; emailIntegrationConfigId: number; taskId: number; fromEmail: string; subject: string }): Promise<void> {
+    const config = await this.getEmailIntegrationConfig(data.emailIntegrationConfigId);
+    if (!config) {
+      throw new Error(`Email integration config not found: ${data.emailIntegrationConfigId}`);
+    }
+
     await db
-      .update(schema.emailIntegration)
-      .set({ processed: true, taskId, updatedAt: new Date() })
-      .where(eq(schema.emailIntegration.id, id));
+      .insert(schema.emailIntegration)
+      .values({
+        messageId: data.messageId,
+        fromEmail: data.fromEmail,
+        toEmail: config.targetEmail,
+        subject: data.subject,
+        body: "",
+        taskId: data.taskId,
+        projectId: config.projectId,
+        processed: true,
+      });
   }
 
   async findSAVProject(): Promise<Project | undefined> {
@@ -1266,5 +1289,50 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCustomStatus(id: number): Promise<void> {
     await db.delete(schema.customStatuses).where(eq(schema.customStatuses.id, id));
+  }
+
+  // Email Integration Config operations
+  async getEmailIntegrationConfigs(): Promise<EmailIntegrationConfig[]> {
+    return await db
+      .select()
+      .from(schema.emailIntegrationConfigs)
+      .orderBy(schema.emailIntegrationConfigs.createdAt);
+  }
+
+  async getEmailIntegrationConfig(id: number): Promise<EmailIntegrationConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(schema.emailIntegrationConfigs)
+      .where(eq(schema.emailIntegrationConfigs.id, id));
+    return config;
+  }
+
+  async getEmailIntegrationConfigByTargetEmail(email: string): Promise<EmailIntegrationConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(schema.emailIntegrationConfigs)
+      .where(eq(schema.emailIntegrationConfigs.targetEmail, email));
+    return config;
+  }
+
+  async createEmailIntegrationConfig(config: InsertEmailIntegrationConfig): Promise<EmailIntegrationConfig> {
+    const [newConfig] = await db
+      .insert(schema.emailIntegrationConfigs)
+      .values(config)
+      .returning();
+    return newConfig;
+  }
+
+  async updateEmailIntegrationConfig(id: number, config: Partial<InsertEmailIntegrationConfig>): Promise<EmailIntegrationConfig> {
+    const [updated] = await db
+      .update(schema.emailIntegrationConfigs)
+      .set({ ...config, updatedAt: new Date() })
+      .where(eq(schema.emailIntegrationConfigs.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteEmailIntegrationConfig(id: number): Promise<void> {
+    await db.delete(schema.emailIntegrationConfigs).where(eq(schema.emailIntegrationConfigs.id, id));
   }
 }

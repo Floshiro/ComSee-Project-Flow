@@ -12,6 +12,7 @@ import {
   products,
   clientProducts,
   emailIntegration,
+  emailIntegrationConfigs,
   spaces,
   lists,
   teamInvitations,
@@ -49,6 +50,8 @@ import {
   type ProductWithClients,
   type EmailIntegration,
   type InsertEmailIntegration,
+  type EmailIntegrationConfig,
+  type InsertEmailIntegrationConfig,
   type SpaceWithProjects,
   type ListWithTasks,
   type Space,
@@ -191,7 +194,6 @@ export interface IStorage {
   getEmailIntegrations(): Promise<EmailIntegration[]>;
   getEmailIntegrationById(id: number): Promise<EmailIntegration | undefined>;
   updateEmailIntegration(id: number, data: Partial<InsertEmailIntegration>): Promise<EmailIntegration>;
-  markEmailAsProcessed(id: number, taskId: number): Promise<void>;
   findSAVProject(): Promise<Project | undefined>;
   
   // Team management operations
@@ -263,6 +265,18 @@ export interface IStorage {
   createCustomStatus(status: InsertCustomStatus): Promise<CustomStatus>;
   updateCustomStatus(id: number, status: Partial<InsertCustomStatus>): Promise<CustomStatus>;
   deleteCustomStatus(id: number): Promise<void>;
+  
+  // Email integration config operations
+  getEmailIntegrationConfigs(): Promise<EmailIntegrationConfig[]>;
+  getEmailIntegrationConfig(id: number): Promise<EmailIntegrationConfig | undefined>;
+  getEmailIntegrationConfigByTargetEmail(email: string): Promise<EmailIntegrationConfig | undefined>;
+  createEmailIntegrationConfig(config: InsertEmailIntegrationConfig): Promise<EmailIntegrationConfig>;
+  updateEmailIntegrationConfig(id: number, config: Partial<InsertEmailIntegrationConfig>): Promise<EmailIntegrationConfig>;
+  deleteEmailIntegrationConfig(id: number): Promise<void>;
+  
+  // Processed emails tracking
+  checkEmailProcessed(messageId: string): Promise<boolean>;
+  markEmailAsProcessed(data: { messageId: string; emailIntegrationConfigId: number; taskId: number; fromEmail: string; subject: string }): Promise<void>;
 }
 
 // Import and export DatabaseStorage
