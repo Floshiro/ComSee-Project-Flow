@@ -6,6 +6,27 @@ import { insertEmailIntegrationConfigSchema } from '@shared/schema';
 import { z } from 'zod';
 import express from 'express';
 
+function verifyWebhookSignature(
+  rawBody: string,
+  signature: string | undefined,
+  secret: string
+): boolean {
+  if (!signature || !secret) return false;
+
+  const hmac = crypto.createHmac('sha256', secret);
+  hmac.update(rawBody);
+  const expectedSignature = hmac.digest('hex');
+
+  const signatureBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expectedSignature);
+
+  if (signatureBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
+}
+
 export function createWebhookHandler(storage: IStorage) {
   return async (req: Request, res: Response) => {
     try {
@@ -46,27 +67,6 @@ export function createWebhookHandler(storage: IStorage) {
         });
       }
 
-      function verifyWebhookSignature(
-        rawBody: string,
-        signature: string | undefined,
-        secret: string
-      ): boolean {
-        if (!signature || !secret) return false;
-
-        const hmac = crypto.createHmac('sha256', secret);
-        hmac.update(rawBody);
-        const expectedSignature = hmac.digest('hex');
-
-        const signatureBuffer = Buffer.from(signature);
-        const expectedBuffer = Buffer.from(expectedSignature);
-
-        if (signatureBuffer.length !== expectedBuffer.length) {
-          return false;
-        }
-
-        return crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
-      }
-
       if (!verifyWebhookSignature(rawBody, signature, config.webhookSecret)) {
         console.warn(`Invalid webhook signature for config ${config.id}`);
         return res.status(401).json({ error: 'Invalid signature' });
@@ -84,7 +84,8 @@ export function createWebhookHandler(storage: IStorage) {
         to,
         from,
         subject,
-        body: html || body || '',
+        text: body || '',
+        html: html || '',
         messageId,
       };
 
@@ -116,27 +117,6 @@ export function createWebhookHandler(storage: IStorage) {
 
 export function createEmailIntegrationRoutes(storage: IStorage) {
   const router = Router();
-
-  function verifyWebhookSignature(
-    rawBody: string,
-    signature: string | undefined,
-    secret: string
-  ): boolean {
-    if (!signature || !secret) return false;
-    
-    const hmac = crypto.createHmac('sha256', secret);
-    hmac.update(rawBody);
-    const expectedSignature = hmac.digest('hex');
-    
-    const signatureBuffer = Buffer.from(signature);
-    const expectedBuffer = Buffer.from(expectedSignature);
-    
-    if (signatureBuffer.length !== expectedBuffer.length) {
-      return false;
-    }
-    
-    return crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
-  }
 
   router.get('/configs', async (req, res) => {
     try {
