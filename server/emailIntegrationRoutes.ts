@@ -77,7 +77,10 @@ export function createWebhookHandler(storage: IStorage) {
         }
       }
 
-      const { to, from, subject, body, messageId, html, attachments } = parsedBody;
+      const { to, from, subject, body, messageId, html, attachments, Attachement } = parsedBody;
+      
+      // Make.com peut envoyer soit "attachments" soit "Attachement"
+      const emailAttachments = attachments || Attachement || [];
       
       console.log('[Webhook] Email data:', {
         to,
@@ -85,8 +88,8 @@ export function createWebhookHandler(storage: IStorage) {
         subject,
         hasBody: !!body,
         hasHtml: !!html,
-        attachmentCount: attachments?.length || 0,
-        attachmentsRaw: attachments ? JSON.stringify(attachments).substring(0, 500) : 'none'
+        attachmentCount: emailAttachments?.length || 0,
+        attachmentsRaw: emailAttachments ? JSON.stringify(emailAttachments).substring(0, 500) : 'none'
       });
 
       if (!to || !from || !subject) {
@@ -157,7 +160,7 @@ export function createWebhookHandler(storage: IStorage) {
         text: body || '',
         html: html || '',
         messageId,
-        attachments: attachments || [],
+        attachments: emailAttachments,
       };
 
       const result = await emailToTaskService.processIncomingEmail(emailData);
