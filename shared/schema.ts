@@ -878,3 +878,30 @@ export type Credential = typeof credentials.$inferSelect;
 export type CredentialWithClient = Credential & {
   client?: Client;
 };
+
+// Email Integration Configuration - Manage email-to-task automation
+export const emailIntegrationConfigs = pgTable("email_integration_configs", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(), // Nom de l'intégration (e.g., "SAV Production")
+  targetEmail: varchar("target_email").notNull(), // Email surveillé (e.g., prod@com-see.com)
+  projectId: integer("project_id").notNull(), // Projet destination (e.g., SAV)
+  isActive: boolean("is_active").notNull().default(true),
+  webhookSecret: varchar("webhook_secret"), // Secret pour valider les webhooks
+  defaultPriority: varchar("default_priority").default("medium"), // Priorité par défaut des tâches
+  defaultStatus: varchar("default_status").default("todo"), // Statut par défaut
+  assigneeId: varchar("assignee_id"), // Assigné par défaut (optionnel)
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schema for email integration config
+export const insertEmailIntegrationConfigSchema = createInsertSchema(emailIntegrationConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types for email integration config
+export type InsertEmailIntegrationConfig = z.infer<typeof insertEmailIntegrationConfigSchema>;
+export type EmailIntegrationConfig = typeof emailIntegrationConfigs.$inferSelect;
