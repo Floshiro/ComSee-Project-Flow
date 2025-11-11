@@ -80,7 +80,23 @@ export function createWebhookHandler(storage: IStorage) {
       const { to, from, subject, body, messageId, html, attachments, Attachement } = parsedBody;
       
       // Make.com peut envoyer soit "attachments" soit "Attachement"
-      const emailAttachments = attachments || Attachement || [];
+      let emailAttachments = attachments || Attachement || [];
+      
+      // Make.com envoie parfois les attachments comme un array de strings JSON
+      if (Array.isArray(emailAttachments) && emailAttachments.length > 0) {
+        emailAttachments = emailAttachments.map((attachment: any) => {
+          // Si c'est une string JSON, la parser
+          if (typeof attachment === 'string') {
+            try {
+              return JSON.parse(attachment);
+            } catch (e) {
+              console.warn('[Webhook] Failed to parse attachment string:', e);
+              return attachment;
+            }
+          }
+          return attachment;
+        });
+      }
       
       console.log('[Webhook] Email data:', {
         to,

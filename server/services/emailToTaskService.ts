@@ -1,9 +1,10 @@
 import { IStorage } from "../storage";
 
 interface EmailAttachment {
-  name: string;
+  name?: string;
+  filename?: string;
   url?: string;
-  data?: string; // base64
+  data?: any; // peut être string, Buffer, ou objet avec data.data
   mimeType?: string;
   size?: number;
 }
@@ -135,25 +136,33 @@ export class EmailToTaskService {
     uploadedBy: string
   ): Promise<void> {
     try {
-      for (const attachment of attachments) {
-        if (!attachment.url) {
-          console.warn(`Skipping attachment ${attachment.name}: no URL provided`);
-          continue;
-        }
+      for (let i = 0; i < attachments.length; i++) {
+        const attachment = attachments[i];
+        
+        // Gérer les différents formats d'attachments de Make.com
+        const fileName = attachment.name || attachment.filename || `attachment-${i + 1}`;
+        const fileSize = attachment.size || (attachment.data ? 
+          (typeof attachment.data === 'string' ? attachment.data.length : 
+           attachment.data.data ? attachment.data.data.length : 0) : 0);
+        const mimeType = attachment.mimeType || 'application/octet-stream';
+        
+        // Pour l'instant, on stocke juste les métadonnées
+        // L'URL sera "email-attachment" pour indiquer que c'est une pièce jointe email
+        const fileUrl = attachment.url || `email-attachment-${taskId}-${i + 1}`;
 
-        console.log(`[Email-to-Task] Processing attachment: ${attachment.name}`);
+        console.log(`[Email-to-Task] Processing attachment ${i + 1}: ${fileName} (${fileSize} bytes, ${mimeType})`);
         
         const fileData = {
-          filename: attachment.url,
-          originalName: attachment.name,
-          size: attachment.size || 0,
-          mimeType: attachment.mimeType || 'application/octet-stream',
+          filename: fileUrl,
+          originalName: fileName,
+          size: fileSize,
+          mimeType: mimeType,
           taskId,
           uploadedBy,
         };
 
         await this.storage.createFile(fileData);
-        console.log(`[Email-to-Task] Attachment saved: ${attachment.name}`);
+        console.log(`[Email-to-Task] Attachment saved: ${fileName}`);
       }
     } catch (error: any) {
       console.error('[Email-to-Task] Error processing attachments:', error);
