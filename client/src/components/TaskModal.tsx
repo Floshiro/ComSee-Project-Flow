@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask, type TaskWithDetails } from "@shared/schema";
 import { CommentSection } from "@/components/CommentSection";
 import { z } from "zod";
-import { Plus, X, Upload, Trash2 } from "lucide-react";
+import { Plus, X, Upload, Trash2, Paperclip, Download } from "lucide-react";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -36,6 +36,55 @@ const taskSchema = insertTaskSchema.extend({
 }).omit({
   listId: true, // Enlever listId complètement du schéma
 });
+
+// Composant pour afficher les fichiers de la tâche
+function TaskFilesSection({ taskId }: { taskId: number }) {
+  const { data: files = [] } = useQuery<Array<{
+    id: number;
+    filename: string;
+    originalName: string;
+    size: number;
+    mimeType: string;
+  }>>({
+    queryKey: ["/api/tasks", taskId, "files"],
+  });
+
+  if (files.length === 0) {
+    return null;
+  }
+
+  return (
+    <div>
+      <FormLabel>Pièces Jointes ({files.length})</FormLabel>
+      <div className="mt-2 space-y-2">
+        {files.map((file) => (
+          <div key={file.id} className="flex items-center justify-between p-3 bg-muted/20 rounded border">
+            <div className="flex items-center space-x-3 flex-1 min-w-0">
+              <Paperclip className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate" title={file.originalName}>
+                  {file.originalName}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {(file.size / 1024).toFixed(1)} KB
+                </p>
+              </div>
+            </div>
+            <a 
+              href={`/api/files/${file.filename}`}
+              download={file.originalName}
+              className="ml-2 flex-shrink-0"
+            >
+              <Button variant="ghost" size="sm" type="button">
+                <Download className="h-4 w-4" />
+              </Button>
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], users, clients = [], onTaskCreated, task }: TaskModalProps) {
   const { toast } = useToast();
@@ -726,16 +775,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
               </div>
             </div>
             
-            <div>
-              <FormLabel>Pièces Jointes</FormLabel>
-              <div className="border-2 border-dashed border-muted-foreground/25 rounded-md p-4 text-center mt-2">
-                <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  Déposer les fichiers ici ou cliquer pour télécharger
-                </p>
-                <input type="file" multiple className="hidden" />
-              </div>
-            </div>
+            {task?.id && <TaskFilesSection taskId={task.id} />}
 
             <div className="flex justify-between pt-4">
               <div>

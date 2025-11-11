@@ -1513,6 +1513,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // File upload routes
+  // Get task files
+  app.get('/api/tasks/:taskId/files', isAuthenticated, async (req, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const files = await storage.getFiles(taskId);
+      res.json(files);
+    } catch (error: any) {
+      console.error('Error fetching task files:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   app.post('/api/tasks/:taskId/files', isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
