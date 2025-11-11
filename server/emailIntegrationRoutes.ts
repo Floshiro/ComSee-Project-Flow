@@ -104,8 +104,26 @@ export function createWebhookHandler(storage: IStorage) {
       }
 
       if (!verifyWebhookSignature(rawBody, signature, config.webhookSecret)) {
-        console.warn(`Invalid webhook signature for config ${config.id}`);
-        return res.status(401).json({ error: 'Invalid signature' });
+        const expectedSignature = crypto.createHmac('sha256', config.webhookSecret)
+          .update(rawBody)
+          .digest('hex');
+        
+        console.warn(`[Webhook] Signature mismatch for config ${config.id}:`);
+        console.warn(`  Received signature: ${signature}`);
+        console.warn(`  Expected signature: ${expectedSignature}`);
+        console.warn(`  Raw body length: ${rawBody.length} bytes`);
+        console.warn(`  Raw body: ${rawBody}`);
+        console.warn(`  Secret (first 8 chars): ${config.webhookSecret?.substring(0, 8)}...`);
+        
+        return res.status(401).json({ 
+          error: 'Invalid signature',
+          debug: {
+            receivedSignature: signature,
+            expectedSignature: expectedSignature,
+            bodyLength: rawBody.length,
+            secretPrefix: config.webhookSecret?.substring(0, 8)
+          }
+        });
       }
 
       if (messageId && (await storage.checkEmailProcessed(messageId))) {
