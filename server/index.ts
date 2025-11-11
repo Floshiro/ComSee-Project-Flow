@@ -2,8 +2,17 @@ import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 import { setupVite, serveStatic, log } from "./vite";
 import { registerRoutes } from "./routes";
+import { createWebhookHandler } from "./emailIntegrationRoutes";
+import { storage } from "./storage";
 
 const app = express();
+
+app.post(
+  '/api/email-integrations/webhook',
+  express.raw({ type: 'application/json', limit: '10mb' }),
+  createWebhookHandler(storage)
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
