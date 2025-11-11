@@ -77,7 +77,16 @@ export function createWebhookHandler(storage: IStorage) {
         }
       }
 
-      const { to, from, subject, body, messageId, html } = parsedBody;
+      const { to, from, subject, body, messageId, html, attachments } = parsedBody;
+      
+      console.log('[Webhook] Email data:', {
+        to,
+        from,
+        subject,
+        hasBody: !!body,
+        hasHtml: !!html,
+        attachmentCount: attachments?.length || 0
+      });
 
       if (!to || !from || !subject) {
         return res.status(400).json({
@@ -147,6 +156,7 @@ export function createWebhookHandler(storage: IStorage) {
         text: body || '',
         html: html || '',
         messageId,
+        attachments: attachments || [],
       };
 
       const result = await emailToTaskService.processIncomingEmail(emailData);

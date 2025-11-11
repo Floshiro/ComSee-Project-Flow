@@ -1,5 +1,13 @@
 import { IStorage } from "../storage";
 
+interface EmailAttachment {
+  name: string;
+  url?: string;
+  data?: string; // base64
+  mimeType?: string;
+  size?: number;
+}
+
 interface IncomingEmail {
   from: string;
   to: string;
@@ -8,6 +16,7 @@ interface IncomingEmail {
   html?: string;
   messageId?: string;
   date?: string;
+  attachments?: EmailAttachment[];
 }
 
 interface EmailToTaskResult {
@@ -66,6 +75,10 @@ export class EmailToTaskService {
 
       const task = await this.storage.createTask(taskData);
 
+      if (emailData.attachments && emailData.attachments.length > 0) {
+        await this.processAttachments(emailData.attachments, task.id, emailData.from);
+      }
+
       if (emailData.messageId) {
         await this.storage.markEmailAsProcessed({
           messageId: emailData.messageId,
@@ -76,10 +89,15 @@ export class EmailToTaskService {
         });
       }
 
+      const attachmentCount = emailData.attachments?.length || 0;
+      const message = attachmentCount > 0
+        ? `Task created successfully from email: ${taskTitle} (${attachmentCount} attachment${attachmentCount > 1 ? 's' : ''})`
+        : `Task created successfully from email: ${taskTitle}`;
+
       return {
         success: true,
         taskId: task.id,
-        message: `Task created successfully from email: ${taskTitle}`,
+        message,
       };
     } catch (error: any) {
       console.error("Error processing email to task:", error);
@@ -111,6 +129,37 @@ export class EmailToTaskService {
     return cleanSubject;
   }
 
+  private async processAttachments(
+    attachments: EmailAttachment[],
+    taskId: number,
+    uploadedBy: string
+  ): Promise<void> {
+    try {
+      for (const attachment of attachments) {
+        if (!attachment.url) {
+          console.warn(`Skipping attachment ${attachment.name}: no URL provided`);
+          continue;
+        }
+
+        console.log(`[Email-to-Task] Processing attachment: ${attachment.name}`);
+        
+        const fileData = {
+          filename: attachment.url,
+          originalName: attachment.name,
+          size: attachment.size || 0,
+          mimeType: attachment.mimeType || 'application/octet-stream',
+          taskId,
+          uploadedBy,
+        };
+
+        await this.storage.createFile(fileData);
+        console.log(`[Email-to-Task] Attachment saved: ${attachment.name}`);
+      }
+    } catch (error: any) {
+      console.error('[Email-to-Task] Error processing attachments:', error);
+    }
+  }
+
   private extractTaskDescription(emailData: IncomingEmail): string {
     const parts: string[] = [];
     
@@ -118,6 +167,10 @@ export class EmailToTaskService {
     
     if (emailData.date) {
       parts.push(`📅 **Date:** ${emailData.date}`);
+    }
+
+    if (emailData.attachments && emailData.attachments.length > 0) {
+      parts.push(`📎 **Pièces jointes:** ${emailData.attachments.length}`);
     }
     
     parts.push(`\n---\n`);
