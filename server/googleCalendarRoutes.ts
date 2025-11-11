@@ -14,18 +14,39 @@ declare module 'express-serve-static-core' {
   }
 }
 
+// Middleware pour convertir session en user (mode démo)
+router.use((req: any, res, next) => {
+  if (req.session?.userId && !req.user) {
+    req.user = {
+      id: req.session.userId,
+      username: req.session.username || 'demo',
+      email: req.session.email || 'demo@example.com',
+      firstName: req.session.firstName || 'Demo',
+      lastName: req.session.lastName || 'User',
+      role: req.session.userRole || 'collaborator',
+    };
+  }
+  next();
+});
+
 /**
  * GET /api/google/auth
  * Initie le flux d'authentification OAuth2 Google Calendar
  */
-router.get('/auth', (req: Request, res: Response) => {
+router.get('/auth', (req: any, res: Response) => {
   try {
     if (!req.user) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
+    // Générer un state token aléatoire et le stocker dans la session
+    const crypto = require('crypto');
+    const stateToken = crypto.randomBytes(32).toString('hex');
+    req.session.googleOAuthState = stateToken;
+    req.session.googleOAuthUserId = req.user.id;
+
     const googleCalendarService = getGoogleCalendarService();
-    const authUrl = googleCalendarService.getAuthUrl(req.user.id);
+    const authUrl = googleCalendarService.getAuthUrl(stateToken);
 
     res.json({ authUrl });
   } catch (error) {
@@ -38,7 +59,7 @@ router.get('/auth', (req: Request, res: Response) => {
  * GET /api/google/callback
  * Callback OAuth2 après l'authentification Google
  */
-router.get('/callback', async (req: Request, res: Response) => {
+router.get('/callback', async (req: any, res: Response) => {
   try {
     const { code, state } = req.query;
 
@@ -47,10 +68,26 @@ router.get('/callback', async (req: Request, res: Response) => {
     }
 
     if (!state || typeof state !== 'string') {
-      return res.status(400).json({ error: 'User ID is required' });
+      return res.redirect('/calendar?google_auth=error');
     }
 
-    const userId = state;
+    // Valider le state token contre la session (protection CSRF)
+    if (!req.session.googleOAuthState || req.session.googleOAuthState !== state) {
+      console.error('OAuth state mismatch - possible CSRF attack');
+      return res.redirect('/calendar?google_auth=error');
+    }
+
+    // Récupérer l'ID utilisateur depuis la session (validé)
+    const userId = req.session.googleOAuthUserId;
+    if (!userId) {
+      console.error('No user ID in session');
+      return res.redirect('/calendar?google_auth=error');
+    }
+
+    // Nettoyer la session
+    delete req.session.googleOAuthState;
+    delete req.session.googleOAuthUserId;
+
     const googleCalendarService = getGoogleCalendarService();
 
     // Échanger le code contre des tokens
@@ -125,6 +162,21 @@ router.post('/sync-task/:taskId', async (req: Request, res: Response) => {
     const taskId = parseInt(req.params.taskId);
     if (isNaN(taskId)) {
       return res.status(400).json({ error: 'Invalid task ID' });
+    }
+
+    // Vérifier que la tâche appartient bien à l'utilisateur connecté
+    const [task] = await db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
+
+    if (task.assigneeId !== req.user.id) {
+      return res.status(403).json({ error: 'Forbidden - You can only sync your own tasks' });
     }
 
     // Récupérer les tokens de l'utilisateur

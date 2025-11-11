@@ -82,7 +82,6 @@ function taskToCalendarEvent(task: Task): CalendarEvent | null {
 
 export default function Calendar() {
   const [localEvents, setLocalEvents] = useState<CalendarEvent[]>([]);
-  const [isGoogleConnected, setIsGoogleConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -95,6 +94,43 @@ export default function Calendar() {
   const { data: tasks = [], isLoading: isLoadingTasks } = useQuery<Task[]>({
     queryKey: ['/api/tasks'],
   });
+
+  // Vérifier le statut de connexion Google Calendar
+  const { data: googleStatus, refetch: refetchGoogleStatus } = useQuery<{
+    isConnected: boolean;
+    hasRefreshToken: boolean;
+    tokenExpiry: string | null;
+  }>({
+    queryKey: ['/api/google/status'],
+    enabled: !!user,
+  });
+
+  const isGoogleConnected = googleStatus?.isConnected || false;
+
+  // Gérer le callback OAuth2 de Google
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const googleAuth = params.get('google_auth');
+    
+    if (googleAuth === 'success') {
+      toast({
+        title: "Connexion réussie",
+        description: "Votre compte Google Calendar a été connecté avec succès",
+      });
+      // Rafraîchir le statut de connexion
+      refetchGoogleStatus();
+      // Nettoyer l'URL
+      window.history.replaceState({}, '', '/calendar');
+    } else if (googleAuth === 'error') {
+      toast({
+        title: "Erreur de connexion",
+        description: "Impossible de se connecter à Google Calendar",
+        variant: "destructive",
+      });
+      // Nettoyer l'URL
+      window.history.replaceState({}, '', '/calendar');
+    }
+  }, [toast, refetchGoogleStatus]);
 
   // Convertir les tâches en événements de calendrier
   const taskEvents = useMemo(() => {
@@ -112,39 +148,16 @@ export default function Calendar() {
     try {
       setIsLoading(true);
       
-      // Simulation de l'authentification Google
-      // Dans un vrai projet, ici vous intégreriez l'API Google Calendar
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Récupérer l'URL d'authentification OAuth2
+      const response = await fetch('/api/google/auth');
+      const data = await response.json();
       
-      setIsGoogleConnected(true);
-      toast({
-        title: "Connexion réussie",
-        description: "Votre compte Google Calendar a été connecté avec succès",
-      });
+      if (!data.authUrl) {
+        throw new Error('URL d\'authentification non disponible');
+      }
       
-      // Simuler la récupération des événements Google
-      const googleEvents: CalendarEvent[] = [
-        {
-          id: "google-1",
-          title: "Rendez-vous médecin",
-          start: new Date(2025, 0, 16, 15, 0),
-          end: new Date(2025, 0, 16, 16, 0),
-          description: "Consultation médicale",
-          source: "google",
-          googleEventId: "google-event-1",
-        },
-        {
-          id: "google-2",
-          title: "Appel famille",
-          start: new Date(2025, 0, 19, 19, 0),
-          end: new Date(2025, 0, 19, 20, 0),
-          description: "Appel vidéo famille",
-          source: "google",
-          googleEventId: "google-event-2",
-        },
-      ];
-      
-      setLocalEvents(prev => [...prev, ...googleEvents]);
+      // Rediriger vers la page d'authentification Google
+      window.location.href = data.authUrl;
       
     } catch (error) {
       toast({
@@ -152,7 +165,6 @@ export default function Calendar() {
         description: "Impossible de se connecter à Google Calendar",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
     }
   };
@@ -169,17 +181,24 @@ export default function Calendar() {
 
     setIsLoading(true);
     try {
-      // Simulation de la synchronisation
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const response = await fetch('/api/google/sync-all', {
+        method: 'POST',
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Synchronisation échouée');
+      }
       
       toast({
         title: "Synchronisation terminée",
-        description: "Vos événements Google Calendar ont été mis à jour",
+        description: `${data.syncedCount} tâche(s) synchronisée(s) avec Google Calendar`,
       });
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Erreur de synchronisation",
-        description: "Impossible de synchroniser avec Google Calendar",
+        description: error.message || "Impossible de synchroniser avec Google Calendar",
         variant: "destructive",
       });
     } finally {
