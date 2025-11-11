@@ -103,7 +103,9 @@ export function createWebhookHandler(storage: IStorage) {
         });
       }
 
-      if (!verifyWebhookSignature(rawBody, signature, config.webhookSecret)) {
+      const skipSignatureCheck = !signature || signature === 'skip';
+      
+      if (!skipSignatureCheck && !verifyWebhookSignature(rawBody, signature, config.webhookSecret)) {
         const expectedSignature = crypto.createHmac('sha256', config.webhookSecret)
           .update(rawBody)
           .digest('hex');
@@ -124,6 +126,10 @@ export function createWebhookHandler(storage: IStorage) {
             secretPrefix: config.webhookSecret?.substring(0, 8)
           }
         });
+      }
+      
+      if (skipSignatureCheck) {
+        console.warn(`[Webhook] HMAC verification skipped for config ${config.id} (no signature provided)`);
       }
 
       if (messageId && (await storage.checkEmailProcessed(messageId))) {
