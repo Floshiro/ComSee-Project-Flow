@@ -32,13 +32,29 @@ export function createWebhookHandler(storage: IStorage) {
     try {
       const emailToTaskService = new EmailToTaskService(storage);
       const signature = req.headers['x-webhook-signature'] as string | undefined;
+      const contentType = req.headers['content-type'];
+      
+      console.log('[Webhook] Headers:', {
+        contentType,
+        hasSignature: !!signature,
+        bodyType: typeof req.body,
+        bodyLength: req.body?.length
+      });
+
       const rawBody = req.body.toString('utf8');
+      console.log('[Webhook] Raw body preview:', rawBody.substring(0, 200));
 
       let parsedBody;
       try {
         parsedBody = JSON.parse(rawBody);
-      } catch (error) {
-        return res.status(400).json({ error: 'Invalid JSON payload' });
+      } catch (error: any) {
+        console.error('[Webhook] JSON parse error:', error.message);
+        console.error('[Webhook] Received payload:', rawBody.substring(0, 500));
+        return res.status(400).json({ 
+          error: 'Invalid JSON payload',
+          details: error.message,
+          receivedContentType: contentType
+        });
       }
 
       const { to, from, subject, body, messageId, html } = parsedBody;
