@@ -1514,7 +1514,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // File upload routes
   // Get task files
-  app.get('/api/tasks/:taskId/files', isAuthenticated, async (req, res) => {
+  app.get('/api/tasks/:taskId/files', simulateDemoSession, async (req, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
       const files = await storage.getFiles(taskId);
