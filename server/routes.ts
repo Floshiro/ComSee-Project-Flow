@@ -2,14 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isDemoAuthenticated } from "./replitAuth";
-import { setupGoogleCalendarRoutes } from "./googleCalendarAPI";
 import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
 import seoRoutes from "./seoRoutes";
 import { createEmailIntegrationRoutes } from "./emailIntegrationRoutes";
+import googleCalendarRoutes from "./googleCalendarRoutes";
 import session from "express-session";
 import { requireAuth, requireRole } from "./auth";
 import * as schema from "@shared/schema";
+import { z } from "zod";
 import { 
   insertSpaceSchema,
   insertProjectSchema, 
@@ -76,8 +77,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Old auth middleware (disabled for demo mode)
   // await setupAuth(app);
 
-  // Google Calendar routes
-  setupGoogleCalendarRoutes(app);
+  // Google Calendar routes (real OAuth2 integration)
+  app.use('/api/google', googleCalendarRoutes);
 
   // Team management routes
   app.use('/api/team', teamRoutes);

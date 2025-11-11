@@ -1,0 +1,274 @@
+import { Router, Request, Response } from 'express';
+import { db } from './db';
+import { users, tasks } from '@shared/schema';
+import { eq } from 'drizzle-orm';
+import { getGoogleCalendarService } from './services/googleCalendarService';
+import type { AuthUser } from './auth';
+
+const router = Router();
+
+// Extend Express Request to include user
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: AuthUser;
+  }
+}
+
+/**
+ * GET /api/google/auth
+ * Initie le flux d'authentification OAuth2 Google Calendar
+ */
+router.get('/auth', (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const googleCalendarService = getGoogleCalendarService();
+    const authUrl = googleCalendarService.getAuthUrl(req.user.id);
+
+    res.json({ authUrl });
+  } catch (error) {
+    console.error('Error generating Google auth URL:', error);
+    res.status(500).json({ error: 'Failed to generate authentication URL' });
+  }
+});
+
+/**
+ * GET /api/google/callback
+ * Callback OAuth2 après l'authentification Google
+ */
+router.get('/callback', async (req: Request, res: Response) => {
+  try {
+    const { code, state } = req.query;
+
+    if (!code || typeof code !== 'string') {
+      return res.status(400).json({ error: 'Authorization code is required' });
+    }
+
+    if (!state || typeof state !== 'string') {
+      return res.status(400).json({ error: 'User ID is required' });
+    }
+
+    const userId = state;
+    const googleCalendarService = getGoogleCalendarService();
+
+    // Échanger le code contre des tokens
+    const tokens = await googleCalendarService.getTokensFromCode(code);
+
+    if (!tokens.access_token) {
+      throw new Error('No access token received');
+    }
+
+    // Sauvegarder les tokens dans la base de données
+    const expiryDate = tokens.expiry_date 
+      ? new Date(tokens.expiry_date) 
+      : new Date(Date.now() + 3600000); // 1 heure par défaut
+
+    await db
+      .update(users)
+      .set({
+        googleAccessToken: tokens.access_token,
+        googleRefreshToken: tokens.refresh_token || null,
+        googleTokenExpiry: expiryDate,
+      })
+      .where(eq(users.id, userId));
+
+    // Rediriger vers le calendrier avec un message de succès
+    res.redirect('/calendar?google_auth=success');
+  } catch (error) {
+    console.error('Error in Google OAuth callback:', error);
+    res.redirect('/calendar?google_auth=error');
+  }
+});
+
+/**
+ * GET /api/google/status
+ * Vérifie si l'utilisateur est connecté à Google Calendar
+ */
+router.get('/status', async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, req.user.id))
+      .limit(1);
+
+    const isConnected = !!(user?.googleAccessToken);
+    const hasRefreshToken = !!(user?.googleRefreshToken);
+
+    res.json({ 
+      isConnected, 
+      hasRefreshToken,
+      tokenExpiry: user?.googleTokenExpiry || null,
+    });
+  } catch (error) {
+    console.error('Error checking Google Calendar status:', error);
+    res.status(500).json({ error: 'Failed to check status' });
+  }
+});
+
+/**
+ * POST /api/google/sync-task/:taskId
+ * Synchronise une tâche spécifique vers Google Calendar
+ */
+router.post('/sync-task/:taskId', async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const taskId = parseInt(req.params.taskId);
+    if (isNaN(taskId)) {
+      return res.status(400).json({ error: 'Invalid task ID' });
+    }
+
+    // Récupérer les tokens de l'utilisateur
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, req.user.id))
+      .limit(1);
+
+    if (!user?.googleAccessToken) {
+      return res.status(400).json({ error: 'Google Calendar not connected' });
+    }
+
+    const googleCalendarService = getGoogleCalendarService();
+
+    // Vérifier si le token a expiré et le rafraîchir si nécessaire
+    let accessToken = user.googleAccessToken;
+    if (user.googleTokenExpiry && new Date() > user.googleTokenExpiry) {
+      if (!user.googleRefreshToken) {
+        return res.status(401).json({ error: 'Token expired and no refresh token available' });
+      }
+
+      const newTokens = await googleCalendarService.refreshAccessToken(user.googleRefreshToken);
+      accessToken = newTokens.access_token!;
+
+      // Mettre à jour les tokens dans la base de données
+      const newExpiry = newTokens.expiry_date 
+        ? new Date(newTokens.expiry_date) 
+        : new Date(Date.now() + 3600000);
+
+      await db
+        .update(users)
+        .set({
+          googleAccessToken: accessToken,
+          googleTokenExpiry: newExpiry,
+        })
+        .where(eq(users.id, req.user.id));
+    }
+
+    // Synchroniser la tâche
+    const eventId = await googleCalendarService.syncTaskToGoogleCalendar(
+      taskId,
+      accessToken,
+      user.googleRefreshToken || undefined
+    );
+
+    res.json({ success: true, eventId });
+  } catch (error: any) {
+    console.error('Error syncing task to Google Calendar:', error);
+    res.status(500).json({ 
+      error: 'Failed to sync task',
+      details: error.message 
+    });
+  }
+});
+
+/**
+ * POST /api/google/sync-all
+ * Synchronise toutes les tâches de l'utilisateur vers Google Calendar
+ */
+router.post('/sync-all', async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    // Récupérer les tokens de l'utilisateur
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, req.user.id))
+      .limit(1);
+
+    if (!user?.googleAccessToken) {
+      return res.status(400).json({ error: 'Google Calendar not connected' });
+    }
+
+    const googleCalendarService = getGoogleCalendarService();
+
+    // Vérifier si le token a expiré et le rafraîchir si nécessaire
+    let accessToken = user.googleAccessToken;
+    if (user.googleTokenExpiry && new Date() > user.googleTokenExpiry) {
+      if (!user.googleRefreshToken) {
+        return res.status(401).json({ error: 'Token expired and no refresh token available' });
+      }
+
+      const newTokens = await googleCalendarService.refreshAccessToken(user.googleRefreshToken);
+      accessToken = newTokens.access_token!;
+
+      // Mettre à jour les tokens dans la base de données
+      const newExpiry = newTokens.expiry_date 
+        ? new Date(newTokens.expiry_date) 
+        : new Date(Date.now() + 3600000);
+
+      await db
+        .update(users)
+        .set({
+          googleAccessToken: accessToken,
+          googleTokenExpiry: newExpiry,
+        })
+        .where(eq(users.id, req.user.id));
+    }
+
+    // Synchroniser toutes les tâches
+    const syncedCount = await googleCalendarService.syncAllTasksToGoogleCalendar(
+      req.user.id,
+      accessToken,
+      user.googleRefreshToken || undefined
+    );
+
+    res.json({ success: true, syncedCount });
+  } catch (error: any) {
+    console.error('Error syncing all tasks to Google Calendar:', error);
+    res.status(500).json({ 
+      error: 'Failed to sync tasks',
+      details: error.message 
+    });
+  }
+});
+
+/**
+ * POST /api/google/disconnect
+ * Déconnecte Google Calendar
+ */
+router.post('/disconnect', async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    await db
+      .update(users)
+      .set({
+        googleAccessToken: null,
+        googleRefreshToken: null,
+        googleTokenExpiry: null,
+      })
+      .where(eq(users.id, req.user.id));
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error disconnecting Google Calendar:', error);
+    res.status(500).json({ error: 'Failed to disconnect' });
+  }
+});
+
+export default router;
