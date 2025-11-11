@@ -4,11 +4,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 import { TaskModal } from "@/components/TaskModal";
 import { ImportCSVModal } from "@/components/ImportCSVModal";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -386,7 +389,7 @@ export default function ProjectDetail() {
   const [isImportCSVModalOpen, setIsImportCSVModalOpen] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
-  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban">("list");
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban" | "table">("list");
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -891,6 +894,16 @@ export default function ProjectDetail() {
             >
               <Kanban className="w-4 h-4" />
             </button>
+            <button
+              onClick={() => setViewMode("table")}
+              className={`p-2 rounded-md transition-colors ${
+                viewMode === "table" ? "bg-background shadow-sm" : "hover:bg-background/50"
+              }`}
+              title="Vue Tableau"
+              data-testid="view-table-button"
+            >
+              <LayoutList className="w-4 h-4" />
+            </button>
           </div>
           
           <Button onClick={() => setIsTaskModalOpen(true)}>
@@ -1249,6 +1262,117 @@ export default function ProjectDetail() {
                   );
                 })}
               </div>
+            )}
+
+            {/* Vue Tableau */}
+            {viewMode === "table" && (
+              <Card>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[250px]">Titre</TableHead>
+                          <TableHead>Statut</TableHead>
+                          <TableHead>Priorité</TableHead>
+                          <TableHead>Date de début</TableHead>
+                          <TableHead>Durée</TableHead>
+                          <TableHead>Date d'échéance</TableHead>
+                          <TableHead>Assigné à</TableHead>
+                          <TableHead>Client</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {Array.isArray(tasks) && tasks.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                              Aucune tâche dans ce projet
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          Array.isArray(tasks) && tasks.map((task) => {
+                            const statusObj = availableStatuses.find((s: any) => s.name === task.status);
+                            const customStatusStyle = statusObj && !statusObj.isDefault ? {
+                              backgroundColor: hexToRgba(statusObj.color, 0.1),
+                              color: statusObj.color,
+                              borderColor: statusObj.color
+                            } : undefined;
+
+                            return (
+                              <TableRow
+                                key={task.id}
+                                className="cursor-pointer hover:bg-muted/50"
+                                onClick={() => handleTaskEdit(task)}
+                                data-testid={`table-row-task-${task.id}`}
+                              >
+                                <TableCell className="font-medium">
+                                  <div className="flex flex-col">
+                                    <span className="text-sm font-medium">{task.title}</span>
+                                    {task.description && (
+                                      <span className="text-xs text-muted-foreground truncate max-w-[200px]">
+                                        {task.description}
+                                      </span>
+                                    )}
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge 
+                                    className={statusObj?.isDefault ? getStatusColor(task.status) : ''}
+                                    style={customStatusStyle}
+                                  >
+                                    {getStatusLabel(task.status)}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge className={getPriorityColor(task.priority)}>
+                                    {getPriorityLabel(task.priority)}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  {task.startDate ? (
+                                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                      <Calendar className="w-3 h-3" />
+                                      {format(new Date(task.startDate), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                    </div>
+                                  ) : (
+                                    <span className="text-sm text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  {task.duration ? (
+                                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                      <Clock className="w-3 h-3" />
+                                      {task.duration}h
+                                    </div>
+                                  ) : (
+                                    <span className="text-sm text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  {task.dueDate ? (
+                                    <div className={`flex items-center gap-1 text-sm ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                      <Calendar className="w-3 h-3" />
+                                      {format(new Date(task.dueDate), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                    </div>
+                                  ) : (
+                                    <span className="text-sm text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-sm text-muted-foreground">
+                                  {task.assignee ? `${task.assignee.firstName} ${task.assignee.lastName}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-sm text-muted-foreground">
+                                  {task.client ? (task.client.company || task.client.name) : '-'}
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
             )}
           </>
         )}
