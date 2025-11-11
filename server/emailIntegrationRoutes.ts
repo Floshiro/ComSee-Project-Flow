@@ -41,20 +41,40 @@ export function createWebhookHandler(storage: IStorage) {
         bodyLength: req.body?.length
       });
 
-      const rawBody = req.body.toString('utf8');
+      let rawBody = req.body.toString('utf8');
       console.log('[Webhook] Raw body preview:', rawBody.substring(0, 200));
+
+      const cleanedBody = rawBody
+        .replace(/\\n/g, '\\\\n')
+        .replace(/\\r/g, '\\\\r')
+        .replace(/\\t/g, '\\\\t');
 
       let parsedBody;
       try {
-        parsedBody = JSON.parse(rawBody);
+        parsedBody = JSON.parse(cleanedBody);
       } catch (error: any) {
         console.error('[Webhook] JSON parse error:', error.message);
-        console.error('[Webhook] Received payload:', rawBody.substring(0, 500));
-        return res.status(400).json({ 
-          error: 'Invalid JSON payload',
-          details: error.message,
-          receivedContentType: contentType
-        });
+        console.error('[Webhook] Received payload (first 500 chars):', rawBody.substring(0, 500));
+        
+        try {
+          const jsonFix = rawBody.replace(/[\n\r\t]/g, (match: string) => {
+            if (match === '\n') return '\\n';
+            if (match === '\r') return '\\r';
+            if (match === '\t') return '\\t';
+            return match;
+          });
+          parsedBody = JSON.parse(jsonFix);
+          rawBody = jsonFix;
+          console.log('[Webhook] Successfully recovered with control character escaping');
+        } catch (secondError: any) {
+          console.error('[Webhook] Recovery failed:', secondError.message);
+          return res.status(400).json({ 
+            error: 'Invalid JSON payload',
+            details: error.message,
+            receivedContentType: contentType,
+            hint: 'Make.com may be sending unescaped control characters (newlines, tabs). Check Body Type is set to "Raw".'
+          });
+        }
       }
 
       const { to, from, subject, body, messageId, html } = parsedBody;
