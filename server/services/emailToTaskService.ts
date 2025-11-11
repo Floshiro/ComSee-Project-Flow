@@ -1,4 +1,7 @@
 import { IStorage } from "../storage";
+import * as fs from "fs";
+import * as path from "path";
+import { nanoid } from "nanoid";
 
 interface EmailAttachment {
   name?: string;
@@ -136,33 +139,60 @@ export class EmailToTaskService {
     uploadedBy: string
   ): Promise<void> {
     try {
+      const uploadsDir = path.join(process.cwd(), 'uploads');
+      
+      // Créer le répertoire uploads s'il n'existe pas
+      if (!fs.existsSync(uploadsDir)) {
+        fs.mkdirSync(uploadsDir, { recursive: true });
+      }
+
       for (let i = 0; i < attachments.length; i++) {
         const attachment = attachments[i];
         
         // Gérer les différents formats d'attachments de Make.com
         const fileName = attachment.name || attachment.filename || `attachment-${i + 1}`;
-        const fileSize = attachment.size || (attachment.data ? 
-          (typeof attachment.data === 'string' ? attachment.data.length : 
-           attachment.data.data ? attachment.data.data.length : 0) : 0);
         const mimeType = attachment.mimeType || 'application/octet-stream';
         
-        // Pour l'instant, on stocke juste les métadonnées
-        // L'URL sera "email-attachment" pour indiquer que c'est une pièce jointe email
-        const fileUrl = attachment.url || `email-attachment-${taskId}-${i + 1}`;
+        // Extraire les données du fichier
+        let fileBuffer: Buffer | null = null;
+        
+        if (attachment.data) {
+          if (Buffer.isBuffer(attachment.data)) {
+            fileBuffer = attachment.data;
+          } else if (attachment.data.type === 'Buffer' && Array.isArray(attachment.data.data)) {
+            // Format : {type: "Buffer", data: [bytes...]}
+            fileBuffer = Buffer.from(attachment.data.data);
+          } else if (typeof attachment.data === 'string') {
+            // Assume base64
+            fileBuffer = Buffer.from(attachment.data, 'base64');
+          }
+        }
+        
+        if (!fileBuffer) {
+          console.warn(`[Email-to-Task] No file data for attachment: ${fileName}`);
+          continue;
+        }
 
-        console.log(`[Email-to-Task] Processing attachment ${i + 1}: ${fileName} (${fileSize} bytes, ${mimeType})`);
+        // Générer un nom de fichier unique
+        const uniqueFilename = nanoid() + path.extname(fileName);
+        const filePath = path.join(uploadsDir, uniqueFilename);
+        
+        // Sauvegarder le fichier sur le disque
+        fs.writeFileSync(filePath, fileBuffer);
+
+        console.log(`[Email-to-Task] Processing attachment ${i + 1}: ${fileName} (${fileBuffer.length} bytes, ${mimeType})`);
         
         const fileData = {
-          filename: fileUrl,
+          filename: uniqueFilename,
           originalName: fileName,
-          size: fileSize,
+          size: fileBuffer.length,
           mimeType: mimeType,
           taskId,
           uploadedBy,
         };
 
         await this.storage.createFile(fileData);
-        console.log(`[Email-to-Task] Attachment saved: ${fileName}`);
+        console.log(`[Email-to-Task] Attachment saved to disk: ${fileName} -> ${uniqueFilename}`);
       }
     } catch (error: any) {
       console.error('[Email-to-Task] Error processing attachments:', error);
