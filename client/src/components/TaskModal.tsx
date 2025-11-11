@@ -39,7 +39,7 @@ const taskSchema = insertTaskSchema.extend({
 
 // Composant pour afficher les fichiers de la tâche
 function TaskFilesSection({ taskId }: { taskId: number }) {
-  const { data: files = [] } = useQuery<Array<{
+  const { data: files = [], isLoading } = useQuery<Array<{
     id: number;
     filename: string;
     originalName: string;
@@ -48,6 +48,19 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
   }>>({
     queryKey: ["/api/tasks", taskId, "files"],
   });
+
+  console.log("[TaskFilesSection] taskId:", taskId, "files:", files, "isLoading:", isLoading);
+
+  if (isLoading) {
+    return (
+      <div>
+        <FormLabel>Pièces Jointes</FormLabel>
+        <div className="mt-2 p-3 bg-muted/20 rounded border text-sm text-muted-foreground">
+          Chargement...
+        </div>
+      </div>
+    );
+  }
 
   if (files.length === 0) {
     return null;
