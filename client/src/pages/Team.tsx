@@ -517,7 +517,11 @@ export default function Team() {
         };
       }
 
-      setPendingInvitations(prev => [...prev, newInvitation]);
+      // Mettre à jour le cache React Query
+      queryClient.setQueryData<TeamInvitation[]>(['/api/team/invitations'], (oldData) => {
+        if (!oldData) return [newInvitation];
+        return [...oldData, newInvitation];
+      });
       
       // Envoyer l'email d'invitation
       try {
@@ -590,7 +594,11 @@ export default function Team() {
       });
 
       if (response.ok) {
-        setPendingInvitations(prev => prev.filter(inv => inv.id !== invitationId));
+        // Mettre à jour le cache React Query
+        queryClient.setQueryData<TeamInvitation[]>(['/api/team/invitations'], (oldData) => {
+          if (!oldData) return [];
+          return oldData.filter(inv => inv.id !== invitationId);
+        });
         toast({
           title: "Invitation annulée",
           description: "L'invitation a été annulée",
@@ -600,7 +608,10 @@ export default function Team() {
       }
     } catch (error) {
       // Si l'API ne fonctionne pas, utiliser la logique locale
-      setPendingInvitations(prev => prev.filter(inv => inv.id !== invitationId));
+      queryClient.setQueryData<TeamInvitation[]>(['/api/team/invitations'], (oldData) => {
+        if (!oldData) return [];
+        return oldData.filter(inv => inv.id !== invitationId);
+      });
       toast({
         title: "Invitation annulée",
         description: "L'invitation a été annulée (sauvegarde locale)",
