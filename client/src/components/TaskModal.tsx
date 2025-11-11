@@ -46,7 +46,7 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
     size: number;
     mimeType: string;
   }>>({
-    queryKey: ["/api/tasks", taskId, "files"],
+    queryKey: [`/api/tasks/${taskId}/files`],
   });
 
   console.log("[TaskFilesSection] taskId:", taskId, "files:", files, "isLoading:", isLoading);
