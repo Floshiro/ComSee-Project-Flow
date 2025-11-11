@@ -85,7 +85,8 @@ export function createWebhookHandler(storage: IStorage) {
         subject,
         hasBody: !!body,
         hasHtml: !!html,
-        attachmentCount: attachments?.length || 0
+        attachmentCount: attachments?.length || 0,
+        attachmentsRaw: attachments ? JSON.stringify(attachments).substring(0, 500) : 'none'
       });
 
       if (!to || !from || !subject) {
