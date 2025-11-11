@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Calendar as BigCalendar, momentLocalizer, View } from "react-big-calendar";
 import moment from "moment";
 import "moment/locale/fr";
@@ -11,8 +12,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar as CalendarIcon, Plus, Settings, RefreshCw, ExternalLink } from "lucide-react";
+import { Calendar as CalendarIcon, Plus, Settings, RefreshCw, ExternalLink, CheckCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import type { Task } from "@shared/schema";
 
 // Configuration française pour moment
 moment.locale("fr");
@@ -26,8 +28,11 @@ interface CalendarEvent {
   description?: string;
   location?: string;
   attendees?: string[];
-  source: "local" | "google";
+  source: "local" | "google" | "task";
   googleEventId?: string;
+  taskId?: number;
+  taskStatus?: string;
+  taskPriority?: string;
 }
 
 // Messages français pour le calendrier
@@ -47,8 +52,36 @@ const messages = {
   showMore: (total: number) => `+ ${total} de plus`,
 };
 
+// Fonction pour convertir les tâches en événements de calendrier
+function taskToCalendarEvent(task: Task): CalendarEvent | null {
+  if (!task.dueDate) return null;
+  
+  const dueDate = new Date(task.dueDate);
+  if (isNaN(dueDate.getTime())) return null; // Date invalide
+  
+  // Utiliser directement la dueDate comme heure de début (préserve l'heure réelle)
+  const start = new Date(dueDate);
+  
+  // Calculer la fin en utilisant la duration de la tâche (en heures) ou 1h par défaut
+  const end = new Date(start);
+  const durationInHours = task.duration || 1; // Durée par défaut de 1 heure
+  end.setHours(end.getHours() + durationInHours);
+  
+  return {
+    id: `task-${task.id}`,
+    title: task.title,
+    start,
+    end,
+    description: task.description || undefined,
+    source: "task",
+    taskId: task.id,
+    taskStatus: task.status,
+    taskPriority: task.priority || undefined,
+  };
+}
+
 export default function Calendar() {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [localEvents, setLocalEvents] = useState<CalendarEvent[]>([]);
   const [isGoogleConnected, setIsGoogleConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
@@ -57,41 +90,23 @@ export default function Calendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const { toast } = useToast();
   const { user } = useAuth();
+  
+  // Récupérer toutes les tâches
+  const { data: tasks = [], isLoading: isLoadingTasks } = useQuery<Task[]>({
+    queryKey: ['/api/tasks'],
+  });
 
-  // Données de démonstration
-  const [demoEvents] = useState<CalendarEvent[]>([
-    {
-      id: "1",
-      title: "Réunion équipe",
-      start: new Date(2025, 0, 15, 10, 0),
-      end: new Date(2025, 0, 15, 11, 0),
-      description: "Réunion hebdomadaire de l'équipe",
-      location: "Salle de conférence",
-      source: "local",
-    },
-    {
-      id: "2",
-      title: "Présentation client",
-      start: new Date(2025, 0, 17, 14, 0),
-      end: new Date(2025, 0, 17, 15, 30),
-      description: "Présentation du projet au client",
-      location: "Bureau client",
-      source: "local",
-    },
-    {
-      id: "3",
-      title: "Formation développement",
-      start: new Date(2025, 0, 20, 9, 0),
-      end: new Date(2025, 0, 20, 17, 0),
-      description: "Formation sur les nouvelles technologies",
-      source: "local",
-    },
-  ]);
-
-  useEffect(() => {
-    // Initialiser avec les événements de démonstration
-    setEvents(demoEvents);
-  }, []);
+  // Convertir les tâches en événements de calendrier
+  const taskEvents = useMemo(() => {
+    return tasks
+      .map(taskToCalendarEvent)
+      .filter((event): event is CalendarEvent => event !== null);
+  }, [tasks]);
+  
+  // Fusionner tous les événements (tâches + événements locaux + Google)
+  const allEvents = useMemo(() => {
+    return [...taskEvents, ...localEvents];
+  }, [taskEvents, localEvents]);
 
   const handleGoogleAuth = async () => {
     try {
@@ -129,7 +144,7 @@ export default function Calendar() {
         },
       ];
       
-      setEvents(prev => [...prev, ...googleEvents]);
+      setLocalEvents(prev => [...prev, ...googleEvents]);
       
     } catch (error) {
       toast({
@@ -193,7 +208,7 @@ export default function Calendar() {
       source: "local",
     };
 
-    setEvents(prev => [...prev, newEvent]);
+    setLocalEvents(prev => [...prev, newEvent]);
     setIsEventModalOpen(false);
     
     toast({
@@ -203,7 +218,17 @@ export default function Calendar() {
   };
 
   const eventStyleGetter = (event: CalendarEvent) => {
-    const backgroundColor = event.source === "google" ? "#4285F4" : "#10B981";
+    let backgroundColor = "#10B981"; // Vert pour événements locaux
+    
+    if (event.source === "google") {
+      backgroundColor = "#4285F4"; // Bleu pour Google
+    } else if (event.source === "task") {
+      // Couleur selon la priorité de la tâche
+      if (event.taskPriority === "urgent") backgroundColor = "#EF4444"; // Rouge
+      else if (event.taskPriority === "high") backgroundColor = "#F59E0B"; // Orange
+      else backgroundColor = "#8B5CF6"; // Violet par défaut pour les tâches
+    }
+    
     const style = {
       backgroundColor,
       borderRadius: "4px",
@@ -279,7 +304,7 @@ export default function Calendar() {
             <div style={{ height: "600px" }}>
               <BigCalendar
                 localizer={localizer}
-                events={events}
+                events={allEvents}
                 startAccessor="start"
                 endAccessor="end"
                 style={{ height: "100%" }}
@@ -303,7 +328,7 @@ export default function Calendar() {
             <CardTitle>Légende</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center space-x-6">
+            <div className="flex items-center flex-wrap gap-4">
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 bg-emerald-500 rounded"></div>
                 <span className="text-sm">Événements locaux</span>
@@ -311,6 +336,14 @@ export default function Calendar() {
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 bg-blue-500 rounded"></div>
                 <span className="text-sm">Google Calendar</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 bg-violet-500 rounded"></div>
+                <span className="text-sm">Tâches ({taskEvents.length})</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 bg-red-500 rounded"></div>
+                <span className="text-sm">Tâches urgentes</span>
               </div>
             </div>
           </CardContent>
