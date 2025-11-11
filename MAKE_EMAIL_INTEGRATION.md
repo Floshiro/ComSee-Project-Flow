@@ -1,103 +1,164 @@
-# Configuration de l'intégration email avec Make.com
+# Configuration de l'intégration Email-to-Task avec Make.com
 
 ## Vue d'ensemble
 
-Cette solution utilise Make.com (anciennement Integromat) pour automatiser le transfert des emails reçus sur `pro@com-see.com` vers ProjectFlow. C'est une solution no-code beaucoup plus simple que Google Apps Script.
+Cette solution utilise Make.com pour automatiser la transformation des emails entrants en tâches SAV dans ProjectFlow. Make.com surveille votre boîte Gmail et envoie chaque nouvel email à ProjectFlow via un webhook sécurisé.
 
 ## Prérequis
 
 - Compte Make.com (gratuit jusqu'à 1000 opérations/mois)
-- Accès administrateur à Google Workspace
+- Compte Gmail ou Google Workspace
+- Une intégration email configurée dans ProjectFlow (voir Étape 0)
 - Application ProjectFlow déployée et accessible
 
 ## Configuration étape par étape
+
+### Étape 0 : Configuration dans ProjectFlow (OBLIGATOIRE)
+
+Avant de configurer Make.com, vous DEVEZ créer une intégration email dans ProjectFlow :
+
+1. **Accédez à la page Intégrations Email**
+   - Dans ProjectFlow, allez sur `/email-integrations`
+   - Cliquez sur "Nouvelle intégration"
+
+2. **Remplissez le formulaire** :
+   - **Nom** : `SAV Production` (ou autre nom descriptif)
+   - **Email surveillé** : `sav@votreentreprise.com` (l'adresse qui recevra les emails)
+   - **Projet destination** : Sélectionnez votre projet SAV
+   - **Priorité par défaut** : Moyenne
+   - **Statut par défaut** : À faire
+   - **Secret webhook** : Auto-généré (un UUID unique)
+
+3. **Copiez les informations nécessaires** :
+   - ✅ **URL webhook** : Cliquez sur "Copier URL webhook"
+   - ✅ **Secret webhook** : Cliquez sur "Copier secret"
+   - ⚠️ Conservez ces deux informations, vous en aurez besoin dans Make.com
 
 ### Étape 1 : Créer un scénario Make.com
 
 1. **Connexion à Make.com**
    - Allez sur [make.com](https://make.com)
    - Connectez-vous ou créez un compte
-   - Cliquez sur "Créer un scénario"
+   - Cliquez sur "Create a new scenario"
 
 2. **Donner un nom au scénario**
-   - Nom : "ProjectFlow Email Integration"
-   - Description : "Convertit les emails pro@com-see.com en tâches SAV"
+   - Nom : "ProjectFlow - Email vers SAV"
+   - Description : "Transforme les emails sav@votreentreprise.com en tâches automatiquement"
 
-### Étape 2 : Configurer le déclencheur Gmail
+### Étape 2 : Configurer le trigger Gmail
 
 1. **Ajouter le module Gmail**
    - Cliquez sur le "+" pour ajouter un module
-   - Recherchez "Gmail" et sélectionnez-le
-   - Choisissez "Watch emails"
+   - Recherchez "Gmail"
+   - Sélectionnez **"Watch Emails"** (pas "Search emails")
 
-2. **Configurer la connexion Gmail**
-   - Connectez votre compte Google Workspace
+2. **Connecter votre compte Gmail**
+   - Cliquez sur "Add" pour créer une nouvelle connexion
+   - Sélectionnez votre compte Google
    - Autorisez l'accès à Gmail
 
-3. **Paramètres du déclencheur**
+3. **Configurer le trigger**
    ```
    Folder: INBOX
-   Criteria: 
-   - To: pro@com-see.com
-   - Labels: UNREAD
-   Maximum number of emails: 10
+   
+   Criteria:
+   - To: sav@votreentreprise.com (remplacez par votre email surveillé)
+   - Is Unread: Yes
+   
+   Maximum number of results: 10
+   Mark message(s) as read when fetched: Yes (recommandé)
    ```
 
-### Étape 3 : Ajouter le filtre (optionnel)
+⚠️ **Important** : L'adresse email dans "To" DOIT correspondre EXACTEMENT à l'email configuré dans ProjectFlow (Étape 0).
 
-1. **Ajouter un filtre**
-   - Cliquez sur le "+" après Gmail
-   - Choisissez "Filter"
-
-2. **Condition du filtre**
-   ```
-   Condition: {{1.to}} contains "pro@com-see.com"
-   ```
-
-### Étape 4 : Configurer le webhook vers ProjectFlow
+### Étape 3 : Configurer le webhook HTTP sécurisé
 
 1. **Ajouter le module HTTP**
-   - Cliquez sur le "+" après le filtre
-   - Recherchez "HTTP" et sélectionnez "Make a request"
+   - Cliquez sur le "+" après le module Gmail
+   - Recherchez "HTTP"
+   - Sélectionnez **"Make a request"**
 
 2. **Configuration de la requête**
    ```
-   URL: https://votre-domaine.replit.app/api/email/webhook
+   URL: [Collez l'URL webhook copiée depuis ProjectFlow]
+   Exemple: https://votre-app.replit.app/api/email-integrations/webhook
+   
    Method: POST
-   Headers:
-     Content-Type: application/json
-   Body Type: Raw
+   
+   Headers (2 headers obligatoires):
    ```
 
-3. **Corps de la requête JSON**
-   ```json
+3. **Premier header : Content-Type**
+   - Cliquez sur "Add item" dans Headers
+   - Name: `Content-Type`
+   - Value: `application/json`
+
+4. **Deuxième header : Signature HMAC (SÉCURITÉ)**
+   - Cliquez sur "Add item" dans Headers
+   - Name: `X-Webhook-Signature`
+   - Value: ⚠️ **Voir section suivante pour calculer la signature**
+
+5. **Calculer la signature HMAC**
+   
+   La signature est un HMAC SHA256 du body JSON. Utilisez la formule Make.com suivante :
+   
+   ```
+   {{sha256(toString({"to":"{{1.to}}","from":"{{1.from}}","subject":"{{1.subject}}","body":"{{1.text}}","html":"{{1.html}}","messageId":"{{1.messageId}}"}); "COLLEZ_VOTRE_SECRET_ICI"; "hex")}}
+   ```
+   
+   **Remplacez** `COLLEZ_VOTRE_SECRET_ICI` par le secret webhook copié depuis ProjectFlow (Étape 0).
+   
+   **Exemple complet** :
+   ```
+   {{sha256(toString({"to":"{{1.to}}","from":"{{1.from}}","subject":"{{1.subject}}","body":"{{1.text}}","html":"{{1.html}}","messageId":"{{1.messageId}}"}); "a1b2c3d4-e5f6-7890-abcd-ef1234567890"; "hex")}}
+   ```
+
+6. **Body Type et contenu**
+   ```
+   Body Type: Raw
+   
+   Request content (copiez exactement) :
    {
-     "from": "{{1.from}}",
      "to": "{{1.to}}",
+     "from": "{{1.from}}",
      "subject": "{{1.subject}}",
-     "text": "{{1.text}}",
+     "body": "{{1.text}}",
      "html": "{{1.html}}",
-     "messageId": "{{1.messageId}}",
-     "date": "{{1.date}}"
+     "messageId": "{{1.messageId}}"
    }
    ```
 
-### Étape 5 : Ajouter la gestion des réponses
+⚠️ **CRITIQUE** : Le contenu du body DOIT être IDENTIQUE entre la signature et le request content. Si vous modifiez le JSON, recalculez la signature avec le nouveau JSON.
 
-1. **Ajouter un module conditionnel**
-   - Après le module HTTP, ajoutez un "Router"
-   - Créez deux branches : "Success" et "Error"
+### Étape 4 : Test et activation
 
-2. **Branche Success (Status 200)**
-   - Condition : `{{4.statusCode}} = 200`
-   - Ajouter un module Gmail "Update an email"
-   - Marquer comme lu : `Mark as read: Yes`
-   - Ajouter un label : `Add labels: ProjectFlow/Traité`
+1. **Tester le scénario**
+   - Cliquez sur "Run once" en bas à gauche
+   - Envoyez un email de test à l'adresse surveillée
+   - Attendez quelques secondes que Make.com détecte l'email
 
-3. **Branche Error (Status != 200)**
-   - Condition : `{{4.statusCode}} != 200`
-   - Ajouter un module Gmail "Update an email"
-   - Ajouter un label : `Add labels: ProjectFlow/Erreur`
+2. **Vérifier les résultats**
+   - ✅ Le module Gmail doit montrer l'email récupéré
+   - ✅ Le module HTTP doit afficher `Status: 201 Created`
+   - ✅ Dans ProjectFlow, une nouvelle tâche doit apparaître dans le projet SAV
+
+3. **Activer le scénario**
+   - Si le test est réussi, activez le scénario avec le bouton **ON**
+   - Make.com vérifiera automatiquement les nouveaux emails :
+     - Plan gratuit : toutes les 15 minutes
+     - Plan payant : toutes les 1-5 minutes
+
+### Étape 5 : Gestion avancée (optionnelle)
+
+1. **Ajouter un label Gmail après traitement**
+   - Après le module HTTP, ajoutez un module Gmail "Add a Label to an Email"
+   - Sélectionnez l'email : `{{1.id}}`
+   - Label : `ProjectFlow/Traité` (créez-le d'abord dans Gmail si nécessaire)
+
+2. **Notifications en cas d'erreur**
+   - Ajoutez un module Email après le HTTP
+   - Condition : `{{2.statusCode}} != 201`
+   - Envoyez un email d'alerte à l'admin
 
 ### Étape 6 : Configuration avancée
 
