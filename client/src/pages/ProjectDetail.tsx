@@ -382,6 +382,24 @@ const organizeTasksAsTree = (tasks: TaskWithDetails[]) => {
   return rootTasks;
 };
 
+// Fonction pour aplatir l'arbre de tâches tout en conservant l'ordre hiérarchique
+const flattenTaskTree = (tasks: TaskWithDetails[]) => {
+  const tree = organizeTasksAsTree(tasks);
+  const flatList: any[] = [];
+  
+  const flattenRecursive = (tasksArray: any[]) => {
+    tasksArray.forEach(task => {
+      flatList.push({ ...task, subtasks: [] });
+      if (task.subtasks && task.subtasks.length > 0) {
+        flattenRecursive(task.subtasks);
+      }
+    });
+  };
+  
+  flattenRecursive(tree);
+  return flatList;
+};
+
 export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:projectId");
   const projectId = params?.projectId ? parseInt(params.projectId) : null;
@@ -1133,7 +1151,7 @@ export default function ProjectDetail() {
                   onDragEnd={handleDragEnd}
                 >
                   <TaskTree 
-                    tasks={organizeTasksAsTree(tasks)} 
+                    tasks={Array.isArray(tasks) ? flattenTaskTree(tasks) : []}
                     onEdit={handleTaskEdit}
                     onDelete={deleteTask}
                     onStatusChange={updateTaskStatus}
