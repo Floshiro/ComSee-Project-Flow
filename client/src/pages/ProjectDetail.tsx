@@ -362,6 +362,9 @@ const organizeTasksAsTree = (tasks: TaskWithDetails[]) => {
       const parent = taskMap.get(task.parentTaskId);
       if (parent) {
         parent.subtasks.push(taskWithSubtasks);
+      } else {
+        // Tâche orpheline : le parent n'existe pas dans cet ensemble, la traiter comme une racine
+        rootTasks.push(taskWithSubtasks);
       }
     } else {
       rootTasks.push(taskWithSubtasks);
