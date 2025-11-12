@@ -1370,10 +1370,10 @@ export default function ProjectDetail() {
                                   )}
                                 </TableCell>
                                 <TableCell>
-                                  {task.deadline ? (
-                                    <div className={`flex items-center gap-1 text-sm ${task.deadline && new Date(task.deadline) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                  {task.deadline || task.dueDate ? (
+                                    <div className={`flex items-center gap-1 text-sm ${(task.deadline || task.dueDate) && new Date(task.deadline || task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
                                       <Calendar className="w-3 h-3" />
-                                      {format(new Date(task.deadline), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                      {format(new Date(task.deadline || task.dueDate), "dd/MM/yyyy HH:mm", { locale: fr })}
                                     </div>
                                   ) : (
                                     <span className="text-sm text-muted-foreground">-</span>

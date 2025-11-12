@@ -412,6 +412,7 @@ export const insertListSchema = createInsertSchema(lists).omit({ id: true, creat
 export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true }).extend({
   startDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
   dueDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+  deadline: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
 });
 export const insertCommentSchema = createInsertSchema(comments).omit({ 
   id: true, 

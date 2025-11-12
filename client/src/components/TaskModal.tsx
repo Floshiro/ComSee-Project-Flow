@@ -33,6 +33,7 @@ const taskSchema = insertTaskSchema.extend({
   startDate: z.string().nullable().optional(),
   duration: z.number().nullable().optional(),
   dueDate: z.string().nullable().optional(),
+  deadline: z.string().nullable().optional(),
 }).omit({
   listId: true, // Enlever listId complètement du schéma
 });
@@ -129,6 +130,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       startDate: task?.startDate || null,
       duration: task?.duration || null,
       dueDate: task?.dueDate || null,
+      deadline: task?.deadline || null,
       completed: task?.completed || false,
     },
   });
@@ -197,6 +199,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         startDate: task.startDate ? formatDateForInput(task.startDate) : null,
         duration: task.duration || null,
         dueDate: task.dueDate ? formatDateForInput(task.dueDate) : null,
+        deadline: task.deadline ? formatDateForInput(task.deadline) : null,
         completed: task.completed || false,
       };
       console.log("Reset data with status:", resetData.status);
@@ -217,6 +220,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         startDate: null,
         duration: null,
         dueDate: null,
+        deadline: null,
         completed: false,
       });
       setSelectedLabels([]);
@@ -745,6 +749,25 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                         onChange={(e) => field.onChange(e.target.value || null)}
                         className="bg-muted"
                         readOnly
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="deadline"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Deadline</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="datetime-local" 
+                        {...field}
+                        value={field.value ? (typeof field.value === 'string' ? field.value.slice(0, 16) : new Date(field.value).toISOString().slice(0, 16)) : ""}
+                        onChange={(e) => field.onChange(e.target.value || null)}
                       />
                     </FormControl>
                     <FormMessage />
