@@ -1298,7 +1298,8 @@ export default function ProjectDetail() {
                           <TableHead>Priorité</TableHead>
                           <TableHead>Date de début</TableHead>
                           <TableHead>Durée</TableHead>
-                          <TableHead>Date d'échéance</TableHead>
+                          <TableHead>Date d'échéance (calculée)</TableHead>
+                          <TableHead>Deadline</TableHead>
                           <TableHead>Assigné à</TableHead>
                           <TableHead>Client</TableHead>
                         </TableRow>
@@ -1306,7 +1307,7 @@ export default function ProjectDetail() {
                       <TableBody>
                         {Array.isArray(tasks) && tasks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                            <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                               Aucune tâche dans ce projet
                             </TableCell>
                           </TableRow>
@@ -1370,10 +1371,20 @@ export default function ProjectDetail() {
                                   )}
                                 </TableCell>
                                 <TableCell>
-                                  {task.deadline || task.dueDate ? (
-                                    <div className={`flex items-center gap-1 text-sm ${(task.deadline || task.dueDate) && new Date(task.deadline || task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                  {task.dueDate ? (
+                                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                       <Calendar className="w-3 h-3" />
-                                      {format(new Date(task.deadline || task.dueDate), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                      {format(new Date(task.dueDate), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                    </div>
+                                  ) : (
+                                    <span className="text-sm text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  {task.deadline ? (
+                                    <div className={`flex items-center gap-1 text-sm ${task.deadline && new Date(task.deadline) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                      <Calendar className="w-3 h-3" />
+                                      {format(new Date(task.deadline), "dd/MM/yyyy HH:mm", { locale: fr })}
                                     </div>
                                   ) : (
                                     <span className="text-sm text-muted-foreground">-</span>
