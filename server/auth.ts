@@ -111,7 +111,7 @@ export class AuthService {
   // Récupérer un utilisateur par ID (mode démonstration)
   async getUserById(id: string): Promise<AuthUser | null> {
     try {
-      for (const user of this.demoUsers.values()) {
+      for (const user of Array.from(this.demoUsers.values())) {
         if (user.id === id) {
           const { password: _, ...userData } = user;
           return userData;
