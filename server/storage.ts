@@ -277,6 +277,20 @@ export interface IStorage {
   // Processed emails tracking
   checkEmailProcessed(messageId: string): Promise<boolean>;
   markEmailAsProcessed(data: { messageId: string; emailIntegrationConfigId: number; taskId: number; fromEmail: string; subject: string }): Promise<void>;
+  
+  // Admin statistics
+  getAdminStats(): Promise<{
+    users: number;
+    clients: number;
+    spaces: number;
+    projects: number;
+    tasks: number;
+    labels: number;
+    templates: number;
+    products: number;
+    customStatuses: number;
+    activities: number;
+  }>;
 }
 
 // Import and export DatabaseStorage

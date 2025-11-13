@@ -33,6 +33,7 @@ import InviteAccept from "@/pages/InviteAccept";
 import Team from "@/pages/Team";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
+import AdminDashboard from "@/pages/AdminDashboard";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -79,6 +80,7 @@ function Router() {
         <Route path="/email-integrations" component={EmailIntegrations} />
         <Route path="/invite/:invitationId" component={InviteAccept} />
         <Route path="/landing" component={Landing} />
+        <Route path="/admin" component={AdminDashboard} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

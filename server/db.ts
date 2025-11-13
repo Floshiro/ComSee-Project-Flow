@@ -2,7 +2,7 @@ import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import type { IStorage } from "./storage";
 import type {
   User,
@@ -1334,5 +1334,44 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEmailIntegrationConfig(id: number): Promise<void> {
     await db.delete(schema.emailIntegrationConfigs).where(eq(schema.emailIntegrationConfigs.id, id));
+  }
+
+  async getAdminStats(): Promise<{
+    users: number;
+    clients: number;
+    spaces: number;
+    projects: number;
+    tasks: number;
+    labels: number;
+    templates: number;
+    products: number;
+    customStatuses: number;
+    activities: number;
+  }> {
+    const [usersCount, clientsCount, spacesCount, projectsCount, tasksCount, labelsCount, templatesCount, productsCount, customStatusesCount, activitiesCount] = await Promise.all([
+      db.select({ value: count() }).from(schema.users),
+      db.select({ value: count() }).from(schema.clients),
+      db.select({ value: count() }).from(schema.spaces),
+      db.select({ value: count() }).from(schema.projects),
+      db.select({ value: count() }).from(schema.tasks),
+      db.select({ value: count() }).from(schema.labels),
+      db.select({ value: count() }).from(schema.projectTemplates),
+      db.select({ value: count() }).from(schema.products),
+      db.select({ value: count() }).from(schema.customStatuses),
+      db.select({ value: count() }).from(schema.activities)
+    ]);
+
+    return {
+      users: Number(usersCount[0]?.value ?? 0),
+      clients: Number(clientsCount[0]?.value ?? 0),
+      spaces: Number(spacesCount[0]?.value ?? 0),
+      projects: Number(projectsCount[0]?.value ?? 0),
+      tasks: Number(tasksCount[0]?.value ?? 0),
+      labels: Number(labelsCount[0]?.value ?? 0),
+      templates: Number(templatesCount[0]?.value ?? 0),
+      products: Number(productsCount[0]?.value ?? 0),
+      customStatuses: Number(customStatusesCount[0]?.value ?? 0),
+      activities: Number(activitiesCount[0]?.value ?? 0)
+    };
   }
 }
