@@ -34,6 +34,8 @@ import Team from "@/pages/Team";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
 import AdminDashboard from "@/pages/AdminDashboard";
+import AdminSpaces from "@/pages/admin/AdminSpaces";
+import AdminClients from "@/pages/admin/AdminClients";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -81,6 +83,8 @@ function Router() {
         <Route path="/invite/:invitationId" component={InviteAccept} />
         <Route path="/landing" component={Landing} />
         <Route path="/admin" component={AdminDashboard} />
+        <Route path="/admin/spaces" component={AdminSpaces} />
+        <Route path="/admin/clients" component={AdminClients} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
