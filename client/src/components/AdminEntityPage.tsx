@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import {
@@ -32,8 +32,9 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Shield, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Pencil, Trash2, Shield, Search, ChevronLeft, ChevronRight, Download, Trash } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export interface ColumnConfig<T> {
   key: keyof T | string;
@@ -67,6 +68,7 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
   const [deletingItem, setDeletingItem] = useState<T | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
   const itemsPerPage = 10;
 
   const { data: items, isLoading } = useQuery<T[]>({
@@ -78,8 +80,14 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
     mutationFn: async (id: number | string) => {
       await apiRequest("DELETE", `${config.apiPath}/${id}`);
     },
-    onSuccess: () => {
+    onSuccess: (_, deletedId) => {
       queryClient.invalidateQueries({ queryKey: [config.apiPath] });
+      
+      // Remove deleted ID from selection
+      const newSelected = new Set(selectedIds);
+      newSelected.delete(deletedId);
+      setSelectedIds(newSelected);
+      
       toast({
         title: "Suppression réussie",
         description: `${config.entityName} supprimé avec succès.`,
@@ -90,6 +98,27 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
       toast({
         title: "Erreur",
         description: error.message || "Échec de la suppression.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: (number | string)[]) => {
+      await Promise.all(ids.map(id => apiRequest("DELETE", `${config.apiPath}/${id}`)));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [config.apiPath] });
+      toast({
+        title: "Suppression réussie",
+        description: `${selectedIds.size} élément(s) supprimé(s) avec succès.`,
+      });
+      setSelectedIds(new Set());
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec de la suppression groupée.",
         variant: "destructive",
       });
     },
@@ -147,6 +176,12 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
     deleteMutation.mutate(config.getItemId(item));
   };
 
+  // Note: No automatic reconciliation needed here because:
+  // 1. Frontend pagination loads ALL items at once, so `items` always contains the full dataset
+  // 2. Individual deletions remove IDs explicitly in deleteMutation.onSuccess
+  // 3. Bulk deletions reset selectedIds to empty Set in bulkDeleteMutation.onSuccess
+  // If backend pagination is added later, implement selective reconciliation based on deletion events
+
   // Filter and search logic
   const filteredItems = useMemo(() => {
     if (!items) return [];
@@ -175,6 +210,95 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     setCurrentPage(1);
+  };
+
+  // Selection handlers
+  const handleSelectAll = (checked: boolean | "indeterminate") => {
+    if (checked === "indeterminate") return;
+    
+    const newSelected = new Set(selectedIds);
+    const pageIds = paginatedItems.map(item => config.getItemId(item));
+    
+    if (checked) {
+      pageIds.forEach(id => newSelected.add(id));
+    } else {
+      pageIds.forEach(id => newSelected.delete(id));
+    }
+    
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectItem = (id: string | number, checked: boolean | "indeterminate") => {
+    if (checked === "indeterminate") return;
+    
+    const newSelected = new Set(selectedIds);
+    if (checked) {
+      newSelected.add(id);
+    } else {
+      newSelected.delete(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const allPageSelected = paginatedItems.length > 0 && paginatedItems.every(item => selectedIds.has(config.getItemId(item)));
+  const somePageSelected = paginatedItems.some(item => selectedIds.has(config.getItemId(item))) && !allPageSelected;
+
+  // Bulk actions
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+    bulkDeleteMutation.mutate(Array.from(selectedIds));
+  };
+
+  const handleExportCSV = () => {
+    if (!items || items.length === 0) return;
+
+    const dataToExport = selectedIds.size > 0 
+      ? items.filter(item => selectedIds.has(config.getItemId(item)))
+      : items;
+
+    const headers = config.columns.map(col => col.label);
+    const rows = dataToExport.map(item => 
+      config.columns.map(col => {
+        const value = (item as any)[col.key];
+        return value != null ? String(value) : "";
+      })
+    );
+
+    const csv = [
+      headers.join(","),
+      ...rows.map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(","))
+    ].join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${config.entityNamePlural.toLowerCase()}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+
+    toast({
+      title: "Export réussi",
+      description: `${dataToExport.length} élément(s) exporté(s) au format CSV.`,
+    });
+  };
+
+  const handleExportJSON = () => {
+    if (!items || items.length === 0) return;
+
+    const dataToExport = selectedIds.size > 0 
+      ? items.filter(item => selectedIds.has(config.getItemId(item)))
+      : items;
+
+    const json = JSON.stringify(dataToExport, null, 2);
+    const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${config.entityNamePlural.toLowerCase()}_${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
+
+    toast({
+      title: "Export réussi",
+      description: `${dataToExport.length} élément(s) exporté(s) au format JSON.`,
+    });
   };
 
   return (
@@ -209,6 +333,48 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
         </Dialog>
       </div>
 
+      {selectedIds.size > 0 && (
+        <Card className="bg-primary/5 border-primary">
+          <CardContent className="py-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium" data-testid="text-selection-count">
+                {selectedIds.size} élément(s) sélectionné(s)
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportCSV}
+                  data-testid="button-export-csv"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Exporter CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportJSON}
+                  data-testid="button-export-json"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Exporter JSON
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  disabled={bulkDeleteMutation.isPending}
+                  data-testid="button-bulk-delete"
+                >
+                  <Trash className="w-4 h-4 mr-2" />
+                  Supprimer
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -218,15 +384,37 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
                 {isLoading ? "Chargement..." : `${filteredItems.length} sur ${items?.length || 0} éléments`}
               </CardDescription>
             </div>
-            <div className="relative w-64">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher..."
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                className="pl-8"
-                data-testid="input-search"
-              />
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportCSV}
+                disabled={!items || items.length === 0}
+                data-testid="button-export-all-csv"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                CSV
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportJSON}
+                disabled={!items || items.length === 0}
+                data-testid="button-export-all-json"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                JSON
+              </Button>
+              <div className="relative w-64">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Rechercher..."
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="pl-8"
+                  data-testid="input-search"
+                />
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -242,6 +430,14 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-12" data-testid="header-checkbox">
+                      <Checkbox
+                        checked={allPageSelected ? true : somePageSelected ? "indeterminate" : false}
+                        onCheckedChange={handleSelectAll}
+                        aria-label="Sélectionner tout"
+                        data-testid="checkbox-select-all"
+                      />
+                    </TableHead>
                     {config.columns.map((col) => (
                       <TableHead key={String(col.key)} data-testid={`header-${String(col.key)}`}>
                         {col.label}
@@ -254,8 +450,17 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
                   {paginatedItems.length > 0 ? (
                     paginatedItems.map((item) => {
                       const itemId = config.getItemId(item);
+                      const isSelected = selectedIds.has(itemId);
                       return (
-                        <TableRow key={String(itemId)} data-testid={`row-${itemId}`}>
+                        <TableRow key={String(itemId)} data-testid={`row-${itemId}`} className={isSelected ? "bg-muted/50" : ""}>
+                          <TableCell>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={(checked) => handleSelectItem(itemId, checked as boolean)}
+                              aria-label={`Sélectionner ${itemId}`}
+                              data-testid={`checkbox-${itemId}`}
+                            />
+                          </TableCell>
                           {config.columns.map((col) => (
                             <TableCell key={String(col.key)} data-testid={`cell-${itemId}-${String(col.key)}`}>
                               {col.render ? col.render(item) : String((item as any)[col.key] ?? "-")}
@@ -286,7 +491,7 @@ export function AdminEntityPage<T>({ config }: AdminEntityPageProps<T>) {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={config.columns.length + 1} className="text-center py-8" data-testid="no-results">
+                      <TableCell colSpan={config.columns.length + 2} className="text-center py-8" data-testid="no-results">
                         <p className="text-muted-foreground">Aucun résultat pour "{searchQuery}"</p>
                       </TableCell>
                     </TableRow>
