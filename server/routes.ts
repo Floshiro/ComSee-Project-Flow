@@ -8,7 +8,7 @@ import seoRoutes from "./seoRoutes";
 import { createEmailIntegrationRoutes } from "./emailIntegrationRoutes";
 import googleCalendarRoutes from "./googleCalendarRoutes";
 import session from "express-session";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdmin } from "./auth";
 import * as schema from "@shared/schema";
 import { z } from "zod";
 import { 
@@ -129,14 +129,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin routes
-  app.get('/api/admin/stats', async (req: any, res) => {
+  // Admin routes - Protected by requireAdmin middleware
+  app.get('/api/admin/stats', requireAdmin, async (req: any, res) => {
     try {
-      const userRole = req.session.userRole;
-      if (userRole !== 'admin') {
-        return res.status(403).json({ message: "Access denied. Admin role required." });
-      }
-
       const stats = await storage.getAdminStats();
       res.json(stats);
     } catch (error) {

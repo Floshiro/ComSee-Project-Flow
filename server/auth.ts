@@ -148,6 +148,9 @@ export const requireRole = (roles: ('admin' | 'collaborator' | 'client')[]) => {
   };
 };
 
+// Middleware pour vérifier le rôle admin (shortcut pour requireRole(['admin']))
+export const requireAdmin = requireRole(['admin']);
+
 // Étendre le type Session
 declare module 'express-session' {
   interface SessionData {
