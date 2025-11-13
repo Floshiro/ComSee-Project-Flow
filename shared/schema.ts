@@ -910,3 +910,86 @@ export const insertEmailIntegrationConfigSchema = createInsertSchema(emailIntegr
 // Types for email integration config
 export type InsertEmailIntegrationConfig = z.infer<typeof insertEmailIntegrationConfigSchema>;
 export type EmailIntegrationConfig = typeof emailIntegrationConfigs.$inferSelect;
+
+// Dynamic Entity Schema Builder - Stores entity type definitions
+export const entitySchemas = pgTable("entity_schemas", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull().unique(), // Display name (e.g., "Invoice", "Contract")
+  slug: varchar("slug").notNull().unique(), // URL-safe identifier (e.g., "invoice", "contract")
+  description: text("description"),
+  icon: varchar("icon"), // Lucide icon name
+  color: varchar("color").default("#6366F1"),
+  isActive: boolean("is_active").notNull().default(true),
+  version: integer("version").notNull().default(1), // Schema version for migrations
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Dynamic Entity Fields - Stores field definitions for each entity schema
+export const entityFields = pgTable("entity_fields", {
+  id: serial("id").primaryKey(),
+  entitySchemaId: integer("entity_schema_id").notNull(),
+  name: varchar("name").notNull(), // Field name (e.g., "amount", "dueDate")
+  label: varchar("label").notNull(), // Display label (e.g., "Amount", "Due Date")
+  type: varchar("type").notNull(), // string, number, boolean, date, email, url, select, multiselect, json
+  required: boolean("required").notNull().default(false),
+  defaultValue: text("default_value"), // Default value as string (parsed based on type)
+  options: jsonb("options"), // For select/multiselect: {choices: [{value, label}]}
+  validation: jsonb("validation"), // Additional validation rules: {min, max, pattern, etc.}
+  position: integer("position").notNull().default(0), // Order in forms
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Dynamic Entity Records - Stores actual data for dynamic entities
+export const dynamicRecords = pgTable("dynamic_records", {
+  id: serial("id").primaryKey(),
+  entitySchemaId: integer("entity_schema_id").notNull(),
+  data: jsonb("data").notNull(), // All entity field values stored as JSON
+  status: varchar("status").default("active"), // active, archived, deleted
+  createdBy: varchar("created_by").notNull(),
+  updatedBy: varchar("updated_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas for dynamic entity system
+export const insertEntitySchemaSchema = createInsertSchema(entitySchemas).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertEntityFieldSchema = createInsertSchema(entityFields).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDynamicRecordSchema = createInsertSchema(dynamicRecords).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types for dynamic entity system
+export type InsertEntitySchema = z.infer<typeof insertEntitySchemaSchema>;
+export type EntitySchema = typeof entitySchemas.$inferSelect;
+
+export type InsertEntityField = z.infer<typeof insertEntityFieldSchema>;
+export type EntityField = typeof entityFields.$inferSelect;
+
+export type InsertDynamicRecord = z.infer<typeof insertDynamicRecordSchema>;
+export type DynamicRecord = typeof dynamicRecords.$inferSelect;
+
+// Extended types with relations
+export type EntitySchemaWithFields = EntitySchema & {
+  fields: EntityField[];
+};
+
+export type DynamicRecordWithSchema = DynamicRecord & {
+  schema: EntitySchema;
+  fields: EntityField[];
+};
