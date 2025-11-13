@@ -28,7 +28,8 @@ import {
   Sliders,
   Lightbulb,
   Lock,
-  LayoutList
+  LayoutList,
+  Shield
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import type { Project, Space } from "@shared/schema";
@@ -84,6 +85,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   ];
 
   const adminNavItems = [
+    { href: "/admin", icon: Shield, label: "Dashboard Admin" },
     { href: "/team", icon: Users, label: "Équipe" },
     { href: "/project-templates", icon: FolderOpen, label: "Modèles de Projets" },
     { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
