@@ -36,6 +36,8 @@ import NotFound from "@/pages/not-found";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AdminSpaces from "@/pages/admin/AdminSpaces";
 import AdminClients from "@/pages/admin/AdminClients";
+import AdminProjects from "@/pages/admin/AdminProjects";
+import AdminUsers from "@/pages/admin/AdminUsers";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -85,6 +87,8 @@ function Router() {
         <Route path="/admin" component={AdminDashboard} />
         <Route path="/admin/spaces" component={AdminSpaces} />
         <Route path="/admin/clients" component={AdminClients} />
+        <Route path="/admin/projects" component={AdminProjects} />
+        <Route path="/admin/users" component={AdminUsers} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
