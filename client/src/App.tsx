@@ -42,6 +42,7 @@ import AdminTasks from "@/pages/admin/AdminTasks";
 import AdminCustomStatuses from "@/pages/admin/AdminCustomStatuses";
 import AdminProducts from "@/pages/admin/AdminProducts";
 import AdminLabels from "@/pages/admin/AdminLabels";
+import AdminSchemaBuilder from "@/pages/admin/AdminSchemaBuilder";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -97,6 +98,7 @@ function Router() {
         <Route path="/admin/custom-statuses" component={AdminCustomStatuses} />
         <Route path="/admin/products" component={AdminProducts} />
         <Route path="/admin/labels" component={AdminLabels} />
+        <Route path="/admin/schema-builder" component={AdminSchemaBuilder} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

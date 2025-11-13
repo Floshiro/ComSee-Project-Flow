@@ -149,6 +149,15 @@ export default function AdminDashboard() {
       color: "text-red-600",
       bgColor: "bg-red-50 dark:bg-red-950",
       path: "/admin/activities"
+    },
+    {
+      name: "Schema Builder",
+      description: "Créer des entités personnalisées",
+      icon: Database,
+      count: 0,
+      color: "text-violet-600",
+      bgColor: "bg-violet-50 dark:bg-violet-950",
+      path: "/admin/schema-builder"
     }
   ];
 

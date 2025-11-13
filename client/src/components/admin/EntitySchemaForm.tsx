@@ -21,6 +21,9 @@ import { z } from "zod";
 
 const formSchema = insertEntitySchemaSchema.extend({
   slug: z.string().min(1, "Le slug est requis").regex(/^[a-z0-9-]+$/, "Le slug doit contenir uniquement des lettres minuscules, chiffres et tirets"),
+  description: z.string().optional().nullable(),
+  icon: z.string().optional().nullable(),
+  color: z.string().optional().nullable(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -36,7 +39,12 @@ export function EntitySchemaForm({ item, onClose, onSuccess }: EntitySchemaFormP
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: item || {
+    defaultValues: item ? {
+      ...item,
+      description: item.description || "",
+      icon: item.icon || "Box",
+      color: item.color || "#6366F1",
+    } : {
       name: "",
       slug: "",
       description: "",
@@ -121,6 +129,7 @@ export function EntitySchemaForm({ item, onClose, onSuccess }: EntitySchemaFormP
               <FormControl>
                 <Textarea
                   {...field}
+                  value={field.value || ""}
                   placeholder="Description de l'entité"
                   data-testid="input-description"
                 />
@@ -138,7 +147,7 @@ export function EntitySchemaForm({ item, onClose, onSuccess }: EntitySchemaFormP
               <FormItem>
                 <FormLabel>Icône</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="Box" data-testid="input-icon" />
+                  <Input {...field} value={field.value || ""} placeholder="Box" data-testid="input-icon" />
                 </FormControl>
                 <FormDescription>Nom de l'icône Lucide</FormDescription>
                 <FormMessage />
@@ -153,7 +162,7 @@ export function EntitySchemaForm({ item, onClose, onSuccess }: EntitySchemaFormP
               <FormItem>
                 <FormLabel>Couleur</FormLabel>
                 <FormControl>
-                  <Input {...field} type="color" data-testid="input-color" />
+                  <Input {...field} value={field.value || "#6366F1"} type="color" data-testid="input-color" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
