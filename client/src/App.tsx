@@ -38,6 +38,10 @@ import AdminSpaces from "@/pages/admin/AdminSpaces";
 import AdminClients from "@/pages/admin/AdminClients";
 import AdminProjects from "@/pages/admin/AdminProjects";
 import AdminUsers from "@/pages/admin/AdminUsers";
+import AdminTasks from "@/pages/admin/AdminTasks";
+import AdminCustomStatuses from "@/pages/admin/AdminCustomStatuses";
+import AdminProducts from "@/pages/admin/AdminProducts";
+import AdminLabels from "@/pages/admin/AdminLabels";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -89,6 +93,10 @@ function Router() {
         <Route path="/admin/clients" component={AdminClients} />
         <Route path="/admin/projects" component={AdminProjects} />
         <Route path="/admin/users" component={AdminUsers} />
+        <Route path="/admin/tasks" component={AdminTasks} />
+        <Route path="/admin/custom-statuses" component={AdminCustomStatuses} />
+        <Route path="/admin/products" component={AdminProducts} />
+        <Route path="/admin/labels" component={AdminLabels} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
