@@ -269,15 +269,26 @@ export default function Clients() {
   };
 
   const onEditSubmit = (data: InsertClient) => {
+    console.log("=== Edit Form Submitted ===");
+    console.log("Form data:", data);
+    console.log("Form errors:", editForm.formState.errors);
+    console.log("Editing client:", editingClient);
+    
     if (editingClient) {
       // Utiliser le nom de l'entreprise comme nom si pas défini
       const clientData = {
         ...data,
         name: data.name || data.company || editingClient.name
       };
+      console.log("Sending to server:", clientData);
       updateClientMutation.mutate({ id: editingClient.id, clientData });
     }
   };
+  
+  // Log validation errors
+  if (Object.keys(editForm.formState.errors).length > 0) {
+    console.log("Edit form validation errors:", editForm.formState.errors);
+  }
 
   const handleEditClient = (client: Client) => {
     setEditingClient(client);
