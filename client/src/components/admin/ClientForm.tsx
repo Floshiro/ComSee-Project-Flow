@@ -82,6 +82,9 @@ export function ClientForm({ item, onClose, onSuccess }: ClientFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {/* Hidden field for ownerId */}
+        <input type="hidden" {...form.register("ownerId")} />
+        
         <FormField
           control={form.control}
           name="name"
