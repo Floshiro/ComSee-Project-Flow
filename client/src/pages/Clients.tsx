@@ -468,6 +468,10 @@ export default function Clients() {
             </DialogHeader>
             <Form {...editForm}>
               <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+                {/* Hidden fields for required values */}
+                <input type="hidden" {...editForm.register("name")} />
+                <input type="hidden" {...editForm.register("ownerId")} />
+                
                 <FormField
                   control={editForm.control}
                   name="company"
