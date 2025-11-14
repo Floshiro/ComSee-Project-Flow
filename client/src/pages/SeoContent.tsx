@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -37,110 +37,184 @@ import {
 } from "lucide-react";
 import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential } from "@shared/schema";
 
-// Calendar Tab - Shows all published articles grouped by month
-function CalendarTab({ articles }: { articles: any[] }) {
-  // Group articles by month
-  const articlesByMonth = articles.reduce((acc: any, item: any) => {
-    const article = item.article;
-    const client = item.client;
-    const keyword = item.keyword;
-    
-    if (!article.publishedAt) return acc;
-    
-    const date = new Date(article.publishedAt);
-    const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    
-    if (!acc[monthKey]) {
-      acc[monthKey] = [];
-    }
-    
-    acc[monthKey].push({
-      article,
-      client,
-      keyword,
+// Calendar Tab - Editable grid for Gold/Platinum clients
+function CalendarTab() {
+  const { toast } = useToast();
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [cellValues, setCellValues] = useState<Record<string, string>>({});
+  const [savingCells, setSavingCells] = useState<Set<string>>(new Set());
+  const debounceTimers = useRef<Record<string, NodeJS.Timeout>>({});
+
+  const months = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+  ];
+
+  const { data: clients = [], isLoading: clientsLoading } = useQuery<{id: number; name: string}[]>({
+    queryKey: ['/api/seo/calendar/clients'],
+  });
+
+  const { data: calendarEntries = [], isLoading: entriesLoading } = useQuery<any[]>({
+    queryKey: ['/api/seo/calendar', selectedYear],
+    queryFn: async () => {
+      const res = await apiRequest('GET', `/api/seo/calendar/${selectedYear}`);
+      return (await res.json()) as any[];
+    },
+  });
+
+  useEffect(() => {
+    const values: Record<string, string> = {};
+    calendarEntries.forEach((entry: any) => {
+      const key = `${entry.clientId}-${entry.month}`;
+      values[key] = entry.content || '';
     });
-    
-    return acc;
-  }, {});
+    setCellValues(values);
+  }, [calendarEntries]);
 
-  // Sort months in descending order (most recent first)
-  const sortedMonths = Object.keys(articlesByMonth).sort((a, b) => b.localeCompare(a));
+  useEffect(() => {
+    return () => {
+      Object.values(debounceTimers.current).forEach(timer => clearTimeout(timer));
+      debounceTimers.current = {};
+    };
+  }, [selectedYear]);
 
-  const getMonthLabel = (monthKey: string) => {
-    const [year, month] = monthKey.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long' });
+  const upsertMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const key = `${data.clientId}-${data.month}`;
+      try {
+        const result = await apiRequest('POST', '/api/seo/calendar/upsert', data);
+        return { result, key, year: data.year };
+      } catch (error) {
+        throw { error, key, year: data.year };
+      }
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/seo/calendar', data.year] });
+      setSavingCells(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(data.key);
+        return newSet;
+      });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Erreur lors de la sauvegarde', variant: 'destructive' });
+      setSavingCells(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(error.key);
+        return newSet;
+      });
+    },
+  });
+
+  const handleCellChange = (clientId: number, month: number, value: string) => {
+    const key = `${clientId}-${month}`;
+    setCellValues(prev => ({ ...prev, [key]: value }));
+
+    if (debounceTimers.current[key]) {
+      clearTimeout(debounceTimers.current[key]);
+    }
+
+    setSavingCells(prev => new Set(prev).add(key));
+
+    debounceTimers.current[key] = setTimeout(() => {
+      upsertMutation.mutate({
+        clientId,
+        year: selectedYear,
+        month,
+        content: value,
+      });
+      delete debounceTimers.current[key];
+    }, 500);
   };
+
+  const isLoading = clientsLoading || entriesLoading;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
-          Calendrier de publication
-        </CardTitle>
-        <CardDescription>
-          Vue mensuelle de tous les articles publiés
-        </CardDescription>
+        <div className="flex justify-between items-center">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Calendrier de planification SEO
+            </CardTitle>
+            <CardDescription>
+              Planifiez le contenu SEO pour vos clients Gold et Platinum
+            </CardDescription>
+          </div>
+          <Select
+            value={selectedYear.toString()}
+            onValueChange={(value) => setSelectedYear(parseInt(value))}
+          >
+            <SelectTrigger className="w-[120px]" data-testid="select-year">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[currentYear - 1, currentYear, currentYear + 1].map(year => (
+                <SelectItem key={year} value={year.toString()}>
+                  {year}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </CardHeader>
       <CardContent>
-        {sortedMonths.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : clients.length === 0 ? (
           <div className="text-center text-muted-foreground py-8">
-            Aucun article publié
+            Aucun client avec abonnement Gold ou Platinum
           </div>
         ) : (
-          <div className="space-y-6">
-            {sortedMonths.map((monthKey) => (
-              <div key={monthKey}>
-                <h3 className="text-lg font-semibold mb-3 capitalize">
-                  {getMonthLabel(monthKey)}
-                </h3>
-                <div className="space-y-2">
-                  {articlesByMonth[monthKey].map(({ article, client, keyword }: any) => (
-                    <div
-                      key={article.id}
-                      className="border rounded-lg p-4 hover:bg-accent/50 transition-colors"
-                      data-testid={`calendar-article-${article.id}`}
-                    >
-                      <div className="flex justify-between items-start gap-4">
-                        <div className="flex-1">
-                          <h4 className="font-medium mb-1">{article.title}</h4>
-                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <Badge variant="outline">{client?.name || 'Client inconnu'}</Badge>
-                            </span>
-                            {keyword && (
-                              <span className="text-xs">
-                                Mot-clé : <span className="font-medium">{keyword.keyword}</span>
-                              </span>
-                            )}
-                            <span>
-                              {new Date(article.publishedAt).toLocaleDateString('fr-FR', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </span>
-                          </div>
-                        </div>
-                        {article.wordpressUrl && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            asChild
-                            data-testid={`link-wp-${article.id}`}
-                          >
-                            <a href={article.wordpressUrl} target="_blank" rel="noopener noreferrer">
-                              <ExternalLink className="h-4 w-4" />
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className="sticky left-0 bg-background border p-2 text-left font-semibold min-w-[200px]">
+                    Client
+                  </th>
+                  {months.map((month, idx) => (
+                    <th key={idx} className="border p-2 text-center font-semibold min-w-[150px]">
+                      {month}
+                    </th>
                   ))}
-                </div>
-              </div>
-            ))}
+                </tr>
+              </thead>
+              <tbody>
+                {clients.map((client) => (
+                  <tr key={client.id}>
+                    <td className="sticky left-0 bg-background border p-2 font-medium">
+                      {client.name}
+                    </td>
+                    {months.map((_, monthIdx) => {
+                      const month = monthIdx + 1;
+                      const key = `${client.id}-${month}`;
+                      const value = cellValues[key] || '';
+                      const isSaving = savingCells.has(key);
+
+                      return (
+                        <td key={monthIdx} className="border p-1 relative">
+                          <Textarea
+                            value={value}
+                            onChange={(e) => handleCellChange(client.id, month, e.target.value)}
+                            placeholder="Saisir du contenu..."
+                            className="min-h-[80px] resize-none text-sm"
+                            data-testid={`cell-${client.id}-${month}`}
+                          />
+                          {isSaving && (
+                            <Loader2 className="absolute top-2 right-2 h-4 w-4 animate-spin text-muted-foreground" />
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </CardContent>
@@ -231,7 +305,7 @@ export default function SeoContent() {
           </TabsList>
 
           <TabsContent value="calendar">
-            <CalendarTab articles={allArticles} />
+            <CalendarTab />
           </TabsContent>
 
           {selectedClient ? (

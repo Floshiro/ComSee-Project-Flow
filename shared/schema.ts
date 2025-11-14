@@ -9,6 +9,7 @@ import {
   integer,
   boolean,
   numeric,
+  unique,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -398,6 +399,19 @@ export const clientContacts = pgTable("client_contacts", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Calendrier SEO - Planification de contenu par client et par mois
+export const seoCalendar = pgTable("seo_calendar", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  year: integer("year").notNull(),
+  month: integer("month").notNull(), // 1-12
+  content: text("content"), // Contenu planifié pour ce mois
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueClientYearMonth: unique().on(table.clientId, table.year, table.month),
+}));
+
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
 export const insertClientLifecycleSchema = createInsertSchema(clientLifecycle).omit({
@@ -441,6 +455,8 @@ export const insertDiscoveryTabSchema = createInsertSchema(discoveryTabs).omit({
 export const insertOnboardingTabSchema = createInsertSchema(onboardingTabs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertOnboardingFieldConfigSchema = createInsertSchema(onboardingFieldConfigs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSeoCalendarSchema = createInsertSchema(seoCalendar).omit({ id: true, createdAt: true, updatedAt: true });
+export const updateSeoCalendarSchema = insertSeoCalendarSchema.partial().required({ clientId: true, year: true, month: true });
 
 // Schema for task reordering
 export const taskReorderSchema = z.object({
@@ -494,6 +510,9 @@ export type OnboardingFieldConfig = typeof onboardingFieldConfigs.$inferSelect;
 export type InsertOnboardingFieldConfig = z.infer<typeof insertOnboardingFieldConfigSchema>;
 export type ClientContact = typeof clientContacts.$inferSelect;
 export type InsertClientContact = z.infer<typeof insertClientContactSchema>;
+export type InsertSeoCalendar = z.infer<typeof insertSeoCalendarSchema>;
+export type UpdateSeoCalendar = z.infer<typeof updateSeoCalendarSchema>;
+export type SeoCalendar = typeof seoCalendar.$inferSelect;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import {
   keywords,
   articleIdeas,
@@ -8,10 +8,14 @@ import {
   wordpressCredentials,
   clients,
   acfConfigurations,
+  seoCalendar,
+  clientProducts,
+  products,
   insertKeywordSchema,
   insertArticleIdeaSchema,
   insertSeoArticleSchema,
   insertWordpressCredentialSchema,
+  insertSeoCalendarSchema,
 } from "@shared/schema";
 import { openaiService } from "./openaiService";
 import { brevoService } from "./brevoService";
@@ -737,6 +741,82 @@ router.post("/articles/:id/publish", async (req, res) => {
   } catch (error) {
     console.error("Error publishing article:", error);
     res.status(500).json({ error: "Erreur lors de la publication de l'article" });
+  }
+});
+
+// ========== SEO CALENDAR ROUTES ==========
+
+// GET clients with Gold or Platinum subscription products
+router.get("/calendar/clients", async (req, res) => {
+  try {
+    const clientsWithProducts = await db
+      .select({
+        id: clients.id,
+        name: clients.name,
+      })
+      .from(clients)
+      .innerJoin(
+        clientProducts,
+        eq(clients.id, clientProducts.clientId)
+      )
+      .innerJoin(
+        products,
+        eq(clientProducts.productId, products.id)
+      )
+      .where(
+        sql`LOWER(${products.name}) LIKE '%gold%' OR LOWER(${products.name}) LIKE '%platinum%'`
+      );
+
+    const uniqueClients = Array.from(
+      new Map(clientsWithProducts.map(c => [c.id, c])).values()
+    );
+
+    res.json(uniqueClients);
+  } catch (error) {
+    console.error("Error fetching SEO calendar clients:", error);
+    res.status(500).json({ error: "Failed to fetch clients" });
+  }
+});
+
+// GET calendar entries for a specific year
+router.get("/calendar/:year", async (req, res) => {
+  try {
+    const year = parseInt(req.params.year);
+    
+    if (isNaN(year)) {
+      return res.status(400).json({ error: "Invalid year" });
+    }
+
+    const entries = await db
+      .select()
+      .from(seoCalendar)
+      .where(eq(seoCalendar.year, year));
+
+    res.json(entries);
+  } catch (error) {
+    console.error("Error fetching calendar entries:", error);
+    res.status(500).json({ error: "Failed to fetch calendar entries" });
+  }
+});
+
+// UPSERT calendar entry (create or update)
+router.post("/calendar/upsert", async (req, res) => {
+  try {
+    const { clientId, year, month, content } = insertSeoCalendarSchema.parse(req.body);
+
+    const [result] = await db
+      .insert(seoCalendar)
+      .values({ clientId, year, month, content })
+      .onConflictDoUpdate({
+        target: [seoCalendar.clientId, seoCalendar.year, seoCalendar.month],
+        set: { content, updatedAt: new Date() },
+      })
+      .returning();
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error upserting calendar entry:", error);
+    res.status(500).json({ error: "Failed to save calendar entry" });
   }
 });
 
