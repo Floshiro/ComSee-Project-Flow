@@ -32,7 +32,8 @@ import {
   Shield
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import type { Project, Space } from "@shared/schema";
+import type { Project, Space, MenuItem } from "@shared/schema";
+import * as Icons from "lucide-react";
 
 interface SidebarProps {
   currentPath: string;
@@ -60,6 +61,18 @@ export function Sidebar({ currentPath }: SidebarProps) {
     retry: false,
   });
 
+  // Fetch menu items from database
+  const { data: menuItems = [], isLoading: menuItemsLoading, error: menuError } = useQuery<(MenuItem & { children?: MenuItem[] })[]>({
+    queryKey: ["/api/menu-items"],
+    enabled: !!user,
+    retry: false,
+  });
+
+  // Log errors for debugging (menu items are optional, so we don't show error toast)
+  if (menuError) {
+    console.error("Failed to load menu items:", menuError);
+  }
+
   const getInitials = (firstName?: string, lastName?: string) => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase() || "U";
   };
@@ -77,30 +90,16 @@ export function Sidebar({ currentPath }: SidebarProps) {
     }
   };
 
-  const mainNavItems = [
-    { href: "/", icon: Home, label: "Tableau de Bord" },
-    { href: "/tasks", icon: CheckSquare, label: "Mes Tâches" },
-    { href: "/tasks-table", icon: LayoutList, label: "Vue Tableau" },
-    { href: "/calendar", icon: Calendar, label: "Calendrier" },
-  ];
+  // Helper to get icon component from icon name
+  const getIconComponent = (iconName: string) => {
+    const Icon = Icons[iconName as keyof typeof Icons];
+    return Icon || Icons.Menu;
+  };
 
-  const adminNavItems = [
-    { href: "/admin", icon: Shield, label: "Dashboard Admin" },
-    { href: "/team", icon: Users, label: "Équipe" },
-    { href: "/project-templates", icon: FolderOpen, label: "Modèles de Projets" },
-    { href: "/status-manager", icon: Settings, label: "Gestion des Statuts" },
-    { href: "/webhook-administration", icon: Webhook, label: "Administration Webhooks" },
-    { href: "/discovery-fields-admin", icon: Sliders, label: "Config. Découverte" },
-    { href: "/onboarding-tabs-admin", icon: Sliders, label: "Config. Onboarding" },
-  ];
-
-  const clientManagementItems = [
-    { href: "/clients", icon: Building2, label: "Clients" },
-    { href: "/client-lifecycle", icon: FileText, label: "Documents projets client" },
-    { href: "/products", icon: Package, label: "Produits" },
-    { href: "/seo-content", icon: Lightbulb, label: "Contenu SEO" },
-    { href: "/secure-vault", icon: Lock, label: "Coffre-fort Sécurisé" },
-  ];
+  // Menu items are already filtered by the server based on user role
+  // We just separate root items and sections here
+  const rootItems = menuItems.filter(item => item.type === "link");
+  const sections = menuItems.filter(item => item.type === "section");
 
   const toggleSpaceExpansion = (spaceId: number) => {
     setExpandedSpaces(prev => {
@@ -155,55 +154,77 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 px-4 py-6 space-y-2">
-        {/* Navigation principale */}
-        {mainNavItems.map((item) => (
-          <Link key={item.href} href={item.href}>
-            <div
-              className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
-                currentPath === item.href
-                  ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                  : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
-              }`}
-            >
-              <item.icon className="w-4 h-4 mr-3" />
-              {item.label}
-            </div>
-          </Link>
-        ))}
-
-
-        {/* Section Gestion Client */}
-        <div className="pt-2">
-          <div 
-            className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
-            onClick={() => toggleSectionExpansion('gestion-client')}
-          >
-            {expandedSections.has('gestion-client') ? 
-              <ChevronDown className="w-4 h-4 mr-2" /> : 
-              <ChevronRight className="w-4 h-4 mr-2" />
-            }
-            <Building2 className="w-4 h-4 mr-2" />
-            Gestion Client
+        {/* Loading state */}
+        {menuItemsLoading ? (
+          <div className="px-3 py-2 text-sm text-[hsl(var(--sidebar-foreground))]/60">
+            Chargement du menu...
           </div>
-          {expandedSections.has('gestion-client') && (
-            <div className="ml-6 space-y-1 mt-1">
-              {clientManagementItems.map((item) => (
-                <Link key={item.href} href={item.href}>
+        ) : (
+          <>
+            {/* Root level menu items (links without parent) */}
+            {rootItems.map((item) => {
+              const ItemIcon = getIconComponent(item.icon);
+              return (
+                <Link key={item.id} href={item.path || "#"}>
                   <div
                     className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
-                      currentPath === item.href
+                      currentPath === item.path
                         ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                        : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+                        : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
                     }`}
                   >
-                    <item.icon className="w-4 h-4 mr-3" />
+                    <ItemIcon className="w-4 h-4 mr-3" />
                     {item.label}
                   </div>
                 </Link>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+
+            {/* Sections with their children */}
+            {sections.map((section) => {
+              const SectionIcon = getIconComponent(section.icon);
+              const sectionKey = `section-${section.id}`;
+              const isExpanded = expandedSections.has(sectionKey);
+              
+              return (
+                <div key={section.id} className="pt-2">
+                  <div 
+                    className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
+                    onClick={() => toggleSectionExpansion(sectionKey)}
+                  >
+                    {isExpanded ? 
+                      <ChevronDown className="w-4 h-4 mr-2" /> : 
+                      <ChevronRight className="w-4 h-4 mr-2" />
+                    }
+                    <SectionIcon className="w-4 h-4 mr-2" />
+                    {section.label}
+                  </div>
+                  {isExpanded && section.children && section.children.length > 0 && (
+                    <div className="ml-6 space-y-1 mt-1">
+                      {section.children.map((child) => {
+                        const ChildIcon = getIconComponent(child.icon);
+                        return (
+                          <Link key={child.id} href={child.path || "#"}>
+                            <div
+                              className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
+                                currentPath === child.path
+                                  ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                                  : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+                              }`}
+                            >
+                              <ChildIcon className="w-4 h-4 mr-3" />
+                              {child.label}
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </>
+        )}
         
         {/* Spaces Section */}
         <div className="pt-6">
@@ -294,40 +315,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-[hsl(var(--sidebar-border))] space-y-2">
-        {/* Section Administration */}
-        <div>
-          <div 
-            className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
-            onClick={() => toggleSectionExpansion('administration')}
-          >
-            {expandedSections.has('administration') ? 
-              <ChevronDown className="w-4 h-4 mr-2" /> : 
-              <ChevronRight className="w-4 h-4 mr-2" />
-            }
-            <Users className="w-4 h-4 mr-2" />
-            Administration
-          </div>
-          {expandedSections.has('administration') && (
-            <div className="ml-6 space-y-1 mt-1">
-              {adminNavItems.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  <div
-                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
-                      currentPath === item.href
-                        ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                        : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
-                    }`}
-                  >
-                    <item.icon className="w-4 h-4 mr-3" />
-                    {item.label}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-        
+      <div className="p-4 border-t border-[hsl(var(--sidebar-border))">
         <Button 
           variant="ghost" 
           className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"

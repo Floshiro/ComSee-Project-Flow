@@ -20,6 +20,7 @@ Client management: Clients represent enterprises/companies, not individual users
 - **Theming**: Dark/Light mode switching.
 - **Views**: Multiple task views (List, Kanban, Calendar).
 - **Branding**: Official logo and custom brand color palette integration.
+- **Navigation**: Dynamic sidebar menu loaded from database with role-based filtering and hierarchical structure.
 
 ### Technical Implementations
 - **Backend**: Node.js with Express framework, TypeScript, ES modules.
@@ -37,6 +38,7 @@ Client management: Clients represent enterprises/companies, not individual users
     - **Email-to-Task Integration**: Automatic conversion of incoming emails into tasks via Make.com webhooks with HMAC SHA256 security and deduplication.
     - **WordPress Publication**: Manual WordPress publication workflow with Advanced Custom Fields (ACF) support, allowing admin configuration before publishing.
     - **SEO Content Calendar**: Editable planning grid for Gold/Platinum clients showing months across columns and clients in rows. Features inline text editing with 500ms debounce auto-save, atomic mutation handling to prevent race conditions, and automatic flush of pending edits on year changes or navigation. Built with React Query for optimistic updates and reliable data persistence.
+    - **Dynamic Menu Administration**: Hierarchical menu configuration system allowing admins to manage sidebar navigation dynamically. Features include type-based items (link/section), role-based visibility (admin/collaborator/client), custom ordering, and Lucide icon selection. Menu items are stored in the database with server-side role filtering for security.
 
 ### System Design Choices
 - **Data Flow**: Frontend (React Query) communicates with backend (Express) via authenticated API calls. Backend performs database operations via Drizzle ORM. React Query manages caching and optimistic updates.

@@ -10,6 +10,7 @@ import {
   boolean,
   numeric,
   unique,
+  sql,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -1012,3 +1013,28 @@ export type DynamicRecordWithSchema = DynamicRecord & {
   schema: EntitySchema;
   fields: EntityField[];
 };
+
+// ========== MENU ADMINISTRATION ==========
+
+export const menuItems = pgTable("menu_items", {
+  id: serial("id").primaryKey(),
+  type: varchar("type").notNull(), // 'section' | 'link'
+  label: varchar("label").notNull(),
+  path: varchar("path"), // Nullable for sections
+  icon: varchar("icon").notNull(), // Lucide icon name (e.g., "Home", "Users")
+  order: integer("order").notNull().default(0),
+  parentId: integer("parent_id"), // For nested items under sections
+  isVisible: boolean("is_visible").notNull().default(true),
+  roleScope: jsonb("role_scope").$type<string[]>().notNull(), // Roles that can see this item
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMenuItemSchema = createInsertSchema(menuItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertMenuItem = z.infer<typeof insertMenuItemSchema>;
+export type MenuItem = typeof menuItems.$inferSelect;

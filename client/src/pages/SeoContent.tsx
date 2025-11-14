@@ -74,39 +74,6 @@ function CalendarTab() {
 
   const pendingData = useRef<Record<string, { clientId: number; month: number; value: string }>>({});
 
-  const flushPendingMutations = (yearToUse: number) => {
-    const keys = Object.keys(debounceTimers.current);
-    keys.forEach(key => {
-      clearTimeout(debounceTimers.current[key]);
-      delete debounceTimers.current[key];
-      
-      const pending = pendingData.current[key];
-      if (pending) {
-        delete pendingData.current[key];
-        
-        upsertMutation.mutate({
-          clientId: pending.clientId,
-          year: yearToUse,
-          month: pending.month,
-          content: pending.value,
-          key,
-        });
-      }
-    });
-  };
-
-  useEffect(() => {
-    return () => {
-      flushPendingMutations(selectedYear);
-      setSavingCells(new Set());
-    };
-  }, [selectedYear]);
-
-  const handleYearChange = (value: string) => {
-    flushPendingMutations(selectedYear);
-    setSelectedYear(parseInt(value));
-  };
-
   type MutationData = InsertSeoCalendar & { key: string };
 
   const upsertMutation = useMutation<
@@ -139,6 +106,39 @@ function CalendarTab() {
       });
     },
   });
+
+  const flushPendingMutations = (yearToUse: number) => {
+    const keys = Object.keys(debounceTimers.current);
+    keys.forEach(key => {
+      clearTimeout(debounceTimers.current[key]);
+      delete debounceTimers.current[key];
+      
+      const pending = pendingData.current[key];
+      if (pending) {
+        delete pendingData.current[key];
+        
+        upsertMutation.mutate({
+          clientId: pending.clientId,
+          year: yearToUse,
+          month: pending.month,
+          content: pending.value,
+          key,
+        });
+      }
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      flushPendingMutations(selectedYear);
+      setSavingCells(new Set());
+    };
+  }, [selectedYear]);
+
+  const handleYearChange = (value: string) => {
+    flushPendingMutations(selectedYear);
+    setSelectedYear(parseInt(value));
+  };
 
   const handleCellChange = (clientId: number, month: number, value: string) => {
     const key = `${clientId}-${month}`;
