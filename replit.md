@@ -36,6 +36,7 @@ Client management: Clients represent enterprises/companies, not individual users
     - **Secure Vault**: Encrypted credentials storage (AES-256-GCM) with admin-only access, PIN verification, and audit logging.
     - **Email-to-Task Integration**: Automatic conversion of incoming emails into tasks via Make.com webhooks with HMAC SHA256 security and deduplication.
     - **WordPress Publication**: Manual WordPress publication workflow with Advanced Custom Fields (ACF) support, allowing admin configuration before publishing.
+    - **SEO Content Calendar**: Editable planning grid for Gold/Platinum clients showing months across columns and clients in rows. Features inline text editing with 500ms debounce auto-save, atomic mutation handling to prevent race conditions, and automatic flush of pending edits on year changes or navigation. Built with React Query for optimistic updates and reliable data persistence.
 
 ### System Design Choices
 - **Data Flow**: Frontend (React Query) communicates with backend (Express) via authenticated API calls. Backend performs database operations via Drizzle ORM. React Query manages caching and optimistic updates.

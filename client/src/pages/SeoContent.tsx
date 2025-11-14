@@ -35,7 +35,7 @@ import {
   Edit,
   Save
 } from "lucide-react";
-import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential } from "@shared/schema";
+import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar } from "@shared/schema";
 
 // Calendar Tab - Editable grid for Gold/Platinum clients
 function CalendarTab() {
@@ -72,21 +72,54 @@ function CalendarTab() {
     setCellValues(values);
   }, [calendarEntries]);
 
+  const pendingData = useRef<Record<string, { clientId: number; month: number; value: string }>>({});
+
+  const flushPendingMutations = (yearToUse: number) => {
+    const keys = Object.keys(debounceTimers.current);
+    keys.forEach(key => {
+      clearTimeout(debounceTimers.current[key]);
+      delete debounceTimers.current[key];
+      
+      const pending = pendingData.current[key];
+      if (pending) {
+        delete pendingData.current[key];
+        
+        upsertMutation.mutate({
+          clientId: pending.clientId,
+          year: yearToUse,
+          month: pending.month,
+          content: pending.value,
+          key,
+        });
+      }
+    });
+  };
+
   useEffect(() => {
     return () => {
-      Object.values(debounceTimers.current).forEach(timer => clearTimeout(timer));
-      debounceTimers.current = {};
+      flushPendingMutations(selectedYear);
+      setSavingCells(new Set());
     };
   }, [selectedYear]);
 
-  const upsertMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const key = `${data.clientId}-${data.month}`;
+  const handleYearChange = (value: string) => {
+    flushPendingMutations(selectedYear);
+    setSelectedYear(parseInt(value));
+  };
+
+  type MutationData = InsertSeoCalendar & { key: string };
+
+  const upsertMutation = useMutation<
+    { result: Response; key: string; year: number },
+    { error: any; key: string; year: number },
+    MutationData
+  >({
+    mutationFn: async (data: MutationData) => {
       try {
         const result = await apiRequest('POST', '/api/seo/calendar/upsert', data);
-        return { result, key, year: data.year };
+        return { result, key: data.key, year: data.year };
       } catch (error) {
-        throw { error, key, year: data.year };
+        throw { error, key: data.key, year: data.year };
       }
     },
     onSuccess: (data) => {
@@ -97,7 +130,7 @@ function CalendarTab() {
         return newSet;
       });
     },
-    onError: (error: any) => {
+    onError: (error) => {
       toast({ title: 'Erreur lors de la sauvegarde', variant: 'destructive' });
       setSavingCells(prev => {
         const newSet = new Set(prev);
@@ -116,6 +149,8 @@ function CalendarTab() {
     }
 
     setSavingCells(prev => new Set(prev).add(key));
+    
+    pendingData.current[key] = { clientId, month, value };
 
     debounceTimers.current[key] = setTimeout(() => {
       upsertMutation.mutate({
@@ -123,8 +158,10 @@ function CalendarTab() {
         year: selectedYear,
         month,
         content: value,
+        key,
       });
       delete debounceTimers.current[key];
+      delete pendingData.current[key];
     }, 500);
   };
 
@@ -145,7 +182,7 @@ function CalendarTab() {
           </div>
           <Select
             value={selectedYear.toString()}
-            onValueChange={(value) => setSelectedYear(parseInt(value))}
+            onValueChange={handleYearChange}
           >
             <SelectTrigger className="w-[120px]" data-testid="select-year">
               <SelectValue />
