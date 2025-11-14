@@ -76,8 +76,15 @@ export function ClientForm({ item, onClose, onSuccess }: ClientFormProps) {
   });
 
   const onSubmit = (data: InsertClient) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
     mutation.mutate(data);
   };
+
+  // Log validation errors when they occur
+  if (Object.keys(form.formState.errors).length > 0) {
+    console.log("Form validation errors:", form.formState.errors);
+  }
 
   return (
     <Form {...form}>
