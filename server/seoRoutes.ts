@@ -764,7 +764,7 @@ router.get("/calendar/clients", async (req, res) => {
         eq(clientProducts.productId, products.id)
       )
       .where(
-        sql`LOWER(${products.name}) LIKE '%gold%' OR LOWER(${products.name}) LIKE '%platinum%'`
+        sql`LOWER(${products.name}) LIKE '%gold%' OR LOWER(${products.name}) LIKE '%platinum%' OR LOWER(${products.name}) LIKE '%platinium%'`
       );
 
     const uniqueClients = Array.from(
