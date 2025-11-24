@@ -304,6 +304,9 @@ export default function SeoContent() {
     enabled: !!selectedClient,
   });
 
+  // Get selected client details
+  const selectedClientData = clients.find(c => c.id === selectedClient);
+
   return (
     <div className="flex-1 overflow-auto p-8">
       <div className="max-w-7xl mx-auto">
@@ -318,6 +321,48 @@ export default function SeoContent() {
             </p>
           </div>
         </div>
+
+        {/* Client Selector Bar - Always Visible */}
+        <Card className="mb-6 border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-transparent">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-4">
+              <div className="flex-1">
+                <Label className="text-sm font-semibold mb-2 block">Client actif</Label>
+                <Select
+                  value={selectedClient?.toString() || ""}
+                  onValueChange={(value) => setSelectedClient(parseInt(value))}
+                >
+                  <SelectTrigger className="w-full" data-testid="select-client-main">
+                    <SelectValue placeholder="Sélectionner un client pour gérer son contenu SEO..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clients.map((client) => (
+                      <SelectItem key={client.id} value={client.id.toString()}>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{client.name}</span>
+                          {client.company && <span className="text-muted-foreground">({client.company})</span>}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {selectedClientData && (
+                <div className="flex items-center gap-4 px-4 py-2 bg-primary/10 rounded-lg border border-primary/20">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="text-sm font-semibold">{selectedClientData.name}</p>
+                      {selectedClientData.company && (
+                        <p className="text-xs text-muted-foreground">{selectedClientData.company}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-6">
@@ -386,121 +431,66 @@ export default function SeoContent() {
           ) : (
             <>
               <TabsContent value="context">
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="mb-4">
-                      <Label>Sélectionner un client</Label>
-                      <Select
-                        value={selectedClient?.toString() || ""}
-                        onValueChange={(value) => setSelectedClient(parseInt(value))}
-                      >
-                        <SelectTrigger data-testid="select-client-context">
-                          <SelectValue placeholder="Choisir un client..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id.toString()}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour gérer son contexte SEO
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="keywords">
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="mb-4">
-                      <Label>Sélectionner un client</Label>
-                      <Select
-                        value={selectedClient?.toString() || ""}
-                        onValueChange={(value) => setSelectedClient(parseInt(value))}
-                      >
-                        <SelectTrigger data-testid="select-client-keywords">
-                          <SelectValue placeholder="Choisir un client..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id.toString()}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour gérer ses mots-clés
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="ideas">
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="mb-4">
-                      <Label>Sélectionner un client</Label>
-                      <Select
-                        value={selectedClient?.toString() || ""}
-                        onValueChange={(value) => setSelectedClient(parseInt(value))}
-                      >
-                        <SelectTrigger data-testid="select-client-ideas">
-                          <SelectValue placeholder="Choisir un client..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id.toString()}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour gérer ses idées d'articles
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="articles">
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="mb-4">
-                      <Label>Sélectionner un client</Label>
-                      <Select
-                        value={selectedClient?.toString() || ""}
-                        onValueChange={(value) => setSelectedClient(parseInt(value))}
-                      >
-                        <SelectTrigger data-testid="select-client-articles">
-                          <SelectValue placeholder="Choisir un client..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id.toString()}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour voir ses articles
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="wordpress">
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="mb-4">
-                      <Label>Sélectionner un client</Label>
-                      <Select
-                        value={selectedClient?.toString() || ""}
-                        onValueChange={(value) => setSelectedClient(parseInt(value))}
-                      >
-                        <SelectTrigger data-testid="select-client-wordpress">
-                          <SelectValue placeholder="Choisir un client..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id.toString()}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour configurer WordPress
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
