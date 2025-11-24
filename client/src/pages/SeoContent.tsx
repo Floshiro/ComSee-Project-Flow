@@ -259,6 +259,145 @@ function CalendarTab() {
   );
 }
 
+// Outils Tab - Choose between Articles, Traffic Ciblé, and Back Link
+function OutilsTab({ clientId }: { clientId: number }) {
+  const [selectedTool, setSelectedTool] = useState<string | null>(null);
+
+  const tools = [
+    {
+      id: 'articles',
+      title: 'Articles',
+      description: 'Générez des articles de blog optimisés SEO avec l\'IA',
+      icon: FileText,
+      color: 'bg-blue-500',
+      available: true,
+    },
+    {
+      id: 'traffic',
+      title: 'Traffic Ciblé',
+      description: 'Analysez et optimisez le trafic vers votre site',
+      icon: Sparkles,
+      color: 'bg-green-500',
+      available: false,
+    },
+    {
+      id: 'backlink',
+      title: 'Back Link',
+      description: 'Gérez et suivez vos liens entrants pour améliorer votre SEO',
+      icon: ExternalLink,
+      color: 'bg-purple-500',
+      available: false,
+    },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Outils SEO
+        </CardTitle>
+        <CardDescription>
+          Choisissez un outil pour optimiser votre stratégie de contenu
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {tools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <Card
+                key={tool.id}
+                className={`relative cursor-pointer transition-all hover:shadow-lg border-2 ${
+                  selectedTool === tool.id
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border hover:border-primary/50'
+                } ${!tool.available ? 'opacity-60' : ''}`}
+                onClick={() => tool.available && setSelectedTool(tool.id)}
+                data-testid={`card-tool-${tool.id}`}
+              >
+                <CardContent className="pt-6 pb-6">
+                  <div className="flex flex-col items-center text-center space-y-4">
+                    <div className={`${tool.color} p-4 rounded-full`}>
+                      <Icon className="h-8 w-8 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold mb-2">{tool.title}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {tool.description}
+                      </p>
+                    </div>
+                    {!tool.available && (
+                      <Badge variant="secondary" className="mt-2">
+                        Bientôt disponible
+                      </Badge>
+                    )}
+                    {selectedTool === tool.id && tool.available && (
+                      <div className="absolute top-3 right-3">
+                        <CheckCircle className="h-6 w-6 text-primary" />
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {selectedTool === 'articles' && (
+          <div className="mt-8 p-6 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+            <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
+              <FileText className="h-5 w-5 text-blue-600" />
+              Générateur d'Articles SEO
+            </h4>
+            <p className="text-sm text-muted-foreground mb-4">
+              Utilisez les onglets "Mots-clés", "Idées" et "Articles" pour gérer votre workflow de génération de contenu :
+            </p>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5" />
+                <span><strong>Mots-clés</strong> : Ajoutez vos mots-clés cibles</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5" />
+                <span><strong>Idées</strong> : Générez des idées d'articles avec l'IA</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5" />
+                <span><strong>Articles</strong> : Créez des articles complets optimisés SEO</span>
+              </li>
+            </ul>
+          </div>
+        )}
+
+        {selectedTool === 'traffic' && (
+          <div className="mt-8 p-6 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
+            <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-green-600" />
+              Analyse de Traffic Ciblé
+            </h4>
+            <p className="text-sm text-muted-foreground">
+              Cet outil sera bientôt disponible pour vous aider à analyser et optimiser le trafic vers votre site web.
+            </p>
+          </div>
+        )}
+
+        {selectedTool === 'backlink' && (
+          <div className="mt-8 p-6 bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800 rounded-lg">
+            <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
+              <ExternalLink className="h-5 w-5 text-purple-600" />
+              Gestion de Back Links
+            </h4>
+            <p className="text-sm text-muted-foreground">
+              Cet outil sera bientôt disponible pour gérer et suivre vos liens entrants afin d'améliorer votre référencement.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function SeoContent() {
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<number | null>(null);
@@ -669,145 +808,6 @@ function KeywordsTab({ clientId, keywords }: { clientId: number; keywords: Keywo
             ))
           )}
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// Outils Tab - Choose between Articles, Traffic Ciblé, and Back Link
-function OutilsTab({ clientId }: { clientId: number }) {
-  const [selectedTool, setSelectedTool] = useState<string | null>(null);
-
-  const tools = [
-    {
-      id: 'articles',
-      title: 'Articles',
-      description: 'Générez des articles de blog optimisés SEO avec l\'IA',
-      icon: FileText,
-      color: 'bg-blue-500',
-      available: true,
-    },
-    {
-      id: 'traffic',
-      title: 'Traffic Ciblé',
-      description: 'Analysez et optimisez le trafic vers votre site',
-      icon: Sparkles,
-      color: 'bg-green-500',
-      available: false,
-    },
-    {
-      id: 'backlink',
-      title: 'Back Link',
-      description: 'Gérez et suivez vos liens entrants pour améliorer votre SEO',
-      icon: ExternalLink,
-      color: 'bg-purple-500',
-      available: false,
-    },
-  ];
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings className="h-5 w-5" />
-          Outils SEO
-        </CardTitle>
-        <CardDescription>
-          Choisissez un outil pour optimiser votre stratégie de contenu
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {tools.map((tool) => {
-            const Icon = tool.icon;
-            return (
-              <Card
-                key={tool.id}
-                className={`relative cursor-pointer transition-all hover:shadow-lg border-2 ${
-                  selectedTool === tool.id
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border hover:border-primary/50'
-                } ${!tool.available ? 'opacity-60' : ''}`}
-                onClick={() => tool.available && setSelectedTool(tool.id)}
-                data-testid={`card-tool-${tool.id}`}
-              >
-                <CardContent className="pt-6 pb-6">
-                  <div className="flex flex-col items-center text-center space-y-4">
-                    <div className={`${tool.color} p-4 rounded-full`}>
-                      <Icon className="h-8 w-8 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold mb-2">{tool.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {tool.description}
-                      </p>
-                    </div>
-                    {!tool.available && (
-                      <Badge variant="secondary" className="mt-2">
-                        Bientôt disponible
-                      </Badge>
-                    )}
-                    {selectedTool === tool.id && tool.available && (
-                      <div className="absolute top-3 right-3">
-                        <CheckCircle className="h-6 w-6 text-primary" />
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {selectedTool === 'articles' && (
-          <div className="mt-8 p-6 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-            <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
-              Générateur d'Articles SEO
-            </h4>
-            <p className="text-sm text-muted-foreground mb-4">
-              Utilisez les onglets "Mots-clés", "Idées" et "Articles" pour gérer votre workflow de génération de contenu :
-            </p>
-            <ul className="space-y-2 text-sm">
-              <li className="flex items-start gap-2">
-                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5" />
-                <span><strong>Mots-clés</strong> : Ajoutez vos mots-clés cibles</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5" />
-                <span><strong>Idées</strong> : Générez des idées d'articles avec l'IA</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5" />
-                <span><strong>Articles</strong> : Créez des articles complets optimisés SEO</span>
-              </li>
-            </ul>
-          </div>
-        )}
-
-        {selectedTool === 'traffic' && (
-          <div className="mt-8 p-6 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
-            <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-green-600" />
-              Analyse de Traffic Ciblé
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Cet outil sera bientôt disponible pour vous aider à analyser et optimiser le trafic vers votre site web.
-            </p>
-          </div>
-        )}
-
-        {selectedTool === 'backlink' && (
-          <div className="mt-8 p-6 bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800 rounded-lg">
-            <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <ExternalLink className="h-5 w-5 text-purple-600" />
-              Gestion de Back Links
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Cet outil sera bientôt disponible pour gérer et suivre vos liens entrants afin d'améliorer votre référencement.
-            </p>
-          </div>
-        )}
       </CardContent>
     </Card>
   );
