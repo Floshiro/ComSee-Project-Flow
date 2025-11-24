@@ -76,7 +76,12 @@ async function callSparkTrafficAPI(
     try {
       const jsonData = JSON.parse(textBody);
       
-      const hasJsonError = jsonData.error || jsonData.errors || jsonData.success === false || jsonData.status === 'error' || jsonData.status === 'failed';
+      const hasJsonError = 
+        jsonData.error || 
+        jsonData.errors || 
+        jsonData.success === false || 
+        jsonData.status === 'error' || 
+        jsonData.status === 'failed';
       
       if (hasJsonError) {
         return {
@@ -88,18 +93,6 @@ async function callSparkTrafficAPI(
         };
       }
       
-      const hasSuccessIndicators = jsonData.project_id || jsonData.id || jsonData.success === true || jsonData.data || jsonData.status === 'active' || jsonData.status === 'success';
-      
-      if (!hasSuccessIndicators) {
-        return {
-          success: false,
-          status: response.status,
-          data: jsonData,
-          message: jsonData.message || "API response lacks success indicators",
-          text: textBody
-        };
-      }
-      
       return { 
         success: true, 
         status: response.status,
@@ -107,7 +100,7 @@ async function callSparkTrafficAPI(
         message: "OK"
       };
     } catch (parseError) {
-      return{
+      return {
         success: false,
         status: response.status,
         text: textBody,
@@ -117,7 +110,7 @@ async function callSparkTrafficAPI(
   }
 
   const lowerBody = textBody.toLowerCase();
-  const hasError = lowerBody.includes('error') || lowerBody.includes('fail') || lowerBody.includes('invalid');
+  const hasError = lowerBody.includes('error') || lowerBody.includes('fail') || lowerBody.includes('invalid') || lowerBody.includes('not found');
   
   return { 
     success: !hasError, 
@@ -389,7 +382,7 @@ router.delete("/campaigns/:id", async (req, res) => {
 });
 
 // Sync campaign statistics from SparkTraffic
-router.post("/campaigns/:id/sync", async (req, res) => {
+router.post("/campaigns/:id/sync-stats", async (req, res) => {
   try {
     const campaignId = parseInt(req.params.id);
     
@@ -447,12 +440,11 @@ router.get("/locations", async (req, res) => {
       return res.status(500).json({ error: "Clé API non configurée" });
     }
 
-    try {
-      const locations = await callSparkTrafficAPI("/locations", "GET");
-      res.json(locations);
-    } catch (apiError: any) {
+    const result = await callSparkTrafficAPI("/locations", "GET");
+    
+    if (!result.success) {
       // Return default locations if API call fails
-      res.json({
+      return res.json({
         countries: [
           { code: "US", name: "United States" },
           { code: "FR", name: "France" },
@@ -465,9 +457,39 @@ router.get("/locations", async (req, res) => {
         cities: []
       });
     }
+
+    res.json(result.data || { countries: [], cities: [] });
   } catch (error) {
     console.error("Error fetching locations:", error);
     res.status(500).json({ error: "Erreur lors de la récupération des emplacements" });
+  }
+});
+
+// Get available traffic sources from SparkTraffic
+router.get("/traffic-sources", async (req, res) => {
+  try {
+    if (!SPARK_TRAFFIC_API_KEY) {
+      return res.status(500).json({ error: "Clé API non configurée" });
+    }
+
+    const result = await callSparkTrafficAPI("/traffic-sources", "GET");
+    
+    if (!result.success) {
+      // Return default traffic sources if API call fails
+      return res.json([
+        { id: "google", name: "Google Search" },
+        { id: "facebook", name: "Facebook" },
+        { id: "twitter", name: "Twitter (X)" },
+        { id: "linkedin", name: "LinkedIn" },
+        { id: "reddit", name: "Reddit" },
+        { id: "direct", name: "Direct Traffic" },
+      ]);
+    }
+
+    res.json(result.data || []);
+  } catch (error) {
+    console.error("Error fetching traffic sources:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des sources de trafic" });
   }
 });
 
