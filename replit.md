@@ -37,7 +37,12 @@ Client management: Clients represent enterprises/companies, not individual users
     - **Secure Vault**: Encrypted credentials storage (AES-256-GCM) with admin-only access, PIN verification, and audit logging.
     - **Email-to-Task Integration**: Automatic conversion of incoming emails into tasks via Make.com webhooks with HMAC SHA256 security and deduplication.
     - **WordPress Publication**: Manual WordPress publication workflow with Advanced Custom Fields (ACF) support, allowing admin configuration before publishing.
+    - **ACF Field Mapping**: Visual wireframe/mapping interface allowing admins to configure which article fields (title, content, meta description) map to which ACF custom fields in WordPress. Supports per-client configuration with drag-and-drop field assignment. Ensures proper data structure when publishing to WordPress with custom post types.
     - **SEO Content Calendar**: Editable planning grid for Gold/Platinum clients showing months across columns and clients in rows. Features inline text editing with 500ms debounce auto-save, atomic mutation handling to prevent race conditions, and automatic flush of pending edits on year changes or navigation. Built with React Query for optimistic updates and reliable data persistence.
+    - **SEO Tools Hub**: Centralized dashboard for SEO tools including:
+        - **Articles Generator**: AI-powered article generation with keyword targeting, idea generation, and full HTML content creation
+        - **Traffic Ciblé** (Planned): Traffic analysis and optimization using Spark Traffic API integration
+        - **Back Link Manager** (Planned): Backlink tracking and management system
     - **Dynamic Menu Administration**: Hierarchical menu configuration system allowing admins to manage sidebar navigation dynamically. Features include type-based items (link/section), role-based visibility (admin/collaborator/client), custom ordering, and Lucide icon selection. Menu items are stored in the database with server-side role filtering for security.
 
 ### System Design Choices
@@ -67,6 +72,7 @@ Client management: Clients represent enterprises/companies, not individual users
 - **Automation/Integration**:
     - `Google Calendar API`
     - `Make.com` (via Webhooks)
+    - `Spark Traffic API` (Planned for Traffic Ciblé tool)
 - **Development Tools**:
     - `tsx`
     - `vite`
