@@ -1,0 +1,377 @@
+import { Router } from "express";
+import { db } from "./db";
+import { eq, desc, and } from "drizzle-orm";
+import {
+  sparkTrafficCampaigns,
+  clients,
+  insertSparkTrafficCampaignSchema,
+  type InsertSparkTrafficCampaign,
+  type SparkTrafficCampaign,
+} from "@shared/schema";
+
+const router = Router();
+
+// SparkTraffic API configuration
+const SPARK_TRAFFIC_API_KEY = process.env.SPARK_TRAFFIC_API_KEY;
+const SPARK_TRAFFIC_API_BASE = "https://app.sparktraffic.com/api/v1";
+
+// Helper function to call SparkTraffic API
+async function callSparkTrafficAPI(
+  endpoint: string,
+  method: string = "GET",
+  data?: any
+) {
+  const url = `${SPARK_TRAFFIC_API_BASE}${endpoint}`;
+  
+  const options: RequestInit = {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${SPARK_TRAFFIC_API_KEY}`,
+    },
+  };
+
+  if (data && (method === "POST" || method === "PUT" || method === "PATCH")) {
+    options.body = JSON.stringify(data);
+  }
+
+  const response = await fetch(url, options);
+  
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`SparkTraffic API Error: ${response.status} - ${errorText}`);
+  }
+
+  return await response.json();
+}
+
+// ========== CAMPAIGN ROUTES ==========
+
+// Get all campaigns for a client
+router.get("/campaigns/client/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const campaigns = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.clientId, clientId))
+      .orderBy(desc(sparkTrafficCampaigns.createdAt));
+
+    res.json(campaigns);
+  } catch (error) {
+    console.error("Error fetching campaigns:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des campagnes" });
+  }
+});
+
+// Get a single campaign
+router.get("/campaigns/:id", async (req, res) => {
+  try {
+    const campaignId = parseInt(req.params.id);
+    const [campaign] = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    if (!campaign) {
+      return res.status(404).json({ error: "Campagne non trouvée" });
+    }
+
+    res.json(campaign);
+  } catch (error) {
+    console.error("Error fetching campaign:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération de la campagne" });
+  }
+});
+
+// Create a new campaign
+router.post("/campaigns", async (req, res) => {
+  try {
+    if (!SPARK_TRAFFIC_API_KEY) {
+      return res.status(500).json({ 
+        error: "Clé API SparkTraffic non configurée. Veuillez configurer SPARK_TRAFFIC_API_KEY dans les secrets." 
+      });
+    }
+
+    const validatedData = insertSparkTrafficCampaignSchema.parse(req.body);
+    
+    // Create campaign in SparkTraffic via API
+    try {
+      const sparkResponse = await callSparkTrafficAPI("/projects", "POST", {
+        name: validatedData.projectName,
+        website_url: validatedData.websiteUrl,
+        target_country: validatedData.targetCountry,
+        target_city: validatedData.targetCity,
+        traffic_source: validatedData.trafficSource,
+        daily_visits: validatedData.dailyVisits,
+        bounce_rate: validatedData.bounceRate,
+        session_duration: validatedData.sessionDuration,
+        pages_per_visit: validatedData.pagesPerVisit,
+        device_type: validatedData.deviceType,
+        duration_days: validatedData.campaignDuration,
+      });
+
+      // Save campaign to database with SparkTraffic project ID
+      const [newCampaign] = await db
+        .insert(sparkTrafficCampaigns)
+        .values({
+          ...validatedData,
+          sparkProjectId: sparkResponse.project_id || sparkResponse.id,
+          status: "active",
+          startDate: new Date(),
+          endDate: validatedData.campaignDuration 
+            ? new Date(Date.now() + validatedData.campaignDuration * 24 * 60 * 60 * 1000)
+            : null,
+        })
+        .returning();
+
+      res.json(newCampaign);
+    } catch (apiError: any) {
+      console.error("SparkTraffic API Error:", apiError);
+      
+      // Save campaign to database with failed status
+      const [failedCampaign] = await db
+        .insert(sparkTrafficCampaigns)
+        .values({
+          ...validatedData,
+          status: "failed",
+          errorMessage: apiError.message,
+        })
+        .returning();
+
+      res.status(500).json({ 
+        error: "Erreur lors de la création de la campagne dans SparkTraffic",
+        details: apiError.message,
+        campaign: failedCampaign
+      });
+    }
+  } catch (error: any) {
+    console.error("Error creating campaign:", error);
+    res.status(400).json({ error: error.message || "Erreur lors de la création de la campagne" });
+  }
+});
+
+// Update a campaign
+router.patch("/campaigns/:id", async (req, res) => {
+  try {
+    const campaignId = parseInt(req.params.id);
+    
+    // Get existing campaign
+    const [existingCampaign] = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    if (!existingCampaign) {
+      return res.status(404).json({ error: "Campagne non trouvée" });
+    }
+
+    // If campaign has a SparkTraffic project ID, update it via API
+    if (existingCampaign.sparkProjectId) {
+      try {
+        await callSparkTrafficAPI(
+          `/projects/${existingCampaign.sparkProjectId}`,
+          "PATCH",
+          {
+            name: req.body.projectName,
+            website_url: req.body.websiteUrl,
+            daily_visits: req.body.dailyVisits,
+            bounce_rate: req.body.bounceRate,
+            session_duration: req.body.sessionDuration,
+            pages_per_visit: req.body.pagesPerVisit,
+          }
+        );
+      } catch (apiError) {
+        console.error("Error updating campaign in SparkTraffic:", apiError);
+        // Continue with local update even if API call fails
+      }
+    }
+
+    // Update campaign in database
+    const [updatedCampaign] = await db
+      .update(sparkTrafficCampaigns)
+      .set({
+        ...req.body,
+        updatedAt: new Date(),
+      })
+      .where(eq(sparkTrafficCampaigns.id, campaignId))
+      .returning();
+
+    res.json(updatedCampaign);
+  } catch (error) {
+    console.error("Error updating campaign:", error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour de la campagne" });
+  }
+});
+
+// Pause/Resume a campaign
+router.post("/campaigns/:id/:action", async (req, res) => {
+  try {
+    const campaignId = parseInt(req.params.id);
+    const action = req.params.action; // 'pause' or 'resume'
+
+    if (!["pause", "resume"].includes(action)) {
+      return res.status(400).json({ error: "Action invalide. Utilisez 'pause' ou 'resume'." });
+    }
+
+    const [campaign] = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    if (!campaign) {
+      return res.status(404).json({ error: "Campagne non trouvée" });
+    }
+
+    if (campaign.sparkProjectId) {
+      try {
+        await callSparkTrafficAPI(
+          `/projects/${campaign.sparkProjectId}/${action}`,
+          "POST"
+        );
+      } catch (apiError) {
+        console.error(`Error ${action}ing campaign in SparkTraffic:`, apiError);
+        return res.status(500).json({ 
+          error: `Erreur lors de la mise en ${action === 'pause' ? 'pause' : 'reprise'} de la campagne`
+        });
+      }
+    }
+
+    const [updatedCampaign] = await db
+      .update(sparkTrafficCampaigns)
+      .set({
+        status: action === "pause" ? "paused" : "active",
+        updatedAt: new Date(),
+      })
+      .where(eq(sparkTrafficCampaigns.id, campaignId))
+      .returning();
+
+    res.json(updatedCampaign);
+  } catch (error) {
+    console.error("Error toggling campaign:", error);
+    res.status(500).json({ error: "Erreur lors du changement d'état de la campagne" });
+  }
+});
+
+// Delete a campaign
+router.delete("/campaigns/:id", async (req, res) => {
+  try {
+    const campaignId = parseInt(req.params.id);
+    
+    const [campaign] = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    if (!campaign) {
+      return res.status(404).json({ error: "Campagne non trouvée" });
+    }
+
+    // Delete from SparkTraffic if it has a project ID
+    if (campaign.sparkProjectId) {
+      try {
+        await callSparkTrafficAPI(
+          `/projects/${campaign.sparkProjectId}`,
+          "DELETE"
+        );
+      } catch (apiError) {
+        console.error("Error deleting campaign from SparkTraffic:", apiError);
+        // Continue with local deletion even if API call fails
+      }
+    }
+
+    await db
+      .delete(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting campaign:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression de la campagne" });
+  }
+});
+
+// Sync campaign statistics from SparkTraffic
+router.post("/campaigns/:id/sync", async (req, res) => {
+  try {
+    const campaignId = parseInt(req.params.id);
+    
+    const [campaign] = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    if (!campaign) {
+      return res.status(404).json({ error: "Campagne non trouvée" });
+    }
+
+    if (!campaign.sparkProjectId) {
+      return res.status(400).json({ error: "Cette campagne n'est pas liée à un projet SparkTraffic" });
+    }
+
+    try {
+      const stats = await callSparkTrafficAPI(
+        `/projects/${campaign.sparkProjectId}/stats`,
+        "GET"
+      );
+
+      // Update campaign with latest stats
+      const [updatedCampaign] = await db
+        .update(sparkTrafficCampaigns)
+        .set({
+          lastSyncAt: new Date(),
+          status: stats.status || campaign.status,
+          updatedAt: new Date(),
+        })
+        .where(eq(sparkTrafficCampaigns.id, campaignId))
+        .returning();
+
+      res.json({
+        campaign: updatedCampaign,
+        stats,
+      });
+    } catch (apiError: any) {
+      console.error("Error syncing campaign stats:", apiError);
+      res.status(500).json({ 
+        error: "Erreur lors de la synchronisation des statistiques",
+        details: apiError.message
+      });
+    }
+  } catch (error) {
+    console.error("Error syncing campaign:", error);
+    res.status(500).json({ error: "Erreur lors de la synchronisation de la campagne" });
+  }
+});
+
+// Get available countries and cities from SparkTraffic
+router.get("/locations", async (req, res) => {
+  try {
+    if (!SPARK_TRAFFIC_API_KEY) {
+      return res.status(500).json({ error: "Clé API non configurée" });
+    }
+
+    try {
+      const locations = await callSparkTrafficAPI("/locations", "GET");
+      res.json(locations);
+    } catch (apiError: any) {
+      // Return default locations if API call fails
+      res.json({
+        countries: [
+          { code: "US", name: "United States" },
+          { code: "FR", name: "France" },
+          { code: "GB", name: "United Kingdom" },
+          { code: "DE", name: "Germany" },
+          { code: "ES", name: "Spain" },
+          { code: "IT", name: "Italy" },
+          { code: "CA", name: "Canada" },
+        ],
+        cities: []
+      });
+    }
+  } catch (error) {
+    console.error("Error fetching locations:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des emplacements" });
+  }
+});
+
+export default router;
