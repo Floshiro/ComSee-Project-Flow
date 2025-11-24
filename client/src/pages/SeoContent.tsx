@@ -1448,17 +1448,57 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
     enabled: !!clientId,
   });
 
-  // Extract ACF fields from config
-  const acfFields: Array<{ key: string; label: string }> = [];
-  if (acfConfig?.fields && Array.isArray(acfConfig.fields)) {
-    acfConfig.fields.forEach((group: any) => {
+  // Extract ACF fields from config (flatten all fields from all groups)
+  const acfFields: Array<{ key: string; label: string; name: string; type: string }> = [];
+  if (acfConfig?.fields) {
+    // Handle both array format and single group format
+    const fieldsArray = Array.isArray(acfConfig.fields) ? acfConfig.fields : [acfConfig.fields];
+    
+    fieldsArray.forEach((group: any) => {
       if (group.fields && Array.isArray(group.fields)) {
         group.fields.forEach((field: any) => {
-          acfFields.push({ key: field.key, label: field.label });
+          // Skip tab fields as they're just for organization
+          if (field.type !== 'tab') {
+            acfFields.push({ 
+              key: field.key, 
+              label: field.label,
+              name: field.name,
+              type: field.type
+            });
+          }
         });
       }
     });
   }
+
+  // Auto-suggest mappings based on field names and labels
+  const suggestMapping = (articleFieldKey: string): { key: string; label: string } | null => {
+    const normalizeText = (text: string) => 
+      text.toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // Remove accents
+        .replace(/[^a-z0-9]/g, '');
+
+    const suggestions: Record<string, string[]> = {
+      title: ['titre', 'title', 'h1', 'headline', 'heading'],
+      metaTitle: ['metatitle', 'titreseo', 'seotitle', 'titre_seo'],
+      metaDescription: ['metadescription', 'resumeseo', 'description', 'resume'],
+      content: ['contenu', 'content', 'texte', 'paragraphe', 'body', 'wysiwyg']
+    };
+
+    const keywords = suggestions[articleFieldKey] || [];
+    
+    for (const field of acfFields) {
+      const normalizedName = normalizeText(field.name);
+      const normalizedLabel = normalizeText(field.label);
+      
+      if (keywords.some(kw => normalizedName.includes(kw) || normalizedLabel.includes(kw))) {
+        return { key: field.key, label: field.label };
+      }
+    }
+    
+    return null;
+  };
 
   const saveMappingMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -1506,16 +1546,72 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
     return mappings.find((m: any) => m.articleField === articleField);
   };
 
+  // Apply auto-suggestions for all unmapped fields
+  const applyAutoSuggestionsMutation = useMutation({
+    mutationFn: async () => {
+      const suggestionsToSave = [];
+      
+      for (const articleField of articleFields) {
+        const existingMapping = getMappingForField(articleField.key);
+        if (!existingMapping) {
+          const suggestion = suggestMapping(articleField.key);
+          if (suggestion) {
+            suggestionsToSave.push({
+              clientId,
+              articleField: articleField.key,
+              acfFieldKey: suggestion.key,
+              acfFieldLabel: suggestion.label,
+            });
+          }
+        }
+      }
+
+      // Save all suggestions
+      for (const mapping of suggestionsToSave) {
+        await apiRequest("POST", `/api/seo/acf-field-mappings`, mapping);
+      }
+
+      return suggestionsToSave.length;
+    },
+    onSuccess: (count) => {
+      refetchMappings();
+      toast({ 
+        title: count > 0 
+          ? `${count} mapping${count > 1 ? 's' : ''} automatique${count > 1 ? 's' : ''} appliqué${count > 1 ? 's' : ''}`
+          : "Aucune suggestion disponible"
+      });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'application des suggestions", variant: "destructive" });
+    },
+  });
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings className="h-5 w-5" />
-          Mapping ACF - Configuration des champs personnalisés
-        </CardTitle>
-        <CardDescription>
-          Configurez la correspondance entre les champs de l'article et les champs ACF de WordPress. Cela permet une publication automatique avec les bons champs personnalisés.
-        </CardDescription>
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Mapping ACF - Configuration des champs personnalisés
+            </CardTitle>
+            <CardDescription>
+              Configurez la correspondance entre les champs de l'article et les champs ACF de WordPress. Cela permet une publication automatique avec les bons champs personnalisés.
+            </CardDescription>
+          </div>
+          {acfFields.length > 0 && (
+            <Button
+              onClick={() => applyAutoSuggestionsMutation.mutate()}
+              disabled={applyAutoSuggestionsMutation.isPending}
+              variant="outline"
+              data-testid="button-auto-suggest"
+            >
+              {applyAutoSuggestionsMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              <Sparkles className="h-4 w-4 mr-2" />
+              Suggestions automatiques
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {!acfConfig?.fields ? (
@@ -1547,6 +1643,7 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
 
             {articleFields.map((articleField) => {
               const currentMapping = getMappingForField(articleField.key);
+              const suggestion = !currentMapping ? suggestMapping(articleField.key) : null;
 
               return (
                 <Card key={articleField.key} className="border-2">
@@ -1555,6 +1652,23 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
                       <div className="flex-1">
                         <h4 className="font-semibold mb-1">{articleField.label}</h4>
                         <p className="text-sm text-muted-foreground mb-4">{articleField.description}</p>
+                        
+                        {suggestion && !currentMapping && (
+                          <div className="mb-3 p-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-yellow-600" />
+                            <span className="text-sm text-yellow-800 dark:text-yellow-200 flex-1">
+                              Suggestion : <strong>{suggestion.label}</strong>
+                            </span>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleSaveMapping(articleField.key, suggestion.key, suggestion.label)}
+                              data-testid={`button-apply-suggestion-${articleField.key}`}
+                            >
+                              Appliquer
+                            </Button>
+                          </div>
+                        )}
                         
                         <div className="flex items-center gap-2">
                           <Label className="text-sm whitespace-nowrap">Champ ACF correspondant :</Label>
@@ -1573,7 +1687,7 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
                             <SelectContent>
                               {acfFields.map((acfField) => (
                                 <SelectItem key={acfField.key} value={acfField.key}>
-                                  {acfField.label} ({acfField.key})
+                                  {acfField.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>

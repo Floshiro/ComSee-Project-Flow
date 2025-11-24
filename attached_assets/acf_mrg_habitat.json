@@ -1,0 +1,132 @@
+{
+    "key": "group_article_fields",
+    "title": "Champs de l'Article",
+    "fields": [
+        {
+            "key": "field_article_linea_flotacion",
+            "label": "Article - Ligne de Flottaison",
+            "name": "article_ligne_flottaison",
+            "type": "tab",
+            "placement": "top"
+        },
+        {
+            "key": "field_article_title_flotacion",
+            "label": "Titre H1 Ligne de Flottaison",
+            "name": "titre_h1_article_flottaison",
+            "type": "text"
+        },
+        {
+            "key": "field_article_resumen_seo",
+            "label": "Résumé SEO de l'Article",
+            "name": "article_resume_seo",
+            "type": "text"
+        },
+        {
+            "key": "field_article_imagen_principal",
+            "label": "Image Principale de l'Article",
+            "name": "article_image_principale",
+            "type": "image",
+            "return_format": "array",
+            "preview_size": "medium",
+            "library": "all"
+        },
+        {
+            "key": "field_article_bloque_1_contenido",
+            "label": "Article - Bloc 1 - Contenu",
+            "name": "article_bloc_1_contenu",
+            "type": "tab",
+            "placement": "top"
+        },
+        {
+            "key": "field_article_titulo_bloque_1",
+            "label": "Titre Bloc 1",
+            "name": "titre_bloc_1",
+            "type": "text"
+        },
+        {
+            "key": "field_article_parrafo_bloque_1",
+            "label": "Paragraphe Bloc 1 de l'Article",
+            "name": "paragraphe_bloc_1_article",
+            "type": "textarea",
+            "rows": 4
+        },
+        {
+            "key": "field_article_bloque_2_repuesta_auxiliar",
+            "label": "Article - Bloc 2 - Réponse Auxiliaire",
+            "name": "article_bloc_2_reponse_auxiliaire",
+            "type": "tab",
+            "placement": "top"
+        },
+        {
+            "key": "field_article_titulo_respuesta",
+            "label": "Titre Réponse Auxiliaire",
+            "name": "titre_reponse_auxiliaire",
+            "type": "text"
+        },
+        {
+            "key": "field_article_parrafo_respuesta",
+            "label": "Paragraphes Réponse Auxiliaire",
+            "name": "paragraphes_reponse_auxiliaire",
+            "type": "wysiwyg"
+        },
+        {
+            "key": "field_article_galeria_fotos",
+            "label": "Galerie photos de l'Article",
+            "name": "galerie_photos_article",
+            "type": "gallery",
+            "library": "all",
+            "min": 1
+        },
+        {
+            "key": "field_article_bloque_final",
+            "label": "Article - Bloc Final",
+            "name": "article_bloc_final",
+            "type": "tab",
+            "placement": "top"
+        },
+        {
+            "key": "field_article_titulo_final",
+            "label": "Titre Bloc Final",
+            "name": "titre_bloc_final",
+            "type": "text"
+        },
+        {
+            "key": "field_article_parrafo_final",
+            "label": "Paragraphe Bloc Final",
+            "name": "paragraphe_bloc_final",
+            "type": "textarea",
+            "rows": 4
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "post_type",
+                "operator": "==",
+                "value": "post"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": [
+        "the_content",
+        "excerpt",
+        "discussion",
+        "comments",
+        "revisions",
+        "slug",
+        "author",
+        "format",
+        "page_attributes",
+        "categories",
+        "tags",
+        "send-trackbacks"
+    ],
+    "active": true,
+    "description": "Champs personnalisés pour le type de contenu Article (Post)",
+    "show_in_rest": 0
+}
