@@ -1883,14 +1883,63 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
           </div>
 
           {acfFields && (
-            <div className="p-4 bg-muted rounded-lg">
-              <h4 className="text-sm font-semibold mb-2">Configuration ACF chargée</h4>
-              <p className="text-xs text-muted-foreground">
-                {Array.isArray(acfFields) ? `${acfFields.length} groupe(s) de champs configuré(s)` : "Configuration personnalisée"}
-              </p>
-              <pre className="text-xs mt-2 max-h-40 overflow-auto bg-background p-2 rounded">
-                {JSON.stringify(acfFields, null, 2)}
-              </pre>
+            <div className="space-y-4">
+              <div className="p-4 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="h-5 w-5 text-green-600" />
+                  <h4 className="text-sm font-semibold text-green-900 dark:text-green-100">
+                    Configuration ACF chargée avec succès
+                  </h4>
+                </div>
+                <p className="text-xs text-green-800 dark:text-green-200 mb-3">
+                  {acfFields.title || "Groupe de champs personnalisé"}
+                </p>
+                
+                {acfFields.fields && (
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs font-semibold text-green-900 dark:text-green-100">
+                      Champs disponibles ({acfFields.fields.filter((f: any) => f.type !== 'tab').length}) :
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {acfFields.fields
+                        .filter((f: any) => f.type !== 'tab')
+                        .slice(0, 8)
+                        .map((field: any) => (
+                          <div 
+                            key={field.key} 
+                            className="text-xs bg-white dark:bg-slate-800 p-2 rounded border border-green-200 dark:border-green-800"
+                          >
+                            <div className="font-medium truncate">{field.label}</div>
+                            <div className="text-muted-foreground text-[10px]">{field.type}</div>
+                          </div>
+                        ))}
+                    </div>
+                    {acfFields.fields.filter((f: any) => f.type !== 'tab').length > 8 && (
+                      <p className="text-xs text-green-700 dark:text-green-300">
+                        ... et {acfFields.fields.filter((f: any) => f.type !== 'tab').length - 8} autres champs
+                      </p>
+                    )}
+                  </div>
+                )}
+                
+                <div className="mt-4 pt-4 border-t border-green-200 dark:border-green-800">
+                  <p className="text-xs text-green-800 dark:text-green-200 mb-2">
+                    ✨ Utilisez l'onglet <strong>Mapping ACF</strong> pour configurer automatiquement la correspondance entre vos articles et ces champs WordPress.
+                  </p>
+                </div>
+              </div>
+
+              <details className="group">
+                <summary className="cursor-pointer text-sm font-semibold p-3 bg-muted rounded-lg hover:bg-muted/80 transition-colors">
+                  <span className="flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    Voir la configuration JSON complète
+                  </span>
+                </summary>
+                <pre className="text-xs mt-2 max-h-60 overflow-auto bg-background p-3 rounded border">
+                  {JSON.stringify(acfFields, null, 2)}
+                </pre>
+              </details>
             </div>
           )}
 

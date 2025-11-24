@@ -10,7 +10,6 @@ import {
   boolean,
   numeric,
   unique,
-  sql,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
