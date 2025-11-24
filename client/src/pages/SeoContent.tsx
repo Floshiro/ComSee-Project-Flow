@@ -259,9 +259,103 @@ function CalendarTab() {
   );
 }
 
+// Paramétrage Tab - Settings for Traffic Ciblé or Back Link tools
+function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: string | null }) {
+  const { toast } = useToast();
+
+  if (toolType === 'traffic') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Paramétrage Traffic Ciblé
+          </CardTitle>
+          <CardDescription>
+            Configurez l'intégration avec l'API Spark Traffic pour analyser le trafic de votre site
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="p-6 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+            <div className="flex items-start gap-3">
+              <Sparkles className="h-5 w-5 text-yellow-600 mt-0.5" />
+              <div>
+                <h4 className="font-semibold text-yellow-900 dark:text-yellow-100 mb-2">
+                  Configuration en cours de développement
+                </h4>
+                <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                  L'intégration avec l'API Spark Traffic sera bientôt disponible. Vous pourrez configurer :
+                </p>
+                <ul className="mt-3 space-y-2 text-sm text-yellow-800 dark:text-yellow-200">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="h-4 w-4 mt-0.5" />
+                    <span>Clé API Spark Traffic pour l'authentification</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="h-4 w-4 mt-0.5" />
+                    <span>URL du site à analyser</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="h-4 w-4 mt-0.5" />
+                    <span>Fréquence d'analyse automatique</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="h-4 w-4 mt-0.5" />
+                    <span>Tableau de bord avec statistiques de trafic en temps réel</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (toolType === 'backlink') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Paramétrage Back Link Manager
+          </CardTitle>
+          <CardDescription>
+            Configurez le système de gestion de liens entrants
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="p-6 bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800 rounded-lg">
+            <div className="flex items-start gap-3">
+              <ExternalLink className="h-5 w-5 text-purple-600 mt-0.5" />
+              <div>
+                <h4 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">
+                  Configuration en cours de développement
+                </h4>
+                <p className="text-sm text-purple-800 dark:text-purple-200">
+                  Le système de gestion de backlinks sera bientôt disponible pour suivre et optimiser vos liens entrants.
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return null;
+}
+
 // Outils Tab - Choose between Articles, Traffic Ciblé, and Back Link
-function OutilsTab({ clientId }: { clientId: number }) {
-  const [selectedTool, setSelectedTool] = useState<string | null>(null);
+function OutilsTab({ 
+  clientId, 
+  selectedTool, 
+  onToolChange 
+}: { 
+  clientId: number;
+  selectedTool: string | null;
+  onToolChange: (tool: string | null) => void;
+}) {
 
   const tools = [
     {
@@ -278,7 +372,7 @@ function OutilsTab({ clientId }: { clientId: number }) {
       description: 'Analysez et optimisez le trafic vers votre site',
       icon: Sparkles,
       color: 'bg-green-500',
-      available: false,
+      available: true,
     },
     {
       id: 'backlink',
@@ -313,7 +407,7 @@ function OutilsTab({ clientId }: { clientId: number }) {
                     ? 'border-primary bg-primary/5'
                     : 'border-border hover:border-primary/50'
                 } ${!tool.available ? 'opacity-60' : ''}`}
-                onClick={() => tool.available && setSelectedTool(tool.id)}
+                onClick={() => tool.available && onToolChange(tool.id)}
                 data-testid={`card-tool-${tool.id}`}
               >
                 <CardContent className="pt-6 pb-6">
@@ -402,6 +496,7 @@ export default function SeoContent() {
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState("calendar");
+  const [selectedTool, setSelectedTool] = useState<string | null>('articles'); // Default to 'articles'
 
   // Fetch clients
   const { data: clients = [] } = useQuery<Client[]>({
@@ -501,7 +596,7 @@ export default function SeoContent() {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-8">
+          <TabsList className={`grid w-full ${selectedTool === 'articles' ? 'grid-cols-8' : 'grid-cols-5'}`}>
             <TabsTrigger value="calendar" data-testid="tab-calendar">
               Calendrier
             </TabsTrigger>
@@ -514,18 +609,29 @@ export default function SeoContent() {
             <TabsTrigger value="outils" data-testid="tab-outils">
               Outils
             </TabsTrigger>
-            <TabsTrigger value="ideas" data-testid="tab-ideas">
-              Idées
-            </TabsTrigger>
-            <TabsTrigger value="articles" data-testid="tab-articles">
-              Articles
-            </TabsTrigger>
-            <TabsTrigger value="mapping" data-testid="tab-mapping">
-              Mapping ACF
-            </TabsTrigger>
-            <TabsTrigger value="wordpress" data-testid="tab-wordpress">
-              WordPress
-            </TabsTrigger>
+            
+            {selectedTool === 'articles' && (
+              <>
+                <TabsTrigger value="ideas" data-testid="tab-ideas">
+                  Idées
+                </TabsTrigger>
+                <TabsTrigger value="articles" data-testid="tab-articles">
+                  Articles
+                </TabsTrigger>
+                <TabsTrigger value="mapping" data-testid="tab-mapping">
+                  Mapping ACF
+                </TabsTrigger>
+                <TabsTrigger value="wordpress" data-testid="tab-wordpress">
+                  WordPress
+                </TabsTrigger>
+              </>
+            )}
+            
+            {(selectedTool === 'traffic' || selectedTool === 'backlink') && (
+              <TabsTrigger value="parametrage" data-testid="tab-parametrage">
+                Paramétrage
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="calendar">
@@ -549,7 +655,18 @@ export default function SeoContent() {
               </TabsContent>
 
               <TabsContent value="outils">
-                <OutilsTab clientId={selectedClient} />
+                <OutilsTab 
+                  clientId={selectedClient} 
+                  selectedTool={selectedTool}
+                  onToolChange={setSelectedTool}
+                />
+              </TabsContent>
+              
+              <TabsContent value="parametrage">
+                <ParametrageTab 
+                  clientId={selectedClient}
+                  toolType={selectedTool}
+                />
               </TabsContent>
 
               <TabsContent value="ideas">
@@ -616,6 +733,19 @@ export default function SeoContent() {
                       <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
                       <p className="text-muted-foreground">
                         Sélectionnez un client dans la barre ci-dessus pour accéder aux outils
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="parametrage">
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour accéder au paramétrage
                       </p>
                     </div>
                   </CardContent>
