@@ -325,41 +325,38 @@ export default function SeoContent() {
         {/* Client Selector Bar - Always Visible */}
         <Card className="mb-6 border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-transparent">
           <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
-                <Label className="text-sm font-semibold mb-2 block">Client actif</Label>
-                <Select
-                  value={selectedClient?.toString() || ""}
-                  onValueChange={(value) => setSelectedClient(parseInt(value))}
-                >
-                  <SelectTrigger className="w-full" data-testid="select-client-main">
-                    <SelectValue placeholder="Sélectionner un client pour gérer son contenu SEO..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clients.map((client) => (
-                      <SelectItem key={client.id} value={client.id.toString()}>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{client.name}</span>
-                          {client.company && <span className="text-muted-foreground">({client.company})</span>}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {selectedClientData && (
-                <div className="flex items-center gap-4 px-4 py-2 bg-primary/10 rounded-lg border border-primary/20">
-                  <div className="flex items-center gap-2">
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">Client actif</Label>
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <Select
+                    value={selectedClient?.toString() || ""}
+                    onValueChange={(value) => setSelectedClient(parseInt(value))}
+                  >
+                    <SelectTrigger className="w-full" data-testid="select-client-main">
+                      <SelectValue placeholder="Sélectionner un client pour gérer son contenu SEO..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id.toString()}>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{client.name}</span>
+                            {client.company && <span className="text-muted-foreground">({client.company})</span>}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {selectedClientData && (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-lg border border-primary/20 shrink-0">
                     <CheckCircle className="h-5 w-5 text-primary" />
                     <div>
-                      <p className="text-sm font-semibold">{selectedClientData.name}</p>
-                      {selectedClientData.company && (
-                        <p className="text-xs text-muted-foreground">{selectedClientData.company}</p>
-                      )}
+                      <p className="text-sm font-semibold whitespace-nowrap">{selectedClientData.name}</p>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
