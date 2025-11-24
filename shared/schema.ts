@@ -1034,6 +1034,46 @@ export type DynamicRecordWithSchema = DynamicRecord & {
   fields: EntityField[];
 };
 
+// ========== SPARK TRAFFIC CAMPAIGNS ==========
+
+export const sparkTrafficCampaigns = pgTable("spark_traffic_campaigns", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(), // Client associé à la campagne
+  projectName: varchar("project_name").notNull(), // Nom de la campagne
+  websiteUrl: varchar("website_url").notNull(), // URL du site à promouvoir
+  targetCountry: varchar("target_country"), // Code pays (ex: "US", "FR")
+  targetCity: varchar("target_city"), // Ville ciblée
+  trafficSource: varchar("traffic_source").default("organic"), // organic, social, direct, referral
+  dailyVisits: integer("daily_visits").notNull(), // Nombre de visites par jour
+  bounceRate: integer("bounce_rate").default(50), // Taux de rebond (0-100)
+  sessionDuration: integer("session_duration").default(60), // Durée de session en secondes
+  pagesPerVisit: integer("pages_per_visit").default(2), // Pages par visite
+  deviceType: varchar("device_type").default("desktop"), // desktop, mobile, mixed
+  campaignDuration: integer("campaign_duration"), // Durée en jours
+  sparkProjectId: varchar("spark_project_id"), // ID du projet dans SparkTraffic (retourné par l'API)
+  status: varchar("status").notNull().default("pending"), // pending, active, paused, completed, failed
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  lastSyncAt: timestamp("last_sync_at"), // Dernière synchronisation avec l'API
+  errorMessage: text("error_message"), // Message d'erreur si la campagne échoue
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSparkTrafficCampaignSchema = createInsertSchema(sparkTrafficCampaigns).omit({
+  id: true,
+  sparkProjectId: true,
+  status: true,
+  lastSyncAt: true,
+  errorMessage: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertSparkTrafficCampaign = z.infer<typeof insertSparkTrafficCampaignSchema>;
+export type SparkTrafficCampaign = typeof sparkTrafficCampaigns.$inferSelect;
+
 // ========== MENU ADMINISTRATION ==========
 
 export const menuItems = pgTable("menu_items", {
