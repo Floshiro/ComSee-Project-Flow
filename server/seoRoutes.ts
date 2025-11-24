@@ -8,6 +8,7 @@ import {
   wordpressCredentials,
   clients,
   acfConfigurations,
+  acfFieldMappings,
   seoCalendar,
   clientProducts,
   products,
@@ -16,6 +17,7 @@ import {
   insertSeoArticleSchema,
   insertWordpressCredentialSchema,
   insertSeoCalendarSchema,
+  insertAcfFieldMappingSchema,
 } from "@shared/schema";
 import { openaiService } from "./openaiService";
 import { brevoService } from "./brevoService";
@@ -676,6 +678,85 @@ router.post("/acf-config/:clientId", async (req, res) => {
   } catch (error) {
     console.error("Error saving ACF config:", error);
     res.status(500).json({ error: "Erreur lors de la sauvegarde de la configuration ACF" });
+  }
+});
+
+// ========== ACF FIELD MAPPING ROUTES ==========
+
+// Get ACF field mappings for a client
+router.get("/acf-field-mappings/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    
+    const mappings = await db
+      .select()
+      .from(acfFieldMappings)
+      .where(eq(acfFieldMappings.clientId, clientId));
+
+    res.json(mappings);
+  } catch (error) {
+    console.error("Error fetching ACF field mappings:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des mappings ACF" });
+  }
+});
+
+// Create or update ACF field mapping
+router.post("/acf-field-mappings", async (req, res) => {
+  try {
+    const validatedData = insertAcfFieldMappingSchema.parse(req.body);
+    const { clientId, articleField } = validatedData;
+    
+    // Check if mapping already exists
+    const [existing] = await db
+      .select()
+      .from(acfFieldMappings)
+      .where(
+        and(
+          eq(acfFieldMappings.clientId, clientId),
+          eq(acfFieldMappings.articleField, articleField)
+        )
+      );
+
+    let mapping;
+    if (existing) {
+      // Update existing mapping
+      [mapping] = await db
+        .update(acfFieldMappings)
+        .set({
+          acfFieldKey: validatedData.acfFieldKey,
+          acfFieldLabel: validatedData.acfFieldLabel,
+          updatedAt: new Date(),
+        })
+        .where(eq(acfFieldMappings.id, existing.id))
+        .returning();
+    } else {
+      // Create new mapping
+      [mapping] = await db
+        .insert(acfFieldMappings)
+        .values(validatedData)
+        .returning();
+    }
+
+    res.json(mapping);
+  } catch (error) {
+    console.error("Error saving ACF field mapping:", error);
+    res.status(400).json({ error: "Erreur lors de la sauvegarde du mapping" });
+  }
+});
+
+// Delete ACF field mapping
+router.delete("/acf-field-mappings/:id", async (req, res) => {
+  try {
+    const mappingId = parseInt(req.params.id);
+    
+    await db
+      .delete(acfFieldMappings)
+      .where(eq(acfFieldMappings.id, mappingId));
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting ACF field mapping:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression du mapping" });
   }
 });
 

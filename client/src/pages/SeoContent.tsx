@@ -362,7 +362,7 @@ export default function SeoContent() {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="calendar" data-testid="tab-calendar">
               Calendrier
             </TabsTrigger>
@@ -377,6 +377,9 @@ export default function SeoContent() {
             </TabsTrigger>
             <TabsTrigger value="articles" data-testid="tab-articles">
               Articles
+            </TabsTrigger>
+            <TabsTrigger value="mapping" data-testid="tab-mapping">
+              Mapping ACF
             </TabsTrigger>
             <TabsTrigger value="wordpress" data-testid="tab-wordpress">
               WordPress
@@ -415,6 +418,12 @@ export default function SeoContent() {
                 <ArticlesTab
                   clientId={selectedClient}
                   articles={articles}
+                />
+              </TabsContent>
+
+              <TabsContent value="mapping">
+                <AcfMappingTab
+                  clientId={selectedClient}
                 />
               </TabsContent>
 
@@ -474,6 +483,19 @@ export default function SeoContent() {
                       <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
                       <p className="text-muted-foreground">
                         Sélectionnez un client dans la barre ci-dessus pour voir ses articles
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="mapping">
+                <Card className="border-2 border-dashed">
+                  <CardContent className="pt-12 pb-12">
+                    <div className="text-center">
+                      <Lightbulb className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Aucun client sélectionné</h3>
+                      <p className="text-muted-foreground">
+                        Sélectionnez un client dans la barre ci-dessus pour configurer le mapping ACF
                       </p>
                     </div>
                   </CardContent>
@@ -1238,6 +1260,192 @@ function ContextTab({ clientId, seoContext }: { clientId: number; seoContext?: s
           <Save className="h-4 w-4 mr-2" />
           Enregistrer le contexte
         </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ACF Field Mapping Tab - Configure mapping between article fields and ACF fields
+function AcfMappingTab({ clientId }: { clientId: number }) {
+  const { toast } = useToast();
+  
+  // Available article fields
+  const articleFields = [
+    { key: 'title', label: 'Titre de l\'article', description: 'Le titre principal de l\'article' },
+    { key: 'metaTitle', label: 'Meta Title (SEO)', description: 'Le titre SEO pour les moteurs de recherche' },
+    { key: 'metaDescription', label: 'Meta Description', description: 'La description SEO' },
+    { key: 'content', label: 'Contenu', description: 'Le contenu HTML complet de l\'article' },
+  ];
+
+  // Fetch ACF configuration to get available fields
+  const { data: acfConfig } = useQuery<{ fields: any }>({
+    queryKey: [`/api/seo/acf-config/${clientId}`],
+    enabled: !!clientId,
+  });
+
+  // Fetch existing mappings
+  const { data: mappings = [], refetch: refetchMappings } = useQuery<any[]>({
+    queryKey: [`/api/seo/acf-field-mappings/${clientId}`],
+    enabled: !!clientId,
+  });
+
+  // Extract ACF fields from config
+  const acfFields: Array<{ key: string; label: string }> = [];
+  if (acfConfig?.fields && Array.isArray(acfConfig.fields)) {
+    acfConfig.fields.forEach((group: any) => {
+      if (group.fields && Array.isArray(group.fields)) {
+        group.fields.forEach((field: any) => {
+          acfFields.push({ key: field.key, label: field.label });
+        });
+      }
+    });
+  }
+
+  const saveMappingMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/seo/acf-field-mappings`, data);
+    },
+    onSuccess: () => {
+      refetchMappings();
+      toast({ title: "Mapping ACF enregistré" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la sauvegarde du mapping", variant: "destructive" });
+    },
+  });
+
+  const deleteMappingMutation = useMutation({
+    mutationFn: async (mappingId: number) => {
+      return await apiRequest("DELETE", `/api/seo/acf-field-mappings/${mappingId}`);
+    },
+    onSuccess: () => {
+      refetchMappings();
+      toast({ title: "Mapping supprimé" });
+    },
+  });
+
+  const handleSaveMapping = (articleField: string, acfFieldKey: string, acfFieldLabel: string) => {
+    if (!acfFieldKey) {
+      toast({ title: "Veuillez sélectionner un champ ACF", variant: "destructive" });
+      return;
+    }
+
+    saveMappingMutation.mutate({
+      clientId,
+      articleField,
+      acfFieldKey,
+      acfFieldLabel,
+    });
+  };
+
+  const handleDeleteMapping = (mappingId: number) => {
+    deleteMappingMutation.mutate(mappingId);
+  };
+
+  // Get mapping for a specific article field
+  const getMappingForField = (articleField: string) => {
+    return mappings.find((m: any) => m.articleField === articleField);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Mapping ACF - Configuration des champs personnalisés
+        </CardTitle>
+        <CardDescription>
+          Configurez la correspondance entre les champs de l'article et les champs ACF de WordPress. Cela permet une publication automatique avec les bons champs personnalisés.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {!acfConfig?.fields ? (
+          <div className="p-8 bg-muted/50 rounded-lg border-2 border-dashed text-center">
+            <FileText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Aucune configuration ACF</h3>
+            <p className="text-muted-foreground mb-4">
+              Vous devez d'abord importer un fichier JSON ACF dans l'onglet WordPress pour configurer les mappings.
+            </p>
+          </div>
+        ) : acfFields.length === 0 ? (
+          <div className="p-8 bg-muted/50 rounded-lg border-2 border-dashed text-center">
+            <FileText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Aucun champ ACF trouvé</h3>
+            <p className="text-muted-foreground">
+              La configuration ACF ne contient aucun champ. Vérifiez le fichier JSON importé.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="p-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+              <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                 Comment ça fonctionne ?
+              </h4>
+              <p className="text-xs text-blue-800 dark:text-blue-200">
+                Associez chaque champ d'article (titre, contenu, etc.) au champ ACF correspondant dans WordPress. Lors de la publication, les données seront automatiquement envoyées dans les bons champs personnalisés.
+              </p>
+            </div>
+
+            {articleFields.map((articleField) => {
+              const currentMapping = getMappingForField(articleField.key);
+
+              return (
+                <Card key={articleField.key} className="border-2">
+                  <CardContent className="pt-6">
+                    <div className="flex items-start gap-4">
+                      <div className="flex-1">
+                        <h4 className="font-semibold mb-1">{articleField.label}</h4>
+                        <p className="text-sm text-muted-foreground mb-4">{articleField.description}</p>
+                        
+                        <div className="flex items-center gap-2">
+                          <Label className="text-sm whitespace-nowrap">Champ ACF correspondant :</Label>
+                          <Select
+                            value={currentMapping?.acfFieldKey || ""}
+                            onValueChange={(value) => {
+                              const selectedField = acfFields.find(f => f.key === value);
+                              if (selectedField) {
+                                handleSaveMapping(articleField.key, value, selectedField.label);
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="flex-1" data-testid={`select-acf-${articleField.key}`}>
+                              <SelectValue placeholder="Sélectionner un champ ACF..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {acfFields.map((acfField) => (
+                                <SelectItem key={acfField.key} value={acfField.key}>
+                                  {acfField.label} ({acfField.key})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        {currentMapping && (
+                          <div className="mt-3 flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded">
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                            <span className="text-sm text-green-800 dark:text-green-200">
+                              Mappé vers : <strong>{currentMapping.acfFieldLabel}</strong>
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteMapping(currentMapping.id)}
+                              className="ml-auto"
+                              data-testid={`button-delete-mapping-${articleField.key}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

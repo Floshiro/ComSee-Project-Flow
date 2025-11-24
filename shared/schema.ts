@@ -814,6 +814,19 @@ export const acfConfigurations = pgTable("acf_configurations", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// ACF Field Mapping - Maps article fields to ACF fields per client
+export const acfFieldMappings = pgTable("acf_field_mappings", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(), // Client this mapping belongs to
+  articleField: varchar("article_field").notNull(), // Article field: title, metaTitle, metaDescription, content
+  acfFieldKey: varchar("acf_field_key").notNull(), // ACF field key (e.g., field_titre_seo)
+  acfFieldLabel: varchar("acf_field_label"), // ACF field label for display
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("unique_client_article_field").on(table.clientId, table.articleField),
+]);
+
 // Insert schemas for SEO workflow
 export const insertKeywordSchema = createInsertSchema(keywords).omit({ 
   id: true, 
@@ -845,6 +858,12 @@ export const insertAcfConfigurationSchema = createInsertSchema(acfConfigurations
   updatedAt: true 
 });
 
+export const insertAcfFieldMappingSchema = createInsertSchema(acfFieldMappings).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
 // Types for SEO workflow
 export type InsertKeyword = z.infer<typeof insertKeywordSchema>;
 export type Keyword = typeof keywords.$inferSelect;
@@ -856,6 +875,8 @@ export type InsertWordpressCredential = z.infer<typeof insertWordpressCredential
 export type WordpressCredential = typeof wordpressCredentials.$inferSelect;
 export type InsertAcfConfiguration = z.infer<typeof insertAcfConfigurationSchema>;
 export type AcfConfiguration = typeof acfConfigurations.$inferSelect;
+export type InsertAcfFieldMapping = z.infer<typeof insertAcfFieldMappingSchema>;
+export type AcfFieldMapping = typeof acfFieldMappings.$inferSelect;
 
 // Extended types for SEO workflow
 export type KeywordWithClient = Keyword & {
