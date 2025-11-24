@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,9 +34,12 @@ import {
   Sparkles,
   Check,
   Edit,
-  Save
+  Save,
+  X,
+  Pause,
+  Play
 } from "lucide-react";
-import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar } from "@shared/schema";
+import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar, SparkTrafficCampaign } from "@shared/schema";
 
 // Calendar Tab - Editable grid for Gold/Platinum clients
 function CalendarTab() {
@@ -262,53 +266,404 @@ function CalendarTab() {
 // Paramétrage Tab - Settings for Traffic Ciblé or Back Link tools
 function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: string | null }) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
+
+  // Fetch campaigns for this client
+  const { data: campaigns = [], isLoading: loadingCampaigns } = useQuery<SparkTrafficCampaign[]>({
+    queryKey: ['/api/spark-traffic/campaigns/client', clientId],
+    enabled: toolType === 'traffic' && !!clientId,
+  });
+
+  // Form state for creating new campaign
+  const form = useForm({
+    defaultValues: {
+      clientId,
+      projectName: '',
+      websiteUrl: '',
+      targetCountry: 'FR',
+      targetCity: '',
+      trafficSource: 'organic',
+      dailyVisits: 100,
+      bounceRate: 50,
+      sessionDuration: 60,
+      pagesPerVisit: 2,
+      deviceType: 'desktop',
+      campaignDuration: 30,
+      createdBy: 'admin-user',
+    },
+  });
+
+  // Create campaign mutation
+  const createCampaignMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest('POST', '/api/spark-traffic/campaigns', data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/spark-traffic/campaigns/client', clientId] });
+      toast({
+        title: "Campagne créée",
+        description: "La campagne de trafic a été créée avec succès",
+      });
+      form.reset();
+      setIsCreatingCampaign(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Erreur lors de la création de la campagne",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmitCampaign = form.handleSubmit((data) => {
+    createCampaignMutation.mutate(data);
+  });
+
+  // Delete campaign mutation
+  const deleteCampaignMutation = useMutation({
+    mutationFn: async (campaignId: number) => {
+      const res = await apiRequest('DELETE', `/api/spark-traffic/campaigns/${campaignId}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/spark-traffic/campaigns/client', clientId] });
+      toast({
+        title: "Campagne supprimée",
+        description: "La campagne a été supprimée avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la suppression de la campagne",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Toggle campaign status mutation
+  const toggleCampaignMutation = useMutation({
+    mutationFn: async ({ campaignId, action }: { campaignId: number; action: string }) => {
+      const res = await apiRequest('POST', `/api/spark-traffic/campaigns/${campaignId}/${action}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/spark-traffic/campaigns/client', clientId] });
+      toast({
+        title: "Statut mis à jour",
+        description: "Le statut de la campagne a été mis à jour",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Erreur lors de la mise à jour du statut",
+        variant: "destructive",
+      });
+    },
+  });
 
   if (toolType === 'traffic') {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5" />
-            Paramétrage Traffic Ciblé
-          </CardTitle>
-          <CardDescription>
-            Configurez l'intégration avec l'API Spark Traffic pour analyser le trafic de votre site
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="p-6 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-            <div className="flex items-start gap-3">
-              <Sparkles className="h-5 w-5 text-yellow-600 mt-0.5" />
-              <div>
-                <h4 className="font-semibold text-yellow-900 dark:text-yellow-100 mb-2">
-                  Configuration en cours de développement
-                </h4>
-                <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                  L'intégration avec l'API Spark Traffic sera bientôt disponible. Vous pourrez configurer :
-                </p>
-                <ul className="mt-3 space-y-2 text-sm text-yellow-800 dark:text-yellow-200">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle className="h-4 w-4 mt-0.5" />
-                    <span>Clé API Spark Traffic pour l'authentification</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle className="h-4 w-4 mt-0.5" />
-                    <span>URL du site à analyser</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle className="h-4 w-4 mt-0.5" />
-                    <span>Fréquence d'analyse automatique</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle className="h-4 w-4 mt-0.5" />
-                    <span>Tableau de bord avec statistiques de trafic en temps réel</span>
-                  </li>
-                </ul>
+      <div className="space-y-6">
+        {/* Campaign Creation Form */}
+        {isCreatingCampaign ? (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Plus className="h-5 w-5" />
+                    Nouvelle Campagne Traffic Ciblé
+                  </CardTitle>
+                  <CardDescription>
+                    Créez une campagne de trafic avec l'API SparkTraffic
+                  </CardDescription>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsCreatingCampaign(false)}
+                  data-testid="button-cancel-campaign"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={onSubmitCampaign} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="projectName">Nom de la campagne</Label>
+                    <Input
+                      id="projectName"
+                      {...form.register('projectName')}
+                      placeholder="Ma campagne SEO"
+                      data-testid="input-project-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="websiteUrl">URL du site</Label>
+                    <Input
+                      id="websiteUrl"
+                      {...form.register('websiteUrl')}
+                      placeholder="https://example.com"
+                      data-testid="input-website-url"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="targetCountry">Pays ciblé</Label>
+                    <Select
+                      value={form.watch('targetCountry')}
+                      onValueChange={(value) => form.setValue('targetCountry', value)}
+                    >
+                      <SelectTrigger data-testid="select-target-country">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="FR">France</SelectItem>
+                        <SelectItem value="US">États-Unis</SelectItem>
+                        <SelectItem value="GB">Royaume-Uni</SelectItem>
+                        <SelectItem value="DE">Allemagne</SelectItem>
+                        <SelectItem value="ES">Espagne</SelectItem>
+                        <SelectItem value="IT">Italie</SelectItem>
+                        <SelectItem value="CA">Canada</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="trafficSource">Source de trafic</Label>
+                    <Select
+                      value={form.watch('trafficSource')}
+                      onValueChange={(value) => form.setValue('trafficSource', value)}
+                    >
+                      <SelectTrigger data-testid="select-traffic-source">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="organic">Organique (Google)</SelectItem>
+                        <SelectItem value="social">Réseaux sociaux</SelectItem>
+                        <SelectItem value="direct">Direct</SelectItem>
+                        <SelectItem value="referral">Référence</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="dailyVisits">Visites quotidiennes</Label>
+                    <Input
+                      id="dailyVisits"
+                      type="number"
+                      {...form.register('dailyVisits', { valueAsNumber: true })}
+                      data-testid="input-daily-visits"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="bounceRate">Taux de rebond (%)</Label>
+                    <Input
+                      id="bounceRate"
+                      type="number"
+                      {...form.register('bounceRate', { valueAsNumber: true })}
+                      min="0"
+                      max="100"
+                      data-testid="input-bounce-rate"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="sessionDuration">Durée de session (secondes)</Label>
+                    <Input
+                      id="sessionDuration"
+                      type="number"
+                      {...form.register('sessionDuration', { valueAsNumber: true })}
+                      data-testid="input-session-duration"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pagesPerVisit">Pages par visite</Label>
+                    <Input
+                      id="pagesPerVisit"
+                      type="number"
+                      {...form.register('pagesPerVisit', { valueAsNumber: true })}
+                      min="1"
+                      data-testid="input-pages-per-visit"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="deviceType">Type d'appareil</Label>
+                    <Select
+                      value={form.watch('deviceType')}
+                      onValueChange={(value) => form.setValue('deviceType', value)}
+                    >
+                      <SelectTrigger data-testid="select-device-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="desktop">Desktop</SelectItem>
+                        <SelectItem value="mobile">Mobile</SelectItem>
+                        <SelectItem value="mixed">Mixte</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="campaignDuration">Durée (jours)</Label>
+                    <Input
+                      id="campaignDuration"
+                      type="number"
+                      {...form.register('campaignDuration', { valueAsNumber: true })}
+                      min="1"
+                      data-testid="input-campaign-duration"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsCreatingCampaign(false)}
+                    data-testid="button-cancel-campaign-form"
+                  >
+                    Annuler
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={createCampaignMutation.isPending}
+                    data-testid="button-create-campaign"
+                  >
+                    {createCampaignMutation.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Créer la campagne
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5" />
+                    Campagnes Traffic Ciblé
+                  </CardTitle>
+                  <CardDescription>
+                    Gérez vos campagnes de trafic SparkTraffic
+                  </CardDescription>
+                </div>
+                <Button
+                  onClick={() => setIsCreatingCampaign(true)}
+                  data-testid="button-new-campaign"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nouvelle campagne
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {loadingCampaigns ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : campaigns.length === 0 ? (
+                <div className="text-center py-12">
+                  <Sparkles className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Aucune campagne</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Créez votre première campagne de trafic ciblé
+                  </p>
+                  <Button onClick={() => setIsCreatingCampaign(true)} data-testid="button-create-first-campaign">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Créer une campagne
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {campaigns.map((campaign: any) => (
+                    <div
+                      key={campaign.id}
+                      className="p-4 border rounded-lg space-y-3"
+                      data-testid={`campaign-${campaign.id}`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-lg">{campaign.projectName}</h4>
+                          <p className="text-sm text-muted-foreground">{campaign.websiteUrl}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-2 py-1 rounded text-xs font-medium ${
+                              campaign.status === 'active'
+                                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
+                                : campaign.status === 'paused'
+                                ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300'
+                                : campaign.status === 'failed'
+                                ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+                                : 'bg-gray-100 dark:bg-gray-900/30 text-gray-700 dark:text-gray-300'
+                            }`}
+                          >
+                            {campaign.status}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteCampaignMutation.mutate(campaign.id)}
+                            data-testid={`button-delete-campaign-${campaign.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div>
+                          <p className="text-muted-foreground">Visites/jour</p>
+                          <p className="font-semibold">{campaign.dailyVisits}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Pays</p>
+                          <p className="font-semibold">{campaign.targetCountry || 'N/A'}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Source</p>
+                          <p className="font-semibold">{campaign.trafficSource}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Durée</p>
+                          <p className="font-semibold">{campaign.campaignDuration} jours</p>
+                        </div>
+                      </div>
+                      {campaign.status === 'active' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleCampaignMutation.mutate({ campaignId: campaign.id, action: 'pause' })}
+                          data-testid={`button-pause-campaign-${campaign.id}`}
+                        >
+                          <Pause className="mr-2 h-4 w-4" />
+                          Mettre en pause
+                        </Button>
+                      )}
+                      {campaign.status === 'paused' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleCampaignMutation.mutate({ campaignId: campaign.id, action: 'resume' })}
+                          data-testid={`button-resume-campaign-${campaign.id}`}
+                        >
+                          <Play className="mr-2 h-4 w-4" />
+                          Reprendre
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
     );
   }
 
