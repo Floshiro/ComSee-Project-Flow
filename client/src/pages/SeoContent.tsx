@@ -819,7 +819,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
   const [acfValues, setAcfValues] = useState<Record<string, any>>({});
 
   // Fetch ACF configuration
-  const { data: acfConfig } = useQuery({
+  const { data: acfConfig } = useQuery<{ fields: any }>({
     queryKey: [`/api/seo/acf-config/${clientId}`],
     enabled: !!clientId,
   });
@@ -1252,7 +1252,7 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
   const [acfFields, setAcfFields] = useState<any>(null);
 
   // Fetch ACF configuration
-  const { data: acfConfig } = useQuery({
+  const { data: acfConfig } = useQuery<{ fields: any }>({
     queryKey: [`/api/seo/acf-config/${clientId}`],
     enabled: !!clientId,
   });
