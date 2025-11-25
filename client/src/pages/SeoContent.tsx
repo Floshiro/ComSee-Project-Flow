@@ -1517,14 +1517,14 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
       // Fallback: Pre-fill ACF values based on mappings (for old articles)
       const prefilledValues: Record<string, any> = {};
       acfMappings.forEach((mapping: any) => {
-        if (mapping.article_field === 'title') {
-          prefilledValues[mapping.acf_field_key] = article.title;
-        } else if (mapping.article_field === 'metaTitle') {
-          prefilledValues[mapping.acf_field_key] = article.metaTitle;
-        } else if (mapping.article_field === 'metaDescription') {
-          prefilledValues[mapping.acf_field_key] = article.metaDescription;
-        } else if (mapping.article_field === 'content') {
-          prefilledValues[mapping.acf_field_key] = article.content;
+        if (mapping.articleField === 'title') {
+          prefilledValues[mapping.acfFieldKey] = article.title;
+        } else if (mapping.articleField === 'metaTitle') {
+          prefilledValues[mapping.acfFieldKey] = article.metaTitle;
+        } else if (mapping.articleField === 'metaDescription') {
+          prefilledValues[mapping.acfFieldKey] = article.metaDescription;
+        } else if (mapping.articleField === 'content') {
+          prefilledValues[mapping.acfFieldKey] = article.content;
         }
       });
       
@@ -1794,27 +1794,27 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                 <h4 className="text-sm font-semibold">Champs ACF mappés</h4>
                 {acfMappings.map((mapping: any) => (
                   <div key={mapping.id} className="space-y-2">
-                    <Label htmlFor={`acf-${mapping.acf_field_key}`}>
-                      {mapping.acf_field_label || mapping.acf_field_key}
+                    <Label htmlFor={`acf-${mapping.acfFieldKey}`}>
+                      {mapping.acfFieldLabel || mapping.acfFieldKey}
                       <span className="text-xs text-muted-foreground ml-2">
-                        ({mapping.article_field})
+                        ({mapping.articleField})
                       </span>
                     </Label>
-                    {mapping.article_field === 'content' ? (
+                    {mapping.articleField === 'content' ? (
                       <Textarea
-                        id={`acf-${mapping.acf_field_key}`}
-                        value={acfValues[mapping.acf_field_key] || ""}
-                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acf_field_key]: e.target.value })}
+                        id={`acf-${mapping.acfFieldKey}`}
+                        value={acfValues[mapping.acfFieldKey] || ""}
+                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acfFieldKey]: e.target.value })}
                         rows={6}
                         className="font-mono text-sm"
-                        data-testid={`input-acf-${mapping.acf_field_key}`}
+                        data-testid={`input-acf-${mapping.acfFieldKey}`}
                       />
                     ) : (
                       <Input
-                        id={`acf-${mapping.acf_field_key}`}
-                        value={acfValues[mapping.acf_field_key] || ""}
-                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acf_field_key]: e.target.value })}
-                        data-testid={`input-acf-${mapping.acf_field_key}`}
+                        id={`acf-${mapping.acfFieldKey}`}
+                        value={acfValues[mapping.acfFieldKey] || ""}
+                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acfFieldKey]: e.target.value })}
+                        data-testid={`input-acf-${mapping.acfFieldKey}`}
                       />
                     )}
                   </div>
