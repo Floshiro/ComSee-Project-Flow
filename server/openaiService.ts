@@ -22,27 +22,29 @@ export class OpenAIService {
   async generateArticleIdeas(keyword: string, numberOfIdeas: number = 5, clientContext?: string): Promise<ArticleIdea[]> {
     try {
       const contextInfo = clientContext 
-        ? `\n\nContexte du client :\n${clientContext}\n\nTiens compte de ce contexte pour adapter le ton, l'audience et les angles d'approche.`
+        ? `\n\nContexte: ${clientContext.substring(0, 200)}`
         : '';
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `Tu es un expert SEO et rédacteur de contenu. Ta tâche est de générer des idées d'articles de blog optimisés pour le référencement naturel. Pour chaque idée, fournis un titre accrocheur, un plan détaillé et des mots-clés cibles. Réponds en JSON avec ce format: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": ["...", "..."] }] }`
+            content: `Expert SEO. Génère des idées d'articles rapides et pertinentes en JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [...] }] }`
           },
           {
             role: "user",
-            content: `Génère ${numberOfIdeas} idées d'articles de blog optimisés SEO autour du mot-clé principal "${keyword}". Chaque idée doit avoir :
-- Un titre accrocheur et optimisé SEO (60-70 caractères)
-- Un plan détaillé avec sections H2 et H3
-- Une liste de 3-5 mots-clés cibles connexes${contextInfo}
+            content: `${numberOfIdeas} idées SEO pour "${keyword}":
+- Titre optimisé (60 car max)
+- Plan: 3-4 sections H2${contextInfo}
+- 3 mots-clés
 
-Réponds uniquement en JSON.`
+JSON uniquement.`
           },
         ],
         response_format: { type: "json_object" },
+        temperature: 0.7,
+        timeout: 30000,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
@@ -57,40 +59,35 @@ Réponds uniquement en JSON.`
   async generateSeoArticle(title: string, outline: string, keywords: string[], clientContext?: string): Promise<SeoArticleContent> {
     try {
       const contextInfo = clientContext 
-        ? `\n\nContexte du client :\n${clientContext}\n\nAdapte le ton, le style et les exemples en fonction de ce contexte.`
+        ? `\nContexte: ${clientContext.substring(0, 150)}`
         : '';
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Ta tâche est de rédiger des articles de blog complets et optimisés pour le référencement. L'article doit :
-- Avoir une structure claire avec H1, H2, H3
-- Inclure les mots-clés de manière naturelle
-- Faire entre 1200 et 1800 mots
-- Être rédigé en français de qualité
-Réponds en JSON avec ce format: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
+            content: `Rédacteur SEO expert. Génère article JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
           },
           {
             role: "user",
-            content: `Rédige un article de blog complet basé sur :
-- Titre : ${title}
-- Plan : ${outline}
-- Mots-clés cibles : ${keywords.join(", ")}${contextInfo}
+            content: `Article SEO complet (1200-1500 mots):
+Titre: ${title}
+Plan: ${outline}
+Mots-clés: ${keywords.join(", ")}${contextInfo}
 
-L'article doit inclure :
-1. Un titre H1 optimisé
-2. Un meta-title de 50-60 caractères
-3. Une meta-description de 150-160 caractères
-4. Le contenu complet en HTML avec balises H2, H3, paragraphes <p>, listes <ul>/<ol>
-5. Un prompt pour générer une image d'illustration (description en anglais, précise et détaillée)
+Structure: H1, 3-4 H2 avec paragraphes, listes
+Meta-title: 50-60 car
+Meta-description: 150 car
+Image prompt: anglais, détaillé
 
-Réponds uniquement en JSON.`
+JSON uniquement.`
           },
         ],
         response_format: { type: "json_object" },
-        max_completion_tokens: 8192,
+        max_completion_tokens: 4096,
+        temperature: 0.8,
+        timeout: 60000,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
