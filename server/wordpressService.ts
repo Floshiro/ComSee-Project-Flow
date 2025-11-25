@@ -40,7 +40,7 @@ export class WordPressService {
         }
       }
 
-      // Prepare post data
+      // Prepare post data (without ACF fields - ACF fields will be sent separately)
       const postData: any = {
         title: title,
         content: content,
@@ -52,11 +52,6 @@ export class WordPressService {
           yoast_wpseo_metadesc: metaDescription,
         },
       };
-
-      // Add ACF fields if provided
-      if (acfValues && Object.keys(acfValues).length > 0) {
-        postData.acf = acfValues;
-      }
 
       // Create post
       const response = await fetch(apiUrl, {
@@ -76,6 +71,16 @@ export class WordPressService {
 
       const post = await response.json();
       
+      // Update ACF fields AFTER post creation (if ACF values provided)
+      if (acfValues && Object.keys(acfValues).length > 0) {
+        try {
+          await this.updateAcfFields(credentials, post.id, acfValues);
+        } catch (acfError) {
+          console.error("Error updating ACF fields:", acfError);
+          // Continue even if ACF update fails - post was created
+        }
+      }
+      
       return {
         id: post.id,
         link: post.link,
@@ -84,6 +89,51 @@ export class WordPressService {
     } catch (error) {
       console.error("Error publishing to WordPress:", error);
       throw new Error("Impossible de publier l'article sur WordPress");
+    }
+  }
+
+  // Update ACF fields for a post
+  private async updateAcfFields(
+    credentials: WordPressCredentials,
+    postId: number,
+    acfValues: Record<string, any>
+  ): Promise<void> {
+    try {
+      const siteUrl = credentials.siteUrl.replace(/\/$/, "");
+      
+      // Try ACF REST endpoint: /wp-json/acf/v3/posts/{postId}
+      const acfApiUrl = `${siteUrl}/wp-json/acf/v3/posts/${postId}`;
+      
+      const auth = Buffer.from(`${credentials.username}:${credentials.applicationPassword}`).toString("base64");
+      
+      // Update each ACF field
+      for (const [acfFieldKey, fieldValue] of Object.entries(acfValues)) {
+        // Some ACF plugins expose fields directly at /wp-json/acf/v3/posts/{postId}/{fieldName}
+        // We'll try the main endpoint with the field data
+        const updateUrl = `${acfApiUrl}`;
+        
+        const updateData: any = {};
+        updateData[acfFieldKey] = fieldValue;
+        
+        const response = await fetch(updateUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Basic ${auth}`,
+          },
+          body: JSON.stringify(updateData),
+        });
+        
+        if (response.ok) {
+          console.log(`Updated ACF field ${acfFieldKey}`);
+        } else {
+          const error = await response.text();
+          console.warn(`Could not update ACF field ${acfFieldKey}: ${error}`);
+        }
+      }
+    } catch (error) {
+      console.error("Error in updateAcfFields:", error);
+      throw error;
     }
   }
 
