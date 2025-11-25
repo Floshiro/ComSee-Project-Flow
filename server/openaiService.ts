@@ -44,7 +44,6 @@ JSON uniquement.`
         ],
         response_format: { type: "json_object" },
         temperature: 0.7,
-        timeout: 30000,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
@@ -87,7 +86,6 @@ JSON uniquement.`
         response_format: { type: "json_object" },
         max_completion_tokens: 4096,
         temperature: 0.8,
-        timeout: 60000,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
