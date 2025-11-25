@@ -821,11 +821,10 @@ export const acfFieldMappings = pgTable("acf_field_mappings", {
   articleField: varchar("article_field").notNull(), // Article field: title, metaTitle, metaDescription, content
   acfFieldKey: varchar("acf_field_key").notNull(), // ACF field key (e.g., field_titre_seo)
   acfFieldLabel: varchar("acf_field_label"), // ACF field label for display
+  displayOrder: integer("display_order").default(0), // Order for section mapping (for content fields)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => [
-  unique("unique_client_article_field").on(table.clientId, table.articleField),
-]);
+});
 
 // Insert schemas for SEO workflow
 export const insertKeywordSchema = createInsertSchema(keywords).omit({ 

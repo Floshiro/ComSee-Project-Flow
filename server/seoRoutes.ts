@@ -340,69 +340,54 @@ router.get("/ideas/:id/validate", async (req, res) => {
   }
 });
 
-// Helper function to extract sections from markdown content
-function extractContentSections(content: string) {
-  const sections: { level: number; title: string; paragraphs: string[] }[] = [];
+// Helper function to extract sections from markdown content with titles and paragraphs
+function extractContentSections(content: string): Array<{ title: string; content: string }> {
+  const sections: Array<{ title: string; content: string }> = [];
   const lines = content.split('\n');
-  let currentSection: { level: number; title: string; paragraphs: string[] } | null = null;
-  let currentParagraph = '';
+  let currentTitle = '';
+  let currentContent = '';
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
     
-    // Check if line is a heading (H2 or higher for sectioning)
+    // Check if line is a heading (H2 or H3 for sections)
     const headingMatch = trimmed.match(/^(#+)\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
       
-      // Only create sections from H2 onwards (skip H1)
-      if (level >= 2) {
+      // H2 is a main section (skip H1)
+      if (level === 2) {
         // Save previous section if exists
-        if (currentSection) {
-          if (currentParagraph.trim()) {
-            currentSection.paragraphs.push(currentParagraph.trim());
-          }
-          sections.push(currentSection);
+        if (currentTitle && currentContent.trim()) {
+          sections.push({
+            title: currentTitle,
+            content: currentContent.trim()
+          });
         }
         
         // Start new section
-        const title = headingMatch[2];
-        currentSection = { level, title, paragraphs: [] };
-        currentParagraph = '';
+        currentTitle = headingMatch[2];
+        currentContent = '';
+      } else if (level >= 3 && currentTitle) {
+        // H3+ are part of current section's content
+        currentContent += (currentContent ? '\n\n' : '') + trimmed;
       }
-    } else if (trimmed) {
-      // Non-empty content line
-      if (currentSection) {
-        // Add to current paragraph
-        if (currentParagraph) {
-          currentParagraph += '\n' + trimmed;
-        } else {
-          currentParagraph = trimmed;
-        }
-      }
-    } else if (currentParagraph) {
-      // Empty line: save current paragraph if exists
-      if (currentSection && currentParagraph.trim()) {
-        currentSection.paragraphs.push(currentParagraph.trim());
-        currentParagraph = '';
-      }
+    } else if (trimmed && currentTitle) {
+      // Content lines
+      currentContent += (currentContent ? '\n' : '') + trimmed;
     }
   }
 
-  // Save last section and paragraph
-  if (currentSection) {
-    if (currentParagraph.trim()) {
-      currentSection.paragraphs.push(currentParagraph.trim());
-    }
-    sections.push(currentSection);
+  // Save last section
+  if (currentTitle && currentContent.trim()) {
+    sections.push({
+      title: currentTitle,
+      content: currentContent.trim()
+    });
   }
 
-  console.log(`Extracted ${sections.length} sections from content`);
-  sections.forEach((s, i) => {
-    console.log(`  Section ${i + 1}: "${s.title}" with ${s.paragraphs.length} paragraphs`);
-  });
-
+  console.log(`Extracted ${sections.length} H2 sections from article content`);
   return sections;
 }
 
@@ -435,34 +420,68 @@ async function generateCompleteArticle(idea: any) {
       }
     }
 
-    // Fetch ACF field mappings for this client
+    // Fetch ACF field mappings for this client, sorted by display order
     const acfMappings = await db
       .select()
       .from(acfFieldMappings)
-      .where(eq(acfFieldMappings.clientId, idea.clientId));
+      .where(eq(acfFieldMappings.clientId, idea.clientId))
+      .orderBy(acfFieldMappings.displayOrder);
 
-    // Build ACF values by directly mapping article fields to ACF fields
+    // Build ACF values by intelligently mapping content sections to ACF fields
     const acfValues: Record<string, any> = {};
     
-    // Map each ACF field based on the configured article field
+    // Extract H2 sections from article content
+    const sections = extractContentSections(article.content);
+    console.log(`Extracted ${sections.length} content sections for distribution`);
+    
+    // Group mappings by article field type
+    const mappingsByField: Record<string, typeof acfMappings> = {};
     for (const mapping of acfMappings) {
-      const articleField = mapping.articleField;
-      let value = '';
-      
-      // Get value from article based on field type
-      if (articleField === 'title') {
-        value = article.title;
-      } else if (articleField === 'metaTitle') {
-        value = article.metaTitle;
-      } else if (articleField === 'metaDescription') {
-        value = article.metaDescription;
-      } else if (articleField === 'content') {
-        value = article.content;
+      if (!mappingsByField[mapping.articleField]) {
+        mappingsByField[mapping.articleField] = [];
       }
-      
-      // Store in ACF values if not empty
-      if (value) {
-        acfValues[mapping.acfFieldKey] = value;
+      mappingsByField[mapping.articleField].push(mapping);
+    }
+    
+    // Map title fields (use article.title)
+    const titleMappings = mappingsByField['title'] || [];
+    for (const mapping of titleMappings) {
+      acfValues[mapping.acfFieldKey] = article.title;
+    }
+    
+    // Map metaTitle fields
+    const metaTitleMappings = mappingsByField['metaTitle'] || [];
+    for (const mapping of metaTitleMappings) {
+      acfValues[mapping.acfFieldKey] = article.metaTitle;
+    }
+    
+    // Map metaDescription fields
+    const metaDescriptionMappings = mappingsByField['metaDescription'] || [];
+    for (const mapping of metaDescriptionMappings) {
+      acfValues[mapping.acfFieldKey] = article.metaDescription;
+    }
+    
+    // Map content fields intelligently: distribute sections across content ACF fields
+    const contentMappings = mappingsByField['content'] || [];
+    console.log(`Content mappings found: ${contentMappings.length}, sections available: ${sections.length}`);
+    
+    // For each content mapping, assign the corresponding section
+    for (let i = 0; i < contentMappings.length; i++) {
+      const mapping = contentMappings[i];
+      if (i < sections.length) {
+        // Assign section title + content
+        const section = sections[i];
+        const sectionValue = `${section.title}\n\n${section.content}`;
+        acfValues[mapping.acfFieldKey] = sectionValue;
+        console.log(`  Mapped section ${i + 1} to ${mapping.acfFieldLabel}`);
+      }
+    }
+    
+    // If no sections but content mappings exist, use full article content
+    if (sections.length === 0 && contentMappings.length > 0) {
+      console.log("No H2 sections found, using full article content");
+      for (const mapping of contentMappings) {
+        acfValues[mapping.acfFieldKey] = article.content;
       }
     }
     
