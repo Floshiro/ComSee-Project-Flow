@@ -271,7 +271,7 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
 
   // Fetch campaigns for this client
   const { data: campaigns = [], isLoading: loadingCampaigns } = useQuery<SparkTrafficCampaign[]>({
-    queryKey: ['/api/spark-traffic/campaigns/client', clientId],
+    queryKey: [`/api/spark-traffic/campaigns/client/${clientId}`],
     enabled: toolType === 'traffic' && !!clientId,
   });
 
@@ -301,7 +301,7 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/spark-traffic/campaigns/client', clientId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/spark-traffic/campaigns/client/${clientId}`] });
       toast({
         title: "Campagne créée",
         description: "La campagne de trafic a été créée avec succès",
@@ -329,7 +329,7 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/spark-traffic/campaigns/client', clientId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/spark-traffic/campaigns/client/${clientId}`] });
       toast({
         title: "Campagne supprimée",
         description: "La campagne a été supprimée avec succès",
@@ -351,7 +351,7 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/spark-traffic/campaigns/client', clientId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/spark-traffic/campaigns/client/${clientId}`] });
       toast({
         title: "Statut mis à jour",
         description: "Le statut de la campagne a été mis à jour",
