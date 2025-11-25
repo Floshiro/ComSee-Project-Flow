@@ -1510,21 +1510,26 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
   const openPublishModal = (article: any) => {
     setPublishingArticle(article);
     
-    // Pre-fill ACF values based on mappings
-    const prefilledValues: Record<string, any> = {};
-    acfMappings.forEach((mapping: any) => {
-      if (mapping.article_field === 'title') {
-        prefilledValues[mapping.acf_field_key] = article.title;
-      } else if (mapping.article_field === 'metaTitle') {
-        prefilledValues[mapping.acf_field_key] = article.metaTitle;
-      } else if (mapping.article_field === 'metaDescription') {
-        prefilledValues[mapping.acf_field_key] = article.metaDescription;
-      } else if (mapping.article_field === 'content') {
-        prefilledValues[mapping.acf_field_key] = article.content;
-      }
-    });
-    
-    setAcfValues(prefilledValues);
+    // Use pre-filled ACF values from article if they exist (generated with mapping)
+    if (article.acfValues && Object.keys(article.acfValues).length > 0) {
+      setAcfValues(article.acfValues);
+    } else {
+      // Fallback: Pre-fill ACF values based on mappings (for old articles)
+      const prefilledValues: Record<string, any> = {};
+      acfMappings.forEach((mapping: any) => {
+        if (mapping.article_field === 'title') {
+          prefilledValues[mapping.acf_field_key] = article.title;
+        } else if (mapping.article_field === 'metaTitle') {
+          prefilledValues[mapping.acf_field_key] = article.metaTitle;
+        } else if (mapping.article_field === 'metaDescription') {
+          prefilledValues[mapping.acf_field_key] = article.metaDescription;
+        } else if (mapping.article_field === 'content') {
+          prefilledValues[mapping.acf_field_key] = article.content;
+        }
+      });
+      
+      setAcfValues(prefilledValues);
+    }
   };
 
   const confirmPublish = () => {
@@ -1790,7 +1795,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                 {acfMappings.map((mapping: any) => (
                   <div key={mapping.id} className="space-y-2">
                     <Label htmlFor={`acf-${mapping.acf_field_key}`}>
-                      {mapping.acf_field_label}
+                      {mapping.acf_field_label || mapping.acf_field_key}
                       <span className="text-xs text-muted-foreground ml-2">
                         ({mapping.article_field})
                       </span>
