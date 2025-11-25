@@ -68,7 +68,9 @@ export class WordPressService {
       // Prepare post data (without ACF fields - ACF fields will be sent separately)
       const postData: any = {
         title: title,
-        content: content,
+        // If we have ACF values, don't put content in the description field
+        // Content will be distributed across ACF fields instead
+        content: acfValues && Object.keys(acfValues).length > 0 ? "" : content,
         status: "publish",
         featured_media: featuredMediaId,
         // Add Yoast SEO meta fields if Yoast plugin is installed
