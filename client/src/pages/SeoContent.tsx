@@ -1917,12 +1917,12 @@ function ContextTab({ clientId, seoContext }: { clientId: number; seoContext?: s
 function AcfMappingTab({ clientId }: { clientId: number }) {
   const { toast } = useToast();
   
-  // Available article fields
-  const articleFields = [
-    { key: 'title', label: 'Titre de l\'article', description: 'Le titre principal de l\'article' },
-    { key: 'metaTitle', label: 'Meta Title (SEO)', description: 'Le titre SEO pour les moteurs de recherche' },
-    { key: 'metaDescription', label: 'Meta Description', description: 'La description SEO' },
-    { key: 'content', label: 'Contenu', description: 'Le contenu HTML complet de l\'article' },
+  // Available article fields that can be mapped
+  const availableArticleFields = [
+    { key: 'title', label: 'Titre de l\'article' },
+    { key: 'metaTitle', label: 'Meta Title (SEO)' },
+    { key: 'metaDescription', label: 'Meta Description' },
+    { key: 'content', label: 'Contenu' },
   ];
 
   // Fetch ACF configuration to get available fields
@@ -1938,12 +1938,15 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
   });
 
   // Extract ACF fields from config (flatten all fields from all groups)
-  const acfFields: Array<{ key: string; label: string; name: string; type: string }> = [];
+  const acfFields: Array<{ key: string; label: string; name: string; type: string; group?: string }> = [];
+  let currentGroup = '';
+  
   if (acfConfig?.fields) {
     // Handle both array format and single group format
     const fieldsArray = Array.isArray(acfConfig.fields) ? acfConfig.fields : [acfConfig.fields];
     
     fieldsArray.forEach((group: any) => {
+      currentGroup = group.title || group.label || 'Champs';
       if (group.fields && Array.isArray(group.fields)) {
         group.fields.forEach((field: any) => {
           // Skip tab fields as they're just for organization
@@ -1952,7 +1955,8 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
               key: field.key, 
               label: field.label,
               name: field.name,
-              type: field.type
+              type: field.type,
+              group: currentGroup
             });
           }
         });
@@ -1960,29 +1964,35 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
     });
   }
 
-  // Auto-suggest mappings based on field names and labels
-  const suggestMapping = (articleFieldKey: string): { key: string; label: string } | null => {
+  // Get mapping for a specific ACF field
+  const getMappingForAcfField = (acfFieldKey: string) => {
+    return mappings.find((m: any) => m.acfFieldKey === acfFieldKey);
+  };
+
+  // Auto-suggest article field based on ACF field label and type
+  const suggestMappingForAcfField = (acfFieldLabel: string, acfFieldType: string): { key: string; label: string } | null => {
     const normalizeText = (text: string) => 
       text.toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "") // Remove accents
         .replace(/[^a-z0-9]/g, '');
 
+    const normalizedLabel = normalizeText(acfFieldLabel);
+
+    // Suggestions: if ACF field name/label contains these keywords, suggest this article field
     const suggestions: Record<string, string[]> = {
-      title: ['titre', 'title', 'h1', 'headline', 'heading'],
-      metaTitle: ['metatitle', 'titreseo', 'seotitle', 'titre_seo'],
-      metaDescription: ['metadescription', 'resumeseo', 'description', 'resume'],
-      content: ['contenu', 'content', 'texte', 'paragraphe', 'body', 'wysiwyg']
+      title: ['titre', 'title', 'h1', 'headline', 'heading', 'article'],
+      metaTitle: ['metatitle', 'titreseo', 'seotitle', 'titre_seo', 'seo_title'],
+      metaDescription: ['metadescription', 'resumeseo', 'description', 'resume', 'meta_desc', 'excerpt'],
+      content: ['contenu', 'content', 'texte', 'paragraphe', 'body', 'wysiwyg', 'editor', 'html']
     };
 
-    const keywords = suggestions[articleFieldKey] || [];
-    
-    for (const field of acfFields) {
-      const normalizedName = normalizeText(field.name);
-      const normalizedLabel = normalizeText(field.label);
-      
-      if (keywords.some(kw => normalizedName.includes(kw) || normalizedLabel.includes(kw))) {
-        return { key: field.key, label: field.label };
+    for (const [articleFieldKey, keywords] of Object.entries(suggestions)) {
+      if (keywords.some(kw => normalizedLabel.includes(kw))) {
+        const articleField = availableArticleFields.find(f => f.key === articleFieldKey);
+        if (articleField) {
+          return { key: articleFieldKey, label: articleField.label };
+        }
       }
     }
     
@@ -2012,9 +2022,13 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
     },
   });
 
-  const handleSaveMapping = (articleField: string, acfFieldKey: string, acfFieldLabel: string) => {
-    if (!acfFieldKey) {
-      toast({ title: "Veuillez sélectionner un champ ACF", variant: "destructive" });
+  const handleSaveMapping = (acfFieldKey: string, acfFieldLabel: string, articleField: string) => {
+    if (!articleField) {
+      // If no article field selected, we'll just delete the mapping
+      const existingMapping = getMappingForAcfField(acfFieldKey);
+      if (existingMapping) {
+        handleDeleteMapping(existingMapping.id);
+      }
       return;
     }
 
@@ -2030,26 +2044,21 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
     deleteMappingMutation.mutate(mappingId);
   };
 
-  // Get mapping for a specific article field
-  const getMappingForField = (articleField: string) => {
-    return mappings.find((m: any) => m.articleField === articleField);
-  };
-
-  // Apply auto-suggestions for all unmapped fields
+  // Apply auto-suggestions for all unmapped ACF fields
   const applyAutoSuggestionsMutation = useMutation({
     mutationFn: async () => {
       const suggestionsToSave = [];
       
-      for (const articleField of articleFields) {
-        const existingMapping = getMappingForField(articleField.key);
+      for (const acfField of acfFields) {
+        const existingMapping = getMappingForAcfField(acfField.key);
         if (!existingMapping) {
-          const suggestion = suggestMapping(articleField.key);
+          const suggestion = suggestMappingForAcfField(acfField.label, acfField.type);
           if (suggestion) {
             suggestionsToSave.push({
               clientId,
-              articleField: articleField.key,
-              acfFieldKey: suggestion.key,
-              acfFieldLabel: suggestion.label,
+              articleField: suggestion.key,
+              acfFieldKey: acfField.key,
+              acfFieldLabel: acfField.label,
             });
           }
         }
@@ -2126,81 +2135,86 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
                  Comment ça fonctionne ?
               </h4>
               <p className="text-xs text-blue-800 dark:text-blue-200">
-                Associez chaque champ d'article (titre, contenu, etc.) au champ ACF correspondant dans WordPress. Lors de la publication, les données seront automatiquement envoyées dans les bons champs personnalisés.
+                Pour chaque champ ACF du fichier WordPress, sélectionnez le champ d'article correspondant. Lors de la publication, les données seront automatiquement envoyées dans les bons champs personnalisés ACF.
               </p>
             </div>
 
-            {articleFields.map((articleField) => {
-              const currentMapping = getMappingForField(articleField.key);
-              const suggestion = !currentMapping ? suggestMapping(articleField.key) : null;
+            {acfFields.map((acfField) => {
+              const currentMapping = getMappingForAcfField(acfField.key);
+              const suggestion = !currentMapping ? suggestMappingForAcfField(acfField.label, acfField.type) : null;
 
               return (
-                <Card key={articleField.key} className="border-2">
+                <Card key={acfField.key} className="border">
                   <CardContent className="pt-6">
-                    <div className="flex items-start gap-4">
-                      <div className="flex-1">
-                        <h4 className="font-semibold mb-1">{articleField.label}</h4>
-                        <p className="text-sm text-muted-foreground mb-4">{articleField.description}</p>
-                        
-                        {suggestion && !currentMapping && (
-                          <div className="mb-3 p-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded flex items-center gap-2">
-                            <Sparkles className="h-4 w-4 text-yellow-600" />
-                            <span className="text-sm text-yellow-800 dark:text-yellow-200 flex-1">
-                              Suggestion : <strong>{suggestion.label}</strong>
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleSaveMapping(articleField.key, suggestion.key, suggestion.label)}
-                              data-testid={`button-apply-suggestion-${articleField.key}`}
-                            >
-                              Appliquer
-                            </Button>
-                          </div>
-                        )}
-                        
-                        <div className="flex items-center gap-2">
-                          <Label className="text-sm whitespace-nowrap">Champ ACF correspondant :</Label>
-                          <Select
-                            value={currentMapping?.acfFieldKey || ""}
-                            onValueChange={(value) => {
-                              const selectedField = acfFields.find(f => f.key === value);
-                              if (selectedField) {
-                                handleSaveMapping(articleField.key, value, selectedField.label);
-                              }
-                            }}
-                          >
-                            <SelectTrigger className="flex-1" data-testid={`select-acf-${articleField.key}`}>
-                              <SelectValue placeholder="Sélectionner un champ ACF..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {acfFields.map((acfField) => (
-                                <SelectItem key={acfField.key} value={acfField.key}>
-                                  {acfField.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                    <div className="space-y-3">
+                      <div>
+                        <h4 className="font-semibold text-sm">{acfField.label}</h4>
+                        <div className="flex gap-2 mt-1">
+                          <Badge variant="outline" className="text-xs">
+                            {acfField.type}
+                          </Badge>
+                          {acfField.group && (
+                            <Badge variant="secondary" className="text-xs">
+                              {acfField.group}
+                            </Badge>
+                          )}
                         </div>
-
-                        {currentMapping && (
-                          <div className="mt-3 flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded">
-                            <CheckCircle className="h-4 w-4 text-green-600" />
-                            <span className="text-sm text-green-800 dark:text-green-200">
-                              Mappé vers : <strong>{currentMapping.acfFieldLabel}</strong>
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteMapping(currentMapping.id)}
-                              className="ml-auto"
-                              data-testid={`button-delete-mapping-${articleField.key}`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        )}
                       </div>
+                      
+                      {suggestion && !currentMapping && (
+                        <div className="p-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-yellow-600 flex-shrink-0" />
+                          <span className="text-sm text-yellow-800 dark:text-yellow-200 flex-1">
+                            Suggéré : <strong>{suggestion.label}</strong>
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSaveMapping(acfField.key, acfField.label, suggestion.key)}
+                            data-testid={`button-apply-suggestion-${acfField.key}`}
+                          >
+                            Appliquer
+                          </Button>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-2">
+                        <Label className="text-sm whitespace-nowrap">Champ article :</Label>
+                        <Select
+                          value={currentMapping?.articleField || ""}
+                          onValueChange={(value) => {
+                            handleSaveMapping(acfField.key, acfField.label, value);
+                          }}
+                        >
+                          <SelectTrigger className="flex-1" data-testid={`select-article-field-${acfField.key}`}>
+                            <SelectValue placeholder="Sélectionner un champ..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableArticleFields.map((field) => (
+                              <SelectItem key={field.key} value={field.key}>
+                                {field.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {currentMapping && (
+                        <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded">
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                          <span className="text-sm text-green-800 dark:text-green-200 flex-1">
+                            ✓ Mappé vers <strong>{availableArticleFields.find(f => f.key === currentMapping.articleField)?.label}</strong>
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteMapping(currentMapping.id)}
+                            data-testid={`button-delete-mapping-${acfField.key}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
