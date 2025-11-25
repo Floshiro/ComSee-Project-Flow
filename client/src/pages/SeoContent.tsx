@@ -2192,7 +2192,9 @@ function AcfMappingTab({ clientId }: { clientId: number }) {
                           <SelectContent>
                             {availableArticleFields.map((field) => (
                               <SelectItem key={field.key} value={field.key}>
-                                {field.label}
+                                <div className="flex items-center gap-2">
+                                  <span>{field.label}</span>
+                                </div>
                               </SelectItem>
                             ))}
                           </SelectContent>

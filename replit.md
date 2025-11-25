@@ -9,6 +9,13 @@ Language: French interface required
 Demo mode: Application must work immediately without authentication barriers
 Product management: Products do not need price fields
 Client management: Clients represent enterprises/companies, not individual users
+ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
+
+## Recent Implementation Updates (Nov 25, 2025)
+- **Mapping ACF Restructured**: UI now shows ALL ACF fields from imported WordPress JSON (not limited to 4 fixed fields)
+- **Auto-Mapping on Article Generation**: When an article is generated, it's automatically populated with ACF values based on the configured mapping
+- **Pre-mapped for Publishing**: Generated articles have acfValues pre-filled, requiring no additional setup before publishing to WordPress
+- **Flexible Configuration**: Each project can have its own ACF mapping configuration per client
 
 ## System Architecture
 ### UI/UX Decisions
@@ -37,7 +44,7 @@ Client management: Clients represent enterprises/companies, not individual users
     - **Secure Vault**: Encrypted credentials storage (AES-256-GCM) with admin-only access, PIN verification, and audit logging.
     - **Email-to-Task Integration**: Automatic conversion of incoming emails into tasks via Make.com webhooks with HMAC SHA256 security and deduplication.
     - **WordPress Publication**: Manual WordPress publication workflow with Advanced Custom Fields (ACF) support, allowing admin configuration before publishing.
-    - **ACF Field Mapping**: Visual wireframe/mapping interface allowing admins to configure which article fields (title, content, meta description) map to which ACF custom fields in WordPress. Supports per-client configuration with drag-and-drop field assignment. Ensures proper data structure when publishing to WordPress with custom post types.
+    - **ACF Field Mapping**: Dynamic interface showing ALL ACF fields from the imported WordPress JSON file. Allows admins to map each ACF field to an article field (title, meta title, meta description, content). Auto-generated articles are automatically pre-mapped with configured ACF values - making them ready to publish without additional configuration.
     - **SEO Content Calendar**: Editable planning grid for Gold/Platinum clients showing months across columns and clients in rows. Features inline text editing with 500ms debounce auto-save, atomic mutation handling to prevent race conditions, and automatic flush of pending edits on year changes or navigation. Built with React Query for optimistic updates and reliable data persistence.
     - **SEO Tools Hub**: Centralized dashboard for SEO tools including:
         - **Articles Generator**: AI-powered article generation with keyword targeting, idea generation, and full HTML content creation

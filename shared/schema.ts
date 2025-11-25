@@ -783,6 +783,7 @@ export const seoArticles = pgTable("seo_articles", {
   content: text("content").notNull(), // Full HTML content with H1/H2/H3 structure
   imageUrl: text("image_url"), // AI-generated image URL
   imagePrompt: text("image_prompt"), // Prompt used for image generation
+  acfValues: jsonb("acf_values"), // Pre-mapped ACF field values for WordPress publication
   status: varchar("status").notNull().default("proposed"), // proposed, sent, validated, published, rejected
   wordpressPostId: integer("wordpress_post_id"), // ID of published post on WordPress
   wordpressUrl: text("wordpress_url"), // URL of published post

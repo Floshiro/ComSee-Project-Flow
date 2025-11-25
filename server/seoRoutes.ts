@@ -369,7 +369,29 @@ async function generateCompleteArticle(idea: any) {
       }
     }
 
-    // Save to database
+    // Fetch ACF field mappings for this client
+    const acfMappings = await db
+      .select()
+      .from(acfFieldMappings)
+      .where(eq(acfFieldMappings.clientId, idea.clientId));
+
+    // Build ACF values by mapping article fields to ACF fields
+    const acfValues: Record<string, any> = {};
+    const articleData = {
+      title: article.title,
+      metaTitle: article.metaTitle,
+      metaDescription: article.metaDescription,
+      content: article.content,
+    };
+
+    for (const mapping of acfMappings) {
+      const articleValue = (articleData as any)[mapping.articleField];
+      if (articleValue) {
+        acfValues[mapping.acfFieldKey] = articleValue;
+      }
+    }
+
+    // Save to database with pre-mapped ACF values
     const [seoArticle] = await db
       .insert(seoArticles)
       .values({
@@ -382,15 +404,16 @@ async function generateCompleteArticle(idea: any) {
         content: article.content,
         imageUrl: imageUrl,
         imagePrompt: article.imagePrompt,
+        acfValues: Object.keys(acfValues).length > 0 ? acfValues : null,
         status: "validated",
         validatedAt: new Date(),
       })
       .returning();
 
-    console.log("Article generated successfully:", seoArticle.id);
+    console.log("Article generated successfully with pre-mapped ACF values:", seoArticle.id);
 
     // Note: Manual publication is now required via the "Publier" button
-    // This allows admins to configure ACF fields before publishing
+    // Article already has pre-mapped ACF values and is ready to publish
   } catch (error) {
     console.error("Error in generateCompleteArticle:", error);
   }
@@ -766,7 +789,7 @@ router.delete("/acf-field-mappings/:id", async (req, res) => {
 router.post("/articles/:id/publish", async (req, res) => {
   try {
     const articleId = parseInt(req.params.id);
-    const { acfValues } = req.body; // ACF field values from the form
+    const { acfValues: formAcfValues } = req.body; // ACF field values from the form (optional overrides)
 
     // Get article
     const [article] = await db
@@ -792,6 +815,12 @@ router.post("/articles/:id/publish", async (req, res) => {
       return res.status(400).json({ error: "Identifiants WordPress non configurés pour ce client" });
     }
 
+    // Use pre-mapped ACF values from article, allow form overrides
+    const finalAcfValues = {
+      ...(article.acfValues || {}),
+      ...(formAcfValues || {}),
+    };
+
     // Publish to WordPress with ACF fields
     const wpPost = await wordpressService.publishArticle(
       wpCreds,
@@ -800,7 +829,7 @@ router.post("/articles/:id/publish", async (req, res) => {
       article.metaTitle,
       article.metaDescription,
       article.imageUrl || undefined,
-      acfValues || undefined
+      Object.keys(finalAcfValues).length > 0 ? finalAcfValues : undefined
     );
 
     // Update article with WordPress info
