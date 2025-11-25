@@ -11,6 +11,31 @@ export interface WordPressCredentials {
 }
 
 export class WordPressService {
+  // Mapping from ACF field keys to field names (for WordPress REST API)
+  private acfFieldNameMapping: Record<string, string> = {
+    'field_article_title_flotacion': 'titre_h1_article_flottaison',
+    'field_article_resumen_seo': 'article_resume_seo',
+    'field_article_titulo_bloque_1': 'titre_bloc_1',
+    'field_article_parrafo_bloque_1': 'paragraphe_bloc_1_article',
+    'field_article_titulo_respuesta': 'titre_reponse_auxiliaire',
+    'field_article_parrafo_respuesta': 'paragraphes_reponse_auxiliaire',
+    'field_article_titulo_final': 'titre_bloc_final',
+    'field_article_parrafo_final': 'paragraphe_bloc_final',
+  };
+
+  // Transform ACF values from keys to names
+  private transformAcfKeysToNames(acfValues: Record<string, any>): Record<string, any> {
+    const transformed: Record<string, any> = {};
+    for (const [key, value] of Object.entries(acfValues)) {
+      const fieldName = this.acfFieldNameMapping[key] || key;
+      transformed[fieldName] = value;
+      if (fieldName !== key) {
+        console.log(`  Mapped ACF key ${key} → name ${fieldName}`);
+      }
+    }
+    return transformed;
+  }
+
   // Publish article to WordPress using REST API
   async publishArticle(
     credentials: WordPressCredentials,
@@ -74,7 +99,9 @@ export class WordPressService {
       // Update ACF fields AFTER post creation (if ACF values provided)
       if (acfValues && Object.keys(acfValues).length > 0) {
         try {
-          await this.updateAcfFields(credentials, post.id, acfValues);
+          // Transform ACF keys to names before sending to WordPress
+          const transformedAcfValues = this.transformAcfKeysToNames(acfValues);
+          await this.updateAcfFields(credentials, post.id, transformedAcfValues);
         } catch (acfError) {
           console.error("Error updating ACF fields:", acfError);
           // Continue even if ACF update fails - post was created
@@ -127,12 +154,15 @@ export class WordPressService {
     auth: string
   ): Promise<void> {
     try {
+      // NOTE: acfValues uses ACF field KEYS, but WordPress REST expects field NAMES
+      // This method tries both approaches
+      
       const updateUrl = `${siteUrl}/wp-json/wp/v2/posts/${postId}`;
       
-      // Approach 1a: Send ACF fields directly at post level
+      // Approach 1a: Send ACF fields directly at post level (using keys as-is)
       const updateData: any = { ...acfValues };
       
-      console.log(`[Approach 1a] Sending ACF fields at post level...`);
+      console.log(`[Approach 1a] Sending ACF fields at post level (using keys)...`);
       let response = await fetch(updateUrl, {
         method: "POST",
         headers: {
@@ -147,7 +177,7 @@ export class WordPressService {
         return;
       }
       
-      // Approach 1b: Send within an 'acf' object
+      // Approach 1b: Send within an 'acf' object (nested)
       console.log(`[Approach 1b] Sending ACF fields within 'acf' object...`);
       const updateDataWithAcfObject: any = { acf: acfValues };
       
@@ -178,25 +208,58 @@ export class WordPressService {
     auth: string
   ): Promise<void> {
     try {
-      // Try ACF v3 endpoint
-      const acfUrl = `${siteUrl}/wp-json/acf/v3/posts/${postId}`;
+      // Try ACF Pro REST API endpoint patterns
       
-      console.log(`[Approach 2] Trying ACF v3 endpoint...`);
-      
-      const response = await fetch(acfUrl, {
+      // Pattern 1: /wp-json/acf/v3/posts/{postId}
+      console.log(`[Approach 2a] Trying ACF v3 POST endpoint...`);
+      let response = await fetch(`${siteUrl}/wp-json/acf/v3/posts/${postId}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Basic ${auth}`,
         },
-        body: JSON.stringify({ acf: acfValues }),
+        body: JSON.stringify(acfValues),
       });
       
       if (response.ok) {
-        console.log(`✓ [Approach 2] Successfully updated via ACF v3 endpoint`);
-      } else {
-        console.warn(`✗ [Approach 2] ACF v3 endpoint returned: ${response.status}`);
+        console.log(`✓ [Approach 2a] Successfully updated via ACF v3 POST`);
+        return;
       }
+      
+      // Pattern 2: /wp-json/acf/v3/posts/{postId} with PUT
+      console.log(`[Approach 2b] Trying ACF v3 PUT endpoint...`);
+      response = await fetch(`${siteUrl}/wp-json/acf/v3/posts/${postId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Basic ${auth}`,
+        },
+        body: JSON.stringify(acfValues),
+      });
+      
+      if (response.ok) {
+        console.log(`✓ [Approach 2b] Successfully updated via ACF v3 PUT`);
+        return;
+      }
+      
+      // Pattern 3: Try updating individual fields via ACF endpoint
+      console.log(`[Approach 2c] Trying individual field updates via ACF...`);
+      for (const [fieldName, fieldValue] of Object.entries(acfValues)) {
+        const fieldUrl = `${siteUrl}/wp-json/acf/v3/posts/${postId}/${fieldName}`;
+        const fieldResponse = await fetch(fieldUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Basic ${auth}`,
+          },
+          body: JSON.stringify(fieldValue),
+        });
+        
+        if (fieldResponse.ok) {
+          console.log(`  ✓ Updated field ${fieldName}`);
+        }
+      }
+      
     } catch (error) {
       console.warn(`Approach 2 failed:`, error instanceof Error ? error.message : String(error));
     }
