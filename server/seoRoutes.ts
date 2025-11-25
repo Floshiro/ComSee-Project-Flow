@@ -347,48 +347,61 @@ function extractContentSections(content: string) {
   let currentSection: { level: number; title: string; paragraphs: string[] } | null = null;
   let currentParagraph = '';
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const trimmed = line.trim();
     
-    // Check if line is a heading
+    // Check if line is a heading (H2 or higher for sectioning)
     const headingMatch = trimmed.match(/^(#+)\s+(.+)$/);
     if (headingMatch) {
-      // Save previous section if exists
-      if (currentSection) {
-        if (currentParagraph.trim()) {
-          currentSection.paragraphs.push(currentParagraph.trim());
-        }
-        sections.push(currentSection);
-      }
-      
-      // Start new section
       const level = headingMatch[1].length;
-      const title = headingMatch[2];
-      currentSection = { level, title, paragraphs: [] };
-      currentParagraph = '';
-    } else if (trimmed && currentSection) {
-      // Accumulate paragraph lines
-      if (currentParagraph) {
-        currentParagraph += ' ' + trimmed;
-      } else {
-        currentParagraph = trimmed;
+      
+      // Only create sections from H2 onwards (skip H1)
+      if (level >= 2) {
+        // Save previous section if exists
+        if (currentSection) {
+          if (currentParagraph.trim()) {
+            currentSection.paragraphs.push(currentParagraph.trim());
+          }
+          sections.push(currentSection);
+        }
+        
+        // Start new section
+        const title = headingMatch[2];
+        currentSection = { level, title, paragraphs: [] };
+        currentParagraph = '';
       }
-    } else if (!trimmed && currentParagraph && currentSection) {
-      // Empty line signals end of paragraph
-      if (currentParagraph.trim()) {
+    } else if (trimmed) {
+      // Non-empty content line
+      if (currentSection) {
+        // Add to current paragraph
+        if (currentParagraph) {
+          currentParagraph += '\n' + trimmed;
+        } else {
+          currentParagraph = trimmed;
+        }
+      }
+    } else if (currentParagraph) {
+      // Empty line: save current paragraph if exists
+      if (currentSection && currentParagraph.trim()) {
         currentSection.paragraphs.push(currentParagraph.trim());
+        currentParagraph = '';
       }
-      currentParagraph = '';
     }
   }
 
-  // Save last section
+  // Save last section and paragraph
   if (currentSection) {
     if (currentParagraph.trim()) {
       currentSection.paragraphs.push(currentParagraph.trim());
     }
     sections.push(currentSection);
   }
+
+  console.log(`Extracted ${sections.length} sections from content`);
+  sections.forEach((s, i) => {
+    console.log(`  Section ${i + 1}: "${s.title}" with ${s.paragraphs.length} paragraphs`);
+  });
 
   return sections;
 }
@@ -428,54 +441,32 @@ async function generateCompleteArticle(idea: any) {
       .from(acfFieldMappings)
       .where(eq(acfFieldMappings.clientId, idea.clientId));
 
-    // Build ACF values by intelligently mapping content sections to ACF fields
+    // Build ACF values by directly mapping article fields to ACF fields
     const acfValues: Record<string, any> = {};
     
-    // First, handle standard fields (title, metaTitle, metaDescription)
-    const standardData = {
-      title: article.title,
-      metaTitle: article.metaTitle,
-      metaDescription: article.metaDescription,
-    };
-
-    // Extract content sections for mapping
-    const sections = extractContentSections(article.content);
+    // Map each ACF field based on the configured article field
+    for (const mapping of acfMappings) {
+      const articleField = mapping.articleField;
+      let value = '';
+      
+      // Get value from article based on field type
+      if (articleField === 'title') {
+        value = article.title;
+      } else if (articleField === 'metaTitle') {
+        value = article.metaTitle;
+      } else if (articleField === 'metaDescription') {
+        value = article.metaDescription;
+      } else if (articleField === 'content') {
+        value = article.content;
+      }
+      
+      // Store in ACF values if not empty
+      if (value) {
+        acfValues[mapping.acfFieldKey] = value;
+      }
+    }
     
-    // Separate mappings by type
-    const titleMappings = acfMappings.filter(m => m.articleField === 'title');
-    const contentMappings = acfMappings.filter(m => m.articleField === 'content');
-    const otherMappings = acfMappings.filter(m => m.articleField !== 'title' && m.articleField !== 'content');
-
-    // Map standard fields
-    for (const mapping of otherMappings) {
-      const articleValue = (standardData as any)[mapping.articleField];
-      if (articleValue) {
-        acfValues[mapping.acfFieldKey] = articleValue;
-      }
-    }
-
-    // Map titles from sections
-    for (let i = 0; i < titleMappings.length && i < sections.length; i++) {
-      acfValues[titleMappings[i].acfFieldKey] = sections[i].title;
-    }
-
-    // Map content (paragraphs) from sections
-    for (let i = 0; i < contentMappings.length && i < sections.length; i++) {
-      // Combine all paragraphs from this section
-      acfValues[contentMappings[i].acfFieldKey] = sections[i].paragraphs.join('\n\n');
-    }
-
-    // If no sections found, fallback to standard mapping
-    if (sections.length === 0) {
-      for (const mapping of acfMappings) {
-        const articleValue = (standardData as any)[mapping.articleField];
-        if (mapping.articleField === 'content') {
-          acfValues[mapping.acfFieldKey] = article.content;
-        } else if (articleValue) {
-          acfValues[mapping.acfFieldKey] = articleValue;
-        }
-      }
-    }
+    console.log(`Mapped ${Object.keys(acfValues).length} ACF fields for article`);
 
     // Save to database with pre-mapped ACF values
     const [seoArticle] = await db
