@@ -1484,9 +1484,9 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
   const [publishingArticle, setPublishingArticle] = useState<any>(null);
   const [acfValues, setAcfValues] = useState<Record<string, any>>({});
 
-  // Fetch ACF configuration
-  const { data: acfConfig } = useQuery<{ fields: any }>({
-    queryKey: [`/api/seo/acf-config/${clientId}`],
+  // Fetch ACF field mappings for this client
+  const { data: acfMappings = [] } = useQuery<any[]>({
+    queryKey: [`/api/seo/acf-field-mappings/${clientId}`],
     enabled: !!clientId,
   });
 
@@ -1509,7 +1509,22 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
 
   const openPublishModal = (article: any) => {
     setPublishingArticle(article);
-    setAcfValues({});
+    
+    // Pre-fill ACF values based on mappings
+    const prefilledValues: Record<string, any> = {};
+    acfMappings.forEach((mapping: any) => {
+      if (mapping.article_field === 'title') {
+        prefilledValues[mapping.acf_field_key] = article.title;
+      } else if (mapping.article_field === 'metaTitle') {
+        prefilledValues[mapping.acf_field_key] = article.metaTitle;
+      } else if (mapping.article_field === 'metaDescription') {
+        prefilledValues[mapping.acf_field_key] = article.metaDescription;
+      } else if (mapping.article_field === 'content') {
+        prefilledValues[mapping.acf_field_key] = article.content;
+      }
+    });
+    
+    setAcfValues(prefilledValues);
   };
 
   const confirmPublish = () => {
@@ -1764,58 +1779,47 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
           <DialogHeader>
             <DialogTitle>Publier sur WordPress</DialogTitle>
             <DialogDescription>
-              Configurez les champs ACF avant de publier l'article
+              Les champs ACF sont automatiquement remplis avec les données de l'article
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
-            {acfConfig?.fields && (
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold">Champs personnalisés ACF</h4>
-                {(() => {
-                  const fields = acfConfig.fields;
-                  if (Array.isArray(fields)) {
-                    return fields.flatMap((group: any) => 
-                      group.fields?.map((field: any) => (
-                        <div key={field.key}>
-                          <Label htmlFor={`acf-${field.key}`}>
-                            {field.label}
-                            {field.required === 1 && <span className="text-red-500 ml-1">*</span>}
-                          </Label>
-                          {field.type === "textarea" ? (
-                            <Textarea
-                              id={`acf-${field.key}`}
-                              value={acfValues[field.key] || ""}
-                              onChange={(e) => setAcfValues({ ...acfValues, [field.key]: e.target.value })}
-                              placeholder={field.instructions || ""}
-                              data-testid={`input-acf-${field.key}`}
-                            />
-                          ) : (
-                            <Input
-                              id={`acf-${field.key}`}
-                              type={field.type === "url" ? "url" : "text"}
-                              value={acfValues[field.key] || ""}
-                              onChange={(e) => setAcfValues({ ...acfValues, [field.key]: e.target.value })}
-                              placeholder={field.instructions || ""}
-                              data-testid={`input-acf-${field.key}`}
-                            />
-                          )}
-                          {field.instructions && (
-                            <p className="text-xs text-muted-foreground mt-1">{field.instructions}</p>
-                          )}
-                        </div>
-                      )) || []
-                    );
-                  }
-                  return null;
-                })()}
+            {acfMappings.length > 0 ? (
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold">Champs ACF mappés</h4>
+                {acfMappings.map((mapping: any) => (
+                  <div key={mapping.id} className="space-y-2">
+                    <Label htmlFor={`acf-${mapping.acf_field_key}`}>
+                      {mapping.acf_field_label}
+                      <span className="text-xs text-muted-foreground ml-2">
+                        ({mapping.article_field})
+                      </span>
+                    </Label>
+                    {mapping.article_field === 'content' ? (
+                      <Textarea
+                        id={`acf-${mapping.acf_field_key}`}
+                        value={acfValues[mapping.acf_field_key] || ""}
+                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acf_field_key]: e.target.value })}
+                        rows={6}
+                        className="font-mono text-sm"
+                        data-testid={`input-acf-${mapping.acf_field_key}`}
+                      />
+                    ) : (
+                      <Input
+                        id={`acf-${mapping.acf_field_key}`}
+                        value={acfValues[mapping.acf_field_key] || ""}
+                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acf_field_key]: e.target.value })}
+                        data-testid={`input-acf-${mapping.acf_field_key}`}
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
-            )}
-
-            {!acfConfig?.fields && (
+            ) : (
               <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">
                 <p className="text-sm text-muted-foreground text-center">
-                  Aucune configuration ACF. L'article sera publié sans champs personnalisés.
+                  Aucun mapping ACF configuré. <br />
+                  L'article sera publié avec le titre et la description standards.
                 </p>
               </div>
             )}
