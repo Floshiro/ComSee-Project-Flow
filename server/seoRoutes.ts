@@ -340,6 +340,59 @@ router.get("/ideas/:id/validate", async (req, res) => {
   }
 });
 
+// Helper function to extract sections from markdown content
+function extractContentSections(content: string) {
+  const sections: { level: number; title: string; paragraphs: string[] }[] = [];
+  const lines = content.split('\n');
+  let currentSection: { level: number; title: string; paragraphs: string[] } | null = null;
+  let currentParagraph = '';
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    
+    // Check if line is a heading
+    const headingMatch = trimmed.match(/^(#+)\s+(.+)$/);
+    if (headingMatch) {
+      // Save previous section if exists
+      if (currentSection) {
+        if (currentParagraph.trim()) {
+          currentSection.paragraphs.push(currentParagraph.trim());
+        }
+        sections.push(currentSection);
+      }
+      
+      // Start new section
+      const level = headingMatch[1].length;
+      const title = headingMatch[2];
+      currentSection = { level, title, paragraphs: [] };
+      currentParagraph = '';
+    } else if (trimmed && currentSection) {
+      // Accumulate paragraph lines
+      if (currentParagraph) {
+        currentParagraph += ' ' + trimmed;
+      } else {
+        currentParagraph = trimmed;
+      }
+    } else if (!trimmed && currentParagraph && currentSection) {
+      // Empty line signals end of paragraph
+      if (currentParagraph.trim()) {
+        currentSection.paragraphs.push(currentParagraph.trim());
+      }
+      currentParagraph = '';
+    }
+  }
+
+  // Save last section
+  if (currentSection) {
+    if (currentParagraph.trim()) {
+      currentSection.paragraphs.push(currentParagraph.trim());
+    }
+    sections.push(currentSection);
+  }
+
+  return sections;
+}
+
 // Background function to generate complete article
 async function generateCompleteArticle(idea: any) {
   try {
@@ -375,19 +428,52 @@ async function generateCompleteArticle(idea: any) {
       .from(acfFieldMappings)
       .where(eq(acfFieldMappings.clientId, idea.clientId));
 
-    // Build ACF values by mapping article fields to ACF fields
+    // Build ACF values by intelligently mapping content sections to ACF fields
     const acfValues: Record<string, any> = {};
-    const articleData = {
+    
+    // First, handle standard fields (title, metaTitle, metaDescription)
+    const standardData = {
       title: article.title,
       metaTitle: article.metaTitle,
       metaDescription: article.metaDescription,
-      content: article.content,
     };
 
-    for (const mapping of acfMappings) {
-      const articleValue = (articleData as any)[mapping.articleField];
+    // Extract content sections for mapping
+    const sections = extractContentSections(article.content);
+    
+    // Separate mappings by type
+    const titleMappings = acfMappings.filter(m => m.articleField === 'title');
+    const contentMappings = acfMappings.filter(m => m.articleField === 'content');
+    const otherMappings = acfMappings.filter(m => m.articleField !== 'title' && m.articleField !== 'content');
+
+    // Map standard fields
+    for (const mapping of otherMappings) {
+      const articleValue = (standardData as any)[mapping.articleField];
       if (articleValue) {
         acfValues[mapping.acfFieldKey] = articleValue;
+      }
+    }
+
+    // Map titles from sections
+    for (let i = 0; i < titleMappings.length && i < sections.length; i++) {
+      acfValues[titleMappings[i].acfFieldKey] = sections[i].title;
+    }
+
+    // Map content (paragraphs) from sections
+    for (let i = 0; i < contentMappings.length && i < sections.length; i++) {
+      // Combine all paragraphs from this section
+      acfValues[contentMappings[i].acfFieldKey] = sections[i].paragraphs.join('\n\n');
+    }
+
+    // If no sections found, fallback to standard mapping
+    if (sections.length === 0) {
+      for (const mapping of acfMappings) {
+        const articleValue = (standardData as any)[mapping.articleField];
+        if (mapping.articleField === 'content') {
+          acfValues[mapping.acfFieldKey] = article.content;
+        } else if (articleValue) {
+          acfValues[mapping.acfFieldKey] = articleValue;
+        }
       }
     }
 
