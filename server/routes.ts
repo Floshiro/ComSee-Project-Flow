@@ -155,8 +155,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Space routes
   app.get('/api/spaces', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? null : (req.session?.userId || "demo-user");
-      const spaces = userId ? await storage.getSpaces(userId) : await storage.getSpaces("admin-user");
+      const userId = req.session?.userId || "demo-user";
+      const isAdmin = req.session?.userRole === 'admin';
+      const spaces = await storage.getSpaces(userId, isAdmin);
       res.json(spaces);
     } catch (error) {
       console.error("Error fetching spaces:", error);
@@ -221,8 +222,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Project routes
   app.get('/api/projects', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? null : (req.session?.userId || "demo-user");
-      const projects = userId ? await storage.getProjects(userId) : await storage.getProjects("admin-user");
+      const userId = req.session?.userId || "demo-user";
+      const isAdmin = req.session?.userRole === 'admin';
+      const projects = await storage.getProjects(userId, isAdmin);
       res.json(projects);
     } catch (error) {
       console.error("Error fetching projects:", error);
@@ -337,9 +339,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Project Template routes
   app.get('/api/project-templates', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? "admin-user" : (req.session?.userId || "demo-user");
-      console.log("Getting project templates for", userId);
-      const templates = await storage.getProjectTemplates(userId);
+      const userId = req.session?.userId || "demo-user";
+      const isAdmin = req.session?.userRole === 'admin';
+      console.log("Getting project templates for", userId, "isAdmin:", isAdmin);
+      const templates = await storage.getProjectTemplates(userId, isAdmin);
       console.log("Templates found:", templates?.length || 0);
       res.json(templates);
     } catch (error) {
@@ -1737,8 +1740,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client routes
   app.get("/api/clients", simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? "admin-user" : (req.session?.userId || "demo-user");
-      const clients = await storage.getClients(userId);
+      const userId = req.session?.userId || "demo-user";
+      const isAdmin = req.session?.userRole === 'admin';
+      const clients = await storage.getClients(userId, isAdmin);
       res.json(clients);
     } catch (error) {
       console.error("Error fetching clients:", error);
@@ -1799,8 +1803,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client lifecycle routes
   app.get("/api/client-lifecycle", simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? "admin-user" : (req.session?.userId || "demo-user");
-      const lifecycles = await storage.getClientLifecycles(userId);
+      const userId = req.session?.userId || "demo-user";
+      const isAdmin = req.session?.userRole === 'admin';
+      const lifecycles = await storage.getClientLifecycles(isAdmin ? undefined : userId);
       // Fusionner les champs dynamiques avec les champs standards
       const mergedLifecycles = lifecycles.map(lifecycle => {
         if (lifecycle.dynamicFields && typeof lifecycle.dynamicFields === 'object') {
@@ -2053,8 +2058,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Product routes
   app.get("/api/products", simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? "admin-user" : (req.session?.userId || "demo-user");
-      const products = await storage.getProducts(userId);
+      const userId = req.session?.userId || "demo-user";
+      const isAdmin = req.session?.userRole === 'admin';
+      const products = await storage.getProducts(userId, isAdmin);
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
@@ -2313,7 +2319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Team invitations
   app.get('/api/team/invitations', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = req.session?.userRole === 'admin' ? "admin-user" : (req.session?.userId || "demo-user");
+      const userId = req.session?.userId || "demo-user";
       const invitations = await storage.getTeamInvitations(userId);
       res.json(invitations);
     } catch (error) {

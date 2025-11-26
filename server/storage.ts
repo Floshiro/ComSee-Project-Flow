@@ -100,7 +100,7 @@ export interface IStorage {
   deleteTeamInvitation(id: number): Promise<void>;
   
   // Space operations
-  getSpaces(userId: string): Promise<Space[]>;
+  getSpaces(userId: string, isAdmin?: boolean): Promise<Space[]>;
   getSpace(id: number): Promise<Space | undefined>;
   getSpaceWithProjects(id: number): Promise<SpaceWithProjects | undefined>;
   createSpace(space: InsertSpace): Promise<Space>;
@@ -108,7 +108,7 @@ export interface IStorage {
   deleteSpace(id: number): Promise<void>;
   
   // Project operations
-  getProjects(userId: string): Promise<Project[]>;
+  getProjects(userId: string, isAdmin?: boolean): Promise<Project[]>;
   getProject(id: number): Promise<Project | undefined>;
   getProjectWithClient(id: number): Promise<ProjectWithClient | undefined>;
   createProject(project: InsertProject): Promise<Project>;
@@ -167,7 +167,7 @@ export interface IStorage {
   createActivity(activity: InsertActivity): Promise<Activity>;
   
   // Client operations
-  getClients(userId: string): Promise<Client[]>;
+  getClients(userId: string, isAdmin?: boolean): Promise<Client[]>;
   getClient(id: number): Promise<Client | undefined>;
   getClientWithProducts(id: number): Promise<ClientWithProducts | undefined>;
   getClientWithProjects(id: number): Promise<ClientWithProjects | undefined>;
@@ -176,7 +176,7 @@ export interface IStorage {
   deleteClient(id: number): Promise<void>;
   
   // Product operations
-  getProducts(userId: string): Promise<Product[]>;
+  getProducts(userId: string, isAdmin?: boolean): Promise<Product[]>;
   getProduct(id: number): Promise<Product | undefined>;
   getProductWithClients(id: number): Promise<ProductWithClients | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;

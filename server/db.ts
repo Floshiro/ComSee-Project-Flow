@@ -117,7 +117,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Space operations
-  async getSpaces(userId: string): Promise<Space[]> {
+  async getSpaces(userId: string, isAdmin: boolean = false): Promise<Space[]> {
+    if (isAdmin) {
+      return await db.select().from(schema.spaces);
+    }
     return await db.select().from(schema.spaces).where(eq(schema.spaces.ownerId, userId));
   }
 
@@ -160,7 +163,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Project operations
-  async getProjects(userId: string): Promise<Project[]> {
+  async getProjects(userId: string, isAdmin: boolean = false): Promise<Project[]> {
+    if (isAdmin) {
+      return await db.select().from(schema.projects);
+    }
     return await db.select().from(schema.projects).where(eq(schema.projects.ownerId, userId));
   }
 
@@ -520,7 +526,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Client operations
-  async getClients(userId: string): Promise<Client[]> {
+  async getClients(userId: string, isAdmin: boolean = false): Promise<Client[]> {
+    // Clients are always visible to everyone (no ownerId filter)
     return await db.select().from(schema.clients);
   }
 
@@ -575,8 +582,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Client lifecycle operations
-  async getClientLifecycles(ownerId: string): Promise<any[]> {
-    const results = await db
+  async getClientLifecycles(ownerId?: string): Promise<any[]> {
+    let query = db
       .select({
         lifecycle: schema.clientLifecycle,
         client: {
@@ -586,9 +593,12 @@ export class DatabaseStorage implements IStorage {
         }
       })
       .from(schema.clientLifecycle)
-      .leftJoin(schema.clients, eq(schema.clientLifecycle.clientId, schema.clients.id))
-      .where(eq(schema.clientLifecycle.ownerId, ownerId))
-      .orderBy(schema.clientLifecycle.updatedAt);
+      .leftJoin(schema.clients, eq(schema.clientLifecycle.clientId, schema.clients.id));
+    
+    // If ownerId is provided, filter by it. Otherwise, return all (admin mode)
+    const results = ownerId 
+      ? await query.where(eq(schema.clientLifecycle.ownerId, ownerId)).orderBy(schema.clientLifecycle.updatedAt)
+      : await query.orderBy(schema.clientLifecycle.updatedAt);
 
     return results.map(result => ({
       ...result.lifecycle,
@@ -648,7 +658,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Product operations
-  async getProducts(userId: string): Promise<Product[]> {
+  async getProducts(userId: string, isAdmin: boolean = false): Promise<Product[]> {
+    if (isAdmin) {
+      return await db.select().from(schema.products);
+    }
     return await db.select().from(schema.products).where(eq(schema.products.ownerId, userId));
   }
 
@@ -851,7 +864,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Project Template operations
-  async getProjectTemplates(userId: string): Promise<ProjectTemplate[]> {
+  async getProjectTemplates(userId: string, isAdmin: boolean = false): Promise<ProjectTemplate[]> {
+    if (isAdmin) {
+      return await db.select().from(schema.projectTemplates);
+    }
     return await db.select().from(schema.projectTemplates).where(eq(schema.projectTemplates.ownerId, userId));
   }
 
