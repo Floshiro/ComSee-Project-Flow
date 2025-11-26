@@ -100,6 +100,10 @@ export function Sidebar({ currentPath }: SidebarProps) {
   // We just separate root items and sections here
   const rootItems = menuItems.filter(item => item.type === "link");
   const sections = menuItems.filter(item => item.type === "section");
+  
+  // Debug logging
+  console.log("Sidebar - menuItems:", menuItems);
+  console.log("Sidebar - rootItems:", rootItems.length, "sections:", sections.length);
 
   const toggleSpaceExpansion = (spaceId: number) => {
     setExpandedSpaces(prev => {
