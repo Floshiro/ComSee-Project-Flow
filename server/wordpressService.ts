@@ -158,63 +158,59 @@ export class WordPressService {
     try {
       const updateUrl = `${siteUrl}/wp-json/wp/v2/posts/${postId}`;
       
-      // Approach 1a: Send ACF fields directly at post level
-      const updateData: any = { ...acfValues };
-      
-      console.log(`[Approach 1a] Sending ACF fields at post level...`);
-      console.log(`  Fields:`, Object.keys(updateData));
+      // Approach 1a: Try PATCH with ACF fields at post level
+      console.log(`[Approach 1a] Trying PATCH with ACF fields...`);
+      console.log(`  Fields:`, Object.keys(acfValues));
       let response = await fetch(updateUrl, {
-        method: "POST",
+        method: "PATCH",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Basic ${auth}`,
         },
-        body: JSON.stringify(updateData),
+        body: JSON.stringify(acfValues),
       });
       
       const responseText = await response.text();
-      console.log(`  Response status: ${response.status}`);
+      console.log(`  PATCH status: ${response.status}`);
       if (responseText) {
         try {
-          console.log(`  Response body:`, JSON.parse(responseText));
+          console.log(`  Response:`, JSON.parse(responseText));
         } catch (e) {
-          console.log(`  Response body (raw):`, responseText);
+          console.log(`  Response (raw):`, responseText.substring(0, 300));
         }
       }
       
       if (response.ok) {
-        console.log(`✓ [Approach 1a] Response OK`);
+        console.log(`✓ [Approach 1a] PATCH succeeded`);
         return;
       }
       
-      // Approach 1b: Send within an 'acf' object (nested)
-      console.log(`[Approach 1b] Sending ACF fields within 'acf' object...`);
-      const updateDataWithAcfObject: any = { acf: acfValues };
-      
+      // Approach 1b: Try PUT with nested acf object
+      console.log(`[Approach 1b] Trying PUT with nested acf object...`);
       response = await fetch(updateUrl, {
-        method: "POST",
+        method: "PUT",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Basic ${auth}`,
         },
-        body: JSON.stringify(updateDataWithAcfObject),
+        body: JSON.stringify({ acf: acfValues }),
       });
       
       const responseText2 = await response.text();
-      console.log(`  Response status: ${response.status}`);
+      console.log(`  PUT status: ${response.status}`);
       if (responseText2) {
         try {
-          console.log(`  Response body:`, JSON.parse(responseText2));
+          console.log(`  Response:`, JSON.parse(responseText2));
         } catch (e) {
-          console.log(`  Response body (raw):`, responseText2);
+          console.log(`  Response (raw):`, responseText2.substring(0, 300));
         }
       }
       
       if (response.ok) {
-        console.log(`✓ [Approach 1b] Response OK`);
+        console.log(`✓ [Approach 1b] PUT succeeded`);
       }
     } catch (error) {
-      console.warn(`Approach 1 failed:`, error instanceof Error ? error.message : String(error));
+      console.warn(`Approach 1 error:`, error instanceof Error ? error.message : String(error));
     }
   }
 
