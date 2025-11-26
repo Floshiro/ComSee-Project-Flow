@@ -153,9 +153,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Space routes
-  app.get('/api/spaces', async (req: any, res) => {
+  app.get('/api/spaces', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
       const spaces = await storage.getSpaces(userId);
       res.json(spaces);
     } catch (error) {
@@ -178,9 +178,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/spaces', async (req: any, res) => {
+  app.post('/api/spaces', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
       const spaceData = insertSpaceSchema.parse({
         ...req.body,
         ownerId: userId,
@@ -219,9 +219,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Project routes
-  app.get('/api/projects', async (req: any, res) => {
+  app.get('/api/projects', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
       const projects = await storage.getProjects(userId);
       res.json(projects);
     } catch (error) {
@@ -244,9 +244,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/projects', async (req: any, res) => {
+  app.post('/api/projects', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
       const projectData = insertProjectSchema.parse({
         ...req.body,
         ownerId: userId,
@@ -271,7 +271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/projects/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = "demo-user";
+      const userId = req.user?.claims?.sub || "demo-user";
       const projectData = insertProjectSchema.partial().parse(req.body);
       
       // Get current project to check if client changed
@@ -335,10 +335,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Project Template routes
-  app.get('/api/project-templates', async (req: any, res) => {
+  app.get('/api/project-templates', simulateDemoSession, async (req: any, res) => {
     try {
-      console.log("Getting project templates for demo-user");
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
+      console.log("Getting project templates for", userId);
       const templates = await storage.getProjectTemplates(userId);
       console.log("Templates found:", templates?.length || 0);
       res.json(templates);
@@ -951,9 +951,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/tasks', async (req: any, res) => {
+  app.post('/api/tasks', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
       const taskData = insertTaskSchema.parse(req.body);
       
       // If task doesn't have a clientId but has a projectId, inherit the project's client
@@ -990,9 +990,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Import tasks from CSV
-  app.post('/api/tasks/import-csv', async (req: any, res) => {
+  app.post('/api/tasks/import-csv', simulateDemoSession, async (req: any, res) => {
     try {
-      const userId = "demo-user";
+      const userId = req.user?.claims?.sub || "demo-user";
       const { csvData, projectId } = req.body;
 
       if (!csvData || !projectId) {
@@ -1255,10 +1255,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/tasks/:id', async (req: any, res) => {
+  app.put('/api/tasks/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = "demo-user"; // Fixed demo user ID
+      const userId = req.user?.claims?.sub || "demo-user";
       const taskData = insertTaskSchema.partial().parse(req.body);
       const task = await storage.updateTask(id, taskData);
       
@@ -1797,9 +1797,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Client lifecycle routes
-  app.get("/api/client-lifecycle", simulateDemoSession, async (req, res) => {
+  app.get("/api/client-lifecycle", simulateDemoSession, async (req: any, res) => {
     try {
-      const lifecycles = await storage.getClientLifecycles("demo-user");
+      const userId = req.user?.claims?.sub || "demo-user";
+      const lifecycles = await storage.getClientLifecycles(userId);
       // Fusionner les champs dynamiques avec les champs standards
       const mergedLifecycles = lifecycles.map(lifecycle => {
         if (lifecycle.dynamicFields && typeof lifecycle.dynamicFields === 'object') {
@@ -1859,8 +1860,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ];
       
       // Séparer les champs connus des champs dynamiques
+      const userId = (req as any).user?.claims?.sub || "demo-user";
       const lifecycleData: any = {
-        ownerId: "demo-user",
+        ownerId: userId,
       };
       const dynamicFields: any = {};
       
@@ -2049,9 +2051,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Product routes
-  app.get("/api/products", async (req, res) => {
+  app.get("/api/products", simulateDemoSession, async (req: any, res) => {
     try {
-      const products = await storage.getProducts("demo-user");
+      const userId = req.user?.claims?.sub || "demo-user";
+      const products = await storage.getProducts(userId);
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
@@ -2308,9 +2311,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Team invitations
-  app.get('/api/team/invitations', async (req, res) => {
+  app.get('/api/team/invitations', simulateDemoSession, async (req: any, res) => {
     try {
-      const invitations = await storage.getTeamInvitations("demo-user");
+      const userId = req.user?.claims?.sub || "demo-user";
+      const invitations = await storage.getTeamInvitations(userId);
       res.json(invitations);
     } catch (error) {
       console.error('Erreur récupération invitations:', error);
