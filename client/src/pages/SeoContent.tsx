@@ -973,9 +973,6 @@ export default function SeoContent() {
                 <TabsTrigger value="articles" data-testid="tab-articles">
                   Articles
                 </TabsTrigger>
-                <TabsTrigger value="mapping" data-testid="tab-mapping">
-                  Mapping ACF
-                </TabsTrigger>
                 <TabsTrigger value="wordpress" data-testid="tab-wordpress">
                   WordPress
                 </TabsTrigger>
@@ -1365,6 +1362,19 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
     },
   });
 
+  const deleteIdeaMutation = useMutation({
+    mutationFn: async (ideaId: number) => {
+      return await apiRequest("DELETE", `/api/seo/ideas/${ideaId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/ideas/client/${clientId}`] });
+      toast({ title: "Idée supprimée avec succès!" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la suppression", variant: "destructive" });
+    },
+  });
+
   return (
     <Card>
       <CardHeader>
@@ -1460,6 +1470,28 @@ function IdeasTab({ clientId, ideas, keywords }: { clientId: number; ideas: any[
                           <Check className="h-4 w-4 mr-2" />
                         )}
                         Valider directement
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => deleteIdeaMutation.mutate(idea.id)}
+                        disabled={deleteIdeaMutation.isPending}
+                        data-testid={`button-delete-idea-${idea.id}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  )}
+                  {idea.status !== "draft" && (
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => deleteIdeaMutation.mutate(idea.id)}
+                        disabled={deleteIdeaMutation.isPending}
+                        data-testid={`button-delete-idea-${idea.id}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>
                   )}
@@ -1557,6 +1589,19 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
     },
     onError: () => {
       toast({ title: "Erreur lors de la modification", variant: "destructive" });
+    },
+  });
+
+  const deleteArticleMutation = useMutation({
+    mutationFn: async (articleId: number) => {
+      return await apiRequest("DELETE", `/api/seo/articles/${articleId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
+      toast({ title: "Article supprimé avec succès!" });
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de la suppression", variant: "destructive" });
     },
   });
 
@@ -1687,6 +1732,15 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                         </a>
                       </Button>
                     )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => deleteArticleMutation.mutate(article.id)}
+                      disabled={deleteArticleMutation.isPending}
+                      data-testid={`button-delete-article-${article.id}`}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
                   </div>
                 </div>
               );
