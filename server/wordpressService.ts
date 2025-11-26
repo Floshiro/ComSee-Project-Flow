@@ -158,8 +158,8 @@ export class WordPressService {
     try {
       const updateUrl = `${siteUrl}/wp-json/wp/v2/posts/${postId}`;
       
-      // Approach 1a: Try PATCH with ACF fields at post level
-      console.log(`[Approach 1a] Trying PATCH with ACF fields...`);
+      // Approach 1a: Try PATCH with ACF fields NESTED under 'acf' key
+      console.log(`[Approach 1a] Trying PATCH with acf nested object...`);
       console.log(`  Fields:`, Object.keys(acfValues));
       let response = await fetch(updateUrl, {
         method: "PATCH",
@@ -167,7 +167,7 @@ export class WordPressService {
           "Content-Type": "application/json",
           "Authorization": `Basic ${auth}`,
         },
-        body: JSON.stringify(acfValues),
+        body: JSON.stringify({ acf: acfValues }),
       });
       
       const responseText = await response.text();
