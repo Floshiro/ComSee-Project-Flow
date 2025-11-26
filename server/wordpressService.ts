@@ -156,15 +156,13 @@ export class WordPressService {
     auth: string
   ): Promise<void> {
     try {
-      // NOTE: acfValues uses ACF field KEYS, but WordPress REST expects field NAMES
-      // This method tries both approaches
-      
       const updateUrl = `${siteUrl}/wp-json/wp/v2/posts/${postId}`;
       
-      // Approach 1a: Send ACF fields directly at post level (using keys as-is)
+      // Approach 1a: Send ACF fields directly at post level
       const updateData: any = { ...acfValues };
       
-      console.log(`[Approach 1a] Sending ACF fields at post level (using keys)...`);
+      console.log(`[Approach 1a] Sending ACF fields at post level...`);
+      console.log(`  Fields:`, Object.keys(updateData));
       let response = await fetch(updateUrl, {
         method: "POST",
         headers: {
@@ -174,8 +172,18 @@ export class WordPressService {
         body: JSON.stringify(updateData),
       });
       
+      const responseText = await response.text();
+      console.log(`  Response status: ${response.status}`);
+      if (responseText) {
+        try {
+          console.log(`  Response body:`, JSON.parse(responseText));
+        } catch (e) {
+          console.log(`  Response body (raw):`, responseText);
+        }
+      }
+      
       if (response.ok) {
-        console.log(`✓ [Approach 1a] Successfully updated via post-level fields`);
+        console.log(`✓ [Approach 1a] Response OK`);
         return;
       }
       
@@ -192,10 +200,18 @@ export class WordPressService {
         body: JSON.stringify(updateDataWithAcfObject),
       });
       
+      const responseText2 = await response.text();
+      console.log(`  Response status: ${response.status}`);
+      if (responseText2) {
+        try {
+          console.log(`  Response body:`, JSON.parse(responseText2));
+        } catch (e) {
+          console.log(`  Response body (raw):`, responseText2);
+        }
+      }
+      
       if (response.ok) {
-        console.log(`✓ [Approach 1b] Successfully updated via acf object`);
-      } else {
-        console.warn(`✗ [Approach 1b] Failed: ${response.status}`);
+        console.log(`✓ [Approach 1b] Response OK`);
       }
     } catch (error) {
       console.warn(`Approach 1 failed:`, error instanceof Error ? error.message : String(error));
@@ -223,6 +239,16 @@ export class WordPressService {
         body: JSON.stringify(acfValues),
       });
       
+      let responseText = await response.text();
+      console.log(`  Response status: ${response.status}`);
+      if (responseText) {
+        try {
+          console.log(`  Response body:`, JSON.parse(responseText));
+        } catch (e) {
+          console.log(`  Response body (raw):`, responseText.substring(0, 500));
+        }
+      }
+      
       if (response.ok) {
         console.log(`✓ [Approach 2a] Successfully updated via ACF v3 POST`);
         return;
@@ -239,27 +265,18 @@ export class WordPressService {
         body: JSON.stringify(acfValues),
       });
       
-      if (response.ok) {
-        console.log(`✓ [Approach 2b] Successfully updated via ACF v3 PUT`);
-        return;
+      responseText = await response.text();
+      console.log(`  Response status: ${response.status}`);
+      if (responseText) {
+        try {
+          console.log(`  Response body:`, JSON.parse(responseText));
+        } catch (e) {
+          console.log(`  Response body (raw):`, responseText.substring(0, 500));
+        }
       }
       
-      // Pattern 3: Try updating individual fields via ACF endpoint
-      console.log(`[Approach 2c] Trying individual field updates via ACF...`);
-      for (const [fieldName, fieldValue] of Object.entries(acfValues)) {
-        const fieldUrl = `${siteUrl}/wp-json/acf/v3/posts/${postId}/${fieldName}`;
-        const fieldResponse = await fetch(fieldUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Basic ${auth}`,
-          },
-          body: JSON.stringify(fieldValue),
-        });
-        
-        if (fieldResponse.ok) {
-          console.log(`  ✓ Updated field ${fieldName}`);
-        }
+      if (response.ok) {
+        console.log(`✓ [Approach 2b] Successfully updated via ACF v3 PUT`);
       }
       
     } catch (error) {
