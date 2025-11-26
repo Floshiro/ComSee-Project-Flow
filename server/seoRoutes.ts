@@ -1026,4 +1026,30 @@ router.post("/calendar/upsert", async (req, res) => {
   }
 });
 
+// ========== DELETE ROUTES ==========
+
+// Delete an article idea
+router.delete("/ideas/:id", async (req, res) => {
+  try {
+    const ideaId = parseInt(req.params.id);
+    await db.delete(articleIdeas).where(eq(articleIdeas.id, ideaId));
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting idea:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression de l'idée" });
+  }
+});
+
+// Delete an article
+router.delete("/articles/:id", async (req, res) => {
+  try {
+    const articleId = parseInt(req.params.id);
+    await db.delete(seoArticles).where(eq(seoArticles.id, articleId));
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting article:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression de l'article" });
+  }
+});
+
 export default router;
