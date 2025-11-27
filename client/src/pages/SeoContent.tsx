@@ -1843,32 +1843,29 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
           </DialogHeader>
           
           <div className="space-y-4">
-            {acfMappings.length > 0 ? (
+            {Object.keys(acfValues).length > 0 ? (
               <div className="space-y-4">
-                <h4 className="text-sm font-semibold">Champs ACF mappés</h4>
-                {acfMappings.map((mapping: any) => (
-                  <div key={mapping.id} className="space-y-2">
-                    <Label htmlFor={`acf-${mapping.acfFieldKey}`}>
-                      {mapping.acfFieldLabel || mapping.acfFieldKey}
-                      <span className="text-xs text-muted-foreground ml-2">
-                        ({mapping.articleField})
-                      </span>
+                <h4 className="text-sm font-semibold">Champs ACF pré-remplis</h4>
+                {Object.entries(acfValues).map(([fieldKey, fieldValue]) => (
+                  <div key={fieldKey} className="space-y-2">
+                    <Label htmlFor={`acf-${fieldKey}`}>
+                      {fieldKey}
                     </Label>
-                    {mapping.articleField === 'content' ? (
+                    {String(fieldValue).length > 200 ? (
                       <Textarea
-                        id={`acf-${mapping.acfFieldKey}`}
-                        value={acfValues[mapping.acfFieldKey] || ""}
-                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acfFieldKey]: e.target.value })}
+                        id={`acf-${fieldKey}`}
+                        value={String(fieldValue) || ""}
+                        onChange={(e) => setAcfValues({ ...acfValues, [fieldKey]: e.target.value })}
                         rows={6}
                         className="font-mono text-sm"
-                        data-testid={`input-acf-${mapping.acfFieldKey}`}
+                        data-testid={`input-acf-${fieldKey}`}
                       />
                     ) : (
                       <Input
-                        id={`acf-${mapping.acfFieldKey}`}
-                        value={acfValues[mapping.acfFieldKey] || ""}
-                        onChange={(e) => setAcfValues({ ...acfValues, [mapping.acfFieldKey]: e.target.value })}
-                        data-testid={`input-acf-${mapping.acfFieldKey}`}
+                        id={`acf-${fieldKey}`}
+                        value={String(fieldValue) || ""}
+                        onChange={(e) => setAcfValues({ ...acfValues, [fieldKey]: e.target.value })}
+                        data-testid={`input-acf-${fieldKey}`}
                       />
                     )}
                   </div>
@@ -1877,7 +1874,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
             ) : (
               <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">
                 <p className="text-sm text-muted-foreground text-center">
-                  Aucun mapping ACF configuré. <br />
+                  Aucun champ ACF pré-rempli pour cet article. <br />
                   L'article sera publié avec le titre et la description standards.
                 </p>
               </div>
