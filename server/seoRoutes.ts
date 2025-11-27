@@ -610,6 +610,133 @@ router.patch("/articles/:id", async (req, res) => {
   }
 });
 
+// Regenerate ACF values for an existing article based on current ACF config
+router.post("/articles/:id/regenerate-acf", async (req, res) => {
+  try {
+    const articleId = parseInt(req.params.id);
+    
+    // Get the article
+    const [article] = await db
+      .select()
+      .from(seoArticles)
+      .where(eq(seoArticles.id, articleId));
+
+    if (!article) {
+      return res.status(404).json({ error: "Article introuvable" });
+    }
+
+    // Get ACF config for this client
+    const [acfConfig] = await db
+      .select()
+      .from(acfConfigurations)
+      .where(eq(acfConfigurations.clientId, article.clientId));
+
+    if (!acfConfig || !acfConfig.fields) {
+      return res.status(400).json({ error: "Aucune configuration ACF trouvée pour ce client" });
+    }
+
+    // Parse ACF fields from config
+    const acfFields: any[] = [];
+    const fieldsData = acfConfig.fields as any[];
+    
+    for (const group of fieldsData) {
+      if (group.fields && Array.isArray(group.fields)) {
+        for (const field of group.fields) {
+          // Skip tab fields, only use actual input fields
+          if (field.type !== 'tab' && field.name) {
+            acfFields.push({
+              key: field.key,
+              name: field.name,
+              label: field.label,
+              type: field.type,
+              group: group.title
+            });
+          }
+        }
+      }
+    }
+
+    if (acfFields.length === 0) {
+      return res.status(400).json({ error: "Aucun champ ACF trouvé dans la configuration" });
+    }
+
+    // Extract H2 sections from article content
+    const sections = extractContentSections(article.content);
+    console.log(`Regenerate ACF: Extracted ${sections.length} content sections`);
+
+    // Build ACF values intelligently
+    const acfValues: Record<string, any> = {};
+    
+    // Categorize fields by their likely purpose based on name/label
+    const normalizeText = (text: string) => 
+      text.toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, '');
+
+    // Track which sections have been used
+    let sectionIndex = 0;
+    
+    for (const field of acfFields) {
+      const normalizedLabel = normalizeText(field.label);
+      const normalizedName = normalizeText(field.name);
+      const combined = normalizedLabel + normalizedName;
+      
+      // Title fields
+      if (combined.includes('titre') || combined.includes('title') || combined.includes('h1')) {
+        if (!acfValues[field.name]) {
+          acfValues[field.name] = article.title;
+          console.log(`  Mapped title to ${field.label}`);
+        }
+      }
+      // Meta description / SEO resume fields
+      else if (combined.includes('resume') || combined.includes('description') || combined.includes('meta') || combined.includes('seo')) {
+        if (!acfValues[field.name]) {
+          acfValues[field.name] = article.metaDescription || article.metaTitle;
+          console.log(`  Mapped meta to ${field.label}`);
+        }
+      }
+      // Content/paragraph fields - distribute sections
+      else if (field.type === 'textarea' || field.type === 'wysiwyg' || 
+               combined.includes('paragraphe') || combined.includes('contenu') || combined.includes('content')) {
+        if (sectionIndex < sections.length) {
+          const section = sections[sectionIndex];
+          acfValues[field.name] = `${section.title}\n\n${section.content}`;
+          console.log(`  Mapped section ${sectionIndex + 1} to ${field.label}`);
+          sectionIndex++;
+        } else if (sections.length === 0) {
+          // No sections, use full content for first content field only
+          if (!Object.values(acfValues).includes(article.content)) {
+            acfValues[field.name] = article.content;
+            console.log(`  Mapped full content to ${field.label}`);
+          }
+        }
+      }
+    }
+
+    console.log(`Regenerated ${Object.keys(acfValues).length} ACF fields for article ${articleId}`);
+
+    // Update article with new ACF values
+    const [updatedArticle] = await db
+      .update(seoArticles)
+      .set({
+        acfValues: Object.keys(acfValues).length > 0 ? acfValues : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(seoArticles.id, articleId))
+      .returning();
+
+    res.json({ 
+      success: true, 
+      article: updatedArticle,
+      acfFieldsCount: Object.keys(acfValues).length 
+    });
+  } catch (error) {
+    console.error("Error regenerating ACF values:", error);
+    res.status(500).json({ error: "Erreur lors de la régénération des champs ACF" });
+  }
+});
+
 // ========== WORDPRESS CREDENTIALS ROUTES ==========
 
 // Get WordPress credentials for a client

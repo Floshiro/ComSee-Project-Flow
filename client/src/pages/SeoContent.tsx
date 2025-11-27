@@ -37,7 +37,8 @@ import {
   Save,
   X,
   Pause,
-  Play
+  Play,
+  RefreshCw
 } from "lucide-react";
 import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar, SparkTrafficCampaign } from "@shared/schema";
 
@@ -1605,6 +1606,25 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
     },
   });
 
+  const regenerateAcfMutation = useMutation({
+    mutationFn: async (articleId: number) => {
+      return await apiRequest("POST", `/api/seo/articles/${articleId}/regenerate-acf`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/articles/client/${clientId}`] });
+      toast({ 
+        title: `Champs ACF régénérés (${data.acfFieldsCount} champs)`,
+        description: "Vous pouvez maintenant publier l'article avec les champs ACF"
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: error?.message || "Erreur lors de la régénération des champs ACF", 
+        variant: "destructive" 
+      });
+    },
+  });
+
   const openEditModal = (article: any) => {
     setEditingArticle(article);
     setEditTitle(article.title);
@@ -1698,7 +1718,7 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                       className="w-full h-48 object-cover rounded-lg mb-3"
                     />
                   )}
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-wrap">
                     <Button
                       size="sm"
                       variant="outline"
@@ -1708,6 +1728,22 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
                       <Edit className="h-4 w-4 mr-2" />
                       Voir/Éditer
                     </Button>
+                    {article.status === "validated" && !article.acfValues && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => regenerateAcfMutation.mutate(article.id)}
+                        disabled={regenerateAcfMutation.isPending}
+                        data-testid={`button-regenerate-acf-${article.id}`}
+                      >
+                        {regenerateAcfMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                        )}
+                        Régénérer ACF
+                      </Button>
+                    )}
                     {article.status === "validated" && (
                       <Button
                         size="sm"
