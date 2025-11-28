@@ -17,6 +17,26 @@ export interface SeoArticleContent {
   imagePrompt: string;
 }
 
+// Normalized ACF field structure
+export interface NormalizedAcfField {
+  key: string;
+  name: string;
+  label: string;
+  type: string;
+  order: number;
+  groupTitle?: string;
+}
+
+// ACF-based article content
+export interface AcfBasedArticleContent {
+  title: string;
+  metaTitle: string;
+  metaDescription: string;
+  content: string; // Full article content for preview/editing
+  imagePrompt: string;
+  acfValues: Record<string, string>;
+}
+
 export class OpenAIService {
   // Generate article ideas from a keyword
   async generateArticleIdeas(keyword: string, numberOfIdeas: number = 5, clientContext?: string): Promise<ArticleIdea[]> {
@@ -118,6 +138,141 @@ JSON uniquement.`
       console.error("Error generating article image:", error);
       throw new Error("Impossible de générer l'image");
     }
+  }
+
+  // Generate SEO article with ACF-specific content
+  async generateSeoArticleWithAcf(
+    title: string,
+    outline: string,
+    keywords: string[],
+    acfFields: NormalizedAcfField[],
+    clientContext?: string
+  ): Promise<AcfBasedArticleContent> {
+    try {
+      const contextInfo = clientContext 
+        ? `\nContexte entreprise: ${clientContext.substring(0, 200)}`
+        : '';
+
+      // Build field descriptions for the prompt
+      const fieldDescriptions = acfFields.map((field, index) => {
+        const fieldType = this.getFieldTypeDescription(field);
+        return `  "${field.name}": ${fieldType} // ${field.label}`;
+      }).join('\n');
+
+      // Build example values hint
+      const fieldHints = acfFields.map(field => {
+        return `- "${field.name}" (${field.label}): ${this.getFieldContentHint(field)}`;
+      }).join('\n');
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un rédacteur SEO expert. Tu génères des articles structurés avec du contenu UNIQUE et SPÉCIFIQUE pour chaque champ ACF WordPress.
+
+RÈGLE CRITIQUE: Chaque champ titre doit avoir un contenu DIFFÉRENT et PERTINENT à sa section. Ne jamais répéter le même titre.
+
+Génère une réponse JSON avec:
+1. "title": Titre principal de l'article (H1)
+2. "metaTitle": Meta-titre SEO (50-60 caractères)
+3. "metaDescription": Meta-description (150 caractères max)
+4. "content": Article complet en format Markdown avec H2/H3, paragraphes, listes (pour prévisualisation et édition)
+5. "imagePrompt": Prompt DALL-E en anglais pour l'image principale
+6. "acfValues": Objet avec le contenu pour chaque champ ACF`
+          },
+          {
+            role: "user",
+            content: `Génère un article SEO complet (1200-1500 mots total) avec du contenu pour chaque champ ACF.
+
+Sujet: ${title}
+Plan: ${outline}
+Mots-clés: ${keywords.join(", ")}${contextInfo}
+
+CHAMPS ACF À REMPLIR (dans cet ordre):
+${fieldHints}
+
+IMPORTANT:
+- Chaque titre de section doit être UNIQUE et décrire le contenu de SA section
+- Les paragraphes doivent être riches et informatifs (200-400 mots chacun)
+- Utilise des listes et sous-titres dans les paragraphes
+- Les résumés doivent être concis (1-2 phrases)
+- Le champ "content" doit être un article Markdown complet lisible, cohérent avec les champs ACF
+
+Retourne un JSON avec cette structure exacte:
+{
+  "title": "...",
+  "metaTitle": "...",
+  "metaDescription": "...",
+  "content": "# Titre\\n\\n## Section 1\\n\\nContenu...",
+  "imagePrompt": "...",
+  "acfValues": {
+${fieldDescriptions}
+  }
+}`
+          },
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 8192,
+        temperature: 0.8,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      
+      console.log("ACF-based article generated with", Object.keys(result.acfValues || {}).length, "field values");
+
+      return {
+        title: result.title || title,
+        metaTitle: result.metaTitle || title,
+        metaDescription: result.metaDescription || "",
+        content: result.content || "",
+        imagePrompt: result.imagePrompt || "",
+        acfValues: result.acfValues || {},
+      };
+    } catch (error) {
+      console.error("Error generating ACF-based SEO article:", error);
+      throw new Error("Impossible de générer l'article avec ACF");
+    }
+  }
+
+  // Helper: Get field type description for prompt
+  private getFieldTypeDescription(field: NormalizedAcfField): string {
+    const name = field.name.toLowerCase();
+    const label = field.label.toLowerCase();
+    
+    if (name.includes('titre') || name.includes('title') || label.includes('titre') || label.includes('h1')) {
+      return '"Titre unique pour cette section"';
+    }
+    if (name.includes('resume') || name.includes('summary') || label.includes('résumé') || label.includes('seo')) {
+      return '"Résumé concis (1-2 phrases)"';
+    }
+    if (name.includes('paragraphe') || name.includes('content') || name.includes('texte') || field.type === 'wysiwyg' || field.type === 'textarea') {
+      return '"Contenu riche avec paragraphes, listes si pertinent (200-400 mots)"';
+    }
+    if (name.includes('lien') || name.includes('link') || name.includes('url')) {
+      return '"Description courte pour le lien"';
+    }
+    return '"Contenu adapté au champ"';
+  }
+
+  // Helper: Get content hint for prompt
+  private getFieldContentHint(field: NormalizedAcfField): string {
+    const name = field.name.toLowerCase();
+    const label = field.label.toLowerCase();
+    
+    if (name.includes('titre') || name.includes('title') || label.includes('titre') || label.includes('h1')) {
+      return 'Titre UNIQUE décrivant le contenu de cette section spécifique';
+    }
+    if (name.includes('resume') || name.includes('summary') || label.includes('résumé') || label.includes('seo')) {
+      return 'Résumé concis optimisé SEO (1-2 phrases max)';
+    }
+    if (name.includes('paragraphe') || name.includes('content') || name.includes('texte') || field.type === 'wysiwyg' || field.type === 'textarea') {
+      return 'Contenu riche avec paragraphes, sous-titres H3 si utile, listes (200-400 mots)';
+    }
+    if (name.includes('lien') || name.includes('link')) {
+      return 'Phrase d\'appel à l\'action pour ce lien';
+    }
+    return 'Contenu pertinent pour ce champ';
   }
 }
 

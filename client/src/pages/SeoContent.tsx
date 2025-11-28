@@ -1523,6 +1523,12 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
     enabled: !!clientId,
   });
 
+  // Fetch ordered ACF fields for display
+  const { data: orderedAcfFields } = useQuery<{ fields: Array<{ key: string; name: string; label: string; type: string; order: number }> }>({
+    queryKey: [`/api/seo/acf-fields-ordered/${clientId}`],
+    enabled: !!clientId,
+  });
+
   const publishMutation = useMutation({
     mutationFn: async (data: { articleId: number; acfValues?: Record<string, any> }) => {
       return await apiRequest("POST", `/api/seo/articles/${data.articleId}/publish`, {
@@ -1881,31 +1887,65 @@ function ArticlesTab({ clientId, articles }: { clientId: number; articles: any[]
           <div className="space-y-4">
             {Object.keys(acfValues).length > 0 ? (
               <div className="space-y-4">
-                <h4 className="text-sm font-semibold">Champs ACF pré-remplis</h4>
-                {Object.entries(acfValues).map(([fieldKey, fieldValue]) => (
-                  <div key={fieldKey} className="space-y-2">
-                    <Label htmlFor={`acf-${fieldKey}`}>
-                      {fieldKey}
-                    </Label>
-                    {String(fieldValue).length > 200 ? (
-                      <Textarea
-                        id={`acf-${fieldKey}`}
-                        value={String(fieldValue) || ""}
-                        onChange={(e) => setAcfValues({ ...acfValues, [fieldKey]: e.target.value })}
-                        rows={6}
-                        className="font-mono text-sm"
-                        data-testid={`input-acf-${fieldKey}`}
-                      />
-                    ) : (
-                      <Input
-                        id={`acf-${fieldKey}`}
-                        value={String(fieldValue) || ""}
-                        onChange={(e) => setAcfValues({ ...acfValues, [fieldKey]: e.target.value })}
-                        data-testid={`input-acf-${fieldKey}`}
-                      />
-                    )}
-                  </div>
-                ))}
+                <h4 className="text-sm font-semibold">Champs ACF pré-remplis ({Object.keys(acfValues).length} champs)</h4>
+                {/* Display fields in order from ACF config */}
+                {orderedAcfFields?.fields
+                  ?.filter(field => field.name in acfValues)
+                  .map((field) => {
+                    const fieldValue = acfValues[field.name];
+                    return (
+                      <div key={field.name} className="space-y-2">
+                        <Label htmlFor={`acf-${field.name}`} className="flex items-center gap-2">
+                          <span className="font-medium">{field.label}</span>
+                          <span className="text-xs text-muted-foreground">({field.name})</span>
+                        </Label>
+                        {String(fieldValue || "").length > 200 ? (
+                          <Textarea
+                            id={`acf-${field.name}`}
+                            value={String(fieldValue) || ""}
+                            onChange={(e) => setAcfValues({ ...acfValues, [field.name]: e.target.value })}
+                            rows={6}
+                            className="font-mono text-sm"
+                            data-testid={`input-acf-${field.name}`}
+                          />
+                        ) : (
+                          <Input
+                            id={`acf-${field.name}`}
+                            value={String(fieldValue) || ""}
+                            onChange={(e) => setAcfValues({ ...acfValues, [field.name]: e.target.value })}
+                            data-testid={`input-acf-${field.name}`}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                {/* Show any fields not in ordered list (fallback for old data) */}
+                {Object.entries(acfValues)
+                  .filter(([key]) => !orderedAcfFields?.fields?.some(f => f.name === key))
+                  .map(([fieldKey, fieldValue]) => (
+                    <div key={fieldKey} className="space-y-2">
+                      <Label htmlFor={`acf-${fieldKey}`}>
+                        {fieldKey}
+                      </Label>
+                      {String(fieldValue || "").length > 200 ? (
+                        <Textarea
+                          id={`acf-${fieldKey}`}
+                          value={String(fieldValue) || ""}
+                          onChange={(e) => setAcfValues({ ...acfValues, [fieldKey]: e.target.value })}
+                          rows={6}
+                          className="font-mono text-sm"
+                          data-testid={`input-acf-${fieldKey}`}
+                        />
+                      ) : (
+                        <Input
+                          id={`acf-${fieldKey}`}
+                          value={String(fieldValue) || ""}
+                          onChange={(e) => setAcfValues({ ...acfValues, [fieldKey]: e.target.value })}
+                          data-testid={`input-acf-${fieldKey}`}
+                        />
+                      )}
+                    </div>
+                  ))}
               </div>
             ) : (
               <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">

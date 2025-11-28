@@ -19,11 +19,42 @@ import {
   insertSeoCalendarSchema,
   insertAcfFieldMappingSchema,
 } from "@shared/schema";
-import { openaiService } from "./openaiService";
+import { openaiService, NormalizedAcfField } from "./openaiService";
 import { brevoService } from "./brevoService";
 import { wordpressService } from "./wordpressService";
 
 const router = Router();
+
+// Helper function to normalize and order ACF fields from imported JSON config
+function normalizeAcfFields(fieldsData: any[]): NormalizedAcfField[] {
+  const normalizedFields: NormalizedAcfField[] = [];
+  let order = 0;
+
+  for (const group of fieldsData) {
+    if (group.fields && Array.isArray(group.fields)) {
+      for (const field of group.fields) {
+        // Skip tab fields and fields without name
+        if (field.type === 'tab' || !field.name) continue;
+        
+        // Only include text-based fields that can hold content
+        const textTypes = ['text', 'textarea', 'wysiwyg', 'url', 'link'];
+        if (!textTypes.includes(field.type)) continue;
+
+        normalizedFields.push({
+          key: field.key || field.name,
+          name: field.name,
+          label: field.label || field.name,
+          type: field.type,
+          order: order++,
+          groupTitle: group.title
+        });
+      }
+    }
+  }
+
+  console.log(`Normalized ${normalizedFields.length} ACF fields from config`);
+  return normalizedFields;
+}
 
 // ========== KEYWORDS ROUTES ==========
 
@@ -402,13 +433,60 @@ async function generateCompleteArticle(idea: any) {
 
     const clientContext = client?.seoContext || undefined;
 
-    // Generate complete SEO article with client context
-    const article = await openaiService.generateSeoArticle(
-      idea.title,
-      idea.outline || "",
-      idea.targetKeywords || [],
-      clientContext
-    );
+    // Check if client has ACF configuration
+    const [acfConfig] = await db
+      .select()
+      .from(acfConfigurations)
+      .where(eq(acfConfigurations.clientId, idea.clientId));
+
+    let article: any;
+    let acfValues: Record<string, any> = {};
+
+    if (acfConfig && acfConfig.fields) {
+      // Client has ACF config - use new ACF-based generation
+      console.log("Client has ACF config - using ACF-based generation");
+      const normalizedFields = normalizeAcfFields(acfConfig.fields as any[]);
+      
+      if (normalizedFields.length > 0) {
+        // Generate article with ACF-specific content
+        const acfArticle = await openaiService.generateSeoArticleWithAcf(
+          idea.title,
+          idea.outline || "",
+          idea.targetKeywords || [],
+          normalizedFields,
+          clientContext
+        );
+        
+        article = {
+          title: acfArticle.title,
+          metaTitle: acfArticle.metaTitle,
+          metaDescription: acfArticle.metaDescription,
+          content: acfArticle.content, // Full article content for preview/editing
+          imagePrompt: acfArticle.imagePrompt,
+        };
+        
+        // Use ACF values directly from OpenAI response
+        acfValues = acfArticle.acfValues;
+        console.log(`ACF-based generation completed with ${Object.keys(acfValues).length} fields`);
+      } else {
+        // Fallback to standard generation if no valid ACF fields
+        article = await openaiService.generateSeoArticle(
+          idea.title,
+          idea.outline || "",
+          idea.targetKeywords || [],
+          clientContext
+        );
+      }
+    } else {
+      // No ACF config - use standard generation
+      console.log("No ACF config - using standard generation");
+      article = await openaiService.generateSeoArticle(
+        idea.title,
+        idea.outline || "",
+        idea.targetKeywords || [],
+        clientContext
+      );
+    }
 
     // Generate image
     let imageUrl = "";
@@ -420,73 +498,6 @@ async function generateCompleteArticle(idea: any) {
       }
     }
 
-    // Fetch ACF field mappings for this client, sorted by display order
-    const acfMappings = await db
-      .select()
-      .from(acfFieldMappings)
-      .where(eq(acfFieldMappings.clientId, idea.clientId))
-      .orderBy(acfFieldMappings.displayOrder);
-
-    // Build ACF values by intelligently mapping content sections to ACF fields
-    const acfValues: Record<string, any> = {};
-    
-    // Extract H2 sections from article content
-    const sections = extractContentSections(article.content);
-    console.log(`Extracted ${sections.length} content sections for distribution`);
-    
-    // Group mappings by article field type
-    const mappingsByField: Record<string, typeof acfMappings> = {};
-    for (const mapping of acfMappings) {
-      if (!mappingsByField[mapping.articleField]) {
-        mappingsByField[mapping.articleField] = [];
-      }
-      mappingsByField[mapping.articleField].push(mapping);
-    }
-    
-    // Map title fields (use article.title)
-    const titleMappings = mappingsByField['title'] || [];
-    for (const mapping of titleMappings) {
-      acfValues[mapping.acfFieldKey] = article.title;
-    }
-    
-    // Map metaTitle fields
-    const metaTitleMappings = mappingsByField['metaTitle'] || [];
-    for (const mapping of metaTitleMappings) {
-      acfValues[mapping.acfFieldKey] = article.metaTitle;
-    }
-    
-    // Map metaDescription fields
-    const metaDescriptionMappings = mappingsByField['metaDescription'] || [];
-    for (const mapping of metaDescriptionMappings) {
-      acfValues[mapping.acfFieldKey] = article.metaDescription;
-    }
-    
-    // Map content fields intelligently: distribute sections across content ACF fields
-    const contentMappings = mappingsByField['content'] || [];
-    console.log(`Content mappings found: ${contentMappings.length}, sections available: ${sections.length}`);
-    
-    // For each content mapping, assign the corresponding section
-    for (let i = 0; i < contentMappings.length; i++) {
-      const mapping = contentMappings[i];
-      if (i < sections.length) {
-        // Assign section title + content
-        const section = sections[i];
-        const sectionValue = `${section.title}\n\n${section.content}`;
-        acfValues[mapping.acfFieldKey] = sectionValue;
-        console.log(`  Mapped section ${i + 1} to ${mapping.acfFieldLabel}`);
-      }
-    }
-    
-    // If no sections but content mappings exist, use full article content
-    if (sections.length === 0 && contentMappings.length > 0) {
-      console.log("No H2 sections found, using full article content");
-      for (const mapping of contentMappings) {
-        acfValues[mapping.acfFieldKey] = article.content;
-      }
-    }
-    
-    console.log(`Mapped ${Object.keys(acfValues).length} ACF fields for article`);
-
     // Save to database with pre-mapped ACF values
     const [seoArticle] = await db
       .insert(seoArticles)
@@ -497,7 +508,7 @@ async function generateCompleteArticle(idea: any) {
         title: article.title,
         metaTitle: article.metaTitle,
         metaDescription: article.metaDescription,
-        content: article.content,
+        content: article.content || "",
         imageUrl: imageUrl,
         imagePrompt: article.imagePrompt,
         acfValues: Object.keys(acfValues).length > 0 ? acfValues : null,
@@ -879,6 +890,28 @@ router.get("/acf-config/:clientId", async (req, res) => {
   } catch (error) {
     console.error("Error fetching ACF config:", error);
     res.status(500).json({ error: "Erreur lors de la récupération de la configuration ACF" });
+  }
+});
+
+// Get normalized/ordered ACF fields for a client (for publish modal and generation)
+router.get("/acf-fields-ordered/:clientId", async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    
+    const [config] = await db
+      .select()
+      .from(acfConfigurations)
+      .where(eq(acfConfigurations.clientId, clientId));
+
+    if (!config || !config.fields) {
+      return res.json({ fields: [] });
+    }
+
+    const normalizedFields = normalizeAcfFields(config.fields as any[]);
+    res.json({ fields: normalizedFields });
+  } catch (error) {
+    console.error("Error fetching ordered ACF fields:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des champs ACF ordonnés" });
   }
 });
 
