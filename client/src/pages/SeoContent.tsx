@@ -927,7 +927,9 @@ export default function SeoContent() {
                       <SelectValue placeholder="Sélectionner un client pour gérer son contenu SEO..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {clients.map((client) => (
+                      {[...clients]
+                        .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }))
+                        .map((client) => (
                         <SelectItem key={client.id} value={client.id.toString()}>
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{client.name}</span>
