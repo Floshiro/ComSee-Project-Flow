@@ -41,23 +41,44 @@ export class OpenAIService {
   // Generate article ideas from a keyword
   async generateArticleIdeas(keyword: string, numberOfIdeas: number = 5, clientContext?: string): Promise<ArticleIdea[]> {
     try {
-      const contextInfo = clientContext 
-        ? `\n\nContexte: ${clientContext.substring(0, 200)}`
-        : '';
+      // Extract subject from context if present (look for various patterns)
+      let extractedSubject = "";
+      if (clientContext) {
+        // Try different patterns to find the main subject
+        const patterns = [
+          /Sujet\s*:\s*([^.?!]+[.?!])/i,  // "Sujet : ..."
+          /Titre\s*:\s*([^.?!]+[.?!])/i,  // "Titre : ..."
+          /pour\s+professionnels\s*:\s*([^.?!]+[.?!])/i,  // "pour professionnels : ..."
+          /([^.]+pour\s+professionnels\s*:\s*[^.?!]+[.?!])/i,  // Full sentence with "pour professionnels"
+        ];
+        
+        for (const pattern of patterns) {
+          const match = clientContext.match(pattern);
+          if (match) {
+            extractedSubject = match[1].trim();
+            break;
+          }
+        }
+      }
 
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `Expert SEO. Génère des idées d'articles rapides et pertinentes en JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [...] }] }`
+            content: `Expert SEO. Génère des idées d'articles en JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [...] }] }
+
+RÈGLE IMPORTANTE: Si un sujet spécifique est fourni, la PREMIÈRE idée DOIT utiliser ce sujet comme titre principal (adapté pour le SEO si nécessaire). Les autres idées peuvent être des variations.`
           },
           {
             role: "user",
-            content: `${numberOfIdeas} idées SEO pour "${keyword}":
-- Titre optimisé (60 car max)
-- Plan: 3-4 sections H2${contextInfo}
-- 3 mots-clés
+            content: `${numberOfIdeas} idées SEO pour le mot-clé "${keyword}":
+${extractedSubject ? `\nSUJET PRINCIPAL À UTILISER POUR LA PREMIÈRE IDÉE: "${extractedSubject}"\n` : ''}
+${clientContext ? `\nCONTEXTE COMPLET:\n${clientContext}\n` : ''}
+Pour chaque idée:
+- Titre optimisé SEO (inclure le mot-clé principal)
+- Plan: 3-4 sections H2
+- 3 mots-clés cibles
 
 JSON uniquement.`
           },
