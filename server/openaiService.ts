@@ -66,19 +66,28 @@ export class OpenAIService {
         messages: [
           {
             role: "system",
-            content: `Expert SEO. Génère des idées d'articles en JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [...] }] }
+            content: `Tu es un expert SEO. Tu génères des idées d'articles UNIQUEMENT basées sur les informations fournies dans le contexte client.
 
-RÈGLE IMPORTANTE: Si un sujet spécifique est fourni, la PREMIÈRE idée DOIT utiliser ce sujet comme titre principal (adapté pour le SEO si nécessaire). Les autres idées peuvent être des variations.`
+RÈGLES STRICTES:
+1. N'utilise QUE les informations du contexte fourni (entreprise, secteur, services, expertise, chiffres clés)
+2. N'invente PAS d'informations non présentes dans le contexte
+3. Si un sujet spécifique est mentionné, la PREMIÈRE idée DOIT l'utiliser comme titre principal
+4. Respecte le ton demandé dans le contexte (vouvoiement, tutoiement, etc.)
+5. Intègre les mots-clés secondaires mentionnés dans le contexte
+
+Format JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [...] }] }`
           },
           {
             role: "user",
-            content: `${numberOfIdeas} idées SEO pour le mot-clé "${keyword}":
-${extractedSubject ? `\nSUJET PRINCIPAL À UTILISER POUR LA PREMIÈRE IDÉE: "${extractedSubject}"\n` : ''}
-${clientContext ? `\nCONTEXTE COMPLET:\n${clientContext}\n` : ''}
+            content: `Génère ${numberOfIdeas} idées d'articles SEO pour le mot-clé principal "${keyword}".
+
+${clientContext ? `CONTEXTE CLIENT (utilise UNIQUEMENT ces informations):\n${clientContext}\n` : 'Aucun contexte fourni.'}
+${extractedSubject ? `\nSUJET OBLIGATOIRE POUR LA PREMIÈRE IDÉE: "${extractedSubject}"` : ''}
+
 Pour chaque idée:
-- Titre optimisé SEO (inclure le mot-clé principal)
-- Plan: 3-4 sections H2
-- 3 mots-clés cibles
+- Titre optimisé SEO (60 caractères max, inclure le mot-clé principal)
+- Plan: 3-4 sections H2 pertinentes au contexte
+- 3 mots-clés cibles issus du contexte
 
 JSON uniquement.`
           },
@@ -98,28 +107,40 @@ JSON uniquement.`
   // Generate complete SEO-optimized article from an idea
   async generateSeoArticle(title: string, outline: string, keywords: string[], clientContext?: string): Promise<SeoArticleContent> {
     try {
-      const contextInfo = clientContext 
-        ? `\nContexte: ${clientContext.substring(0, 150)}`
-        : '';
-
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `Rédacteur SEO expert. Génère article JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
+            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles UNIQUEMENT basés sur les informations du contexte client fourni.
+
+RÈGLES STRICTES:
+1. N'utilise QUE les informations du contexte (entreprise, services, expertise, chiffres clés, avantages)
+2. N'invente AUCUNE information non présente dans le contexte
+3. Respecte le ton demandé (vouvoiement/tutoiement)
+4. Mets en avant les points forts mentionnés dans le contexte
+5. Intègre naturellement les mots-clés secondaires du contexte
+
+Format JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
           },
           {
             role: "user",
-            content: `Article SEO complet (1200-1500 mots):
-Titre: ${title}
-Plan: ${outline}
-Mots-clés: ${keywords.join(", ")}${contextInfo}
+            content: `Rédige un article SEO complet (1200-1500 mots).
 
-Structure: H1, 3-4 H2 avec paragraphes, listes
-Meta-title: 50-60 car
-Meta-description: 150 car
-Image prompt: anglais, détaillé
+${clientContext ? `CONTEXTE CLIENT (base-toi UNIQUEMENT sur ces informations):\n${clientContext}\n` : ''}
+
+ARTICLE À RÉDIGER:
+- Titre: ${title}
+- Plan suggéré: ${outline}
+- Mots-clés à intégrer: ${keywords.join(", ")}
+
+STRUCTURE ATTENDUE:
+- H1 (titre principal)
+- 3-4 sections H2 avec paragraphes détaillés
+- Listes à puces pour les avantages/services
+- Meta-title: 50-60 caractères
+- Meta-description: 150 caractères max
+- Image prompt: description en anglais pour génération d'image
 
 JSON uniquement.`
           },
@@ -170,10 +191,6 @@ JSON uniquement.`
     clientContext?: string
   ): Promise<AcfBasedArticleContent> {
     try {
-      const contextInfo = clientContext 
-        ? `\nContexte entreprise: ${clientContext.substring(0, 200)}`
-        : '';
-
       // Build field descriptions for the prompt
       const fieldDescriptions = acfFields.map((field, index) => {
         const fieldType = this.getFieldTypeDescription(field);
@@ -190,15 +207,20 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu génères des articles structurés avec du contenu UNIQUE et SPÉCIFIQUE pour chaque champ ACF WordPress.
+            content: `Tu es un rédacteur SEO expert. Tu génères des articles structurés UNIQUEMENT basés sur les informations du contexte client fourni.
 
-RÈGLE CRITIQUE: Chaque champ titre doit avoir un contenu DIFFÉRENT et PERTINENT à sa section. Ne jamais répéter le même titre.
+RÈGLES STRICTES:
+1. N'utilise QUE les informations du contexte client (entreprise, services, expertise, chiffres clés)
+2. N'invente AUCUNE information non présente dans le contexte
+3. Respecte le ton demandé (vouvoiement/tutoiement)
+4. Chaque champ titre doit avoir un contenu DIFFÉRENT et PERTINENT à sa section
+5. Mets en avant les points forts mentionnés dans le contexte
 
 Génère une réponse JSON avec:
 1. "title": Titre principal de l'article (H1)
 2. "metaTitle": Meta-titre SEO (50-60 caractères)
 3. "metaDescription": Meta-description (150 caractères max)
-4. "content": Article complet en format Markdown avec H2/H3, paragraphes, listes (pour prévisualisation et édition)
+4. "content": Article complet en format Markdown avec H2/H3, paragraphes, listes
 5. "imagePrompt": Prompt DALL-E en anglais pour l'image principale
 6. "acfValues": Objet avec le contenu pour chaque champ ACF`
           },
@@ -206,19 +228,22 @@ Génère une réponse JSON avec:
             role: "user",
             content: `Génère un article SEO complet (1200-1500 mots total) avec du contenu pour chaque champ ACF.
 
-Sujet: ${title}
-Plan: ${outline}
-Mots-clés: ${keywords.join(", ")}${contextInfo}
+${clientContext ? `CONTEXTE CLIENT (base-toi UNIQUEMENT sur ces informations):\n${clientContext}\n` : ''}
+
+ARTICLE À RÉDIGER:
+- Sujet: ${title}
+- Plan: ${outline}
+- Mots-clés à intégrer: ${keywords.join(", ")}
 
 CHAMPS ACF À REMPLIR (dans cet ordre):
 ${fieldHints}
 
 IMPORTANT:
+- N'utilise QUE les informations du contexte client ci-dessus
 - Chaque titre de section doit être UNIQUE et décrire le contenu de SA section
 - Les paragraphes doivent être riches et informatifs (200-400 mots chacun)
-- Utilise des listes et sous-titres dans les paragraphes
-- Les résumés doivent être concis (1-2 phrases)
-- Le champ "content" doit être un article Markdown complet lisible, cohérent avec les champs ACF
+- Respecte le ton demandé dans le contexte
+- Le champ "content" doit être un article Markdown complet, cohérent avec les champs ACF
 
 Retourne un JSON avec cette structure exacte:
 {
