@@ -899,7 +899,17 @@ router.post("/acf-config/:clientId", async (req, res) => {
       .where(eq(acfConfigurations.clientId, clientId));
 
     let config;
+    let mappingsDeleted = 0;
+    
     if (existingConfig) {
+      // Delete existing mappings when replacing ACF config
+      const deleteResult = await db
+        .delete(acfFieldMappings)
+        .where(eq(acfFieldMappings.clientId, clientId))
+        .returning();
+      mappingsDeleted = deleteResult.length;
+      console.log(`Cleared ${mappingsDeleted} old ACF mappings for client ${clientId}`);
+      
       // Update existing config
       [config] = await db
         .update(acfConfigurations)
@@ -920,7 +930,14 @@ router.post("/acf-config/:clientId", async (req, res) => {
         .returning();
     }
 
-    res.json({ success: true, config });
+    res.json({ 
+      success: true, 
+      config,
+      mappingsCleared: mappingsDeleted,
+      message: mappingsDeleted > 0 
+        ? `Configuration ACF mise à jour. ${mappingsDeleted} ancien(s) mapping(s) supprimé(s).`
+        : "Configuration ACF enregistrée."
+    });
   } catch (error) {
     console.error("Error saving ACF config:", error);
     res.status(500).json({ error: "Erreur lors de la sauvegarde de la configuration ACF" });

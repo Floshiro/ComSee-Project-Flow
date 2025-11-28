@@ -2356,11 +2356,18 @@ function WordPressTab({ clientId, credentials }: { clientId: number; credentials
 
   const saveAcfMutation = useMutation({
     mutationFn: async (fields: any) => {
-      return await apiRequest("POST", `/api/seo/acf-config/${clientId}`, { fields });
+      const res = await apiRequest("POST", `/api/seo/acf-config/${clientId}`, { fields });
+      return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: { success: boolean; message?: string; mappingsCleared?: number }) => {
       queryClient.invalidateQueries({ queryKey: [`/api/seo/acf-config/${clientId}`] });
-      toast({ title: "Configuration ACF enregistrée" });
+      queryClient.invalidateQueries({ queryKey: [`/api/seo/acf-field-mappings/${clientId}`] });
+      toast({ 
+        title: data.message || "Configuration ACF enregistrée",
+        description: data.mappingsCleared && data.mappingsCleared > 0 
+          ? "Veuillez reconfigurer les mappings pour les nouveaux champs."
+          : undefined
+      });
     },
     onError: () => {
       toast({ title: "Erreur lors de l'enregistrement ACF", variant: "destructive" });
