@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2, User, Upload } from "lucide-react";
+import { Plus, Search, Mail, Phone, Building2, MapPin, Edit, MoreHorizontal, Package, Users, FolderOpen, Trash2, User, Upload, LayoutGrid, List } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type Client, type InsertClient } from "@shared/schema";
@@ -35,6 +36,7 @@ export default function Clients() {
   });
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -227,11 +229,17 @@ export default function Clients() {
     },
   });
 
-  const filteredClients = clients.filter(client =>
-    client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    client.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    client.company?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredClients = clients
+    .filter(client =>
+      client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      client.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      client.company?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .sort((a, b) => {
+      const nameA = (a.company || a.name).toLowerCase();
+      const nameB = (b.company || b.name).toLowerCase();
+      return nameA.localeCompare(nameB, 'fr');
+    });
 
   const getInitials = (name: string) => {
     return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
@@ -565,129 +573,265 @@ export default function Clients() {
 
         <div className="flex items-center space-x-4">
           <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Rechercher des clients..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Rechercher des clients..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+              data-testid="input-search-clients"
+            />
           </div>
           
           <div className="flex items-center space-x-2">
             <Badge variant="outline">{filteredClients.length} clients</Badge>
+            
+            <div className="flex border rounded-md">
+              <Button
+                variant={viewMode === "cards" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("cards")}
+                className="rounded-r-none"
+                data-testid="button-view-cards"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </Button>
+              <Button
+                variant={viewMode === "list" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("list")}
+                className="rounded-l-none"
+                data-testid="button-view-list"
+              >
+                <List className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClients.map((client) => (
-          <Card key={client.id} className="hover:shadow-md transition-shadow">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <Avatar>
-                    <AvatarImage src="" alt={client.name} />
-                    <AvatarFallback>{getInitials(client.company || client.name)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <CardTitle className="text-lg">{client.company || client.name}</CardTitle>
+        {/* Vue Cartes */}
+        {viewMode === "cards" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredClients.map((client) => (
+              <Card key={client.id} className="hover:shadow-md transition-shadow" data-testid={`card-client-${client.id}`}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Avatar>
+                        <AvatarImage src="" alt={client.name} />
+                        <AvatarFallback>{getInitials(client.company || client.name)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <CardTitle className="text-lg">{client.company || client.name}</CardTitle>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Badge 
+                        variant={client.status === "active" ? "default" : "secondary"}
+                        className={`${getStatusColor(client.status)} text-white`}
+                      >
+                        {getStatusLabel(client.status)}
+                      </Badge>
+                      <Button variant="ghost" size="sm">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                </CardHeader>
                 
-                <div className="flex items-center space-x-2">
-                  <Badge 
-                    variant={client.status === "active" ? "default" : "secondary"}
-                    className={`${getStatusColor(client.status)} text-white`}
-                  >
-                    {getStatusLabel(client.status)}
-                  </Badge>
-                  <Button variant="ghost" size="sm">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-            
-            <CardContent className="pt-0">
-              <div className="space-y-2">
-                {client.address && (
-                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                    <MapPin className="h-4 w-4" />
-                    <span className="truncate">{client.address}</span>
+                <CardContent className="pt-0">
+                  <div className="space-y-2">
+                    {client.address && (
+                      <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                        <MapPin className="h-4 w-4" />
+                        <span className="truncate">{client.address}</span>
+                      </div>
+                    )}
+                    
+                    {client.notes && (
+                      <div className="mt-3 p-2 bg-muted rounded-sm">
+                        <p className="text-sm text-muted-foreground">{client.notes}</p>
+                      </div>
+                    )}
                   </div>
-                )}
-                
-                {client.notes && (
-                  <div className="mt-3 p-2 bg-muted rounded-sm">
-                    <p className="text-sm text-muted-foreground">{client.notes}</p>
+                  
+                  <div className="mt-4 space-y-3">
+                    <p className="text-xs text-muted-foreground">
+                      Client depuis {client.createdAt ? new Date(client.createdAt).toLocaleDateString('fr-FR', { 
+                        year: 'numeric', 
+                        month: 'short' 
+                      }) : 'Date inconnue'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button 
+                        variant="default" 
+                        size="sm"
+                        onClick={() => setLocation(`/clients/${client.id}`)}
+                        data-testid={`button-view-client-${client.id}`}
+                      >
+                        <User className="h-4 w-4 mr-1" />
+                        Fiche d'identité
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setLocation(`/client-documents?clientId=${client.id}`)}
+                      >
+                        <FolderOpen className="h-4 w-4 mr-1" />
+                        Dossier
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleEditClient(client)}
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Modifier
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setContactsClient(client)}
+                      >
+                        <Users className="h-4 w-4 mr-1" />
+                        Contacts
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setProductAssignmentClient(client)}
+                      >
+                        <Package className="h-4 w-4 mr-1" />
+                        Produits
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleDeleteClient(client)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Supprimer
+                      </Button>
+                    </div>
                   </div>
-                )}
-              </div>
-              
-              <div className="mt-4 space-y-3">
-                <p className="text-xs text-muted-foreground">
-                  Client depuis {client.createdAt ? new Date(client.createdAt).toLocaleDateString('fr-FR', { 
-                    year: 'numeric', 
-                    month: 'short' 
-                  }) : 'Date inconnue'}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button 
-                    variant="default" 
-                    size="sm"
-                    onClick={() => setLocation(`/clients/${client.id}`)}
-                    data-testid={`button-view-client-${client.id}`}
-                  >
-                    <User className="h-4 w-4 mr-1" />
-                    Fiche d'identité
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setLocation(`/client-documents?clientId=${client.id}`)}
-                  >
-                    <FolderOpen className="h-4 w-4 mr-1" />
-                    Dossier
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => handleEditClient(client)}
-                  >
-                    <Edit className="h-4 w-4 mr-1" />
-                    Modifier
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setContactsClient(client)}
-                  >
-                    <Users className="h-4 w-4 mr-1" />
-                    Contacts
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setProductAssignmentClient(client)}
-                  >
-                    <Package className="h-4 w-4 mr-1" />
-                    Produits
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => handleDeleteClient(client)}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  >
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Supprimer
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Vue Liste */}
+        {viewMode === "list" && (
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[300px]">Entreprise</TableHead>
+                  <TableHead>Adresse</TableHead>
+                  <TableHead className="w-[100px]">Statut</TableHead>
+                  <TableHead className="w-[120px]">Client depuis</TableHead>
+                  <TableHead className="text-right w-[200px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredClients.map((client) => (
+                  <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src="" alt={client.name} />
+                          <AvatarFallback className="text-xs">{getInitials(client.company || client.name)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-medium">{client.company || client.name}</p>
+                          {client.notes && (
+                            <p className="text-xs text-muted-foreground truncate max-w-[200px]">{client.notes}</p>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {client.address && (
+                        <span className="text-sm text-muted-foreground truncate block max-w-[250px]">
+                          {client.address}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge 
+                        variant={client.status === "active" ? "default" : "secondary"}
+                        className={`${getStatusColor(client.status)} text-white`}
+                      >
+                        {getStatusLabel(client.status)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {client.createdAt ? new Date(client.createdAt).toLocaleDateString('fr-FR', { 
+                        year: 'numeric', 
+                        month: 'short' 
+                      }) : '-'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setLocation(`/clients/${client.id}`)}
+                          title="Fiche d'identité"
+                        >
+                          <User className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setLocation(`/client-documents?clientId=${client.id}`)}
+                          title="Dossier"
+                        >
+                          <FolderOpen className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => handleEditClient(client)}
+                          title="Modifier"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setContactsClient(client)}
+                          title="Contacts"
+                        >
+                          <Users className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setProductAssignmentClient(client)}
+                          title="Produits"
+                        >
+                          <Package className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => handleDeleteClient(client)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          title="Supprimer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
         {filteredClients.length === 0 && (
           <div className="text-center py-12">
