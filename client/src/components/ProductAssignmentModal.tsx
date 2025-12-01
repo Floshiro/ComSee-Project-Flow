@@ -90,7 +90,7 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
   });
 
   const isProductAssigned = (productId: number) => {
-    return clientProducts.some((p: ClientProduct) => p.id === productId);
+    return clientProducts.some((p: ClientProduct) => p && p.id === productId);
   };
 
   const handleToggleProduct = (productId: number, isCurrentlyAssigned: boolean) => {
@@ -286,9 +286,9 @@ export function ProductAssignmentModal({ client, isOpen, onClose }: ProductAssig
                             />
                           )}
                           
-                          {isAssigned && clientProducts.find(cp => cp.id === product.id)?.notes && (
+                          {isAssigned && clientProducts.find(cp => cp && cp.id === product.id)?.notes && (
                             <div className="mt-2 p-2 bg-muted rounded text-xs">
-                              <strong>Notes:</strong> {clientProducts.find(cp => cp.id === product.id)?.notes}
+                              <strong>Notes:</strong> {clientProducts.find(cp => cp && cp.id === product.id)?.notes}
                             </div>
                           )}
                         </div>
