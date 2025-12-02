@@ -412,6 +412,27 @@ export const seoCalendar = pgTable("seo_calendar", {
   uniqueClientYearMonth: unique().on(table.clientId, table.year, table.month),
 }));
 
+// Suivi Google Ads - Données mensuelles par client
+export const googleAdsTracking = pgTable("google_ads_tracking", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  year: integer("year").notNull(),
+  month: integer("month").notNull(), // 1-12
+  spend: numeric("spend", { precision: 10, scale: 2 }), // Dépenses
+  impressions: integer("impressions"), // Impressions
+  clicks: integer("clicks"), // Clics
+  conversions: numeric("conversions", { precision: 10, scale: 2 }), // Conversions
+  cpc: numeric("cpc", { precision: 10, scale: 4 }), // Coût par clic
+  ctr: numeric("ctr", { precision: 6, scale: 4 }), // Taux de clics
+  conversionRate: numeric("conversion_rate", { precision: 6, scale: 4 }), // Taux de conversion
+  costPerConversion: numeric("cost_per_conversion", { precision: 10, scale: 2 }), // Coût par conversion
+  notes: text("notes"), // Notes/commentaires
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueClientYearMonth: unique().on(table.clientId, table.year, table.month),
+}));
+
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
 export const insertClientLifecycleSchema = createInsertSchema(clientLifecycle).omit({
@@ -457,6 +478,8 @@ export const insertOnboardingFieldConfigSchema = createInsertSchema(onboardingFi
 export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSeoCalendarSchema = createInsertSchema(seoCalendar).omit({ id: true, createdAt: true, updatedAt: true });
 export const updateSeoCalendarSchema = insertSeoCalendarSchema.partial().required({ clientId: true, year: true, month: true });
+export const insertGoogleAdsTrackingSchema = createInsertSchema(googleAdsTracking).omit({ id: true, createdAt: true, updatedAt: true });
+export const updateGoogleAdsTrackingSchema = insertGoogleAdsTrackingSchema.partial().required({ clientId: true, year: true, month: true });
 
 // Schema for task reordering
 export const taskReorderSchema = z.object({
@@ -513,6 +536,9 @@ export type InsertClientContact = z.infer<typeof insertClientContactSchema>;
 export type InsertSeoCalendar = z.infer<typeof insertSeoCalendarSchema>;
 export type UpdateSeoCalendar = z.infer<typeof updateSeoCalendarSchema>;
 export type SeoCalendar = typeof seoCalendar.$inferSelect;
+export type InsertGoogleAdsTracking = z.infer<typeof insertGoogleAdsTrackingSchema>;
+export type UpdateGoogleAdsTracking = z.infer<typeof updateGoogleAdsTrackingSchema>;
+export type GoogleAdsTracking = typeof googleAdsTracking.$inferSelect;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {
