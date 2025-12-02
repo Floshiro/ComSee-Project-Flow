@@ -74,7 +74,7 @@ export function TimeTracker({ taskId, taskTitle, compact = false, showTotal = tr
   });
 
   const { data: totalData } = useQuery<{ totalSeconds: number }>({
-    queryKey: ["/api/time-tracking/task", taskId, "total"],
+    queryKey: [`/api/time-tracking/task/${taskId}/total`],
   });
 
   const isActiveForThisTask = activeEntry?.taskId === taskId && activeEntry?.isRunning;
@@ -101,7 +101,8 @@ export function TimeTracker({ taskId, taskTitle, compact = false, showTotal = tr
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/active"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}/total`] });
       toast({
         title: "Chronomètre démarré",
         description: taskTitle ? `Suivi du temps pour: ${taskTitle}` : "Le suivi du temps a commencé",
@@ -122,8 +123,8 @@ export function TimeTracker({ taskId, taskTitle, compact = false, showTotal = tr
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/active"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId, "total"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}/total`] });
       toast({
         title: "Chronomètre arrêté",
         description: `Temps enregistré: ${formatDurationLong(elapsedSeconds)}`,
@@ -148,8 +149,8 @@ export function TimeTracker({ taskId, taskTitle, compact = false, showTotal = tr
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId, "total"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}/total`] });
       setManualDialogOpen(false);
       setManualHours("0");
       setManualMinutes("0");
@@ -348,8 +349,8 @@ export function GlobalTimeTracker() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/active"] });
       if (activeEntry) {
-        queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", activeEntry.taskId] });
-        queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", activeEntry.taskId, "total"] });
+        queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${activeEntry.taskId}`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${activeEntry.taskId}/total`] });
       }
       toast({
         title: "Chronomètre arrêté",
@@ -395,7 +396,7 @@ export function TimeEntriesList({ taskId }: { taskId: number }) {
   const { toast } = useToast();
 
   const { data: entries, isLoading } = useQuery<TimeEntry[]>({
-    queryKey: ["/api/time-tracking/task", taskId],
+    queryKey: [`/api/time-tracking/task/${taskId}`],
   });
 
   const deleteMutation = useMutation({
@@ -403,8 +404,8 @@ export function TimeEntriesList({ taskId }: { taskId: number }) {
       return apiRequest("DELETE", `/api/time-tracking/${entryId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/time-tracking/task", taskId, "total"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/time-tracking/task/${taskId}/total`] });
       toast({
         title: "Entrée supprimée",
         description: "L'entrée de temps a été supprimée",

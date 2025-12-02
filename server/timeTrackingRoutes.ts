@@ -2,9 +2,24 @@ import { Router } from "express";
 import { db } from "./db";
 import { timeEntries, tasks, users } from "@shared/schema";
 import { eq, desc, and, isNull, sql } from "drizzle-orm";
-import { insertTimeEntrySchema } from "@shared/schema";
+import { z } from "zod";
 
 const router = Router();
+
+const startTimeEntrySchema = z.object({
+  taskId: z.number().int().positive(),
+  description: z.string().max(500).optional(),
+});
+
+const stopTimeEntrySchema = z.object({
+  entryId: z.number().int().positive().optional(),
+});
+
+const addTimeEntrySchema = z.object({
+  taskId: z.number().int().positive(),
+  duration: z.number().int().min(1).max(86400),
+  description: z.string().max(500).optional().nullable(),
+});
 
 router.get("/task/:taskId", async (req: any, res) => {
   try {
@@ -78,11 +93,13 @@ router.get("/active", async (req: any, res) => {
 router.post("/start", async (req: any, res) => {
   try {
     const userId = req.session?.userId || "demo-user";
-    const { taskId, description } = req.body;
     
-    if (!taskId) {
-      return res.status(400).json({ error: "taskId is required" });
+    const validationResult = startTimeEntrySchema.safeParse(req.body);
+    if (!validationResult.success) {
+      return res.status(400).json({ error: validationResult.error.errors[0]?.message || "Invalid input" });
     }
+    
+    const { taskId, description } = validationResult.data;
 
     const existingActive = await db
       .select()
@@ -128,7 +145,13 @@ router.post("/start", async (req: any, res) => {
 router.post("/stop", async (req: any, res) => {
   try {
     const userId = req.session?.userId || "demo-user";
-    const { entryId } = req.body;
+    
+    const validationResult = stopTimeEntrySchema.safeParse(req.body);
+    if (!validationResult.success) {
+      return res.status(400).json({ error: validationResult.error.errors[0]?.message || "Invalid input" });
+    }
+    
+    const { entryId } = validationResult.data;
 
     let activeEntry;
     
@@ -176,11 +199,13 @@ router.post("/stop", async (req: any, res) => {
 router.post("/add", async (req: any, res) => {
   try {
     const userId = req.session?.userId || "demo-user";
-    const { taskId, duration, description } = req.body;
     
-    if (!taskId || !duration) {
-      return res.status(400).json({ error: "taskId and duration are required" });
+    const validationResult = addTimeEntrySchema.safeParse(req.body);
+    if (!validationResult.success) {
+      return res.status(400).json({ error: validationResult.error.errors[0]?.message || "Invalid input" });
     }
+    
+    const { taskId, duration, description } = validationResult.data;
 
     const now = new Date();
     const startTime = new Date(now.getTime() - duration * 1000);
