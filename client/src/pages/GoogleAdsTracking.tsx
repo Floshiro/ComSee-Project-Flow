@@ -20,6 +20,12 @@ const STATUS_OPTIONS = [
   { value: "done", label: "Terminé", color: "bg-green-500" },
 ];
 
+const LEVEL_OPTIONS = [
+  { value: "campagne", label: "Campagne" },
+  { value: "groupe_annonce", label: "Groupe d'annonce" },
+  { value: "annonces", label: "Annonces" },
+];
+
 type TrackingWithClient = GoogleAdsTracking & { clientName: string };
 
 export default function GoogleAdsTrackingPage() {
@@ -288,12 +294,21 @@ export default function GoogleAdsTrackingPage() {
 
                   <div>
                     <Label>Niveau</Label>
-                    <Input
+                    <Select
                       value={formData.level}
-                      onChange={(e) => setFormData({ ...formData, level: e.target.value })}
-                      placeholder="Niveau"
-                      data-testid="input-level"
-                    />
+                      onValueChange={(value) => setFormData({ ...formData, level: value })}
+                    >
+                      <SelectTrigger data-testid="select-level">
+                        <SelectValue placeholder="Sélectionner un niveau" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LEVEL_OPTIONS.map((level) => (
+                          <SelectItem key={level.value} value={level.value}>
+                            {level.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
@@ -565,7 +580,7 @@ export default function GoogleAdsTrackingPage() {
                             {entry.adGroup || "-"}
                           </TableCell>
                           <TableCell>
-                            {entry.level || "-"}
+                            {LEVEL_OPTIONS.find(l => l.value === entry.level)?.label || entry.level || "-"}
                           </TableCell>
                           <TableCell className="max-w-[150px] truncate" title={entry.objective || ""}>
                             {entry.objective || "-"}
