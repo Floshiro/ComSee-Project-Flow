@@ -11,22 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Plus, Edit, Trash2, TrendingUp, DollarSign, MousePointer, Eye, Target, Filter, X } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Filter, X, Calendar, Target, ListChecks } from "lucide-react";
 import type { Client, GoogleAdsTracking } from "@shared/schema";
 
-const MONTHS = [
-  { value: 1, label: "Janvier" },
-  { value: 2, label: "Février" },
-  { value: 3, label: "Mars" },
-  { value: 4, label: "Avril" },
-  { value: 5, label: "Mai" },
-  { value: 6, label: "Juin" },
-  { value: 7, label: "Juillet" },
-  { value: 8, label: "Août" },
-  { value: 9, label: "Septembre" },
-  { value: 10, label: "Octobre" },
-  { value: 11, label: "Novembre" },
-  { value: 12, label: "Décembre" },
+const STATUS_OPTIONS = [
+  { value: "pending", label: "En attente", color: "bg-gray-500" },
+  { value: "in_progress", label: "En cours", color: "bg-blue-500" },
+  { value: "done", label: "Terminé", color: "bg-green-500" },
 ];
 
 type TrackingWithClient = GoogleAdsTracking & { clientName: string };
@@ -34,40 +25,40 @@ type TrackingWithClient = GoogleAdsTracking & { clientName: string };
 export default function GoogleAdsTrackingPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth() + 1;
 
   const [filterClient, setFilterClient] = useState<string>("all");
-  const [filterYear, setFilterYear] = useState<number>(currentYear);
-  const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TrackingWithClient | null>(null);
 
-  // Form state
   const [formData, setFormData] = useState({
     clientId: "",
-    year: currentYear,
-    month: currentMonth,
-    spend: "",
-    impressions: "",
-    clicks: "",
-    conversions: "",
-    notes: "",
+    campaign: "",
+    date: "",
+    adGroup: "",
+    level: "",
+    objective: "",
+    referenceMetrics: "",
+    actionToPut: "",
+    deadline: "",
+    status: "pending",
+    metricsAfterAction: "",
+    result: "",
   });
 
-  // Fetch clients with Google Ads product
   const { data: clients = [], isLoading: isLoadingClients } = useQuery<Client[]>({
     queryKey: ["/api/google-ads/clients"],
   });
 
-  // Fetch tracking data
   const { data: trackingData = [], isLoading: isLoadingTracking } = useQuery<TrackingWithClient[]>({
     queryKey: ["/api/google-ads/tracking"],
   });
 
-  // Create/Update mutation
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
+      if (editingEntry) {
+        return await apiRequest("PATCH", `/api/google-ads/tracking/${editingEntry.id}`, data);
+      }
       return await apiRequest("POST", "/api/google-ads/tracking", data);
     },
     onSuccess: () => {
@@ -89,7 +80,6 @@ export default function GoogleAdsTrackingPage() {
     },
   });
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       return await apiRequest("DELETE", `/api/google-ads/tracking/${id}`);
@@ -113,13 +103,17 @@ export default function GoogleAdsTrackingPage() {
   const resetForm = () => {
     setFormData({
       clientId: "",
-      year: currentYear,
-      month: currentMonth,
-      spend: "",
-      impressions: "",
-      clicks: "",
-      conversions: "",
-      notes: "",
+      campaign: "",
+      date: "",
+      adGroup: "",
+      level: "",
+      objective: "",
+      referenceMetrics: "",
+      actionToPut: "",
+      deadline: "",
+      status: "pending",
+      metricsAfterAction: "",
+      result: "",
     });
   };
 
@@ -127,13 +121,17 @@ export default function GoogleAdsTrackingPage() {
     setEditingEntry(entry);
     setFormData({
       clientId: entry.clientId.toString(),
-      year: entry.year,
-      month: entry.month,
-      spend: entry.spend?.toString() || "",
-      impressions: entry.impressions?.toString() || "",
-      clicks: entry.clicks?.toString() || "",
-      conversions: entry.conversions?.toString() || "",
-      notes: entry.notes || "",
+      campaign: entry.campaign || "",
+      date: entry.date ? new Date(entry.date).toISOString().split('T')[0] : "",
+      adGroup: entry.adGroup || "",
+      level: entry.level || "",
+      objective: entry.objective || "",
+      referenceMetrics: entry.referenceMetrics || "",
+      actionToPut: entry.actionToPut || "",
+      deadline: entry.deadline ? new Date(entry.deadline).toISOString().split('T')[0] : "",
+      status: entry.status || "pending",
+      metricsAfterAction: entry.metricsAfterAction || "",
+      result: entry.result || "",
     });
     setIsAddModalOpen(true);
   };
@@ -148,29 +146,19 @@ export default function GoogleAdsTrackingPage() {
       return;
     }
 
-    const clicks = parseInt(formData.clicks) || 0;
-    const impressions = parseInt(formData.impressions) || 0;
-    const conversions = parseFloat(formData.conversions) || 0;
-    const spend = parseFloat(formData.spend) || 0;
-
-    const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
-    const cpc = clicks > 0 ? spend / clicks : 0;
-    const conversionRate = clicks > 0 ? (conversions / clicks) * 100 : 0;
-    const costPerConversion = conversions > 0 ? spend / conversions : 0;
-
     saveMutation.mutate({
       clientId: parseInt(formData.clientId),
-      year: formData.year,
-      month: formData.month,
-      spend: formData.spend || null,
-      impressions: formData.impressions ? parseInt(formData.impressions) : null,
-      clicks: formData.clicks ? parseInt(formData.clicks) : null,
-      conversions: formData.conversions || null,
-      ctr: ctr.toFixed(4),
-      cpc: cpc.toFixed(4),
-      conversionRate: conversionRate.toFixed(4),
-      costPerConversion: costPerConversion.toFixed(2),
-      notes: formData.notes || null,
+      campaign: formData.campaign || null,
+      date: formData.date || null,
+      adGroup: formData.adGroup || null,
+      level: formData.level || null,
+      objective: formData.objective || null,
+      referenceMetrics: formData.referenceMetrics || null,
+      actionToPut: formData.actionToPut || null,
+      deadline: formData.deadline || null,
+      status: formData.status,
+      metricsAfterAction: formData.metricsAfterAction || null,
+      result: formData.result || null,
     });
   };
 
@@ -180,51 +168,40 @@ export default function GoogleAdsTrackingPage() {
     }
   };
 
-  // Filter data
   const filteredData = useMemo(() => {
     return trackingData.filter(entry => {
       const matchClient = filterClient === "all" || entry.clientId.toString() === filterClient;
-      const matchYear = entry.year === filterYear;
-      const matchMonth = filterMonth === "all" || entry.month.toString() === filterMonth;
-      return matchClient && matchYear && matchMonth;
+      const matchStatus = filterStatus === "all" || entry.status === filterStatus;
+      return matchClient && matchStatus;
     });
-  }, [trackingData, filterClient, filterYear, filterMonth]);
+  }, [trackingData, filterClient, filterStatus]);
 
-  // Calculate totals
-  const totals = useMemo(() => {
-    return filteredData.reduce((acc, entry) => ({
-      spend: acc.spend + (parseFloat(entry.spend?.toString() || "0") || 0),
-      impressions: acc.impressions + (entry.impressions || 0),
-      clicks: acc.clicks + (entry.clicks || 0),
-      conversions: acc.conversions + (parseFloat(entry.conversions?.toString() || "0") || 0),
-    }), { spend: 0, impressions: 0, clicks: 0, conversions: 0 });
+  const stats = useMemo(() => {
+    const total = filteredData.length;
+    const pending = filteredData.filter(e => e.status === "pending").length;
+    const inProgress = filteredData.filter(e => e.status === "in_progress").length;
+    const done = filteredData.filter(e => e.status === "done").length;
+    return { total, pending, inProgress, done };
   }, [filteredData]);
 
-  const formatCurrency = (value: number | string | null | undefined) => {
-    if (!value) return "-";
-    const num = typeof value === "string" ? parseFloat(value) : value;
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(num);
+  const formatDate = (date: Date | string | null | undefined) => {
+    if (!date) return "-";
+    return new Date(date).toLocaleDateString("fr-FR");
   };
 
-  const formatNumber = (value: number | string | null | undefined) => {
-    if (!value && value !== 0) return "-";
-    const num = typeof value === "string" ? parseFloat(value) : value;
-    return new Intl.NumberFormat("fr-FR").format(num);
-  };
-
-  const formatPercent = (value: number | string | null | undefined) => {
-    if (!value) return "-";
-    const num = typeof value === "string" ? parseFloat(value) : value;
-    return `${num.toFixed(2)}%`;
+  const getStatusBadge = (status: string | null | undefined) => {
+    const statusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
+    return (
+      <Badge className={`${statusOption.color} text-white`}>
+        {statusOption.label}
+      </Badge>
+    );
   };
 
   const clearFilters = () => {
     setFilterClient("all");
-    setFilterYear(currentYear);
-    setFilterMonth("all");
+    setFilterStatus("all");
   };
-
-  const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 
   const isLoading = isLoadingClients || isLoadingTracking;
 
@@ -235,7 +212,7 @@ export default function GoogleAdsTrackingPage() {
           <div>
             <h1 className="text-2xl font-bold">Suivi Google Ads</h1>
             <p className="text-muted-foreground">
-              Suivi des performances des campagnes Google Ads par client
+              Suivi des actions et optimisations des campagnes Google Ads
             </p>
           </div>
 
@@ -249,19 +226,19 @@ export default function GoogleAdsTrackingPage() {
             <DialogTrigger asChild>
               <Button data-testid="button-add-tracking">
                 <Plus className="h-4 w-4 mr-2" />
-                Ajouter des données
+                Ajouter une action
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
-                  {editingEntry ? "Modifier les données" : "Ajouter des données"}
+                  {editingEntry ? "Modifier l'action" : "Ajouter une action"}
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="col-span-3">
-                    <Label>Client</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2">
+                    <Label>Client *</Label>
                     <Select
                       value={formData.clientId}
                       onValueChange={(value) => setFormData({ ...formData, clientId: value })}
@@ -280,96 +257,124 @@ export default function GoogleAdsTrackingPage() {
                   </div>
 
                   <div>
-                    <Label>Année</Label>
-                    <Select
-                      value={formData.year.toString()}
-                      onValueChange={(value) => setFormData({ ...formData, year: parseInt(value) })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {years.map((year) => (
-                          <SelectItem key={year} value={year.toString()}>
-                            {year}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Campagne</Label>
+                    <Input
+                      value={formData.campaign}
+                      onChange={(e) => setFormData({ ...formData, campaign: e.target.value })}
+                      placeholder="Nom de la campagne"
+                      data-testid="input-campaign"
+                    />
                   </div>
 
-                  <div className="col-span-2">
-                    <Label>Mois</Label>
-                    <Select
-                      value={formData.month.toString()}
-                      onValueChange={(value) => setFormData({ ...formData, month: parseInt(value) })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {MONTHS.map((month) => (
-                          <SelectItem key={month.value} value={month.value.toString()}>
-                            {month.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div>
+                    <Label>Date</Label>
+                    <Input
+                      type="date"
+                      value={formData.date}
+                      onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                      data-testid="input-date"
+                    />
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Dépenses (€)</Label>
+                    <Label>Groupe d'annonces</Label>
                     <Input
-                      type="number"
-                      step="0.01"
-                      value={formData.spend}
-                      onChange={(e) => setFormData({ ...formData, spend: e.target.value })}
-                      placeholder="0.00"
-                      data-testid="input-spend"
+                      value={formData.adGroup}
+                      onChange={(e) => setFormData({ ...formData, adGroup: e.target.value })}
+                      placeholder="Groupe d'annonces"
+                      data-testid="input-ad-group"
                     />
                   </div>
+
                   <div>
-                    <Label>Impressions</Label>
+                    <Label>Niveau</Label>
                     <Input
-                      type="number"
-                      value={formData.impressions}
-                      onChange={(e) => setFormData({ ...formData, impressions: e.target.value })}
-                      placeholder="0"
-                      data-testid="input-impressions"
-                    />
-                  </div>
-                  <div>
-                    <Label>Clics</Label>
-                    <Input
-                      type="number"
-                      value={formData.clicks}
-                      onChange={(e) => setFormData({ ...formData, clicks: e.target.value })}
-                      placeholder="0"
-                      data-testid="input-clicks"
-                    />
-                  </div>
-                  <div>
-                    <Label>Conversions</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={formData.conversions}
-                      onChange={(e) => setFormData({ ...formData, conversions: e.target.value })}
-                      placeholder="0"
-                      data-testid="input-conversions"
+                      value={formData.level}
+                      onChange={(e) => setFormData({ ...formData, level: e.target.value })}
+                      placeholder="Niveau"
+                      data-testid="input-level"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <Label>Notes</Label>
+                  <Label>Objectif</Label>
                   <Textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Commentaires sur les performances..."
-                    data-testid="input-notes"
+                    value={formData.objective}
+                    onChange={(e) => setFormData({ ...formData, objective: e.target.value })}
+                    placeholder="Objectif de l'action"
+                    data-testid="input-objective"
+                  />
+                </div>
+
+                <div>
+                  <Label>Métriques de référence</Label>
+                  <Textarea
+                    value={formData.referenceMetrics}
+                    onChange={(e) => setFormData({ ...formData, referenceMetrics: e.target.value })}
+                    placeholder="Métriques avant l'action (CTR, CPC, conversions...)"
+                    data-testid="input-reference-metrics"
+                  />
+                </div>
+
+                <div>
+                  <Label>Action à mettre en place</Label>
+                  <Textarea
+                    value={formData.actionToPut}
+                    onChange={(e) => setFormData({ ...formData, actionToPut: e.target.value })}
+                    placeholder="Description de l'action à réaliser"
+                    data-testid="input-action"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Délai</Label>
+                    <Input
+                      type="date"
+                      value={formData.deadline}
+                      onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
+                      data-testid="input-deadline"
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Statut</Label>
+                    <Select
+                      value={formData.status}
+                      onValueChange={(value) => setFormData({ ...formData, status: value })}
+                    >
+                      <SelectTrigger data-testid="select-status">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_OPTIONS.map((status) => (
+                          <SelectItem key={status.value} value={status.value}>
+                            {status.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Métriques après action</Label>
+                  <Textarea
+                    value={formData.metricsAfterAction}
+                    onChange={(e) => setFormData({ ...formData, metricsAfterAction: e.target.value })}
+                    placeholder="Métriques après l'action (CTR, CPC, conversions...)"
+                    data-testid="input-metrics-after"
+                  />
+                </div>
+
+                <div>
+                  <Label>Résultat</Label>
+                  <Textarea
+                    value={formData.result}
+                    onChange={(e) => setFormData({ ...formData, result: e.target.value })}
+                    placeholder="Résultat de l'action (amélioration, dégradation...)"
+                    data-testid="input-result"
                   />
                 </div>
 
@@ -397,15 +402,14 @@ export default function GoogleAdsTrackingPage() {
           </Dialog>
         </div>
 
-        {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-green-600" />
+                <ListChecks className="h-5 w-5 text-blue-600" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Dépenses totales</p>
-                  <p className="text-2xl font-bold">{formatCurrency(totals.spend)}</p>
+                  <p className="text-sm text-muted-foreground">Total actions</p>
+                  <p className="text-2xl font-bold">{stats.total}</p>
                 </div>
               </div>
             </CardContent>
@@ -413,10 +417,10 @@ export default function GoogleAdsTrackingPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-2">
-                <Eye className="h-5 w-5 text-blue-600" />
+                <Calendar className="h-5 w-5 text-gray-600" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Impressions</p>
-                  <p className="text-2xl font-bold">{formatNumber(totals.impressions)}</p>
+                  <p className="text-sm text-muted-foreground">En attente</p>
+                  <p className="text-2xl font-bold">{stats.pending}</p>
                 </div>
               </div>
             </CardContent>
@@ -424,10 +428,10 @@ export default function GoogleAdsTrackingPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-2">
-                <MousePointer className="h-5 w-5 text-orange-600" />
+                <TrendingUp className="h-5 w-5 text-blue-600" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Clics</p>
-                  <p className="text-2xl font-bold">{formatNumber(totals.clicks)}</p>
+                  <p className="text-sm text-muted-foreground">En cours</p>
+                  <p className="text-2xl font-bold">{stats.inProgress}</p>
                 </div>
               </div>
             </CardContent>
@@ -435,17 +439,16 @@ export default function GoogleAdsTrackingPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-purple-600" />
+                <Target className="h-5 w-5 text-green-600" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Conversions</p>
-                  <p className="text-2xl font-bold">{formatNumber(totals.conversions)}</p>
+                  <p className="text-sm text-muted-foreground">Terminées</p>
+                  <p className="text-2xl font-bold">{stats.done}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Filters */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
@@ -472,43 +475,24 @@ export default function GoogleAdsTrackingPage() {
                 </Select>
               </div>
 
-              <div className="w-[120px]">
-                <Label>Année</Label>
-                <Select
-                  value={filterYear.toString()}
-                  onValueChange={(value) => setFilterYear(parseInt(value))}
-                >
-                  <SelectTrigger data-testid="filter-year">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {years.map((year) => (
-                      <SelectItem key={year} value={year.toString()}>
-                        {year}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
               <div className="w-[150px]">
-                <Label>Mois</Label>
-                <Select value={filterMonth} onValueChange={setFilterMonth}>
-                  <SelectTrigger data-testid="filter-month">
-                    <SelectValue placeholder="Tous les mois" />
+                <Label>Statut</Label>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger data-testid="filter-status">
+                    <SelectValue placeholder="Tous les statuts" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Tous les mois</SelectItem>
-                    {MONTHS.map((month) => (
-                      <SelectItem key={month.value} value={month.value.toString()}>
-                        {month.label}
+                    <SelectItem value="all">Tous les statuts</SelectItem>
+                    {STATUS_OPTIONS.map((status) => (
+                      <SelectItem key={status.value} value={status.value}>
+                        {status.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {(filterClient !== "all" || filterMonth !== "all") && (
+              {(filterClient !== "all" || filterStatus !== "all") && (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
                   <X className="h-4 w-4 mr-1" />
                   Effacer filtres
@@ -517,14 +501,13 @@ export default function GoogleAdsTrackingPage() {
 
               <div className="ml-auto">
                 <Badge variant="secondary">
-                  {filteredData.length} entrée{filteredData.length !== 1 ? "s" : ""}
+                  {filteredData.length} action{filteredData.length !== 1 ? "s" : ""}
                 </Badge>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Data Table */}
         <Card>
           <CardContent className="pt-6">
             {isLoading ? (
@@ -536,7 +519,7 @@ export default function GoogleAdsTrackingPage() {
                 <TrendingUp className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">Aucun client Google Ads</h3>
                 <p className="text-muted-foreground">
-                  Assignez le produit "Gestion de campagne Google Ads" à vos clients pour commencer le suivi.
+                  Assignez le produit "Gestion des campagnes Google Ads" à vos clients pour commencer le suivi.
                 </p>
               </div>
             ) : (
@@ -545,74 +528,82 @@ export default function GoogleAdsTrackingPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Client</TableHead>
-                      <TableHead>Période</TableHead>
-                      <TableHead className="text-right">Dépenses</TableHead>
-                      <TableHead className="text-right">Impressions</TableHead>
-                      <TableHead className="text-right">Clics</TableHead>
-                      <TableHead className="text-right">CTR</TableHead>
-                      <TableHead className="text-right">CPC</TableHead>
-                      <TableHead className="text-right">Conv.</TableHead>
-                      <TableHead className="text-right">Taux Conv.</TableHead>
-                      <TableHead className="text-right">Coût/Conv.</TableHead>
+                      <TableHead>Campagne</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Groupe d'annonces</TableHead>
+                      <TableHead>Niveau</TableHead>
+                      <TableHead>Objectif</TableHead>
+                      <TableHead>Métriques réf.</TableHead>
+                      <TableHead>Action</TableHead>
+                      <TableHead>Délai</TableHead>
+                      <TableHead>Statut</TableHead>
+                      <TableHead>Métriques après</TableHead>
+                      <TableHead>Résultat</TableHead>
                       <TableHead className="w-[100px]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filteredData.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
-                          Aucune donnée pour cette période
+                        <TableCell colSpan={13} className="text-center py-8 text-muted-foreground">
+                          Aucune action enregistrée
                         </TableCell>
                       </TableRow>
                     ) : (
                       filteredData.map((entry) => (
                         <TableRow key={entry.id} data-testid={`row-tracking-${entry.id}`}>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-medium whitespace-nowrap">
                             {entry.clientName}
                           </TableCell>
+                          <TableCell className="max-w-[150px] truncate" title={entry.campaign || ""}>
+                            {entry.campaign || "-"}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {formatDate(entry.date)}
+                          </TableCell>
+                          <TableCell className="max-w-[120px] truncate" title={entry.adGroup || ""}>
+                            {entry.adGroup || "-"}
+                          </TableCell>
                           <TableCell>
-                            {MONTHS.find(m => m.value === entry.month)?.label} {entry.year}
+                            {entry.level || "-"}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatCurrency(entry.spend)}
+                          <TableCell className="max-w-[150px] truncate" title={entry.objective || ""}>
+                            {entry.objective || "-"}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatNumber(entry.impressions)}
+                          <TableCell className="max-w-[150px] truncate" title={entry.referenceMetrics || ""}>
+                            {entry.referenceMetrics || "-"}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatNumber(entry.clicks)}
+                          <TableCell className="max-w-[150px] truncate" title={entry.actionToPut || ""}>
+                            {entry.actionToPut || "-"}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatPercent(entry.ctr)}
+                          <TableCell className="whitespace-nowrap">
+                            {formatDate(entry.deadline)}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatCurrency(entry.cpc)}
+                          <TableCell>
+                            {getStatusBadge(entry.status)}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatNumber(entry.conversions)}
+                          <TableCell className="max-w-[150px] truncate" title={entry.metricsAfterAction || ""}>
+                            {entry.metricsAfterAction || "-"}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {formatPercent(entry.conversionRate)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {formatCurrency(entry.costPerConversion)}
+                          <TableCell className="max-w-[150px] truncate" title={entry.result || ""}>
+                            {entry.result || "-"}
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-1">
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={() => handleEdit(entry)}
-                                title="Modifier"
+                                data-testid={`button-edit-${entry.id}`}
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={() => handleDelete(entry.id)}
                                 className="text-red-600 hover:text-red-700"
-                                title="Supprimer"
+                                data-testid={`button-delete-${entry.id}`}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>

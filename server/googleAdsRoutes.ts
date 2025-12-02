@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "./db";
 import { googleAdsTracking, clients, clientProducts, products } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { insertGoogleAdsTrackingSchema } from "@shared/schema";
 
 const router = Router();
@@ -9,7 +9,6 @@ const router = Router();
 // Get clients with Google Ads product assigned
 router.get("/clients", async (req, res) => {
   try {
-    // Find Google Ads product
     const googleAdsProducts = await db
       .select()
       .from(products)
@@ -21,7 +20,6 @@ router.get("/clients", async (req, res) => {
 
     const googleAdsProductId = googleAdsProducts[0].id;
 
-    // Get all client-product assignments for Google Ads
     const assignments = await db
       .select({
         clientId: clientProducts.clientId,
@@ -34,14 +32,12 @@ router.get("/clients", async (req, res) => {
       return res.json([]);
     }
 
-    // Get client details
     const clientIds = assignments.map(a => a.clientId);
     const clientsData = await db
       .select()
       .from(clients)
       .where(eq(clients.status, "active"));
 
-    // Filter only clients with Google Ads assignment
     const filteredClients = clientsData
       .filter(c => clientIds.includes(c.id))
       .sort((a, b) => (a.company || a.name).localeCompare((b.company || b.name), 'fr'));
@@ -53,33 +49,24 @@ router.get("/clients", async (req, res) => {
   }
 });
 
-// Get all tracking data (with optional filters)
+// Get all tracking data (with optional client filter)
 router.get("/tracking", async (req, res) => {
   try {
-    const { clientId, year, month } = req.query;
+    const { clientId } = req.query;
 
-    let query = db
+    const results = await db
       .select({
         tracking: googleAdsTracking,
         client: clients,
       })
       .from(googleAdsTracking)
       .innerJoin(clients, eq(googleAdsTracking.clientId, clients.id))
-      .orderBy(desc(googleAdsTracking.year), desc(googleAdsTracking.month));
+      .orderBy(desc(googleAdsTracking.date), desc(googleAdsTracking.createdAt));
 
-    const results = await query;
-
-    // Apply filters in memory for simplicity
     let filteredResults = results;
 
     if (clientId) {
       filteredResults = filteredResults.filter(r => r.tracking.clientId === parseInt(clientId as string));
-    }
-    if (year) {
-      filteredResults = filteredResults.filter(r => r.tracking.year === parseInt(year as string));
-    }
-    if (month) {
-      filteredResults = filteredResults.filter(r => r.tracking.month === parseInt(month as string));
     }
 
     res.json(filteredResults.map(r => ({
@@ -92,45 +79,41 @@ router.get("/tracking", async (req, res) => {
   }
 });
 
-// Create or update tracking data
+// Create tracking entry
 router.post("/tracking", async (req, res) => {
   try {
     const data = insertGoogleAdsTrackingSchema.parse(req.body);
 
-    // Check if entry exists for this client/year/month
-    const existing = await db
-      .select()
-      .from(googleAdsTracking)
-      .where(
-        and(
-          eq(googleAdsTracking.clientId, data.clientId),
-          eq(googleAdsTracking.year, data.year),
-          eq(googleAdsTracking.month, data.month)
-        )
-      );
-
-    if (existing.length > 0) {
-      // Update
-      const updated = await db
-        .update(googleAdsTracking)
-        .set({
-          ...data,
-          updatedAt: new Date(),
-        })
-        .where(eq(googleAdsTracking.id, existing[0].id))
-        .returning();
-      res.json(updated[0]);
-    } else {
-      // Insert
-      const inserted = await db
-        .insert(googleAdsTracking)
-        .values(data)
-        .returning();
-      res.status(201).json(inserted[0]);
-    }
+    const inserted = await db
+      .insert(googleAdsTracking)
+      .values(data)
+      .returning();
+    res.status(201).json(inserted[0]);
   } catch (error) {
     console.error("Error saving tracking data:", error);
     res.status(500).json({ error: "Failed to save tracking data" });
+  }
+});
+
+// Update tracking entry
+router.patch("/tracking/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = req.body;
+
+    const updated = await db
+      .update(googleAdsTracking)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(googleAdsTracking.id, id))
+      .returning();
+    
+    res.json(updated[0]);
+  } catch (error) {
+    console.error("Error updating tracking data:", error);
+    res.status(500).json({ error: "Failed to update tracking data" });
   }
 });
 

@@ -412,26 +412,24 @@ export const seoCalendar = pgTable("seo_calendar", {
   uniqueClientYearMonth: unique().on(table.clientId, table.year, table.month),
 }));
 
-// Suivi Google Ads - Données mensuelles par client
+// Suivi Google Ads - Actions par campagne et par client
 export const googleAdsTracking = pgTable("google_ads_tracking", {
   id: serial("id").primaryKey(),
   clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
-  year: integer("year").notNull(),
-  month: integer("month").notNull(), // 1-12
-  spend: numeric("spend", { precision: 10, scale: 2 }), // Dépenses
-  impressions: integer("impressions"), // Impressions
-  clicks: integer("clicks"), // Clics
-  conversions: numeric("conversions", { precision: 10, scale: 2 }), // Conversions
-  cpc: numeric("cpc", { precision: 10, scale: 4 }), // Coût par clic
-  ctr: numeric("ctr", { precision: 6, scale: 4 }), // Taux de clics
-  conversionRate: numeric("conversion_rate", { precision: 6, scale: 4 }), // Taux de conversion
-  costPerConversion: numeric("cost_per_conversion", { precision: 10, scale: 2 }), // Coût par conversion
-  notes: text("notes"), // Notes/commentaires
+  campaign: text("campaign"), // Campagne
+  date: timestamp("date"), // Date
+  adGroup: text("ad_group"), // Groupe d'annonces
+  level: text("level"), // Niveau
+  objective: text("objective"), // Objectif
+  referenceMetrics: text("reference_metrics"), // Métriques de référence
+  actionToPut: text("action_to_put"), // Action à mettre en place
+  deadline: timestamp("deadline"), // Délai
+  status: text("status").default("pending"), // Statut (pending, in_progress, done)
+  metricsAfterAction: text("metrics_after_action"), // Métriques après action
+  result: text("result"), // Résultat
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => ({
-  uniqueClientYearMonth: unique().on(table.clientId, table.year, table.month),
-}));
+});
 
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
@@ -478,8 +476,11 @@ export const insertOnboardingFieldConfigSchema = createInsertSchema(onboardingFi
 export const insertClientContactSchema = createInsertSchema(clientContacts).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSeoCalendarSchema = createInsertSchema(seoCalendar).omit({ id: true, createdAt: true, updatedAt: true });
 export const updateSeoCalendarSchema = insertSeoCalendarSchema.partial().required({ clientId: true, year: true, month: true });
-export const insertGoogleAdsTrackingSchema = createInsertSchema(googleAdsTracking).omit({ id: true, createdAt: true, updatedAt: true });
-export const updateGoogleAdsTrackingSchema = insertGoogleAdsTrackingSchema.partial().required({ clientId: true, year: true, month: true });
+export const insertGoogleAdsTrackingSchema = createInsertSchema(googleAdsTracking).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  date: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+  deadline: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+});
+export const updateGoogleAdsTrackingSchema = insertGoogleAdsTrackingSchema.partial().required({ clientId: true });
 
 // Schema for task reordering
 export const taskReorderSchema = z.object({
