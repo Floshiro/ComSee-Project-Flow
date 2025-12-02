@@ -26,6 +26,15 @@ const LEVEL_OPTIONS = [
   { value: "annonces", label: "Annonces" },
 ];
 
+const OBJECTIVE_OPTIONS = [
+  { value: "lancement", label: "Lancement" },
+  { value: "ctr_8", label: "CTR > 8%" },
+  { value: "baisse_cpc", label: "Baisse du CPC" },
+  { value: "nb_conversion", label: "Nb suffisant de conversion" },
+  { value: "taux_conversion_10", label: "Taux de conversion > 10%" },
+  { value: "baisse_cpa", label: "Baisse du CPA" },
+];
+
 type TrackingWithClient = GoogleAdsTracking & { clientName: string };
 
 export default function GoogleAdsTrackingPage() {
@@ -314,12 +323,21 @@ export default function GoogleAdsTrackingPage() {
 
                 <div>
                   <Label>Objectif</Label>
-                  <Textarea
+                  <Select
                     value={formData.objective}
-                    onChange={(e) => setFormData({ ...formData, objective: e.target.value })}
-                    placeholder="Objectif de l'action"
-                    data-testid="input-objective"
-                  />
+                    onValueChange={(value) => setFormData({ ...formData, objective: value })}
+                  >
+                    <SelectTrigger data-testid="select-objective">
+                      <SelectValue placeholder="Sélectionner un objectif" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {OBJECTIVE_OPTIONS.map((obj) => (
+                        <SelectItem key={obj.value} value={obj.value}>
+                          {obj.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
@@ -582,8 +600,8 @@ export default function GoogleAdsTrackingPage() {
                           <TableCell>
                             {LEVEL_OPTIONS.find(l => l.value === entry.level)?.label || entry.level || "-"}
                           </TableCell>
-                          <TableCell className="max-w-[150px] truncate" title={entry.objective || ""}>
-                            {entry.objective || "-"}
+                          <TableCell className="max-w-[150px] truncate" title={OBJECTIVE_OPTIONS.find(o => o.value === entry.objective)?.label || entry.objective || ""}>
+                            {OBJECTIVE_OPTIONS.find(o => o.value === entry.objective)?.label || entry.objective || "-"}
                           </TableCell>
                           <TableCell className="max-w-[150px] truncate" title={entry.referenceMetrics || ""}>
                             {entry.referenceMetrics || "-"}
