@@ -1,12 +1,114 @@
 import { Router } from "express";
 import { db } from "./db";
-import { googleAdsTracking, clients, clientProducts, products } from "@shared/schema";
+import { googleAdsTracking, clients, clientProducts, products, users, tasks, projects, spaces } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { insertGoogleAdsTrackingSchema } from "@shared/schema";
 
 const router = Router();
 
-// Get clients with Google Ads product assigned
+const LEVEL_LABELS: Record<string, string> = {
+  campagne: "Campagne",
+  groupe_annonce: "Groupe d'annonce",
+  annonces: "Annonces",
+};
+
+const OBJECTIVE_LABELS: Record<string, string> = {
+  lancement: "Lancement",
+  ctr_8: "CTR > 8%",
+  baisse_cpc: "Baisse du CPC",
+  nb_conversion: "Nb suffisant de conversion",
+  taux_conversion_10: "Taux de conversion > 10%",
+  baisse_cpa: "Baisse du CPA",
+};
+
+async function getOrCreateGoogleAdsProject(): Promise<number> {
+  const existingProjects = await db
+    .select()
+    .from(projects)
+    .where(eq(projects.name, "Google Ads Actions"));
+  
+  if (existingProjects.length > 0) {
+    return existingProjects[0].id;
+  }
+
+  let spaceId: number;
+  const existingSpaces = await db.select().from(spaces).limit(1);
+  
+  if (existingSpaces.length > 0) {
+    spaceId = existingSpaces[0].id;
+  } else {
+    const [newSpace] = await db
+      .insert(spaces)
+      .values({
+        name: "Marketing",
+        description: "Espace marketing",
+        color: "#F97316",
+        ownerId: "system",
+      })
+      .returning();
+    spaceId = newSpace.id;
+  }
+
+  const [newProject] = await db
+    .insert(projects)
+    .values({
+      name: "Google Ads Actions",
+      description: "Tâches générées automatiquement depuis le suivi Google Ads",
+      color: "#F97316",
+      status: "active",
+      ownerId: "system",
+      spaceId,
+    })
+    .returning();
+
+  return newProject.id;
+}
+
+async function createTaskFromTracking(
+  trackingId: number,
+  trackingData: any,
+  clientName: string,
+  assigneeId: string
+): Promise<number> {
+  const projectId = await getOrCreateGoogleAdsProject();
+  
+  const levelLabel = LEVEL_LABELS[trackingData.level] || trackingData.level || "";
+  const objectiveLabel = OBJECTIVE_LABELS[trackingData.objective] || trackingData.objective || "";
+  
+  const title = `[Google Ads] ${clientName} - ${trackingData.campaign || "Campagne"}`;
+  const description = `
+**Client:** ${clientName}
+**Campagne:** ${trackingData.campaign || "-"}
+**Groupe d'annonces:** ${trackingData.adGroup || "-"}
+**Niveau:** ${levelLabel || "-"}
+**Objectif:** ${objectiveLabel || "-"}
+**Métriques de référence:** ${trackingData.referenceMetrics || "-"}
+
+**Action à mettre en place:**
+${trackingData.actionToPut || "-"}
+
+---
+_Tâche générée automatiquement depuis le suivi Google Ads #${trackingId}_
+  `.trim();
+
+  const [task] = await db
+    .insert(tasks)
+    .values({
+      title,
+      description,
+      status: "todo",
+      priority: "medium",
+      assigneeId,
+      projectId,
+      clientId: trackingData.clientId,
+      deadline: trackingData.deadline,
+      position: 0,
+    })
+    .returning();
+
+  return task.id;
+}
+
 router.get("/clients", async (req, res) => {
   try {
     const googleAdsProducts = await db
@@ -49,7 +151,24 @@ router.get("/clients", async (req, res) => {
   }
 });
 
-// Get all tracking data (with optional client filter)
+router.get("/team-members", async (req, res) => {
+  try {
+    const allUsers = await db.select().from(users);
+    const members = allUsers.map(u => ({
+      id: u.id,
+      username: u.username,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      email: u.email,
+      role: u.role,
+    }));
+    res.json(members);
+  } catch (error) {
+    console.error("Error fetching team members:", error);
+    res.status(500).json({ error: "Failed to fetch team members" });
+  }
+});
+
 router.get("/tracking", async (req, res) => {
   try {
     const { clientId } = req.query;
@@ -69,17 +188,25 @@ router.get("/tracking", async (req, res) => {
       filteredResults = filteredResults.filter(r => r.tracking.clientId === parseInt(clientId as string));
     }
 
-    res.json(filteredResults.map(r => ({
-      ...r.tracking,
-      clientName: r.client.company || r.client.name,
-    })));
+    const allUsers = await db.select().from(users);
+    const userMap = new Map(allUsers.map(u => [u.id, u]));
+
+    res.json(filteredResults.map(r => {
+      const assignee = r.tracking.assigneeId ? userMap.get(r.tracking.assigneeId) : null;
+      return {
+        ...r.tracking,
+        clientName: r.client.company || r.client.name,
+        assigneeName: assignee ? 
+          (assignee.firstName && assignee.lastName ? `${assignee.firstName} ${assignee.lastName}` : assignee.username) : 
+          null,
+      };
+    }));
   } catch (error) {
     console.error("Error fetching tracking data:", error);
     res.status(500).json({ error: "Failed to fetch tracking data" });
   }
 });
 
-// Create tracking entry
 router.post("/tracking", async (req, res) => {
   try {
     const data = insertGoogleAdsTrackingSchema.parse(req.body);
@@ -88,18 +215,54 @@ router.post("/tracking", async (req, res) => {
       .insert(googleAdsTracking)
       .values(data)
       .returning();
-    res.status(201).json(inserted[0]);
+
+    const entry = inserted[0];
+
+    if (data.assigneeId) {
+      const clientData = await db.select().from(clients).where(eq(clients.id, data.clientId));
+      const clientName = clientData[0]?.company || clientData[0]?.name || "Client";
+      
+      const taskId = await createTaskFromTracking(entry.id, { ...data, clientId: data.clientId }, clientName, data.assigneeId);
+      
+      const [updated] = await db
+        .update(googleAdsTracking)
+        .set({ generatedTaskId: taskId })
+        .where(eq(googleAdsTracking.id, entry.id))
+        .returning();
+      
+      return res.status(201).json(updated);
+    }
+
+    res.status(201).json(entry);
   } catch (error) {
     console.error("Error saving tracking data:", error);
     res.status(500).json({ error: "Failed to save tracking data" });
   }
 });
 
-// Update tracking entry
 router.patch("/tracking/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const data = req.body;
+
+    const existingEntries = await db
+      .select()
+      .from(googleAdsTracking)
+      .where(eq(googleAdsTracking.id, id));
+    
+    const existing = existingEntries[0];
+    if (!existing) {
+      return res.status(404).json({ error: "Entry not found" });
+    }
+
+    if (data.assigneeId && data.assigneeId !== existing.assigneeId && !existing.generatedTaskId) {
+      const clientData = await db.select().from(clients).where(eq(clients.id, existing.clientId));
+      const clientName = clientData[0]?.company || clientData[0]?.name || "Client";
+      
+      const trackingData = { ...existing, ...data };
+      const taskId = await createTaskFromTracking(id, trackingData, clientName, data.assigneeId);
+      data.generatedTaskId = taskId;
+    }
 
     const updated = await db
       .update(googleAdsTracking)
@@ -117,7 +280,6 @@ router.patch("/tracking/:id", async (req, res) => {
   }
 });
 
-// Delete tracking entry
 router.delete("/tracking/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);

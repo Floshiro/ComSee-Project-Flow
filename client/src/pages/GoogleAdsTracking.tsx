@@ -11,8 +11,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Plus, Edit, Trash2, TrendingUp, Filter, X, Calendar, Target, ListChecks } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Filter, X, Calendar, Target, ListChecks, User } from "lucide-react";
 import type { Client, GoogleAdsTracking } from "@shared/schema";
+
+type TeamMember = {
+  id: string;
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  role: string;
+};
 
 const STATUS_OPTIONS = [
   { value: "pending", label: "En attente", color: "bg-gray-500" },
@@ -35,7 +44,10 @@ const OBJECTIVE_OPTIONS = [
   { value: "baisse_cpa", label: "Baisse du CPA" },
 ];
 
-type TrackingWithClient = GoogleAdsTracking & { clientName: string };
+type TrackingWithClient = GoogleAdsTracking & { 
+  clientName: string;
+  assigneeName?: string | null;
+};
 
 export default function GoogleAdsTrackingPage() {
   const queryClient = useQueryClient();
@@ -59,6 +71,7 @@ export default function GoogleAdsTrackingPage() {
     status: "pending",
     metricsAfterAction: "",
     result: "",
+    assigneeId: "",
   });
 
   const { data: clients = [], isLoading: isLoadingClients } = useQuery<Client[]>({
@@ -67,6 +80,10 @@ export default function GoogleAdsTrackingPage() {
 
   const { data: trackingData = [], isLoading: isLoadingTracking } = useQuery<TrackingWithClient[]>({
     queryKey: ["/api/google-ads/tracking"],
+  });
+
+  const { data: teamMembers = [] } = useQuery<TeamMember[]>({
+    queryKey: ["/api/google-ads/team-members"],
   });
 
   const saveMutation = useMutation({
@@ -78,12 +95,15 @@ export default function GoogleAdsTrackingPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/google-ads/tracking"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       setIsAddModalOpen(false);
       setEditingEntry(null);
       resetForm();
       toast({
         title: "Succès",
-        description: "Données enregistrées avec succès",
+        description: formData.assigneeId && !editingEntry?.generatedTaskId 
+          ? "Données enregistrées et tâche créée avec succès" 
+          : "Données enregistrées avec succès",
       });
     },
     onError: () => {
@@ -129,6 +149,7 @@ export default function GoogleAdsTrackingPage() {
       status: "pending",
       metricsAfterAction: "",
       result: "",
+      assigneeId: "",
     });
   };
 
@@ -147,6 +168,7 @@ export default function GoogleAdsTrackingPage() {
       status: entry.status || "pending",
       metricsAfterAction: entry.metricsAfterAction || "",
       result: entry.result || "",
+      assigneeId: entry.assigneeId || "",
     });
     setIsAddModalOpen(true);
   };
@@ -174,6 +196,7 @@ export default function GoogleAdsTrackingPage() {
       status: formData.status,
       metricsAfterAction: formData.metricsAfterAction || null,
       result: formData.result || null,
+      assigneeId: formData.assigneeId || null,
     });
   };
 
@@ -389,6 +412,36 @@ export default function GoogleAdsTrackingPage() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <div>
+                    <Label className="flex items-center gap-2">
+                      <User className="h-4 w-4" />
+                      Assigner à
+                    </Label>
+                    <Select
+                      value={formData.assigneeId || "none"}
+                      onValueChange={(value) => setFormData({ ...formData, assigneeId: value === "none" ? "" : value })}
+                    >
+                      <SelectTrigger data-testid="select-assignee">
+                        <SelectValue placeholder="Sélectionner un membre" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Non assigné</SelectItem>
+                        {teamMembers.map((member) => (
+                          <SelectItem key={member.id} value={member.id}>
+                            {member.firstName && member.lastName 
+                              ? `${member.firstName} ${member.lastName}` 
+                              : member.username}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {formData.assigneeId && !editingEntry?.generatedTaskId && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Une tâche sera automatiquement créée pour cette personne
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -570,6 +623,7 @@ export default function GoogleAdsTrackingPage() {
                       <TableHead>Action</TableHead>
                       <TableHead>Délai</TableHead>
                       <TableHead>Statut</TableHead>
+                      <TableHead>Assigné</TableHead>
                       <TableHead>Métriques après</TableHead>
                       <TableHead>Résultat</TableHead>
                       <TableHead className="w-[100px]">Actions</TableHead>
@@ -614,6 +668,16 @@ export default function GoogleAdsTrackingPage() {
                           </TableCell>
                           <TableCell>
                             {getStatusBadge(entry.status)}
+                          </TableCell>
+                          <TableCell>
+                            {entry.assigneeName ? (
+                              <div className="flex items-center gap-1">
+                                <User className="h-3 w-3 text-muted-foreground" />
+                                <span className="text-sm">{entry.assigneeName}</span>
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
                           </TableCell>
                           <TableCell className="max-w-[150px] truncate" title={entry.metricsAfterAction || ""}>
                             {entry.metricsAfterAction || "-"}

@@ -427,6 +427,8 @@ export const googleAdsTracking = pgTable("google_ads_tracking", {
   status: text("status").default("pending"), // Statut (pending, in_progress, done)
   metricsAfterAction: text("metrics_after_action"), // Métriques après action
   result: text("result"), // Résultat
+  assigneeId: varchar("assignee_id"), // Membre de l'équipe assigné
+  generatedTaskId: integer("generated_task_id"), // ID de la tâche générée
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
