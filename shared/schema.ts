@@ -433,6 +433,19 @@ export const googleAdsTracking = pgTable("google_ads_tracking", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Suivi du temps - Time tracking pour les tâches
+export const timeEntries = pgTable("time_entries", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull(),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"), // Durée en secondes (calculée à la fin)
+  description: text("description"), // Description optionnelle de l'activité
+  isRunning: boolean("is_running").default(false), // Chronomètre en cours
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Zod schemas for validation
 export const upsertUserSchema = createInsertSchema(users);
 export const insertClientLifecycleSchema = createInsertSchema(clientLifecycle).omit({
@@ -483,6 +496,10 @@ export const insertGoogleAdsTrackingSchema = createInsertSchema(googleAdsTrackin
   deadline: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
 });
 export const updateGoogleAdsTrackingSchema = insertGoogleAdsTrackingSchema.partial().required({ clientId: true });
+export const insertTimeEntrySchema = createInsertSchema(timeEntries).omit({ id: true, createdAt: true }).extend({
+  startTime: z.string().transform(val => new Date(val)),
+  endTime: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+});
 
 // Schema for task reordering
 export const taskReorderSchema = z.object({
@@ -542,6 +559,8 @@ export type SeoCalendar = typeof seoCalendar.$inferSelect;
 export type InsertGoogleAdsTracking = z.infer<typeof insertGoogleAdsTrackingSchema>;
 export type UpdateGoogleAdsTracking = z.infer<typeof updateGoogleAdsTrackingSchema>;
 export type GoogleAdsTracking = typeof googleAdsTracking.$inferSelect;
+export type TimeEntry = typeof timeEntries.$inferSelect;
+export type InsertTimeEntry = z.infer<typeof insertTimeEntrySchema>;
 
 // Extended types for API responses
 export type TaskWithDetails = Task & {
