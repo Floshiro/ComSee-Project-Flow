@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Sidebar } from "@/components/Sidebar";
+import { GlobalTimeTracker } from "@/components/TimeTracker";
 
 interface LayoutProps {
   children: ReactNode;
@@ -15,6 +16,7 @@ export function Layout({ children }: LayoutProps) {
       <div className="flex-1 flex flex-col overflow-hidden">
         {children}
       </div>
+      <GlobalTimeTracker />
     </div>
   );
 }

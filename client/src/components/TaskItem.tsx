@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { format } from "date-fns";
+import { TimeTracker } from "@/components/TimeTracker";
 import { 
   CheckCircle, 
   Clock, 
@@ -287,7 +288,8 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
           </div>
         </div>
         
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3" onClick={(e) => e.stopPropagation()}>
+          <TimeTracker taskId={task.id} taskTitle={task.title} compact showTotal />
           {task.assignee && (
             <Avatar className="w-8 h-8">
               <AvatarImage src="" alt={task.assignee?.firstName ?? ""} />

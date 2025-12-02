@@ -11,8 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { insertTaskSchema, type InsertTask, type TaskWithDetails } from "@shared/schema";
 import { CommentSection } from "@/components/CommentSection";
+import { TimeTracker, TimeEntriesList } from "@/components/TimeTracker";
 import { z } from "zod";
-import { Plus, X, Upload, Trash2, Paperclip, Download } from "lucide-react";
+import { Plus, X, Upload, Trash2, Paperclip, Download, Clock } from "lucide-react";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -859,9 +860,22 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         </Form>
           </div>
 
-          {/* Colonne droite : Commentaires */}
+          {/* Colonne droite : Temps et Commentaires */}
           {task?.id && (
-            <div className="w-96 border-l border-border pl-6 flex flex-col min-h-0 overflow-y-auto">
+            <div className="w-96 border-l border-border pl-6 flex flex-col min-h-0 overflow-y-auto space-y-6">
+              {/* Suivi du temps */}
+              <div>
+                <TimeTracker taskId={task.id} taskTitle={task.title} />
+                <div className="mt-4">
+                  <h4 className="text-sm font-medium flex items-center gap-2 mb-2">
+                    <Clock className="h-4 w-4" />
+                    Historique du temps
+                  </h4>
+                  <TimeEntriesList taskId={task.id} />
+                </div>
+              </div>
+              
+              {/* Commentaires */}
               <CommentSection 
                 entityType="task" 
                 entityId={task.id} 
