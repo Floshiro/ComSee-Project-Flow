@@ -243,7 +243,14 @@ router.post("/tracking", async (req, res) => {
 router.patch("/tracking/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const data = req.body;
+    const data = { ...req.body };
+
+    if (data.date && typeof data.date === 'string') {
+      data.date = new Date(data.date);
+    }
+    if (data.deadline && typeof data.deadline === 'string') {
+      data.deadline = new Date(data.deadline);
+    }
 
     const existingEntries = await db
       .select()
