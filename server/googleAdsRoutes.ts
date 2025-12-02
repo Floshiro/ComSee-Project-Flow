@@ -13,7 +13,7 @@ router.get("/clients", async (req, res) => {
     const googleAdsProducts = await db
       .select()
       .from(products)
-      .where(eq(products.name, "Gestion de campagne Google Ads"));
+      .where(eq(products.name, "Gestion des campagnes Google Ads"));
     
     if (googleAdsProducts.length === 0) {
       return res.json([]);
