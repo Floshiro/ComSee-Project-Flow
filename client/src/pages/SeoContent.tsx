@@ -112,6 +112,8 @@ function SeoActionsTab() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<SeoActionWithClient | null>(null);
+  const [startActionEntry, setStartActionEntry] = useState<SeoActionWithClient | null>(null);
+  const [isStartModalOpen, setIsStartModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     clientId: "",
@@ -520,7 +522,7 @@ function SeoActionsTab() {
                   disabled={saveMutation.isPending}
                   data-testid="button-save-seo-action"
                 >
-                  {saveMutation.isPending ? "Enregistrement..." : editingEntry ? "Modifier" : "Démarrer l'action"}
+                  {saveMutation.isPending ? "Enregistrement..." : editingEntry ? "Modifier" : "Enregistrer"}
                 </Button>
               </div>
             </div>
@@ -715,6 +717,17 @@ function SeoActionsTab() {
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => {
+                              setStartActionEntry(entry);
+                              setIsStartModalOpen(true);
+                            }}
+                            data-testid={`button-start-action-${entry.id}`}
+                          >
+                            <Play className="h-4 w-4" />
+                          </Button>
+                          <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleEdit(entry)}
@@ -740,6 +753,120 @@ function SeoActionsTab() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={isStartModalOpen} onOpenChange={(open) => {
+        setIsStartModalOpen(open);
+        if (!open) setStartActionEntry(null);
+      }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Démarrer l'action: {startActionEntry?.clientName}
+            </DialogTitle>
+          </DialogHeader>
+
+          {startActionEntry?.actionType === 'article' ? (
+            <Tabs defaultValue="contexte" className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="contexte">Contexte</TabsTrigger>
+                <TabsTrigger value="idees">Idées</TabsTrigger>
+                <TabsTrigger value="articles">Articles</TabsTrigger>
+                <TabsTrigger value="wordpress">WordPress</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="contexte" className="space-y-4">
+                <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                  <h3 className="font-semibold mb-2">Contexte & Mots-clés</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Mots-clés ciblés: {startActionEntry.keywords || "-"}
+                  </p>
+                  <Textarea
+                    placeholder="Décrire le contexte et les informations pertinentes pour l'article..."
+                    rows={6}
+                  />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="idees" className="space-y-4">
+                <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">
+                  <h3 className="font-semibold mb-2">Idées d'Articles</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Générez des idées d'articles basées sur le contexte fourni
+                  </p>
+                  <Button>
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Générer les idées
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="articles" className="space-y-4">
+                <div className="p-4 bg-purple-50 dark:bg-purple-950/20 rounded-lg">
+                  <h3 className="font-semibold mb-2">Créer les Articles</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Générez les articles complets optimisés SEO
+                  </p>
+                  <Button>
+                    <FileText className="h-4 w-4 mr-2" />
+                    Générer les articles
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="wordpress" className="space-y-4">
+                <div className="p-4 bg-orange-50 dark:bg-orange-950/20 rounded-lg">
+                  <h3 className="font-semibold mb-2">Publication WordPress</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Configurez et publiez les articles sur WordPress
+                  </p>
+                  <Button>
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Publier sur WordPress
+                  </Button>
+                </div>
+              </TabsContent>
+            </Tabs>
+          ) : startActionEntry?.actionType === 'trafic_cible' ? (
+            <Tabs defaultValue="parametrage" className="w-full">
+              <TabsList className="grid w-full grid-cols-1">
+                <TabsTrigger value="parametrage">Paramétrages</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="parametrage" className="space-y-4">
+                <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">
+                  <h3 className="font-semibold mb-2">Paramétrage Trafic Ciblé</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Configurez les paramètres d'analyse du trafic
+                  </p>
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-sm">Période d'analyse</Label>
+                      <Input placeholder="Ex: Derniers 30 jours" />
+                    </div>
+                    <div>
+                      <Label className="text-sm">Segmentation</Label>
+                      <Input placeholder="Ex: Géographique, Device, Source..." />
+                    </div>
+                    <Button>
+                      <TrendingUp className="h-4 w-4 mr-2" />
+                      Analyser le trafic
+                    </Button>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <div className="p-4 bg-gray-50 dark:bg-gray-950/20 rounded-lg text-center">
+              <p className="text-muted-foreground">
+                Action type: {getActionTypeLabel(startActionEntry?.actionType)}
+              </p>
+              <p className="text-sm text-muted-foreground mt-2">
+                La modale pour ce type d'action est en cours de développement.
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
