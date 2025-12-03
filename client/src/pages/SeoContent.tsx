@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { 
@@ -38,9 +39,710 @@ import {
   X,
   Pause,
   Play,
-  RefreshCw
+  RefreshCw,
+  Filter,
+  Target,
+  ListChecks,
+  TrendingUp,
+  Calendar,
+  User
 } from "lucide-react";
-import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar, SparkTrafficCampaign } from "@shared/schema";
+import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar, SparkTrafficCampaign, SeoAction } from "@shared/schema";
+
+type TeamMember = {
+  id: string;
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  role: string;
+};
+
+type SeoClient = {
+  id: number;
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+};
+
+type SeoActionWithClient = SeoAction & { 
+  clientName: string;
+  assigneeName?: string | null;
+};
+
+const STATUS_OPTIONS = [
+  { value: "pending", label: "En attente", color: "bg-gray-500" },
+  { value: "in_progress", label: "En cours", color: "bg-blue-500" },
+  { value: "done", label: "Terminé", color: "bg-green-500" },
+];
+
+const ACTION_TYPE_OPTIONS = [
+  { value: "trafic_cible", label: "Trafic ciblé" },
+  { value: "back_link", label: "Back link" },
+  { value: "optimisation_contenu", label: "Optimisation du contenu" },
+  { value: "creation_page", label: "Création de page" },
+  { value: "page_speed", label: "Page speed" },
+  { value: "article", label: "Article" },
+];
+
+const MONTH_OPTIONS = [
+  { value: 1, label: "Janvier" },
+  { value: 2, label: "Février" },
+  { value: 3, label: "Mars" },
+  { value: 4, label: "Avril" },
+  { value: 5, label: "Mai" },
+  { value: 6, label: "Juin" },
+  { value: 7, label: "Juillet" },
+  { value: 8, label: "Août" },
+  { value: 9, label: "Septembre" },
+  { value: 10, label: "Octobre" },
+  { value: 11, label: "Novembre" },
+  { value: 12, label: "Décembre" },
+];
+
+function SeoActionsTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth() + 1;
+
+  const [filterClient, setFilterClient] = useState<string>("all");
+  const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<SeoActionWithClient | null>(null);
+
+  const [formData, setFormData] = useState({
+    clientId: "",
+    month: currentMonth.toString(),
+    year: currentYear.toString(),
+    actionType: "",
+    keywords: "",
+    assigneeId: "",
+    status: "pending",
+    startDate: "",
+    deadline: "",
+    description: "",
+  });
+
+  const { data: clients = [], isLoading: isLoadingClients } = useQuery<SeoClient[]>({
+    queryKey: ["/api/seo-actions/clients"],
+  });
+
+  const { data: actionsData = [], isLoading: isLoadingActions } = useQuery<SeoActionWithClient[]>({
+    queryKey: ["/api/seo-actions/actions"],
+  });
+
+  const { data: teamMembers = [] } = useQuery<TeamMember[]>({
+    queryKey: ["/api/seo-actions/team-members"],
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: any) => {
+      if (editingEntry) {
+        return await apiRequest("PATCH", `/api/seo-actions/actions/${editingEntry.id}`, data);
+      }
+      return await apiRequest("POST", "/api/seo-actions/actions", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/seo-actions/actions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      setIsAddModalOpen(false);
+      setEditingEntry(null);
+      resetForm();
+      toast({
+        title: "Succès",
+        description: formData.assigneeId && !editingEntry?.generatedTaskId 
+          ? "Action SEO enregistrée et tâche créée avec succès" 
+          : "Action SEO enregistrée avec succès",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Échec de l'enregistrement",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return await apiRequest("DELETE", `/api/seo-actions/actions/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/seo-actions/actions"] });
+      toast({
+        title: "Succès",
+        description: "Action supprimée",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Échec de la suppression",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetForm = () => {
+    setFormData({
+      clientId: "",
+      month: currentMonth.toString(),
+      year: currentYear.toString(),
+      actionType: "",
+      keywords: "",
+      assigneeId: "",
+      status: "pending",
+      startDate: "",
+      deadline: "",
+      description: "",
+    });
+  };
+
+  const handleEdit = (entry: SeoActionWithClient) => {
+    setEditingEntry(entry);
+    setFormData({
+      clientId: entry.clientId.toString(),
+      month: entry.month.toString(),
+      year: entry.year.toString(),
+      actionType: entry.actionType || "",
+      keywords: entry.keywords || "",
+      assigneeId: entry.assigneeId || "",
+      status: entry.status || "pending",
+      startDate: entry.startDate ? new Date(entry.startDate).toISOString().split('T')[0] : "",
+      deadline: entry.deadline ? new Date(entry.deadline).toISOString().split('T')[0] : "",
+      description: entry.description || "",
+    });
+    setIsAddModalOpen(true);
+  };
+
+  const handleSubmit = () => {
+    if (!formData.clientId) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez sélectionner un client",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!formData.actionType) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez sélectionner un type d'action",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    saveMutation.mutate({
+      clientId: parseInt(formData.clientId),
+      month: parseInt(formData.month),
+      year: parseInt(formData.year),
+      actionType: formData.actionType,
+      keywords: formData.keywords || null,
+      assigneeId: formData.assigneeId || null,
+      status: formData.status,
+      startDate: formData.startDate || null,
+      deadline: formData.deadline || null,
+      description: formData.description || null,
+    });
+  };
+
+  const handleDelete = (id: number) => {
+    if (confirm("Êtes-vous sûr de vouloir supprimer cette action ?")) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const filteredData = useMemo(() => {
+    return actionsData.filter(entry => {
+      const matchClient = filterClient === "all" || entry.clientId.toString() === filterClient;
+      const matchMonth = filterMonth === "all" || entry.month.toString() === filterMonth;
+      const matchStatus = filterStatus === "all" || entry.status === filterStatus;
+      return matchClient && matchMonth && matchStatus;
+    });
+  }, [actionsData, filterClient, filterMonth, filterStatus]);
+
+  const stats = useMemo(() => {
+    const total = filteredData.length;
+    const pending = filteredData.filter(e => e.status === "pending").length;
+    const inProgress = filteredData.filter(e => e.status === "in_progress").length;
+    const done = filteredData.filter(e => e.status === "done").length;
+    return { total, pending, inProgress, done };
+  }, [filteredData]);
+
+  const formatDate = (date: Date | string | null | undefined) => {
+    if (!date) return "-";
+    return new Date(date).toLocaleDateString("fr-FR");
+  };
+
+  const getStatusBadge = (status: string | null | undefined) => {
+    const statusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
+    return (
+      <Badge className={`${statusOption.color} text-white`}>
+        {statusOption.label}
+      </Badge>
+    );
+  };
+
+  const getActionTypeLabel = (type: string | null | undefined) => {
+    const actionType = ACTION_TYPE_OPTIONS.find(a => a.value === type);
+    return actionType?.label || type || "-";
+  };
+
+  const getMonthLabel = (month: number) => {
+    const monthOption = MONTH_OPTIONS.find(m => m.value === month);
+    return monthOption?.label || month.toString();
+  };
+
+  const clearFilters = () => {
+    setFilterClient("all");
+    setFilterMonth("all");
+    setFilterStatus("all");
+  };
+
+  const isLoading = isLoadingClients || isLoadingActions;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Actions SEO</h2>
+          <p className="text-muted-foreground">
+            Suivi des actions SEO par client et par mois
+          </p>
+        </div>
+
+        <Dialog open={isAddModalOpen} onOpenChange={(open) => {
+          setIsAddModalOpen(open);
+          if (!open) {
+            setEditingEntry(null);
+            resetForm();
+          }
+        }}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-seo-action">
+              <Plus className="h-4 w-4 mr-2" />
+              Ajouter une action
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {editingEntry ? "Modifier l'action" : "Démarrer une action SEO"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2">
+                  <Label>Client *</Label>
+                  <Select
+                    value={formData.clientId}
+                    onValueChange={(value) => setFormData({ ...formData, clientId: value })}
+                  >
+                    <SelectTrigger data-testid="select-seo-client">
+                      <SelectValue placeholder="Sélectionner un client (Gold/Platinum)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id.toString()}>
+                          {client.company || client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label>Mois *</Label>
+                  <Select
+                    value={formData.month}
+                    onValueChange={(value) => setFormData({ ...formData, month: value })}
+                  >
+                    <SelectTrigger data-testid="select-seo-month">
+                      <SelectValue placeholder="Sélectionner un mois" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTH_OPTIONS.map((month) => (
+                        <SelectItem key={month.value} value={month.value.toString()}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label>Année</Label>
+                  <Select
+                    value={formData.year}
+                    onValueChange={(value) => setFormData({ ...formData, year: value })}
+                  >
+                    <SelectTrigger data-testid="select-seo-year">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[currentYear - 1, currentYear, currentYear + 1].map((year) => (
+                        <SelectItem key={year} value={year.toString()}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="col-span-2">
+                  <Label>Type d'action *</Label>
+                  <Select
+                    value={formData.actionType}
+                    onValueChange={(value) => setFormData({ ...formData, actionType: value })}
+                  >
+                    <SelectTrigger data-testid="select-seo-action-type">
+                      <SelectValue placeholder="Sélectionner un type d'action" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ACTION_TYPE_OPTIONS.map((action) => (
+                        <SelectItem key={action.value} value={action.value}>
+                          {action.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="col-span-2">
+                  <Label>Mots-clés ciblés</Label>
+                  <Input
+                    value={formData.keywords}
+                    onChange={(e) => setFormData({ ...formData, keywords: e.target.value })}
+                    placeholder="Ex: référencement local, SEO technique..."
+                    data-testid="input-seo-keywords"
+                  />
+                </div>
+
+                <div>
+                  <Label>Date de début</Label>
+                  <Input
+                    type="date"
+                    value={formData.startDate}
+                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                    data-testid="input-seo-start-date"
+                  />
+                </div>
+
+                <div>
+                  <Label>Date d'échéance</Label>
+                  <Input
+                    type="date"
+                    value={formData.deadline}
+                    onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
+                    data-testid="input-seo-deadline"
+                  />
+                </div>
+
+                <div>
+                  <Label>Statut</Label>
+                  <Select
+                    value={formData.status}
+                    onValueChange={(value) => setFormData({ ...formData, status: value })}
+                  >
+                    <SelectTrigger data-testid="select-seo-status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((status) => (
+                        <SelectItem key={status.value} value={status.value}>
+                          {status.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    Assigner à
+                  </Label>
+                  <Select
+                    value={formData.assigneeId || "none"}
+                    onValueChange={(value) => setFormData({ ...formData, assigneeId: value === "none" ? "" : value })}
+                  >
+                    <SelectTrigger data-testid="select-seo-assignee">
+                      <SelectValue placeholder="Sélectionner un membre" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Non assigné</SelectItem>
+                      {teamMembers.map((member) => (
+                        <SelectItem key={member.id} value={member.id}>
+                          {member.firstName && member.lastName 
+                            ? `${member.firstName} ${member.lastName}` 
+                            : member.username}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {formData.assigneeId && !editingEntry?.generatedTaskId && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Une tâche sera automatiquement créée pour cette personne
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <Label>Description / Notes</Label>
+                <Textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Description détaillée de l'action à réaliser..."
+                  data-testid="input-seo-description"
+                  rows={4}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setEditingEntry(null);
+                    resetForm();
+                  }}
+                >
+                  Annuler
+                </Button>
+                <Button
+                  onClick={handleSubmit}
+                  disabled={saveMutation.isPending}
+                  data-testid="button-save-seo-action"
+                >
+                  {saveMutation.isPending ? "Enregistrement..." : editingEntry ? "Modifier" : "Démarrer l'action"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <ListChecks className="h-5 w-5 text-blue-600" />
+              <div>
+                <p className="text-sm text-muted-foreground">Total actions</p>
+                <p className="text-2xl font-bold">{stats.total}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-gray-600" />
+              <div>
+                <p className="text-sm text-muted-foreground">En attente</p>
+                <p className="text-2xl font-bold">{stats.pending}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-blue-600" />
+              <div>
+                <p className="text-sm text-muted-foreground">En cours</p>
+                <p className="text-2xl font-bold">{stats.inProgress}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-green-600" />
+              <div>
+                <p className="text-sm text-muted-foreground">Terminées</p>
+                <p className="text-2xl font-bold">{stats.done}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Filter className="h-4 w-4" />
+            Filtres
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-4 items-end">
+            <div className="w-[200px]">
+              <Label>Client</Label>
+              <Select value={filterClient} onValueChange={setFilterClient}>
+                <SelectTrigger data-testid="filter-seo-client">
+                  <SelectValue placeholder="Tous les clients" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les clients</SelectItem>
+                  {clients.map((client) => (
+                    <SelectItem key={client.id} value={client.id.toString()}>
+                      {client.company || client.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-[150px]">
+              <Label>Mois</Label>
+              <Select value={filterMonth} onValueChange={setFilterMonth}>
+                <SelectTrigger data-testid="filter-seo-month">
+                  <SelectValue placeholder="Tous les mois" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les mois</SelectItem>
+                  {MONTH_OPTIONS.map((month) => (
+                    <SelectItem key={month.value} value={month.value.toString()}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-[150px]">
+              <Label>Statut</Label>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger data-testid="filter-seo-status">
+                  <SelectValue placeholder="Tous les statuts" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les statuts</SelectItem>
+                  {STATUS_OPTIONS.map((status) => (
+                    <SelectItem key={status.value} value={status.value}>
+                      {status.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {(filterClient !== "all" || filterMonth !== "all" || filterStatus !== "all") && (
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <X className="h-4 w-4 mr-1" />
+                Effacer filtres
+              </Button>
+            )}
+
+            <div className="ml-auto">
+              <Badge variant="secondary">
+                {filteredData.length} action{filteredData.length !== 1 ? "s" : ""}
+              </Badge>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="pt-6">
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            </div>
+          ) : clients.length === 0 ? (
+            <div className="text-center py-8">
+              <Target className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Aucun client SEO</h3>
+              <p className="text-muted-foreground">
+                Aucun client avec abonnement Gold ou Platinum n'a été trouvé.
+              </p>
+            </div>
+          ) : filteredData.length === 0 ? (
+            <div className="text-center py-8">
+              <ListChecks className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Aucune action trouvée</h3>
+              <p className="text-muted-foreground mb-4">
+                Aucune action ne correspond aux filtres sélectionnés.
+              </p>
+              <Button onClick={() => setIsAddModalOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Ajouter une action
+              </Button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Client</TableHead>
+                    <TableHead>Période</TableHead>
+                    <TableHead>Type d'action</TableHead>
+                    <TableHead>Mots-clés</TableHead>
+                    <TableHead>Assigné à</TableHead>
+                    <TableHead>Échéance</TableHead>
+                    <TableHead>Statut</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredData.map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell className="font-medium">
+                        {entry.clientName}
+                      </TableCell>
+                      <TableCell>
+                        {getMonthLabel(entry.month)} {entry.year}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">
+                          {getActionTypeLabel(entry.actionType)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="max-w-[200px] truncate">
+                        {entry.keywords || "-"}
+                      </TableCell>
+                      <TableCell>{entry.assigneeName || "-"}</TableCell>
+                      <TableCell>{formatDate(entry.deadline)}</TableCell>
+                      <TableCell>{getStatusBadge(entry.status)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(entry)}
+                            data-testid={`button-edit-seo-${entry.id}`}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(entry.id)}
+                            data-testid={`button-delete-seo-${entry.id}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 // Calendar Tab - Editable grid for Gold/Platinum clients
 function CalendarTab() {
@@ -851,7 +1553,7 @@ function OutilsTab({
 export default function SeoContent() {
   const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState("calendar");
+  const [activeTab, setActiveTab] = useState("actions");
   const [selectedTool, setSelectedTool] = useState<string | null>('articles'); // Default to 'articles'
 
   // Fetch clients
@@ -954,7 +1656,10 @@ export default function SeoContent() {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`grid w-full ${selectedTool === 'articles' ? 'grid-cols-8' : 'grid-cols-5'}`}>
+          <TabsList className={`grid w-full ${selectedTool === 'articles' ? 'grid-cols-9' : 'grid-cols-6'}`}>
+            <TabsTrigger value="actions" data-testid="tab-actions">
+              Actions
+            </TabsTrigger>
             <TabsTrigger value="calendar" data-testid="tab-calendar">
               Calendrier
             </TabsTrigger>
@@ -988,6 +1693,10 @@ export default function SeoContent() {
               </TabsTrigger>
             )}
           </TabsList>
+
+          <TabsContent value="actions">
+            <SeoActionsTab />
+          </TabsContent>
 
           <TabsContent value="calendar">
             <CalendarTab />
