@@ -433,6 +433,25 @@ export const googleAdsTracking = pgTable("google_ads_tracking", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Actions SEO - Suivi des actions SEO par client
+export const seoActions = pgTable("seo_actions", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  month: integer("month").notNull(), // 1-12
+  year: integer("year").notNull(),
+  actionType: text("action_type").notNull(), // 'trafic_cible', 'back_link', 'optimisation_contenu', 'creation_page', 'page_speed', 'article'
+  keywords: text("keywords"), // Mots-clés ciblés
+  assigneeId: varchar("assignee_id"), // Membre de l'équipe assigné
+  status: text("status").default("pending"), // pending, in_progress, done
+  startDate: timestamp("start_date"), // Date de début
+  deadline: timestamp("deadline"), // Date d'échéance
+  description: text("description"), // Description de l'action
+  result: text("result"), // Résultat de l'action
+  generatedTaskId: integer("generated_task_id"), // ID de la tâche générée
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Suivi du temps - Time tracking pour les tâches
 export const timeEntries = pgTable("time_entries", {
   id: serial("id").primaryKey(),
@@ -496,6 +515,11 @@ export const insertGoogleAdsTrackingSchema = createInsertSchema(googleAdsTrackin
   deadline: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
 });
 export const updateGoogleAdsTrackingSchema = insertGoogleAdsTrackingSchema.partial().required({ clientId: true });
+export const insertSeoActionSchema = createInsertSchema(seoActions).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  startDate: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+  deadline: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
+});
+export const updateSeoActionSchema = insertSeoActionSchema.partial().required({ clientId: true });
 export const insertTimeEntrySchema = createInsertSchema(timeEntries).omit({ id: true, createdAt: true }).extend({
   startTime: z.string().transform(val => new Date(val)),
   endTime: z.string().transform(val => val ? new Date(val) : null).optional().nullable(),
@@ -559,6 +583,9 @@ export type SeoCalendar = typeof seoCalendar.$inferSelect;
 export type InsertGoogleAdsTracking = z.infer<typeof insertGoogleAdsTrackingSchema>;
 export type UpdateGoogleAdsTracking = z.infer<typeof updateGoogleAdsTrackingSchema>;
 export type GoogleAdsTracking = typeof googleAdsTracking.$inferSelect;
+export type InsertSeoAction = z.infer<typeof insertSeoActionSchema>;
+export type UpdateSeoAction = z.infer<typeof updateSeoActionSchema>;
+export type SeoAction = typeof seoActions.$inferSelect;
 export type TimeEntry = typeof timeEntries.$inferSelect;
 export type InsertTimeEntry = z.infer<typeof insertTimeEntrySchema>;
 
