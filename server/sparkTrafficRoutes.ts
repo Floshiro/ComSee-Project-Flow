@@ -170,63 +170,111 @@ router.post("/campaigns", async (req, res) => {
 
     const validatedData = insertSparkTrafficCampaignSchema.parse(req.body);
     
-    // Build API payload with all fields
-    const apiPayload: any = {
-      name: validatedData.projectName,
-      website_url: validatedData.websiteUrl,
-      
-      // Traffic Information
-      page_views_per_day: validatedData.pageViewsPerDay || 100,
-      daily_traffic_schedule: validatedData.dailyTrafficSchedule,
-      auto_increase_traffic: validatedData.autoIncreaseTraffic,
-      min_visit_duration: validatedData.minVisitDuration,
-      max_visit_duration: validatedData.maxVisitDuration,
-      bounce_rate: validatedData.bounceRate,
-      return_rate: validatedData.returnRate,
-      time_on_each_page: validatedData.timeOnEachPage,
-      randomize_time_on_page: validatedData.randomizeTimeOnPage,
-      
-      // URLs Configuration
-      url_group_1: validatedData.urlGroup1,
-      url_group_2: validatedData.urlGroup2,
-      exit_url: validatedData.urlGroup3ExitUrl,
-      exit_url_auto_crawl: validatedData.urlGroup3AutoCrawl,
-      
-      // Traffic Source
-      traffic_source_config: validatedData.trafficSourceConfig,
-      
-      // Device Targeting
-      device_targeting: validatedData.deviceTargeting,
-      
-      // Geo-Targeting
-      geo_targeting_type: validatedData.geoTargetingType,
-      geo_targets: validatedData.geoTargets,
-      
-      // Events
-      page_views_with_scroll_events: validatedData.pageViewsWithScrollEvents,
-      views_with_external_website: validatedData.viewsWithExternalWebsite,
-      page_viewed_before_exit: validatedData.pageViewedBeforeExit,
-      
-      // Advanced
-      change_volume_by_time_of_day: validatedData.changeVolumeByTimeOfDay,
-      timezone: validatedData.timezone,
-      utm_source: validatedData.utmSource,
-      utm_medium: validatedData.utmMedium,
-      utm_campaign: validatedData.utmCampaign,
-      http_accept_language: validatedData.httpAcceptLanguage,
-      
-      // Legacy fields (for compatibility)
-      target_country: validatedData.targetCountry,
-      target_city: validatedData.targetCity,
-      traffic_source: validatedData.trafficSource,
-      daily_visits: validatedData.dailyVisits || validatedData.pageViewsPerDay,
-      session_duration: validatedData.sessionDuration,
-      pages_per_visit: validatedData.pagesPerVisit,
-      device_type: validatedData.deviceType,
-      duration_days: validatedData.campaignDuration,
+    // Generate unique ID for SparkTraffic
+    const uniqueId = `proj_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    
+    // Calculate timestamps
+    const createdAt = Math.floor(Date.now() / 1000);
+    const durationDays = validatedData.campaignDuration || 30;
+    const expiresAt = createdAt + (durationDays * 24 * 60 * 60);
+    
+    // Map time_on_each_page to SparkTraffic format
+    const timeOnPageMap: Record<string, string> = {
+      'random': '30sec',
+      '5sec': '5sec',
+      '30sec': '30sec',
+      '1min': '1min',
+      '2min': '2min',
+      '3min': '3min',
+      '4min': '4min',
+      '5min': '5min',
     };
     
-    // Remove undefined values
+    // Map traffic source to SparkTraffic format
+    const trafficTypeMap: Record<string, string> = {
+      'organic': 'organic',
+      'direct': 'direct',
+      'referral': 'referral',
+      'social': 'social',
+    };
+    
+    // Determine project size based on daily visits
+    const getSizeFromVisits = (visits: number): string => {
+      if (visits <= 100) return 'demo';
+      if (visits <= 500) return 'nano';
+      if (visits <= 1000) return 'mini';
+      if (visits <= 2500) return 'small';
+      if (visits <= 5000) return 'medium';
+      if (visits <= 10000) return 'large';
+      if (visits <= 25000) return 'ultimate';
+      return 'max';
+    };
+    
+    // Build geo string from geoTargets
+    const geoString = validatedData.geoTargets && validatedData.geoTargets.length > 0
+      ? validatedData.geoTargets.map((g: any) => g.code || g.name).join(',')
+      : '';
+    
+    // Build keywords string from trafficSourceConfig
+    const keywordsString = validatedData.trafficSourceConfig?.keywordsList
+      ? validatedData.trafficSourceConfig.keywordsList.join('\n')
+      : '';
+    
+    // Build SparkTraffic API payload according to their documentation
+    const apiPayload: any = {
+      unique_id: uniqueId,
+      created_at: createdAt,
+      expires_at: expiresAt,
+      title: validatedData.projectName,
+      size: getSizeFromVisits(validatedData.pageViewsPerDay || 100),
+      multiplier: 1,
+      speed: 100,
+      
+      // URLs - primary URL in urls-1
+      'urls-1': validatedData.websiteUrl,
+      'urls-2': validatedData.urlGroup1 || '',
+      'urls-3': validatedData.urlGroup2 || '',
+      'urls-4': validatedData.urlGroup3ExitUrl || '',
+      
+      // Traffic type
+      traffic_type: trafficTypeMap[validatedData.trafficSource || 'organic'] || 'organic',
+      
+      // Keywords for organic traffic
+      keywords: keywordsString,
+      
+      // Referrers for referral traffic
+      referrers: '',
+      
+      // Social links for social traffic
+      social_links: '',
+      
+      // Languages
+      languages: validatedData.httpAcceptLanguage || 'fr-FR',
+      
+      // Rates
+      bounce_rate: validatedData.bounceRate || 50,
+      return_rate: validatedData.returnRate || 20,
+      
+      // Events (percentage of visitors generating events)
+      click_outbound_events: validatedData.viewsWithExternalWebsite ? 50 : 0,
+      form_submit_events: 0,
+      scroll_events: validatedData.pageViewsWithScrollEvents ? 80 : 0,
+      
+      // Time on page
+      time_on_page: timeOnPageMap[validatedData.timeOnEachPage || 'random'] || '30sec',
+      
+      // Desktop rate
+      desktop_rate: validatedData.deviceTargeting?.desktopPercent || 60,
+      
+      // Auto renew
+      auto_renew: 'false',
+      
+      // Geo targeting
+      geo_type: validatedData.geoTargetingType || 'global',
+      geo: geoString,
+    };
+    
+    // Remove empty string values but keep 0 values
     Object.keys(apiPayload).forEach(key => {
       if (apiPayload[key] === undefined || apiPayload[key] === null) {
         delete apiPayload[key];
@@ -249,21 +297,39 @@ router.post("/campaigns", async (req, res) => {
 
     // Then, try to sync with SparkTraffic API (non-blocking)
     try {
-      const sparkResponse = await callSparkTrafficAPI("/projects", "POST", apiPayload);
+      console.log("Sending to SparkTraffic API:", JSON.stringify(apiPayload, null, 2));
+      const sparkResponse = await callSparkTrafficAPI("/add-website-traffic-project", "POST", apiPayload);
+      console.log("SparkTraffic API response:", JSON.stringify(sparkResponse, null, 2));
 
-      if (sparkResponse.success && sparkResponse.data) {
-        // Update campaign with SparkTraffic project ID
-        const [updatedCampaign] = await db
-          .update(sparkTrafficCampaigns)
-          .set({
-            sparkProjectId: sparkResponse.data?.project_id || sparkResponse.data?.id,
-            status: "active",
-            updatedAt: new Date(),
-          })
-          .where(eq(sparkTrafficCampaigns.id, newCampaign.id))
-          .returning();
+      if (sparkResponse.success) {
+        // Parse response data - could be in data or text field
+        let responseData = sparkResponse.data;
+        if (!responseData && sparkResponse.text) {
+          try {
+            responseData = JSON.parse(sparkResponse.text);
+          } catch (e) {
+            console.warn("Could not parse SparkTraffic response text as JSON");
+          }
+        }
         
-        return res.json(updatedCampaign);
+        if (responseData && responseData['new-id']) {
+          // Response contains "new-id" field according to API documentation
+          const sparkProjectId = responseData['new-id'];
+          
+          // Update campaign with SparkTraffic project ID
+          const [updatedCampaign] = await db
+            .update(sparkTrafficCampaigns)
+            .set({
+              sparkProjectId: sparkProjectId,
+              status: "active",
+              updatedAt: new Date(),
+            })
+            .where(eq(sparkTrafficCampaigns.id, newCampaign.id))
+            .returning();
+          
+          console.log("Campaign synced with SparkTraffic, ID:", sparkProjectId);
+          return res.json(updatedCampaign);
+        }
       } else {
         // API failed but campaign was created locally - log but don't block
         console.warn("SparkTraffic API sync failed:", sparkResponse.message);
