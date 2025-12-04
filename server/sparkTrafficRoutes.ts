@@ -17,7 +17,7 @@ const router = Router();
 
 // SparkTraffic API configuration
 const SPARK_TRAFFIC_API_KEY = process.env.SPARK_TRAFFIC_API_KEY;
-const SPARK_TRAFFIC_API_BASE = "https://app.sparktraffic.com/api/v1";
+const SPARK_TRAFFIC_API_BASE = "https://v2.sparktraffic.com";
 
 // Helper function to call SparkTraffic API
 async function callSparkTrafficAPI(
@@ -31,7 +31,7 @@ async function callSparkTrafficAPI(
     method,
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${SPARK_TRAFFIC_API_KEY}`,
+      "API_KEY": SPARK_TRAFFIC_API_KEY || "",
     },
   };
 
