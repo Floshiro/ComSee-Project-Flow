@@ -1206,6 +1206,9 @@ export const sparkTrafficCampaigns = pgTable("spark_traffic_campaigns", {
   utmCampaign: varchar("utm_campaign"),
   httpAcceptLanguage: varchar("http_accept_language").default("fr-FR"),
   
+  // Project tier (demo, standard, pro, expert)
+  projectTier: varchar("project_tier").default("expert"),
+  
   // Legacy fields (kept for compatibility)
   targetCountry: varchar("target_country"),
   targetCity: varchar("target_city"),

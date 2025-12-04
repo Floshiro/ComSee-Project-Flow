@@ -198,13 +198,20 @@ router.post("/campaigns", async (req, res) => {
       'social': 'social',
     };
     
-    // Determine project size based on daily visits (using expert tier)
-    const getSizeFromVisits = (visits: number): string => {
-      if (visits <= 1000) return 'mini_expert';
-      if (visits <= 5000) return 'medium_expert';
-      if (visits <= 10000) return 'large_expert';
-      if (visits <= 25000) return 'ultimate_expert';
-      return 'max_expert';
+    // Determine project size based on daily visits and tier
+    const getSizeFromVisits = (visits: number, tier: string = 'expert'): string => {
+      // Tier suffixes: demo (no suffix), standard (no suffix), pro (_pro), expert (_expert)
+      const tierSuffix = tier === 'pro' ? '_pro' : tier === 'expert' ? '_expert' : '';
+      
+      if (tier === 'demo') {
+        return 'demo'; // Demo tier only has one size
+      }
+      
+      if (visits <= 1000) return `mini${tierSuffix}`;
+      if (visits <= 5000) return `medium${tierSuffix}`;
+      if (visits <= 10000) return `large${tierSuffix}`;
+      if (visits <= 25000) return `ultimate${tierSuffix}`;
+      return `max${tierSuffix}`;
     };
     
     // Build geo string from geoTargets
@@ -223,7 +230,7 @@ router.post("/campaigns", async (req, res) => {
       created_at: createdAt,
       expires_at: expiresAt,
       title: validatedData.projectName,
-      size: getSizeFromVisits(validatedData.pageViewsPerDay || 100),
+      size: getSizeFromVisits(validatedData.pageViewsPerDay || 100, validatedData.projectTier || 'expert'),
       multiplier: 1,
       speed: 100,
       
