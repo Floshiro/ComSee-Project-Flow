@@ -198,16 +198,13 @@ router.post("/campaigns", async (req, res) => {
       'social': 'social',
     };
     
-    // Determine project size based on daily visits
+    // Determine project size based on daily visits (using expert tier)
     const getSizeFromVisits = (visits: number): string => {
-      if (visits <= 100) return 'demo';
-      if (visits <= 500) return 'nano';
-      if (visits <= 1000) return 'mini';
-      if (visits <= 2500) return 'small';
-      if (visits <= 5000) return 'medium';
-      if (visits <= 10000) return 'large';
-      if (visits <= 25000) return 'ultimate';
-      return 'max';
+      if (visits <= 1000) return 'mini_expert';
+      if (visits <= 5000) return 'medium_expert';
+      if (visits <= 10000) return 'large_expert';
+      if (visits <= 25000) return 'ultimate_expert';
+      return 'max_expert';
     };
     
     // Build geo string from geoTargets
