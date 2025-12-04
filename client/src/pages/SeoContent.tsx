@@ -1716,18 +1716,6 @@ export default function SeoContent() {
   return (
     <div className="flex-1 overflow-auto p-8">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
-              <Lightbulb className="h-8 w-8 text-yellow-500" />
-              Contenu SEO
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Générez automatiquement des articles de blog optimisés SEO avec l'IA
-            </p>
-          </div>
-        </div>
-
         <SeoActionsTab />
       </div>
     </div>
