@@ -170,30 +170,82 @@ router.post("/campaigns", async (req, res) => {
 
     const validatedData = insertSparkTrafficCampaignSchema.parse(req.body);
     
-    // Create campaign in SparkTraffic via API
-    const sparkResponse = await callSparkTrafficAPI("/projects", "POST", {
+    // Build API payload with all fields
+    const apiPayload: any = {
       name: validatedData.projectName,
       website_url: validatedData.websiteUrl,
+      
+      // Traffic Information
+      page_views_per_day: validatedData.pageViewsPerDay || 100,
+      daily_traffic_schedule: validatedData.dailyTrafficSchedule,
+      auto_increase_traffic: validatedData.autoIncreaseTraffic,
+      min_visit_duration: validatedData.minVisitDuration,
+      max_visit_duration: validatedData.maxVisitDuration,
+      bounce_rate: validatedData.bounceRate,
+      return_rate: validatedData.returnRate,
+      time_on_each_page: validatedData.timeOnEachPage,
+      randomize_time_on_page: validatedData.randomizeTimeOnPage,
+      
+      // URLs Configuration
+      url_group_1: validatedData.urlGroup1,
+      url_group_2: validatedData.urlGroup2,
+      exit_url: validatedData.urlGroup3ExitUrl,
+      exit_url_auto_crawl: validatedData.urlGroup3AutoCrawl,
+      
+      // Traffic Source
+      traffic_source_config: validatedData.trafficSourceConfig,
+      
+      // Device Targeting
+      device_targeting: validatedData.deviceTargeting,
+      
+      // Geo-Targeting
+      geo_targeting_type: validatedData.geoTargetingType,
+      geo_targets: validatedData.geoTargets,
+      
+      // Events
+      page_views_with_scroll_events: validatedData.pageViewsWithScrollEvents,
+      views_with_external_website: validatedData.viewsWithExternalWebsite,
+      page_viewed_before_exit: validatedData.pageViewedBeforeExit,
+      
+      // Advanced
+      change_volume_by_time_of_day: validatedData.changeVolumeByTimeOfDay,
+      timezone: validatedData.timezone,
+      utm_source: validatedData.utmSource,
+      utm_medium: validatedData.utmMedium,
+      utm_campaign: validatedData.utmCampaign,
+      http_accept_language: validatedData.httpAcceptLanguage,
+      
+      // Legacy fields (for compatibility)
       target_country: validatedData.targetCountry,
       target_city: validatedData.targetCity,
       traffic_source: validatedData.trafficSource,
-      daily_visits: validatedData.dailyVisits,
-      bounce_rate: validatedData.bounceRate,
+      daily_visits: validatedData.dailyVisits || validatedData.pageViewsPerDay,
       session_duration: validatedData.sessionDuration,
       pages_per_visit: validatedData.pagesPerVisit,
       device_type: validatedData.deviceType,
       duration_days: validatedData.campaignDuration,
+    };
+    
+    // Remove undefined values
+    Object.keys(apiPayload).forEach(key => {
+      if (apiPayload[key] === undefined || apiPayload[key] === null) {
+        delete apiPayload[key];
+      }
     });
+    
+    // Create campaign in SparkTraffic via API
+    const sparkResponse = await callSparkTrafficAPI("/projects", "POST", apiPayload);
 
     if (!sparkResponse.success) {
       // Save campaign to database with failed status
+      const failedInsertData: any = {
+        ...validatedData,
+        status: "failed",
+        errorMessage: sparkResponse.message || `HTTP ${sparkResponse.status}`,
+      };
       const [failedCampaign] = await db
         .insert(sparkTrafficCampaigns)
-        .values({
-          ...validatedData,
-          status: "failed",
-          errorMessage: sparkResponse.message || `HTTP ${sparkResponse.status}`,
-        })
+        .values(failedInsertData)
         .returning();
 
       return res.status(500).json({ 
@@ -204,17 +256,18 @@ router.post("/campaigns", async (req, res) => {
     }
 
     // Save campaign to database with SparkTraffic project ID
+    const successInsertData: any = {
+      ...validatedData,
+      sparkProjectId: sparkResponse.data?.project_id || sparkResponse.data?.id,
+      status: "active",
+      startDate: new Date(),
+      endDate: validatedData.campaignDuration 
+        ? new Date(Date.now() + validatedData.campaignDuration * 24 * 60 * 60 * 1000)
+        : null,
+    };
     const [newCampaign] = await db
       .insert(sparkTrafficCampaigns)
-      .values({
-        ...validatedData,
-        sparkProjectId: sparkResponse.data?.project_id || sparkResponse.data?.id,
-        status: "active",
-        startDate: new Date(),
-        endDate: validatedData.campaignDuration 
-          ? new Date(Date.now() + validatedData.campaignDuration * 24 * 60 * 60 * 1000)
-          : null,
-      })
+      .values(successInsertData)
       .returning();
 
     res.json(newCampaign);
@@ -271,12 +324,13 @@ router.patch("/campaigns/:id", async (req, res) => {
     }
 
     // Update campaign in database with validated data only
+    const updateData: any = {
+      ...validatedData,
+      updatedAt: new Date(),
+    };
     const [updatedCampaign] = await db
       .update(sparkTrafficCampaigns)
-      .set({
-        ...validatedData,
-        updatedAt: new Date(),
-      })
+      .set(updateData)
       .where(eq(sparkTrafficCampaigns.id, campaignId))
       .returning();
 

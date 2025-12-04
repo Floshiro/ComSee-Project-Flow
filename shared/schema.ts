@@ -1111,26 +1111,118 @@ export type DynamicRecordWithSchema = DynamicRecord & {
 
 // ========== SPARK TRAFFIC CAMPAIGNS ==========
 
+// Types for JSONB fields
+export type UrlGroup = {
+  id: string;
+  urlsList: string[];
+  viewCountPerVisit: number;
+  autoExtractUrls: boolean;
+  primaryUrl: string;
+  autoCrawlUrls: boolean;
+};
+
+export type TrafficSourceConfig = {
+  directTrafficPercent: number;
+  organicSearchPercent: number;
+  keywordsList: string[];
+  additionalSources: Array<{
+    id: string;
+    name: string;
+    percent: number;
+    url?: string;
+  }>;
+};
+
+export type DeviceTargeting = {
+  desktopPercent: number;
+  mobilePercent: number;
+  devices: Array<{
+    id: string;
+    type: string;
+    percent: number;
+  }>;
+};
+
+export type GeoTarget = {
+  id: string;
+  type: "country" | "region" | "city";
+  code: string;
+  name: string;
+  percent?: number;
+};
+
 export const sparkTrafficCampaigns = pgTable("spark_traffic_campaigns", {
   id: serial("id").primaryKey(),
-  clientId: integer("client_id").notNull(), // Client associé à la campagne
-  projectName: varchar("project_name").notNull(), // Nom de la campagne
-  websiteUrl: varchar("website_url").notNull(), // URL du site à promouvoir
-  targetCountry: varchar("target_country"), // Code pays (ex: "US", "FR")
-  targetCity: varchar("target_city"), // Ville ciblée
-  trafficSource: varchar("traffic_source").default("organic"), // organic, social, direct, referral
-  dailyVisits: integer("daily_visits").notNull(), // Nombre de visites par jour
-  bounceRate: integer("bounce_rate").default(50), // Taux de rebond (0-100)
-  sessionDuration: integer("session_duration").default(60), // Durée de session en secondes
-  pagesPerVisit: integer("pages_per_visit").default(2), // Pages par visite
-  deviceType: varchar("device_type").default("desktop"), // desktop, mobile, mixed
-  campaignDuration: integer("campaign_duration"), // Durée en jours
-  sparkProjectId: varchar("spark_project_id"), // ID du projet dans SparkTraffic (retourné par l'API)
-  status: varchar("status").notNull().default("pending"), // pending, active, paused, completed, failed
+  clientId: integer("client_id").notNull(),
+  projectName: varchar("project_name").notNull(),
+  websiteUrl: varchar("website_url").notNull(),
+  
+  // Traffic Information
+  pageViewsPerDay: integer("page_views_per_day").default(100),
+  dailyTrafficSchedule: jsonb("daily_traffic_schedule").$type<string[]>().default(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]),
+  autoIncreaseTraffic: boolean("auto_increase_traffic").default(false),
+  minVisitDuration: integer("min_visit_duration").default(30),
+  maxVisitDuration: integer("max_visit_duration").default(120),
+  bounceRate: integer("bounce_rate").default(50),
+  returnRate: integer("return_rate").default(20),
+  timeOnEachPage: varchar("time_on_each_page").default("random"),
+  randomizeTimeOnPage: boolean("randomize_time_on_page").default(true),
+  
+  // URLs Configuration (3 groups)
+  urlGroup1: jsonb("url_group_1").$type<UrlGroup>(),
+  urlGroup2: jsonb("url_group_2").$type<UrlGroup>(),
+  urlGroup3ExitUrl: varchar("url_group_3_exit_url"),
+  urlGroup3AutoCrawl: boolean("url_group_3_auto_crawl").default(false),
+  
+  // Traffic Source
+  trafficSourceConfig: jsonb("traffic_source_config").$type<TrafficSourceConfig>().default({
+    directTrafficPercent: 30,
+    organicSearchPercent: 70,
+    keywordsList: [],
+    additionalSources: []
+  }),
+  
+  // Device Targeting
+  deviceTargeting: jsonb("device_targeting").$type<DeviceTargeting>().default({
+    desktopPercent: 60,
+    mobilePercent: 40,
+    devices: []
+  }),
+  
+  // Geo-Targeting
+  geoTargetingType: varchar("geo_targeting_type").default("country"),
+  geoTargets: jsonb("geo_targets").$type<GeoTarget[]>().default([]),
+  
+  // Events
+  pageViewsWithScrollEvents: boolean("page_views_with_scroll_events").default(true),
+  viewsWithExternalWebsite: boolean("views_with_external_website").default(false),
+  pageViewedBeforeExit: boolean("page_viewed_before_exit").default(true),
+  
+  // Advanced
+  changeVolumeByTimeOfDay: boolean("change_volume_by_time_of_day").default(false),
+  timezone: varchar("timezone").default("Europe/Paris"),
+  utmSource: varchar("utm_source"),
+  utmMedium: varchar("utm_medium"),
+  utmCampaign: varchar("utm_campaign"),
+  httpAcceptLanguage: varchar("http_accept_language").default("fr-FR"),
+  
+  // Legacy fields (kept for compatibility)
+  targetCountry: varchar("target_country"),
+  targetCity: varchar("target_city"),
+  trafficSource: varchar("traffic_source").default("organic"),
+  dailyVisits: integer("daily_visits"),
+  sessionDuration: integer("session_duration").default(60),
+  pagesPerVisit: integer("pages_per_visit").default(2),
+  deviceType: varchar("device_type").default("desktop"),
+  campaignDuration: integer("campaign_duration"),
+  
+  // System fields
+  sparkProjectId: varchar("spark_project_id"),
+  status: varchar("status").notNull().default("pending"),
   startDate: timestamp("start_date"),
   endDate: timestamp("end_date"),
-  lastSyncAt: timestamp("last_sync_at"), // Dernière synchronisation avec l'API
-  errorMessage: text("error_message"), // Message d'erreur si la campagne échoue
+  lastSyncAt: timestamp("last_sync_at"),
+  errorMessage: text("error_message"),
   createdBy: varchar("created_by").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
