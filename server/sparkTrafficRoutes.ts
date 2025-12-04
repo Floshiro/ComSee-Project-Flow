@@ -233,33 +233,10 @@ router.post("/campaigns", async (req, res) => {
       }
     });
     
-    // Create campaign in SparkTraffic via API
-    const sparkResponse = await callSparkTrafficAPI("/projects", "POST", apiPayload);
-
-    if (!sparkResponse.success) {
-      // Save campaign to database with failed status
-      const failedInsertData: any = {
-        ...validatedData,
-        status: "failed",
-        errorMessage: sparkResponse.message || `HTTP ${sparkResponse.status}`,
-      };
-      const [failedCampaign] = await db
-        .insert(sparkTrafficCampaigns)
-        .values(failedInsertData)
-        .returning();
-
-      return res.status(500).json({ 
-        error: "Erreur lors de la création de la campagne dans SparkTraffic",
-        details: sparkResponse.message,
-        campaign: failedCampaign
-      });
-    }
-
-    // Save campaign to database with SparkTraffic project ID
-    const successInsertData: any = {
+    // First, save campaign to database locally
+    const insertData: any = {
       ...validatedData,
-      sparkProjectId: sparkResponse.data?.project_id || sparkResponse.data?.id,
-      status: "active",
+      status: "pending",
       startDate: new Date(),
       endDate: validatedData.campaignDuration 
         ? new Date(Date.now() + validatedData.campaignDuration * 24 * 60 * 60 * 1000)
@@ -267,9 +244,49 @@ router.post("/campaigns", async (req, res) => {
     };
     const [newCampaign] = await db
       .insert(sparkTrafficCampaigns)
-      .values(successInsertData)
+      .values(insertData)
       .returning();
 
+    // Then, try to sync with SparkTraffic API (non-blocking)
+    try {
+      const sparkResponse = await callSparkTrafficAPI("/projects", "POST", apiPayload);
+
+      if (sparkResponse.success && sparkResponse.data) {
+        // Update campaign with SparkTraffic project ID
+        const [updatedCampaign] = await db
+          .update(sparkTrafficCampaigns)
+          .set({
+            sparkProjectId: sparkResponse.data?.project_id || sparkResponse.data?.id,
+            status: "active",
+            updatedAt: new Date(),
+          })
+          .where(eq(sparkTrafficCampaigns.id, newCampaign.id))
+          .returning();
+        
+        return res.json(updatedCampaign);
+      } else {
+        // API failed but campaign was created locally - log but don't block
+        console.warn("SparkTraffic API sync failed:", sparkResponse.message);
+        await db
+          .update(sparkTrafficCampaigns)
+          .set({
+            errorMessage: `Sync pending: ${sparkResponse.message || 'API unavailable'}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(sparkTrafficCampaigns.id, newCampaign.id));
+      }
+    } catch (syncError: any) {
+      console.warn("SparkTraffic API sync error:", syncError.message);
+      await db
+        .update(sparkTrafficCampaigns)
+        .set({
+          errorMessage: `Sync pending: ${syncError.message}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(sparkTrafficCampaigns.id, newCampaign.id));
+    }
+
+    // Return the created campaign (even if API sync failed)
     res.json(newCampaign);
   } catch (error: any) {
     console.error("Error creating campaign:", error);

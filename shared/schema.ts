@@ -1210,11 +1210,11 @@ export const sparkTrafficCampaigns = pgTable("spark_traffic_campaigns", {
   targetCountry: varchar("target_country"),
   targetCity: varchar("target_city"),
   trafficSource: varchar("traffic_source").default("organic"),
-  dailyVisits: integer("daily_visits"),
+  dailyVisits: integer("daily_visits").default(100),
   sessionDuration: integer("session_duration").default(60),
   pagesPerVisit: integer("pages_per_visit").default(2),
   deviceType: varchar("device_type").default("desktop"),
-  campaignDuration: integer("campaign_duration"),
+  campaignDuration: integer("campaign_duration").default(30),
   
   // System fields
   sparkProjectId: varchar("spark_project_id"),
