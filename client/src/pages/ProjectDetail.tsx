@@ -11,7 +11,7 @@ import { TaskModal } from "@/components/TaskModal";
 import { ImportCSVModal } from "@/components/ImportCSVModal";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2 } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -443,6 +443,8 @@ export default function ProjectDetail() {
   const [isDisplayCustomizeModalOpen, setIsDisplayCustomizeModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban" | "table">("list");
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -523,6 +525,91 @@ export default function ProjectDetail() {
   
   console.log("🔍 Raw tasks from API:", rawTasks);
   console.log("🔍 Filtered tasks:", tasks);
+
+  // Fonction pour gérer le tri des colonnes
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
+  // Fonction pour trier les tâches
+  const sortedTasks = [...tasks].sort((a: any, b: any) => {
+    if (!sortColumn) return 0;
+    
+    let valueA: any;
+    let valueB: any;
+    
+    switch (sortColumn) {
+      case 'title':
+        valueA = a.title?.toLowerCase() || '';
+        valueB = b.title?.toLowerCase() || '';
+        break;
+      case 'description':
+        valueA = a.description?.toLowerCase() || '';
+        valueB = b.description?.toLowerCase() || '';
+        break;
+      case 'status':
+        valueA = a.status?.toLowerCase() || '';
+        valueB = b.status?.toLowerCase() || '';
+        break;
+      case 'priority':
+        const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+        valueA = priorityOrder[a.priority] || 0;
+        valueB = priorityOrder[b.priority] || 0;
+        break;
+      case 'startDate':
+        valueA = a.startDate ? new Date(a.startDate).getTime() : 0;
+        valueB = b.startDate ? new Date(b.startDate).getTime() : 0;
+        break;
+      case 'dueDate':
+        valueA = a.dueDate ? new Date(a.dueDate).getTime() : 0;
+        valueB = b.dueDate ? new Date(b.dueDate).getTime() : 0;
+        break;
+      case 'deadline':
+        valueA = a.deadline ? new Date(a.deadline).getTime() : 0;
+        valueB = b.deadline ? new Date(b.deadline).getTime() : 0;
+        break;
+      case 'duration':
+        valueA = a.duration || 0;
+        valueB = b.duration || 0;
+        break;
+      case 'assignee':
+        valueA = a.assignee ? `${a.assignee.firstName} ${a.assignee.lastName}`.toLowerCase() : '';
+        valueB = b.assignee ? `${b.assignee.firstName} ${b.assignee.lastName}`.toLowerCase() : '';
+        break;
+      case 'client':
+        valueA = a.client ? (a.client.company || a.client.name || '').toLowerCase() : '';
+        valueB = b.client ? (b.client.company || b.client.name || '').toLowerCase() : '';
+        break;
+      default:
+        return 0;
+    }
+    
+    if (valueA < valueB) return sortDirection === 'asc' ? -1 : 1;
+    if (valueA > valueB) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  // Composant pour l'en-tête de colonne triable
+  const SortableTableHead = ({ column, children }: { column: string; children: React.ReactNode }) => (
+    <TableHead 
+      className="cursor-pointer hover:bg-muted/50 select-none"
+      onClick={() => handleSort(column)}
+    >
+      <div className="flex items-center gap-1">
+        {children}
+        {sortColumn === column ? (
+          sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+        ) : (
+          <ArrowUpDown className="w-3 h-3 opacity-30" />
+        )}
+      </div>
+    </TableHead>
+  );
 
   // Récupérer les membres d'équipe
   const { data: teamMembers = [] } = useQuery({
@@ -1339,30 +1426,30 @@ export default function ProjectDetail() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          {visibleFields.includes('title') && <TableHead className="w-[250px]">Titre</TableHead>}
-                          {visibleFields.includes('description') && <TableHead>Description</TableHead>}
+                          {visibleFields.includes('title') && <SortableTableHead column="title">Titre</SortableTableHead>}
+                          {visibleFields.includes('description') && <SortableTableHead column="description">Description</SortableTableHead>}
                           {visibleFields.includes('project') && <TableHead>Projet</TableHead>}
-                          {visibleFields.includes('status') && <TableHead>Statut</TableHead>}
-                          {visibleFields.includes('priority') && <TableHead>Priorité</TableHead>}
-                          {visibleFields.includes('startDate') && <TableHead>Date de début</TableHead>}
-                          {visibleFields.includes('duration') && <TableHead>Durée</TableHead>}
-                          {visibleFields.includes('dueDate') && <TableHead>Date de fin</TableHead>}
-                          {visibleFields.includes('deadline') && <TableHead>Deadline</TableHead>}
-                          {visibleFields.includes('assignee') && <TableHead>Assigné à</TableHead>}
-                          {visibleFields.includes('client') && <TableHead>Client</TableHead>}
+                          {visibleFields.includes('status') && <SortableTableHead column="status">Statut</SortableTableHead>}
+                          {visibleFields.includes('priority') && <SortableTableHead column="priority">Priorité</SortableTableHead>}
+                          {visibleFields.includes('startDate') && <SortableTableHead column="startDate">Date de début</SortableTableHead>}
+                          {visibleFields.includes('duration') && <SortableTableHead column="duration">Durée</SortableTableHead>}
+                          {visibleFields.includes('dueDate') && <SortableTableHead column="dueDate">Date de fin</SortableTableHead>}
+                          {visibleFields.includes('deadline') && <SortableTableHead column="deadline">Deadline</SortableTableHead>}
+                          {visibleFields.includes('assignee') && <SortableTableHead column="assignee">Assigné à</SortableTableHead>}
+                          {visibleFields.includes('client') && <SortableTableHead column="client">Client</SortableTableHead>}
                           {visibleFields.includes('parentTask') && <TableHead>Tâche parent</TableHead>}
                           {visibleFields.includes('labels') && <TableHead>Étiquettes</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {Array.isArray(tasks) && tasks.length === 0 ? (
+                        {Array.isArray(sortedTasks) && sortedTasks.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={visibleFields.length + 1} className="text-center py-8 text-muted-foreground">
                               Aucune tâche dans ce projet
                             </TableCell>
                           </TableRow>
                         ) : (
-                          Array.isArray(tasks) && tasks.map((task) => {
+                          Array.isArray(sortedTasks) && sortedTasks.map((task) => {
                             const statusObj = availableStatuses.find((s: any) => s.name === task.status);
                             const customStatusStyle = statusObj && !statusObj.isDefault ? {
                               backgroundColor: hexToRgba(statusObj.color, 0.1),
