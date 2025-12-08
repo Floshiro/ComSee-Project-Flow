@@ -270,82 +270,25 @@ export default function Team() {
     allowedSpaces: []
   });
 
-  // Données de démonstration initiales
-  const initialTeamMembers: TeamMember[] = [
-    {
-      id: "demo-admin",
-      firstName: "Admin",
-      lastName: "Système",
-      email: "admin@com-see.com",
-      role: "admin",
-      projectPermissions: [1, 2],
-      spacePermissions: [1, 2],
-      joinedAt: "2025-01-01"
-    },
-    {
-      id: "demo-collaborator",
-      firstName: "Marie",
-      lastName: "Dupont",
-      email: "marie.dupont@com-see.com",
-      role: "collaborator",
-      projectPermissions: [1],
-      spacePermissions: [1],
-      joinedAt: "2025-01-15"
-    },
-    {
-      id: "demo-client",
-      firstName: "Jean",
-      lastName: "Martin",
-      email: "jean.martin@client.com",
-      role: "client",
-      projectPermissions: [1],
-      spacePermissions: [],
-      joinedAt: "2025-01-20"
-    }
-  ];
-
-  const initialInvitations: TeamInvitation[] = [
-    {
-      id: 1,
-      email: "nouveau@com-see.com",
-      role: "collaborator",
-      status: "pending",
-      invitedBy: "Admin Système",
-      createdAt: "2025-01-25",
-      expiresAt: "2025-02-01"
-    },
-    {
-      id: 2,
-      email: "client@exemple.com",
-      role: "client",
-      status: "expired",
-      invitedBy: "Marie Dupont",
-      createdAt: "2025-01-10",
-      expiresAt: "2025-01-17"
-    }
-  ];
-
   // Récupération des utilisateurs depuis l'API
-  const { data: teamMembers = initialTeamMembers, isLoading: isLoadingMembers, error: membersError } = useQuery<TeamMember[]>({
+  const { data: teamMembers = [], isLoading: isLoadingMembers, error: membersError } = useQuery<TeamMember[]>({
     queryKey: ['/api/team/users'],
-    initialData: initialTeamMembers,
     retry: 1,
   });
 
   // Récupération des invitations depuis l'API
-  const { data: pendingInvitations = initialInvitations, isLoading: isLoadingInvitations, error: invitationsError } = useQuery<TeamInvitation[]>({
+  const { data: pendingInvitations = [], isLoading: isLoadingInvitations, error: invitationsError } = useQuery<TeamInvitation[]>({
     queryKey: ['/api/team/invitations'],
-    initialData: initialInvitations,
     retry: 1,
   });
 
   // Log les erreurs si elles surviennent
   useEffect(() => {
     if (membersError) {
-      console.log('Erreur API utilisateurs, utilisation des données locales');
+      console.log('Erreur API utilisateurs:', membersError);
     }
     if (invitationsError) {
-      console.log('Erreur API invitations, utilisation des données locales');
+      console.log('Erreur API invitations:', invitationsError);
     }
   }, [membersError, invitationsError]);
 
