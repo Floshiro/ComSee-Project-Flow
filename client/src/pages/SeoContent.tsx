@@ -848,6 +848,7 @@ function SeoActionsTab() {
                   clientId={startActionEntry.clientId}
                   toolType="traffic"
                   initialKeywords={startActionEntry.keywords || ''}
+                  clientName={startActionEntry.clientName || ''}
                 />
               </TabsContent>
             </Tabs>
@@ -1090,7 +1091,7 @@ function CalendarTab() {
 }
 
 // Paramétrage Tab - Settings for Traffic Ciblé or Back Link tools
-function ParametrageTab({ clientId, toolType, initialKeywords = '' }: { clientId: number; toolType: string | null; initialKeywords?: string }) {
+function ParametrageTab({ clientId, toolType, initialKeywords = '', clientName = '' }: { clientId: number; toolType: string | null; initialKeywords?: string; clientName?: string }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
@@ -1102,6 +1103,12 @@ function ParametrageTab({ clientId, toolType, initialKeywords = '' }: { clientId
   // Fetch campaigns for this client
   const { data: campaigns = [], isLoading: loadingCampaigns } = useQuery<SparkTrafficCampaign[]>({
     queryKey: [`/api/spark-traffic/campaigns/client/${clientId}`],
+    enabled: toolType === 'traffic' && !!clientId,
+  });
+
+  // Fetch WordPress credentials to get website URL
+  const { data: wpCredentials } = useQuery<WordpressCredential>({
+    queryKey: [`/api/seo/wordpress-credentials/${clientId}`],
     enabled: toolType === 'traffic' && !!clientId,
   });
 
@@ -1343,16 +1350,29 @@ function ParametrageTab({ clientId, toolType, initialKeywords = '' }: { clientId
         const campaign = campaigns[0];
         loadCampaignForEditing(campaign);
       } else {
-        // No campaigns exist - show creation form directly with initial keywords
+        // No campaigns exist - show creation form directly with pre-filled data
         setIsCreatingCampaign(true);
         setOpenSections(['project', 'traffic', 'urls', 'sources', 'devices', 'geo', 'events', 'advanced']);
+        
         // Pre-fill keywords from SEO action if available
         if (initialKeywords) {
           setKeywordsText(initialKeywords);
         }
+        
+        // Pre-fill project name and website URL
+        const websiteUrl = wpCredentials?.siteUrl || '';
+        const projectName = clientName ? `Campagne ${clientName}` : '';
+        
+        form.setValue('projectName', projectName);
+        form.setValue('websiteUrl', websiteUrl);
+        
+        // Also set the primary URL if we have a website URL
+        if (websiteUrl) {
+          form.setValue('primaryUrls', [{ id: 'primary-1', url: websiteUrl, viewCountPerVisit: 1 }]);
+        }
       }
     }
-  }, [loadingCampaigns, campaigns, isCreatingCampaign, editingCampaignId, initialKeywords]);
+  }, [loadingCampaigns, campaigns, isCreatingCampaign, editingCampaignId, initialKeywords, clientName, wpCredentials]);
 
   const onSubmitCampaign = form.handleSubmit((data) => {
     // Parse keywords from text area (one keyword per line)
