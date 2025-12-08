@@ -743,4 +743,29 @@ router.post("/ai-configure", async (req, res) => {
   }
 });
 
+// Analyze website and suggest URL groups and exit URLs using ChatGPT
+router.post("/analyze-website", async (req, res) => {
+  try {
+    const { websiteUrl, keywords } = req.body;
+
+    if (!websiteUrl) {
+      return res.status(400).json({ error: "URL du site requise" });
+    }
+
+    console.log("Analyzing website for URL suggestions:", websiteUrl, "with keywords:", keywords || []);
+
+    const analysis = await openaiService.analyzeWebsiteForTraffic(websiteUrl, keywords || []);
+
+    console.log("Website analysis result:", analysis);
+
+    res.json({
+      success: true,
+      analysis
+    });
+  } catch (error) {
+    console.error("Error analyzing website:", error);
+    res.status(500).json({ error: "Erreur lors de l'analyse du site web" });
+  }
+});
+
 export default router;

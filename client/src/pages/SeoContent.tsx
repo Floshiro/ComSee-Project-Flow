@@ -1262,6 +1262,81 @@ function ParametrageTab({ clientId, toolType, initialKeywords = '', clientName =
     },
   });
 
+  // State for website analysis results
+  const [websiteAnalysis, setWebsiteAnalysis] = useState<{
+    urlGroups: Array<{ name: string; description: string; urls: string[] }>;
+    exitUrls: Array<{ url: string; description: string }>;
+    primaryUrls: Array<{ url: string; description: string }>;
+    reasoning: string;
+  } | null>(null);
+
+  // Analyze website mutation - ChatGPT explores site and suggests URLs
+  const analyzeWebsiteMutation = useMutation({
+    mutationFn: async ({ websiteUrl, keywords }: { websiteUrl: string; keywords: string[] }) => {
+      const res = await apiRequest('POST', '/api/spark-traffic/analyze-website', { websiteUrl, keywords });
+      return await res.json();
+    },
+    onSuccess: (data: any) => {
+      if (data.success && data.analysis) {
+        setWebsiteAnalysis(data.analysis);
+        toast({
+          title: "Analyse terminée",
+          description: "ChatGPT a analysé le site et propose des suggestions d'URLs",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Erreur lors de l'analyse du site",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Apply suggested URLs from analysis
+  const applySuggestedUrls = () => {
+    if (!websiteAnalysis) return;
+
+    // Apply primary URLs
+    if (websiteAnalysis.primaryUrls?.length > 0) {
+      const primaryUrls = websiteAnalysis.primaryUrls.map((p, idx) => ({
+        id: `primary-${Date.now()}-${idx}`,
+        url: p.url,
+        viewCountPerVisit: 1
+      }));
+      form.setValue('primaryUrls', primaryUrls);
+    }
+
+    // Apply URL groups
+    if (websiteAnalysis.urlGroups?.length > 0) {
+      const urlGroups = websiteAnalysis.urlGroups.map((group, idx) => ({
+        id: `group-${Date.now()}-${idx}`,
+        urls: group.urls,
+        viewCountPerVisit: 1,
+        autoExtractUrls: false,
+        autoCrawlUrls: false
+      }));
+      form.setValue('urlGroups', urlGroups);
+    }
+
+    // Apply exit URLs
+    if (websiteAnalysis.exitUrls?.length > 0) {
+      const exitUrls = websiteAnalysis.exitUrls.map((e, idx) => ({
+        id: `exit-${Date.now()}-${idx}`,
+        url: e.url,
+        autoCrawl: false
+      }));
+      form.setValue('exitUrls', exitUrls);
+    }
+
+    toast({
+      title: "URLs appliquées",
+      description: "Les suggestions ont été appliquées au formulaire",
+    });
+    setWebsiteAnalysis(null);
+  };
+
   // Load campaign data into form for editing
   const loadCampaignForEditing = (campaign: SparkTrafficCampaign) => {
     setEditingCampaignId(campaign.id);
@@ -1899,6 +1974,149 @@ référencement seo lorraine"
                       3. Configuration des URLs
                     </AccordionTrigger>
                     <AccordionContent className="space-y-6 pt-4">
+                      {/* AI Website Analysis Button */}
+                      <div className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border rounded-lg space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-semibold flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-blue-500" />
+                              Analyse IA du site web
+                            </h4>
+                            <p className="text-sm text-muted-foreground">
+                              ChatGPT explore votre site et suggère des URLs optimales
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            onClick={() => {
+                              const websiteUrl = form.watch('websiteUrl');
+                              const keywords = keywordsText.split('\n').filter(k => k.trim());
+                              if (!websiteUrl) {
+                                toast({
+                                  title: "URL requise",
+                                  description: "Veuillez d'abord renseigner l'URL du site",
+                                  variant: "destructive",
+                                });
+                                return;
+                              }
+                              analyzeWebsiteMutation.mutate({ websiteUrl, keywords });
+                            }}
+                            disabled={analyzeWebsiteMutation.isPending}
+                            className="gap-2"
+                            data-testid="button-analyze-website"
+                          >
+                            {analyzeWebsiteMutation.isPending ? (
+                              <>
+                                <RefreshCw className="h-4 w-4 animate-spin" />
+                                Analyse en cours...
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="h-4 w-4" />
+                                Analyser le site
+                              </>
+                            )}
+                          </Button>
+                        </div>
+
+                        {/* Website Analysis Results */}
+                        {websiteAnalysis && (
+                          <div className="space-y-4 pt-4 border-t">
+                            <div className="flex items-center justify-between">
+                              <h5 className="font-medium text-green-700 dark:text-green-400">
+                                Suggestions générées par ChatGPT
+                              </h5>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setWebsiteAnalysis(null)}
+                                  data-testid="button-dismiss-analysis"
+                                >
+                                  Ignorer
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="default"
+                                  size="sm"
+                                  onClick={applySuggestedUrls}
+                                  className="bg-green-600 hover:bg-green-700"
+                                  data-testid="button-apply-suggestions"
+                                >
+                                  <Check className="h-4 w-4 mr-1" />
+                                  Appliquer tout
+                                </Button>
+                              </div>
+                            </div>
+
+                            {/* Reasoning */}
+                            <div className="p-3 bg-white dark:bg-gray-900 rounded border text-sm">
+                              <p className="text-muted-foreground">{websiteAnalysis.reasoning}</p>
+                            </div>
+
+                            {/* Suggested Primary URLs */}
+                            {websiteAnalysis.primaryUrls?.length > 0 && (
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">URLs principales suggérées:</Label>
+                                <ul className="text-sm space-y-1">
+                                  {websiteAnalysis.primaryUrls.map((p, idx) => (
+                                    <li key={idx} className="flex items-start gap-2 p-2 bg-white dark:bg-gray-900 rounded border">
+                                      <Globe className="h-4 w-4 mt-0.5 text-blue-500 flex-shrink-0" />
+                                      <div>
+                                        <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 rounded">{p.url}</code>
+                                        <p className="text-muted-foreground text-xs mt-1">{p.description}</p>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {/* Suggested URL Groups */}
+                            {websiteAnalysis.urlGroups?.length > 0 && (
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Groupes d'URLs suggérés:</Label>
+                                {websiteAnalysis.urlGroups.map((group, idx) => (
+                                  <div key={idx} className="p-2 bg-white dark:bg-gray-900 rounded border">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <FolderOpen className="h-4 w-4 text-purple-500" />
+                                      <span className="font-medium text-sm">{group.name}</span>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground mb-2">{group.description}</p>
+                                    <div className="flex flex-wrap gap-1">
+                                      {group.urls.map((url, uidx) => (
+                                        <code key={uidx} className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">{url}</code>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Suggested Exit URLs */}
+                            {websiteAnalysis.exitUrls?.length > 0 && (
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">URLs de sortie suggérées:</Label>
+                                <ul className="text-sm space-y-1">
+                                  {websiteAnalysis.exitUrls.map((e, idx) => (
+                                    <li key={idx} className="flex items-start gap-2 p-2 bg-white dark:bg-gray-900 rounded border">
+                                      <ExternalLink className="h-4 w-4 mt-0.5 text-orange-500 flex-shrink-0" />
+                                      <div>
+                                        <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 rounded">{e.url}</code>
+                                        <p className="text-muted-foreground text-xs mt-1">{e.description}</p>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
                       {/* Primary URLs Section */}
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">

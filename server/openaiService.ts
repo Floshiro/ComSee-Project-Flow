@@ -401,6 +401,104 @@ Analyse le domaine, l'extension, et les mots-clés pour déterminer les meilleur
       throw new Error("Impossible de générer la configuration de campagne");
     }
   }
+  // Analyze website and suggest URL groups and exit URLs for Spark Traffic
+  async analyzeWebsiteForTraffic(websiteUrl: string, keywords: string[] = []): Promise<WebsiteAnalysisResult> {
+    try {
+      // First, try to fetch sitemap or basic structure
+      const baseUrl = websiteUrl.replace(/\/$/, '');
+      
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un expert en SEO et en génération de trafic web. Tu analyses des sites web pour suggérer des configurations optimales de campagnes de trafic.
+
+Ton rôle est de:
+1. Analyser l'URL du site fournie
+2. Proposer des groupes d'URLs pertinents basés sur la structure probable du site
+3. Suggérer des URLs de sortie (liens externes pertinents)
+4. Expliquer tes choix
+
+STRUCTURE TYPIQUE DES SITES:
+- Page d'accueil: /
+- Pages principales: /services, /produits, /a-propos, /contact
+- Blog/Articles: /blog, /actualites, /articles
+- Pages catégories: /categorie/nom
+- Pages produits/services: /produit/nom, /service/nom
+
+FORMAT DE RÉPONSE JSON:
+{
+  "urlGroups": [
+    {
+      "name": "Nom du groupe",
+      "description": "Description du groupe",
+      "urls": ["url1", "url2", "url3"]
+    }
+  ],
+  "exitUrls": [
+    {
+      "url": "https://...",
+      "description": "Raison de cette URL de sortie"
+    }
+  ],
+  "primaryUrls": [
+    {
+      "url": "https://...",
+      "description": "Page principale à cibler"
+    }
+  ],
+  "reasoning": "Explication détaillée des choix effectués"
+}`
+          },
+          {
+            role: "user",
+            content: `Analyse ce site web et propose des configurations d'URLs pour une campagne de trafic:
+
+URL DU SITE: ${baseUrl}
+
+${keywords.length > 0 ? `MOTS-CLÉS CIBLES: ${keywords.join(', ')}` : ''}
+
+Propose:
+1. 3-5 groupes d'URLs logiques basés sur la structure probable du site (pages principales, blog, services, etc.)
+2. 3-5 URLs de sortie pertinentes (sites d'autorité dans le même domaine, annuaires, réseaux sociaux professionnels)
+3. 1-3 URLs principales à prioriser
+
+Pour les URLs du site, utilise le domaine ${baseUrl} et suggère des chemins probables.
+Pour les URLs de sortie, suggère des sites réels et pertinents (Wikipedia, LinkedIn, annuaires professionnels, sites d'autorité).
+
+JSON uniquement.`
+          },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      return result;
+    } catch (error) {
+      console.error("Error analyzing website:", error);
+      throw new Error("Impossible d'analyser le site web");
+    }
+  }
+}
+
+// Type for website analysis result
+export interface WebsiteAnalysisResult {
+  urlGroups: Array<{
+    name: string;
+    description: string;
+    urls: string[];
+  }>;
+  exitUrls: Array<{
+    url: string;
+    description: string;
+  }>;
+  primaryUrls: Array<{
+    url: string;
+    description: string;
+  }>;
+  reasoning: string;
 }
 
 // Type for SparkTraffic campaign configuration response
