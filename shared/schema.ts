@@ -1332,7 +1332,7 @@ export const taskDisplayPreferences = pgTable("task_display_preferences", {
 ]);
 
 export const DEFAULT_VISIBLE_FIELDS: TaskDisplayField[] = [
-  'checkbox', 'title', 'priority', 'status', 'assignee', 'dueDate', 'comments', 'files', 'timeTracker'
+  'checkbox', 'title', 'status', 'priority', 'startDate', 'duration', 'dueDate', 'deadline', 'assignee', 'client', 'description'
 ];
 
 export const DEFAULT_FIELD_ORDER: TaskDisplayField[] = [

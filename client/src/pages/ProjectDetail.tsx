@@ -1340,20 +1340,20 @@ export default function ProjectDetail() {
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-[250px]">Titre</TableHead>
-                          <TableHead>Statut</TableHead>
-                          <TableHead>Priorité</TableHead>
-                          <TableHead>Date de début</TableHead>
-                          <TableHead>Durée</TableHead>
-                          <TableHead>Date d'échéance (calculée)</TableHead>
-                          <TableHead>Deadline</TableHead>
-                          <TableHead>Assigné à</TableHead>
-                          <TableHead>Client</TableHead>
+                          {visibleFields.includes('status') && <TableHead>Statut</TableHead>}
+                          {visibleFields.includes('priority') && <TableHead>Priorité</TableHead>}
+                          {visibleFields.includes('startDate') && <TableHead>Date de début</TableHead>}
+                          {visibleFields.includes('duration') && <TableHead>Durée</TableHead>}
+                          {visibleFields.includes('dueDate') && <TableHead>Date d'échéance (calculée)</TableHead>}
+                          {visibleFields.includes('deadline') && <TableHead>Deadline</TableHead>}
+                          {visibleFields.includes('assignee') && <TableHead>Assigné à</TableHead>}
+                          {visibleFields.includes('client') && <TableHead>Client</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {Array.isArray(tasks) && tasks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                            <TableCell colSpan={visibleFields.length + 1} className="text-center py-8 text-muted-foreground">
                               Aucune tâche dans ce projet
                             </TableCell>
                           </TableRow>
@@ -1376,72 +1376,88 @@ export default function ProjectDetail() {
                                 <TableCell className="font-medium">
                                   <div className="flex flex-col">
                                     <span className="text-sm font-medium">{task.title}</span>
-                                    {task.description && (
+                                    {visibleFields.includes('description') && task.description && (
                                       <span className="text-xs text-muted-foreground truncate max-w-[200px]">
                                         {task.description}
                                       </span>
                                     )}
                                   </div>
                                 </TableCell>
-                                <TableCell>
-                                  <Badge 
-                                    className={statusObj?.isDefault ? getStatusColor(task.status) : ''}
-                                    style={customStatusStyle}
-                                  >
-                                    {getStatusLabel(task.status)}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  <Badge className={getPriorityColor(task.priority)}>
-                                    {getPriorityLabel(task.priority)}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  {task.startDate ? (
-                                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                      <Calendar className="w-3 h-3" />
-                                      {format(new Date(task.startDate), "dd/MM/yyyy HH:mm", { locale: fr })}
-                                    </div>
-                                  ) : (
-                                    <span className="text-sm text-muted-foreground">-</span>
-                                  )}
-                                </TableCell>
-                                <TableCell>
-                                  {task.duration ? (
-                                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                      <Clock className="w-3 h-3" />
-                                      {task.duration}h
-                                    </div>
-                                  ) : (
-                                    <span className="text-sm text-muted-foreground">-</span>
-                                  )}
-                                </TableCell>
-                                <TableCell>
-                                  {task.dueDate ? (
-                                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                      <Calendar className="w-3 h-3" />
-                                      {format(new Date(task.dueDate), "dd/MM/yyyy HH:mm", { locale: fr })}
-                                    </div>
-                                  ) : (
-                                    <span className="text-sm text-muted-foreground">-</span>
-                                  )}
-                                </TableCell>
-                                <TableCell>
-                                  {task.deadline ? (
-                                    <div className={`flex items-center gap-1 text-sm ${task.deadline && new Date(task.deadline) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
-                                      <Calendar className="w-3 h-3" />
-                                      {format(new Date(task.deadline), "dd/MM/yyyy HH:mm", { locale: fr })}
-                                    </div>
-                                  ) : (
-                                    <span className="text-sm text-muted-foreground">-</span>
-                                  )}
-                                </TableCell>
-                                <TableCell className="text-sm text-muted-foreground">
-                                  {task.assignee ? `${task.assignee.firstName} ${task.assignee.lastName}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-sm text-muted-foreground">
-                                  {task.client ? (task.client.company || task.client.name) : '-'}
-                                </TableCell>
+                                {visibleFields.includes('status') && (
+                                  <TableCell>
+                                    <Badge 
+                                      className={statusObj?.isDefault ? getStatusColor(task.status) : ''}
+                                      style={customStatusStyle}
+                                    >
+                                      {getStatusLabel(task.status)}
+                                    </Badge>
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('priority') && (
+                                  <TableCell>
+                                    <Badge className={getPriorityColor(task.priority)}>
+                                      {getPriorityLabel(task.priority)}
+                                    </Badge>
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('startDate') && (
+                                  <TableCell>
+                                    {task.startDate ? (
+                                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                        <Calendar className="w-3 h-3" />
+                                        {format(new Date(task.startDate), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">-</span>
+                                    )}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('duration') && (
+                                  <TableCell>
+                                    {task.duration ? (
+                                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                        <Clock className="w-3 h-3" />
+                                        {task.duration}h
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">-</span>
+                                    )}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('dueDate') && (
+                                  <TableCell>
+                                    {task.dueDate ? (
+                                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                        <Calendar className="w-3 h-3" />
+                                        {format(new Date(task.dueDate), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">-</span>
+                                    )}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('deadline') && (
+                                  <TableCell>
+                                    {task.deadline ? (
+                                      <div className={`flex items-center gap-1 text-sm ${task.deadline && new Date(task.deadline) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                        <Calendar className="w-3 h-3" />
+                                        {format(new Date(task.deadline), "dd/MM/yyyy HH:mm", { locale: fr })}
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">-</span>
+                                    )}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('assignee') && (
+                                  <TableCell className="text-sm text-muted-foreground">
+                                    {task.assignee ? `${task.assignee.firstName} ${task.assignee.lastName}` : '-'}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('client') && (
+                                  <TableCell className="text-sm text-muted-foreground">
+                                    {task.client ? (task.client.company || task.client.name) : '-'}
+                                  </TableCell>
+                                )}
                               </TableRow>
                             );
                           })
