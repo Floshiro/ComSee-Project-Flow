@@ -1104,6 +1104,14 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
     enabled: toolType === 'traffic' && !!clientId,
   });
 
+  // Ref to track if we've auto-loaded a campaign
+  const hasAutoLoaded = useRef(false);
+
+  // Reset auto-load flag when clientId changes
+  useEffect(() => {
+    hasAutoLoaded.current = false;
+  }, [clientId]);
+
   // Days of the week
   const daysOfWeek = [
     { value: 'mon', label: 'Lun' },
@@ -1324,6 +1332,16 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
     // Open all sections to show current config
     setOpenSections(['project', 'traffic', 'urls', 'sources', 'devices', 'geo', 'events', 'advanced']);
   };
+
+  // Auto-load existing campaign into edit mode when data is available
+  useEffect(() => {
+    if (!loadingCampaigns && campaigns.length > 0 && !hasAutoLoaded.current && !isCreatingCampaign && !editingCampaignId) {
+      hasAutoLoaded.current = true;
+      // Auto-load the first (most recent) campaign for editing
+      const campaign = campaigns[0];
+      loadCampaignForEditing(campaign);
+    }
+  }, [loadingCampaigns, campaigns, isCreatingCampaign, editingCampaignId]);
 
   const onSubmitCampaign = form.handleSubmit((data) => {
     // Parse keywords from text area (one keyword per line)
