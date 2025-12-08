@@ -26,9 +26,9 @@ export class AuthService {
     this.demoUsers.set('admin', {
       id: 'admin-user',
       username: 'admin',
-      email: 'admin@com-see.com',
-      firstName: 'Admin',
-      lastName: 'User',
+      email: 'florian@com-see.com',
+      firstName: 'Florian',
+      lastName: 'Acar',
       role: 'admin',
       password: 'admin123'
     });
