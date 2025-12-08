@@ -41,13 +41,13 @@ interface TeamMember {
   joinedAt: string;
 }
 
-interface Project {
+interface LocalProject {
   id: number;
   name: string;
   description: string;
 }
 
-interface Space {
+interface LocalSpace {
   id: number;
   name: string;
   description: string;
@@ -72,8 +72,8 @@ interface InvitationData {
 
 interface EditMemberFormProps {
   member: TeamMember;
-  projects: Project[];
-  spaces: Space[];
+  projects: LocalProject[];
+  spaces: LocalSpace[];
   onSave: (member: TeamMember) => void;
   onCancel: () => void;
 }
@@ -326,24 +326,28 @@ export default function Team() {
   ];
 
   // Récupération des utilisateurs depuis l'API
-  const { data: teamMembers = initialTeamMembers, isLoading: isLoadingMembers } = useQuery<TeamMember[]>({
+  const { data: teamMembers = initialTeamMembers, isLoading: isLoadingMembers, error: membersError } = useQuery<TeamMember[]>({
     queryKey: ['/api/team/users'],
     initialData: initialTeamMembers,
     retry: 1,
-    onError: (error) => {
-      console.log('Erreur API utilisateurs, utilisation des données locales');
-    }
   });
 
   // Récupération des invitations depuis l'API
-  const { data: pendingInvitations = initialInvitations, isLoading: isLoadingInvitations } = useQuery<TeamInvitation[]>({
+  const { data: pendingInvitations = initialInvitations, isLoading: isLoadingInvitations, error: invitationsError } = useQuery<TeamInvitation[]>({
     queryKey: ['/api/team/invitations'],
     initialData: initialInvitations,
     retry: 1,
-    onError: (error) => {
+  });
+
+  // Log les erreurs si elles surviennent
+  useEffect(() => {
+    if (membersError) {
+      console.log('Erreur API utilisateurs, utilisation des données locales');
+    }
+    if (invitationsError) {
       console.log('Erreur API invitations, utilisation des données locales');
     }
-  });
+  }, [membersError, invitationsError]);
 
   // Mutations pour gérer les modifications
   const updateMemberMutation = useMutation({
@@ -419,7 +423,7 @@ export default function Team() {
   });
 
   // Récupération des données de projets et espaces
-  const { data: projects = [] } = useQuery<Project[]>({
+  const { data: projects = [] } = useQuery<LocalProject[]>({
     queryKey: ['/api/projects'],
     initialData: [
       { id: 1, name: "Projet Test", description: "Description du projet test" },
@@ -427,7 +431,7 @@ export default function Team() {
     ]
   });
 
-  const { data: spaces = [] } = useQuery<Space[]>({
+  const { data: spaces = [] } = useQuery<LocalSpace[]>({
     queryKey: ['/api/spaces'],
     initialData: [
       { id: 1, name: "Espace Test", description: "Description de l'espace test" },
