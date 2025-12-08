@@ -1282,6 +1282,111 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
     },
   });
 
+  // AI Configuration mutation
+  const [aiReasoning, setAiReasoning] = useState<string | null>(null);
+  const aiConfigureMutation = useMutation({
+    mutationFn: async ({ websiteUrl, keywords }: { websiteUrl: string; keywords: string[] }) => {
+      const res = await apiRequest('POST', '/api/spark-traffic/ai-configure', { websiteUrl, keywords });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      if (data.success && data.config) {
+        const config = data.config;
+        
+        // Update form with AI-generated configuration
+        if (config.projectName) form.setValue('projectName', config.projectName);
+        if (config.pageViewsPerDay) form.setValue('pageViewsPerDay', config.pageViewsPerDay);
+        if (config.bounceRate) form.setValue('bounceRate', config.bounceRate);
+        if (config.returnRate) form.setValue('returnRate', config.returnRate);
+        if (config.minVisitDuration) form.setValue('minVisitDuration', config.minVisitDuration);
+        if (config.maxVisitDuration) form.setValue('maxVisitDuration', config.maxVisitDuration);
+        if (config.timeOnEachPage) form.setValue('timeOnEachPage', config.timeOnEachPage);
+        if (config.campaignDuration) form.setValue('campaignDuration', config.campaignDuration);
+        if (config.timezone) form.setValue('timezone', config.timezone);
+        if (config.httpAcceptLanguage) form.setValue('httpAcceptLanguage', config.httpAcceptLanguage);
+        
+        // Update traffic source config
+        if (config.directTrafficPercent !== undefined || config.organicSearchPercent !== undefined) {
+          form.setValue('trafficSourceConfig', {
+            ...form.watch('trafficSourceConfig'),
+            directTrafficPercent: config.directTrafficPercent || 30,
+            organicSearchPercent: config.organicSearchPercent || 70,
+          });
+        }
+        
+        // Update device targeting
+        if (config.desktopPercent !== undefined || config.mobilePercent !== undefined) {
+          form.setValue('deviceTargeting', {
+            ...form.watch('deviceTargeting'),
+            desktopPercent: config.desktopPercent || 60,
+            mobilePercent: config.mobilePercent || 40,
+          });
+        }
+        
+        // Update geo targets
+        if (config.geoTargets && Array.isArray(config.geoTargets)) {
+          const formattedGeoTargets = config.geoTargets.map((gt: any, idx: number) => ({
+            id: `geo-${idx}-${Date.now()}`,
+            type: 'country' as const,
+            code: gt.code || 'FR',
+            name: gt.name || 'France',
+            percent: gt.percent || 100,
+          }));
+          form.setValue('geoTargets', formattedGeoTargets);
+        }
+        
+        // Store reasoning for display
+        if (config.reasoning) {
+          setAiReasoning(config.reasoning);
+        }
+        
+        // Expand all sections to show updated values
+        setOpenSections(['project', 'traffic', 'urls', 'source', 'device', 'geo', 'events', 'advanced']);
+        
+        toast({
+          title: "Configuration IA appliquée",
+          description: "Les paramètres ont été configurés par ChatGPT. Vous pouvez les ajuster si nécessaire.",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Erreur lors de la configuration IA",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle AI configuration
+  const handleAiConfigure = () => {
+    const websiteUrl = form.watch('websiteUrl');
+    const keywordsList = keywordsText
+      .split('\n')
+      .map(k => k.trim())
+      .filter(k => k.length > 0);
+    
+    if (!websiteUrl) {
+      toast({
+        title: "URL requise",
+        description: "Veuillez entrer l'URL du site avant d'utiliser la configuration IA",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (keywordsList.length === 0) {
+      toast({
+        title: "Mots-clés requis",
+        description: "Veuillez entrer au moins un mot-clé avant d'utiliser la configuration IA",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    aiConfigureMutation.mutate({ websiteUrl, keywords: keywordsList });
+  };
+
   // Toggle day selection
   const toggleDay = (day: string) => {
     const current = form.watch('dailyTrafficSchedule') || [];
@@ -1362,11 +1467,11 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
                     <AccordionContent className="space-y-4 pt-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label htmlFor="projectName">Nom du projet *</Label>
+                          <Label htmlFor="projectName">Nom du projet</Label>
                           <Input
                             id="projectName"
                             {...form.register('projectName')}
-                            placeholder="Ma campagne SEO"
+                            placeholder="Sera généré par l'IA si vide"
                             data-testid="input-project-name"
                           />
                         </div>
@@ -1379,6 +1484,74 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
                             data-testid="input-website-url"
                           />
                         </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="keywords">Mots-clés ciblés *</Label>
+                        <Textarea
+                          id="keywords"
+                          value={keywordsText}
+                          onChange={(e) => setKeywordsText(e.target.value)}
+                          placeholder="Entrez un mot-clé par ligne, exemple:
+agence web nancy
+création site internet
+référencement seo lorraine"
+                          className="min-h-[100px]"
+                          data-testid="textarea-keywords-main"
+                        />
+                        <p className="text-sm text-muted-foreground">
+                          Un mot-clé par ligne. Ces mots-clés seront utilisés pour configurer la campagne et le trafic organique.
+                        </p>
+                      </div>
+
+                      {/* AI Configuration Button */}
+                      <div className="p-4 border-2 border-dashed border-primary/30 rounded-lg bg-primary/5">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-primary/10 rounded-lg">
+                              <Sparkles className="h-5 w-5 text-primary" />
+                            </div>
+                            <div>
+                              <Label className="font-semibold">Configuration automatique par ChatGPT</Label>
+                              <p className="text-sm text-muted-foreground">
+                                Remplissez l'URL et les mots-clés, puis cliquez pour configurer automatiquement tous les paramètres
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="default"
+                            onClick={handleAiConfigure}
+                            disabled={aiConfigureMutation.isPending}
+                            className="gap-2"
+                            data-testid="button-ai-configure"
+                          >
+                            {aiConfigureMutation.isPending ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Configuration...
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="h-4 w-4" />
+                                Configurer avec IA
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                        
+                        {/* AI Reasoning Display */}
+                        {aiReasoning && (
+                          <div className="mt-4 p-3 bg-background rounded-lg border">
+                            <div className="flex items-start gap-2">
+                              <Lightbulb className="h-4 w-4 text-yellow-500 mt-0.5 flex-shrink-0" />
+                              <div>
+                                <Label className="text-sm font-medium">Explication de l'IA :</Label>
+                                <p className="text-sm text-muted-foreground mt-1">{aiReasoning}</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </AccordionContent>
                   </AccordionItem>

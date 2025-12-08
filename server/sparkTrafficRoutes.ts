@@ -645,4 +645,37 @@ router.get("/traffic-sources", async (req, res) => {
   }
 });
 
+// ========== AI CONFIGURATION ROUTE ==========
+
+// Generate campaign configuration using ChatGPT based on URL and keywords
+import { openaiService } from "./openaiService";
+
+router.post("/ai-configure", async (req, res) => {
+  try {
+    const { websiteUrl, keywords } = req.body;
+
+    if (!websiteUrl) {
+      return res.status(400).json({ error: "URL du site requise" });
+    }
+
+    if (!keywords || !Array.isArray(keywords) || keywords.length === 0) {
+      return res.status(400).json({ error: "Au moins un mot-clé est requis" });
+    }
+
+    console.log("Generating AI config for:", websiteUrl, "with keywords:", keywords);
+
+    const config = await openaiService.generateSparkTrafficConfig(websiteUrl, keywords);
+
+    console.log("AI generated config:", config);
+
+    res.json({
+      success: true,
+      config
+    });
+  } catch (error) {
+    console.error("Error generating AI configuration:", error);
+    res.status(500).json({ error: "Erreur lors de la génération de la configuration IA" });
+  }
+});
+
 export default router;

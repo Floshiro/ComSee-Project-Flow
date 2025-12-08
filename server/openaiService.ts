@@ -320,6 +320,92 @@ ${fieldDescriptions}
     }
     return 'Contenu pertinent pour ce champ';
   }
+
+  // Generate SparkTraffic campaign configuration from URL and keywords
+  async generateSparkTrafficConfig(websiteUrl: string, keywords: string[]): Promise<SparkTrafficCampaignConfig> {
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un expert en SEO et en génération de trafic web. Tu analyses une URL de site web et des mots-clés pour configurer une campagne de trafic optimale.
+
+Tu dois déterminer:
+1. Le type de site (e-commerce, blog, vitrine, service, etc.)
+2. La cible géographique probable (basée sur l'extension de domaine et la langue)
+3. Les paramètres de trafic optimaux pour améliorer le référencement
+
+RÈGLES IMPORTANTES:
+- Le taux de rebond doit être réaliste (30-60% pour la plupart des sites)
+- Le taux de retour doit être cohérent avec le type de site
+- La durée de visite doit correspondre au contenu du site
+- Le ratio desktop/mobile doit refléter les tendances actuelles
+- Pour les sites français (.fr), cibler principalement la France
+
+Retourne un JSON avec les paramètres optimaux.`
+          },
+          {
+            role: "user",
+            content: `Analyse ce site web et ces mots-clés pour configurer une campagne de trafic SEO optimale:
+
+URL du site: ${websiteUrl}
+Mots-clés ciblés: ${keywords.join(', ')}
+
+Génère une configuration JSON avec ces paramètres:
+{
+  "projectName": "Nom suggéré pour la campagne",
+  "pageViewsPerDay": nombre (50-500),
+  "bounceRate": pourcentage (30-60),
+  "returnRate": pourcentage (10-40),
+  "minVisitDuration": secondes (20-60),
+  "maxVisitDuration": secondes (60-300),
+  "timeOnEachPage": "short" | "medium" | "long",
+  "directTrafficPercent": pourcentage (10-40),
+  "organicSearchPercent": pourcentage (60-90),
+  "desktopPercent": pourcentage (40-70),
+  "mobilePercent": pourcentage (30-60),
+  "geoTargets": [{"code": "FR", "name": "France", "percent": 100}],
+  "campaignDuration": jours (30-90),
+  "timezone": "Europe/Paris" ou autre,
+  "httpAcceptLanguage": "fr-FR" ou autre,
+  "reasoning": "Explication courte des choix effectués"
+}
+
+Analyse le domaine, l'extension, et les mots-clés pour déterminer les meilleurs paramètres.`
+          },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.5,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      return result;
+    } catch (error) {
+      console.error("Error generating SparkTraffic config:", error);
+      throw new Error("Impossible de générer la configuration de campagne");
+    }
+  }
+}
+
+// Type for SparkTraffic campaign configuration response
+export interface SparkTrafficCampaignConfig {
+  projectName: string;
+  pageViewsPerDay: number;
+  bounceRate: number;
+  returnRate: number;
+  minVisitDuration: number;
+  maxVisitDuration: number;
+  timeOnEachPage: string;
+  directTrafficPercent: number;
+  organicSearchPercent: number;
+  desktopPercent: number;
+  mobilePercent: number;
+  geoTargets: Array<{ code: string; name: string; percent: number }>;
+  campaignDuration: number;
+  timezone: string;
+  httpAcceptLanguage: string;
+  reasoning: string;
 }
 
 export const openaiService = new OpenAIService();
