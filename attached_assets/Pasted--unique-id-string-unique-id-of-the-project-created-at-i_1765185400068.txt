@@ -1,0 +1,95 @@
+{
+unique_id: string
+unique id of the project
+
+created_at: integer
+Unix timestamp when the project was created
+
+expires_at: integer
+Unix timestamp when the project will expire
+
+title: string
+Just the name of the project, doesn't affect anything
+
+size: enum
+ Project size
+
+Allowed: demo┃nano┃mini┃small┃medium┃large┃ultimate┃max┃mini_pro┃small_pro┃medium_pro┃large_pro┃ultimate_pro┃max_pro┃mini_expert┃medium_expert┃large_expert┃ultimate_expert┃max_expert
+multiplier: integer
+You can create 2x Large or 3x Ultimate project using the multiplier, it will consume the multiplier number of credits
+
+speed: integer
+0 to 100, percentage of the traffic to be delivered.
+
+urls-1: string
+List of URLs, one URL per line. Every visit we open one of the URLs from this field. The number in the field(urls-1...11) is the order we open them, we start with 1, then open from 2, etc.
+
+urls-2: string
+urls-3: string
+urls-4: string
+urls-5: string
+urls-6: string
+urls-7: string
+urls-8: string
+urls-9: string
+urls-10: string
+urls-11: string
+traffic_type: enum
+ Choose between direct, organic, referral or social
+
+Allowed: direct┃organic┃referral┃social
+keywords: string
+List of keywords, one keyword per line. This field is used for organic traffic
+
+referrers: string
+List of URLs, one URL per line. We pick one URL randomly and use it as the referrer for a visit
+
+social_links: string
+This field is used when traffic_type is social. List of URLs, one URL per line. We pick one URL randomly and use it as the referrer for a visit.
+
+languages: string
+List of languages codes, one code per line. Please refer to the HTTP-Language header for the specification
+
+bounce_rate: integer
+From 0 to 100, the average Bounce Rate for the project
+
+return_rate: integer
+From 0 to 100, the average Return Rate(new sessions from the same users) for the project
+
+click_outbound_events: integer
+From 0 to 100, indicating the percentage of visitors generating Click events
+
+form_submit_events: integer
+From 0 to 100, indicating the percentage of visitors generating Form Submit events
+
+scroll_events: integer
+From 0 to 100, indicating the percentage of visitors generating Scroll events
+
+time_on_page: enum
+ How much time we spend on each of the pages, default 30 sec
+
+Allowed: 5sec┃30sec┃1min┃2min┃3min┃4min┃5min
+desktop_rate: integer
+From 0 to 100, percentage of Desktop visit, the rest is Mobile
+
+auto_renew: enum
+ Set the project to be automatically renewed, default no
+
+Allowed: true┃false
+geo_type: enum
+ Choose between countries, cities or global
+
+Allowed: global┃countries┃cities
+geo: string
+Geo-targeting, list of countries or cities, comma separated. Contact our support for a list of the cities
+
+shortener: string
+bit.ly or cutt.ly shortener we visit prior to opening the main website
+
+rss_feed: string
+We will be fetching new URLs regulary from this RSS or Sitemap
+
+ga_id: string
+Google Analytics ID of the website
+
+}
