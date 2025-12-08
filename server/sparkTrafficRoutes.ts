@@ -211,68 +211,73 @@ router.post("/campaigns", async (req, res) => {
       ? trafficConfig.socialLinksList.join('\n')
       : '';
     
-    // Build devices JSON array format: [{"desktop":0.25},{"mobile":0.75}]
-    const desktopPercent = (validatedData.deviceTargeting?.desktopPercent || 60) / 100;
-    const mobilePercent = (validatedData.deviceTargeting?.mobilePercent || 40) / 100;
-    const devicesArray = JSON.stringify([
-      { desktop: desktopPercent },
-      { mobile: mobilePercent }
-    ]);
+    // Determine traffic type (simple enum: direct, organic, referral, social)
+    // Use the dominant traffic type based on percentages
+    const getDominantTrafficType = (): string => {
+      const organic = trafficConfig?.organicSearchPercent || 70;
+      const direct = trafficConfig?.directTrafficPercent || 30;
+      const social = trafficConfig?.socialPercent || 0;
+      const referral = trafficConfig?.referralPercent || 0;
+      
+      const max = Math.max(organic, direct, social, referral);
+      if (max === organic) return 'organic';
+      if (max === direct) return 'direct';
+      if (max === social) return 'social';
+      return 'referral';
+    };
     
-    // Build traffic_type JSON array format: [{"organic":0.55},{"direct":0.3},{"social":0.1},{"referral":0.05}]
-    const organicPercent = (trafficConfig?.organicSearchPercent || 70) / 100;
-    const directPercent = (trafficConfig?.directTrafficPercent || 30) / 100;
-    const socialPercent = (trafficConfig?.socialPercent || 0) / 100;
-    const referralPercent = (trafficConfig?.referralPercent || 0) / 100;
-    const trafficTypeArray = JSON.stringify([
-      { organic: organicPercent },
-      { direct: directPercent },
-      { social: socialPercent },
-      { referral: referralPercent }
-    ]);
+    // Desktop rate (0-100, the rest is mobile)
+    const desktopRate = validatedData.deviceTargeting?.desktopPercent || 60;
     
-    // Build SparkTraffic API payload matching exact format from working campaigns
+    // Build SparkTraffic API payload according to official documentation
     const apiPayload: any = {
+      // Required fields
       unique_id: uniqueId,
       created_at: createdAt,
+      expires_at: expiresAt,
       title: validatedData.projectName,
-      size: 'exp', // Expert tier - always use 'exp'
-      speed: validatedData.pageViewsPerDay || 2000, // Daily visits target
+      size: 'exp', // Expert tier - always use 'exp' by default
+      multiplier: 1,
+      speed: 100, // 0-100, percentage of traffic to deliver
       
-      // URLs - primary URL in urls-1, additional URLs can have multiple per field (newline separated)
+      // URLs - one URL per line, urls-1 to urls-11
       'urls-1': validatedData.websiteUrl,
       'urls-2': validatedData.urlGroup1 || '',
       'urls-3': validatedData.urlGroup2 || '',
+      'urls-4': validatedData.urlGroup3ExitUrl || '',
       
-      // Traffic type as JSON array with percentages
-      traffic_type: trafficTypeArray,
+      // Traffic type - simple enum: direct, organic, referral, social
+      traffic_type: getDominantTrafficType(),
       
-      // Keywords for organic traffic (newline separated)
+      // Keywords for organic traffic (one keyword per line)
       keywords: keywordsString,
       
-      // Referrers for referral traffic (newline separated)
+      // Referrers for referral traffic (one URL per line)
       referrers: referrersString,
       
-      // Social links for social traffic (newline separated)
+      // Social links for social traffic (one URL per line)
       social_links: socialLinksString,
       
-      // Languages (empty string if not specified)
+      // Languages (HTTP-Language header codes, one per line)
       languages: validatedData.httpAcceptLanguage || '',
       
-      // Rates
+      // Rates (0-100)
       bounce_rate: validatedData.bounceRate || 40,
       return_rate: validatedData.returnRate || 25,
       
-      // Events (percentage of visitors generating events)
-      scroll_events: validatedData.pageViewsWithScrollEvents ? 35 : 0,
+      // Events (0-100, percentage of visitors generating events)
       click_outbound_events: validatedData.viewsWithExternalWebsite ? 10 : 0,
       form_submit_events: 0,
+      scroll_events: validatedData.pageViewsWithScrollEvents ? 35 : 0,
       
-      // Time on page
+      // Time on page (enum: 5sec, 30sec, 1min, 2min, 3min, 4min, 5min)
       time_on_page: timeOnPageMap[validatedData.timeOnEachPage || '1min'] || '1min',
       
-      // Devices as JSON array format
-      devices: devicesArray,
+      // Desktop rate (0-100, the rest is mobile)
+      desktop_rate: desktopRate,
+      
+      // Auto renew (enum: true, false)
+      auto_renew: 'false',
       
       // Geo targeting
       geo_type: validatedData.geoTargetingType || 'global',
