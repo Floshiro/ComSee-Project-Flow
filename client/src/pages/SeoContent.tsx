@@ -51,7 +51,9 @@ import {
   Calendar,
   User,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Globe,
+  FolderOpen
 } from "lucide-react";
 import type { Client, Keyword, ArticleIdea, SeoArticle, WordpressCredential, InsertSeoCalendar, SparkTrafficCampaign, SeoAction } from "@shared/schema";
 
@@ -1138,25 +1140,16 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
       returnRate: 20,
       timeOnEachPage: 'random',
       randomizeTimeOnPage: true,
-      // URLs Configuration
-      urlGroup1: {
-        id: 'group1',
-        urlsList: [] as string[],
+      // URLs Configuration - Dynamic arrays
+      primaryUrls: [{ id: 'primary-1', url: '', viewCountPerVisit: 1 }] as Array<{ id: string; url: string; viewCountPerVisit: number }>,
+      urlGroups: [{
+        id: 'group-1',
+        urls: [] as string[],
         viewCountPerVisit: 1,
         autoExtractUrls: false,
-        primaryUrl: '',
         autoCrawlUrls: false,
-      },
-      urlGroup2: {
-        id: 'group2',
-        urlsList: [] as string[],
-        viewCountPerVisit: 1,
-        autoExtractUrls: false,
-        primaryUrl: '',
-        autoCrawlUrls: false,
-      },
-      urlGroup3ExitUrl: '',
-      urlGroup3AutoCrawl: false,
+      }] as Array<{ id: string; urls: string[]; viewCountPerVisit: number; autoExtractUrls: boolean; autoCrawlUrls: boolean }>,
+      exitUrls: [{ id: 'exit-1', url: '', autoCrawl: false }] as Array<{ id: string; url: string; autoCrawl: boolean }>,
       // Traffic Source - Multiple sources with individual percentages
       trafficSourceConfig: {
         sources: {
@@ -1732,89 +1725,290 @@ référencement seo lorraine"
                       3. Configuration des URLs
                     </AccordionTrigger>
                     <AccordionContent className="space-y-6 pt-4">
-                      <div className="p-4 border rounded-lg space-y-4">
-                        <h4 className="font-semibold">Groupe d'URLs #1</h4>
-                        <div className="space-y-2">
-                          <Label>URL principale</Label>
-                          <Input
-                            value={form.watch('urlGroup1.primaryUrl') || ''}
-                            onChange={(e) => form.setValue('urlGroup1.primaryUrl', e.target.value)}
-                            placeholder="https://example.com/page"
-                            data-testid="input-primary-url-1"
-                          />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label>Vues par visite</Label>
-                            <Input
-                              type="number"
-                              value={form.watch('urlGroup1.viewCountPerVisit') || 1}
-                              onChange={(e) => form.setValue('urlGroup1.viewCountPerVisit', parseInt(e.target.value) || 1)}
-                              min={1}
-                              data-testid="input-view-count-1"
-                            />
+                      {/* Primary URLs Section */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-semibold flex items-center gap-2">
+                              <Globe className="h-4 w-4" />
+                              URLs Principales
+                            </h4>
+                            <p className="text-sm text-muted-foreground">Pages d'entrée pour le trafic</p>
                           </div>
-                          <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2">
-                              <Switch
-                                checked={form.watch('urlGroup1.autoExtractUrls')}
-                                onCheckedChange={(val) => form.setValue('urlGroup1.autoExtractUrls', val)}
-                                data-testid="switch-auto-extract-1"
-                              />
-                              <Label>Auto-Extract URLs</Label>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const current = form.watch('primaryUrls') || [];
+                              form.setValue('primaryUrls', [
+                                ...current,
+                                { id: `primary-${Date.now()}`, url: '', viewCountPerVisit: 1 }
+                              ]);
+                            }}
+                            className="gap-1"
+                            data-testid="button-add-primary-url"
+                          >
+                            <Plus className="h-4 w-4" />
+                            Ajouter
+                          </Button>
+                        </div>
+                        
+                        {(form.watch('primaryUrls') || []).map((primaryUrl: any, index: number) => (
+                          <div key={primaryUrl.id} className="p-4 border rounded-lg space-y-3 bg-muted/30">
+                            <div className="flex items-center justify-between">
+                              <Label className="font-medium">URL principale #{index + 1}</Label>
+                              {(form.watch('primaryUrls') || []).length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const current = form.watch('primaryUrls') || [];
+                                    form.setValue('primaryUrls', current.filter((u: any) => u.id !== primaryUrl.id));
+                                  }}
+                                  className="text-destructive hover:text-destructive"
+                                  data-testid={`button-remove-primary-url-${index}`}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Switch
-                                checked={form.watch('urlGroup1.autoCrawlUrls')}
-                                onCheckedChange={(val) => form.setValue('urlGroup1.autoCrawlUrls', val)}
-                                data-testid="switch-auto-crawl-1"
-                              />
-                              <Label>Auto-Crawl</Label>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div className="md:col-span-2 space-y-2">
+                                <Input
+                                  value={primaryUrl.url || ''}
+                                  onChange={(e) => {
+                                    const current = form.watch('primaryUrls') || [];
+                                    const updated = current.map((u: any) => 
+                                      u.id === primaryUrl.id ? { ...u, url: e.target.value } : u
+                                    );
+                                    form.setValue('primaryUrls', updated);
+                                  }}
+                                  placeholder="https://example.com/page"
+                                  data-testid={`input-primary-url-${index}`}
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label className="text-xs">Vues par visite</Label>
+                                <Input
+                                  type="number"
+                                  value={primaryUrl.viewCountPerVisit || 1}
+                                  onChange={(e) => {
+                                    const current = form.watch('primaryUrls') || [];
+                                    const updated = current.map((u: any) => 
+                                      u.id === primaryUrl.id ? { ...u, viewCountPerVisit: parseInt(e.target.value) || 1 } : u
+                                    );
+                                    form.setValue('primaryUrls', updated);
+                                  }}
+                                  min={1}
+                                  data-testid={`input-primary-view-count-${index}`}
+                                />
+                              </div>
                             </div>
                           </div>
-                        </div>
+                        ))}
                       </div>
 
-                      <div className="p-4 border rounded-lg space-y-4">
-                        <h4 className="font-semibold">Groupe d'URLs #2 (URLs additionnelles)</h4>
-                        <div className="space-y-2">
-                          <Label>URL principale</Label>
-                          <Input
-                            value={form.watch('urlGroup2.primaryUrl') || ''}
-                            onChange={(e) => form.setValue('urlGroup2.primaryUrl', e.target.value)}
-                            placeholder="https://example.com/autre-page"
-                            data-testid="input-primary-url-2"
-                          />
+                      {/* URL Groups Section */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-semibold flex items-center gap-2">
+                              <FolderOpen className="h-4 w-4" />
+                              Groupes d'URLs
+                            </h4>
+                            <p className="text-sm text-muted-foreground">Pages additionnelles à visiter</p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const current = form.watch('urlGroups') || [];
+                              form.setValue('urlGroups', [
+                                ...current,
+                                { id: `group-${Date.now()}`, urls: [], viewCountPerVisit: 1, autoExtractUrls: false, autoCrawlUrls: false }
+                              ]);
+                            }}
+                            className="gap-1"
+                            data-testid="button-add-url-group"
+                          >
+                            <Plus className="h-4 w-4" />
+                            Ajouter groupe
+                          </Button>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={form.watch('urlGroup2.autoCrawlUrls')}
-                            onCheckedChange={(val) => form.setValue('urlGroup2.autoCrawlUrls', val)}
-                            data-testid="switch-auto-crawl-2"
-                          />
-                          <Label>Auto-Crawl URLs</Label>
-                        </div>
+                        
+                        {(form.watch('urlGroups') || []).map((group: any, groupIndex: number) => (
+                          <div key={group.id} className="p-4 border rounded-lg space-y-4 bg-muted/30">
+                            <div className="flex items-center justify-between">
+                              <Label className="font-medium">Groupe #{groupIndex + 1}</Label>
+                              {(form.watch('urlGroups') || []).length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const current = form.watch('urlGroups') || [];
+                                    form.setValue('urlGroups', current.filter((g: any) => g.id !== group.id));
+                                  }}
+                                  className="text-destructive hover:text-destructive"
+                                  data-testid={`button-remove-url-group-${groupIndex}`}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                            
+                            <div className="space-y-2">
+                              <Label className="text-sm">URLs du groupe (une par ligne)</Label>
+                              <Textarea
+                                value={(group.urls || []).join('\n')}
+                                onChange={(e) => {
+                                  const urls = e.target.value.split('\n').filter(u => u.trim());
+                                  const current = form.watch('urlGroups') || [];
+                                  const updated = current.map((g: any) => 
+                                    g.id === group.id ? { ...g, urls } : g
+                                  );
+                                  form.setValue('urlGroups', updated);
+                                }}
+                                placeholder="https://example.com/page1&#10;https://example.com/page2&#10;https://example.com/page3"
+                                className="min-h-[80px]"
+                                data-testid={`textarea-group-urls-${groupIndex}`}
+                              />
+                            </div>
+                            
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              <div className="space-y-2">
+                                <Label className="text-xs">Vues par visite</Label>
+                                <Input
+                                  type="number"
+                                  value={group.viewCountPerVisit || 1}
+                                  onChange={(e) => {
+                                    const current = form.watch('urlGroups') || [];
+                                    const updated = current.map((g: any) => 
+                                      g.id === group.id ? { ...g, viewCountPerVisit: parseInt(e.target.value) || 1 } : g
+                                    );
+                                    form.setValue('urlGroups', updated);
+                                  }}
+                                  min={1}
+                                  data-testid={`input-group-view-count-${groupIndex}`}
+                                />
+                              </div>
+                              <div className="flex items-center gap-2 pt-6">
+                                <Switch
+                                  checked={group.autoExtractUrls}
+                                  onCheckedChange={(val) => {
+                                    const current = form.watch('urlGroups') || [];
+                                    const updated = current.map((g: any) => 
+                                      g.id === group.id ? { ...g, autoExtractUrls: val } : g
+                                    );
+                                    form.setValue('urlGroups', updated);
+                                  }}
+                                  data-testid={`switch-auto-extract-${groupIndex}`}
+                                />
+                                <Label className="text-xs">Auto-Extract</Label>
+                              </div>
+                              <div className="flex items-center gap-2 pt-6">
+                                <Switch
+                                  checked={group.autoCrawlUrls}
+                                  onCheckedChange={(val) => {
+                                    const current = form.watch('urlGroups') || [];
+                                    const updated = current.map((g: any) => 
+                                      g.id === group.id ? { ...g, autoCrawlUrls: val } : g
+                                    );
+                                    form.setValue('urlGroups', updated);
+                                  }}
+                                  data-testid={`switch-auto-crawl-${groupIndex}`}
+                                />
+                                <Label className="text-xs">Auto-Crawl</Label>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
 
-                      <div className="p-4 border rounded-lg space-y-4">
-                        <h4 className="font-semibold">Groupe d'URLs #3 (URL de sortie)</h4>
-                        <div className="space-y-2">
-                          <Label>URL de sortie</Label>
-                          <Input
-                            value={form.watch('urlGroup3ExitUrl') || ''}
-                            onChange={(e) => form.setValue('urlGroup3ExitUrl', e.target.value)}
-                            placeholder="https://example.com/exit"
-                            data-testid="input-exit-url"
-                          />
+                      {/* Exit URLs Section */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-semibold flex items-center gap-2">
+                              <ExternalLink className="h-4 w-4" />
+                              URLs de Sortie
+                            </h4>
+                            <p className="text-sm text-muted-foreground">Pages visitées avant de quitter le site</p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const current = form.watch('exitUrls') || [];
+                              form.setValue('exitUrls', [
+                                ...current,
+                                { id: `exit-${Date.now()}`, url: '', autoCrawl: false }
+                              ]);
+                            }}
+                            className="gap-1"
+                            data-testid="button-add-exit-url"
+                          >
+                            <Plus className="h-4 w-4" />
+                            Ajouter
+                          </Button>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={form.watch('urlGroup3AutoCrawl')}
-                            onCheckedChange={(val) => form.setValue('urlGroup3AutoCrawl', val)}
-                            data-testid="switch-auto-crawl-exit"
-                          />
-                          <Label>Auto-Crawl URLs</Label>
-                        </div>
+                        
+                        {(form.watch('exitUrls') || []).map((exitUrl: any, index: number) => (
+                          <div key={exitUrl.id} className="p-4 border rounded-lg space-y-3 bg-muted/30">
+                            <div className="flex items-center justify-between">
+                              <Label className="font-medium">URL de sortie #{index + 1}</Label>
+                              {(form.watch('exitUrls') || []).length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const current = form.watch('exitUrls') || [];
+                                    form.setValue('exitUrls', current.filter((u: any) => u.id !== exitUrl.id));
+                                  }}
+                                  className="text-destructive hover:text-destructive"
+                                  data-testid={`button-remove-exit-url-${index}`}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <div className="flex-1">
+                                <Input
+                                  value={exitUrl.url || ''}
+                                  onChange={(e) => {
+                                    const current = form.watch('exitUrls') || [];
+                                    const updated = current.map((u: any) => 
+                                      u.id === exitUrl.id ? { ...u, url: e.target.value } : u
+                                    );
+                                    form.setValue('exitUrls', updated);
+                                  }}
+                                  placeholder="https://example.com/contact"
+                                  data-testid={`input-exit-url-${index}`}
+                                />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  checked={exitUrl.autoCrawl}
+                                  onCheckedChange={(val) => {
+                                    const current = form.watch('exitUrls') || [];
+                                    const updated = current.map((u: any) => 
+                                      u.id === exitUrl.id ? { ...u, autoCrawl: val } : u
+                                    );
+                                    form.setValue('exitUrls', updated);
+                                  }}
+                                  data-testid={`switch-exit-auto-crawl-${index}`}
+                                />
+                                <Label className="text-xs whitespace-nowrap">Auto-Crawl</Label>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </AccordionContent>
                   </AccordionItem>
