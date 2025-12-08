@@ -190,26 +190,9 @@ router.post("/campaigns", async (req, res) => {
       '5min': '5min',
     };
     
-    // Map traffic source to SparkTraffic format
-    const trafficTypeMap: Record<string, string> = {
-      'organic': 'organic',
-      'direct': 'direct',
-      'referral': 'referral',
-      'social': 'social',
-    };
-    
-    // Use mini_expert as default size
-    const getProjectSize = (tier: string = 'expert'): string => {
-      // Default to mini_expert for expert tier
-      if (tier === 'demo') return 'demo';
-      if (tier === 'pro') return 'mini_pro';
-      if (tier === 'standard') return 'mini';
-      return 'mini_expert'; // Default
-    };
-    
     // Build geo string from geoTargets
     const geoString = validatedData.geoTargets && validatedData.geoTargets.length > 0
-      ? validatedData.geoTargets.map((g: any) => g.code || g.name).join(',')
+      ? validatedData.geoTargets.map((g: any) => g.code || g.id || g.name).join(',')
       : '';
     
     // Build keywords string from trafficSourceConfig
@@ -217,58 +200,88 @@ router.post("/campaigns", async (req, res) => {
       ? validatedData.trafficSourceConfig.keywordsList.join('\n')
       : '';
     
-    // Build SparkTraffic API payload according to their documentation
+    // Build referrers string
+    const trafficConfig = validatedData.trafficSourceConfig as any;
+    const referrersString = trafficConfig?.referrersList && Array.isArray(trafficConfig.referrersList)
+      ? trafficConfig.referrersList.join('\n')
+      : '';
+    
+    // Build social links string
+    const socialLinksString = trafficConfig?.socialLinksList && Array.isArray(trafficConfig.socialLinksList)
+      ? trafficConfig.socialLinksList.join('\n')
+      : '';
+    
+    // Build devices JSON array format: [{"desktop":0.25},{"mobile":0.75}]
+    const desktopPercent = (validatedData.deviceTargeting?.desktopPercent || 60) / 100;
+    const mobilePercent = (validatedData.deviceTargeting?.mobilePercent || 40) / 100;
+    const devicesArray = JSON.stringify([
+      { desktop: desktopPercent },
+      { mobile: mobilePercent }
+    ]);
+    
+    // Build traffic_type JSON array format: [{"organic":0.55},{"direct":0.3},{"social":0.1},{"referral":0.05}]
+    const organicPercent = (trafficConfig?.organicSearchPercent || 70) / 100;
+    const directPercent = (trafficConfig?.directTrafficPercent || 30) / 100;
+    const socialPercent = (trafficConfig?.socialPercent || 0) / 100;
+    const referralPercent = (trafficConfig?.referralPercent || 0) / 100;
+    const trafficTypeArray = JSON.stringify([
+      { organic: organicPercent },
+      { direct: directPercent },
+      { social: socialPercent },
+      { referral: referralPercent }
+    ]);
+    
+    // Build SparkTraffic API payload matching exact format from working campaigns
     const apiPayload: any = {
       unique_id: uniqueId,
       created_at: createdAt,
-      expires_at: expiresAt,
       title: validatedData.projectName,
-      size: getProjectSize(validatedData.projectTier || 'expert'),
-      multiplier: 1,
-      speed: 100,
+      size: 'exp', // Expert tier - always use 'exp'
+      speed: validatedData.pageViewsPerDay || 2000, // Daily visits target
       
-      // URLs - primary URL in urls-1
+      // URLs - primary URL in urls-1, additional URLs can have multiple per field (newline separated)
       'urls-1': validatedData.websiteUrl,
       'urls-2': validatedData.urlGroup1 || '',
       'urls-3': validatedData.urlGroup2 || '',
-      'urls-4': validatedData.urlGroup3ExitUrl || '',
       
-      // Traffic type
-      traffic_type: trafficTypeMap[validatedData.trafficSource || 'organic'] || 'organic',
+      // Traffic type as JSON array with percentages
+      traffic_type: trafficTypeArray,
       
-      // Keywords for organic traffic
+      // Keywords for organic traffic (newline separated)
       keywords: keywordsString,
       
-      // Referrers for referral traffic
-      referrers: '',
+      // Referrers for referral traffic (newline separated)
+      referrers: referrersString,
       
-      // Social links for social traffic
-      social_links: '',
+      // Social links for social traffic (newline separated)
+      social_links: socialLinksString,
       
-      // Languages
-      languages: validatedData.httpAcceptLanguage || 'fr-FR',
+      // Languages (empty string if not specified)
+      languages: validatedData.httpAcceptLanguage || '',
       
       // Rates
-      bounce_rate: validatedData.bounceRate || 50,
-      return_rate: validatedData.returnRate || 20,
+      bounce_rate: validatedData.bounceRate || 40,
+      return_rate: validatedData.returnRate || 25,
       
       // Events (percentage of visitors generating events)
-      click_outbound_events: validatedData.viewsWithExternalWebsite ? 50 : 0,
+      scroll_events: validatedData.pageViewsWithScrollEvents ? 35 : 0,
+      click_outbound_events: validatedData.viewsWithExternalWebsite ? 10 : 0,
       form_submit_events: 0,
-      scroll_events: validatedData.pageViewsWithScrollEvents ? 80 : 0,
       
       // Time on page
-      time_on_page: timeOnPageMap[validatedData.timeOnEachPage || 'random'] || '30sec',
+      time_on_page: timeOnPageMap[validatedData.timeOnEachPage || '1min'] || '1min',
       
-      // Desktop rate
-      desktop_rate: validatedData.deviceTargeting?.desktopPercent || 60,
-      
-      // Auto renew
-      auto_renew: 'false',
+      // Devices as JSON array format
+      devices: devicesArray,
       
       // Geo targeting
       geo_type: validatedData.geoTargetingType || 'global',
       geo: geoString,
+      
+      // Optional fields
+      shortener: '',
+      rss_feed: '',
+      ga_id: validatedData.googleAnalyticsId || '',
     };
     
     // Remove empty string values but keep 0 values

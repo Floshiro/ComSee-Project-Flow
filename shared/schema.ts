@@ -1124,7 +1124,11 @@ export type UrlGroup = {
 export type TrafficSourceConfig = {
   directTrafficPercent: number;
   organicSearchPercent: number;
+  socialPercent?: number;
+  referralPercent?: number;
   keywordsList: string[];
+  referrersList?: string[];
+  socialLinksList?: string[];
   additionalSources: Array<{
     id: string;
     name: string;
@@ -1208,6 +1212,9 @@ export const sparkTrafficCampaigns = pgTable("spark_traffic_campaigns", {
   
   // Project tier (demo, standard, pro, expert)
   projectTier: varchar("project_tier").default("expert"),
+  
+  // Google Analytics ID
+  googleAnalyticsId: varchar("google_analytics_id"),
   
   // Legacy fields (kept for compatibility)
   targetCountry: varchar("target_country"),
