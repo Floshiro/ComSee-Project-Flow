@@ -329,19 +329,30 @@ ${fieldDescriptions}
         messages: [
           {
             role: "system",
-            content: `Tu es un expert en SEO et en génération de trafic web. Tu analyses une URL de site web et des mots-clés pour configurer une campagne de trafic optimale.
+            content: `Tu es un expert en SEO et en génération de trafic web. Tu analyses une URL de site web et des mots-clés pour configurer une campagne de trafic optimale avec PLUSIEURS sources de trafic.
 
 Tu dois déterminer:
 1. Le type de site (e-commerce, blog, vitrine, service, etc.)
 2. La cible géographique probable (basée sur l'extension de domaine et la langue)
-3. Les paramètres de trafic optimaux pour améliorer le référencement
+3. Les sources de trafic à activer et leur répartition (direct, organic, referral, social)
+4. Les paramètres de trafic optimaux pour améliorer le référencement
+
+SOURCES DE TRAFIC DISPONIBLES:
+- direct: Visites directes (utilisateur tape l'URL)
+- organic: Recherche Google/Bing avec les mots-clés
+- referral: Depuis d'autres sites web (nécessite une URL référente)
+- social: Depuis les réseaux sociaux (Facebook, Twitter, LinkedIn, Instagram, Pinterest, YouTube)
 
 RÈGLES IMPORTANTES:
+- Le total des pourcentages des sources actives doit faire 100%
 - Le taux de rebond doit être réaliste (30-60% pour la plupart des sites)
 - Le taux de retour doit être cohérent avec le type de site
 - La durée de visite doit correspondre au contenu du site
 - Le ratio desktop/mobile doit refléter les tendances actuelles
 - Pour les sites français (.fr), cibler principalement la France
+- Pour un site e-commerce, privilégier organic et social
+- Pour un site B2B, privilégier organic et referral
+- Pour un site vitrine local, privilégier direct et organic
 
 Retourne un JSON avec les paramètres optimaux.`
           },
@@ -361,18 +372,22 @@ Génère une configuration JSON avec ces paramètres:
   "minVisitDuration": secondes (20-60),
   "maxVisitDuration": secondes (60-300),
   "timeOnEachPage": "short" | "medium" | "long",
-  "directTrafficPercent": pourcentage (10-40),
-  "organicSearchPercent": pourcentage (60-90),
+  "trafficSources": {
+    "direct": { "enabled": true/false, "percent": 0-100 },
+    "organic": { "enabled": true/false, "percent": 0-100 },
+    "referral": { "enabled": true/false, "percent": 0-100, "url": "site.référent.com si activé" },
+    "social": { "enabled": true/false, "percent": 0-100, "platform": "facebook|twitter|linkedin|instagram|pinterest|youtube" }
+  },
   "desktopPercent": pourcentage (40-70),
   "mobilePercent": pourcentage (30-60),
   "geoTargets": [{"code": "FR", "name": "France", "percent": 100}],
   "campaignDuration": jours (30-90),
   "timezone": "Europe/Paris" ou autre,
   "httpAcceptLanguage": "fr-FR" ou autre,
-  "reasoning": "Explication courte des choix effectués"
+  "reasoning": "Explication courte des choix effectués incluant pourquoi ces sources de trafic ont été choisies"
 }
 
-Analyse le domaine, l'extension, et les mots-clés pour déterminer les meilleurs paramètres.`
+Analyse le domaine, l'extension, et les mots-clés pour déterminer les meilleurs paramètres et les sources de trafic optimales.`
           },
         ],
         response_format: { type: "json_object" },
@@ -397,8 +412,16 @@ export interface SparkTrafficCampaignConfig {
   minVisitDuration: number;
   maxVisitDuration: number;
   timeOnEachPage: string;
-  directTrafficPercent: number;
-  organicSearchPercent: number;
+  // New multi-source traffic configuration
+  trafficSources?: {
+    direct: { enabled: boolean; percent: number };
+    organic: { enabled: boolean; percent: number };
+    referral: { enabled: boolean; percent: number; url?: string };
+    social: { enabled: boolean; percent: number; platform?: string };
+  };
+  // Legacy fields for backward compatibility
+  directTrafficPercent?: number;
+  organicSearchPercent?: number;
   desktopPercent: number;
   mobilePercent: number;
   geoTargets: Array<{ code: string; name: string; percent: number }>;

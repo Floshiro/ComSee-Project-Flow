@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Lightbulb, 
   Plus, 
@@ -1156,11 +1157,18 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
       },
       urlGroup3ExitUrl: '',
       urlGroup3AutoCrawl: false,
-      // Traffic Source
+      // Traffic Source - Multiple sources with individual percentages
       trafficSourceConfig: {
-        directTrafficPercent: 30,
-        organicSearchPercent: 70,
+        sources: {
+          direct: { enabled: true, percent: 20 },
+          organic: { enabled: true, percent: 50 },
+          referral: { enabled: false, percent: 20, url: '' },
+          social: { enabled: false, percent: 10, platform: 'facebook' },
+        },
         keywordsList: [] as string[],
+        // Legacy fields for backward compatibility
+        directTrafficPercent: 20,
+        organicSearchPercent: 50,
         additionalSources: [] as Array<{id: string; name: string; percent: number; url?: string}>,
       },
       // Device Targeting
@@ -1305,12 +1313,45 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
         if (config.timezone) form.setValue('timezone', config.timezone);
         if (config.httpAcceptLanguage) form.setValue('httpAcceptLanguage', config.httpAcceptLanguage);
         
-        // Update traffic source config
-        if (config.directTrafficPercent !== undefined || config.organicSearchPercent !== undefined) {
+        // Update traffic source config with multiple sources
+        if (config.trafficSources) {
+          const currentConfig = form.watch('trafficSourceConfig');
           form.setValue('trafficSourceConfig', {
-            ...form.watch('trafficSourceConfig'),
-            directTrafficPercent: config.directTrafficPercent || 30,
-            organicSearchPercent: config.organicSearchPercent || 70,
+            ...currentConfig,
+            sources: {
+              direct: { 
+                enabled: config.trafficSources.direct?.enabled ?? true, 
+                percent: config.trafficSources.direct?.percent ?? 20 
+              },
+              organic: { 
+                enabled: config.trafficSources.organic?.enabled ?? true, 
+                percent: config.trafficSources.organic?.percent ?? 50 
+              },
+              referral: { 
+                enabled: config.trafficSources.referral?.enabled ?? false, 
+                percent: config.trafficSources.referral?.percent ?? 20,
+                url: config.trafficSources.referral?.url ?? ''
+              },
+              social: { 
+                enabled: config.trafficSources.social?.enabled ?? false, 
+                percent: config.trafficSources.social?.percent ?? 10,
+                platform: config.trafficSources.social?.platform ?? 'facebook'
+              },
+            },
+            directTrafficPercent: config.trafficSources.direct?.percent ?? 20,
+            organicSearchPercent: config.trafficSources.organic?.percent ?? 50,
+          });
+        } else if (config.directTrafficPercent !== undefined || config.organicSearchPercent !== undefined) {
+          const currentConfig = form.watch('trafficSourceConfig');
+          form.setValue('trafficSourceConfig', {
+            ...currentConfig,
+            sources: {
+              ...currentConfig.sources,
+              direct: { enabled: true, percent: config.directTrafficPercent || 20 },
+              organic: { enabled: true, percent: config.organicSearchPercent || 50 },
+            },
+            directTrafficPercent: config.directTrafficPercent || 20,
+            organicSearchPercent: config.organicSearchPercent || 50,
           });
         }
         
@@ -1781,39 +1822,235 @@ référencement seo lorraine"
                   {/* 4. Traffic Source */}
                   <AccordionItem value="source">
                     <AccordionTrigger className="text-lg font-semibold">
-                      4. Source de Trafic
+                      4. Sources de Trafic
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-4">
-                      <div className="grid grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                          <Label>Trafic Direct (%): {form.watch('trafficSourceConfig.directTrafficPercent')}</Label>
-                          <Slider
-                            value={[form.watch('trafficSourceConfig.directTrafficPercent') || 30]}
-                            onValueChange={([val]) => {
-                              const current = form.watch('trafficSourceConfig');
-                              form.setValue('trafficSourceConfig', { ...current, directTrafficPercent: val, organicSearchPercent: 100 - val });
-                            }}
-                            min={0}
-                            max={100}
-                            step={5}
-                            data-testid="slider-direct-traffic"
-                          />
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Sélectionnez une ou plusieurs sources de trafic et définissez leur répartition. Le total doit faire 100%.
+                      </p>
+                      
+                      {/* Traffic Sources Grid */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Direct Traffic */}
+                        <div className={`p-4 border rounded-lg space-y-3 ${form.watch('trafficSourceConfig.sources.direct.enabled') ? 'border-primary bg-primary/5' : ''}`}>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Checkbox
+                                checked={form.watch('trafficSourceConfig.sources.direct.enabled')}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, direct: { ...current.sources.direct, enabled: !!checked } }
+                                  });
+                                }}
+                                data-testid="checkbox-direct-traffic"
+                              />
+                              <div>
+                                <Label className="font-semibold">Trafic Direct</Label>
+                                <p className="text-xs text-muted-foreground">Visites directes sur le site</p>
+                              </div>
+                            </div>
+                            <Badge variant="outline">{form.watch('trafficSourceConfig.sources.direct.percent')}%</Badge>
+                          </div>
+                          {form.watch('trafficSourceConfig.sources.direct.enabled') && (
+                            <Slider
+                              value={[form.watch('trafficSourceConfig.sources.direct.percent') || 20]}
+                              onValueChange={([val]) => {
+                                const current = form.watch('trafficSourceConfig');
+                                form.setValue('trafficSourceConfig', {
+                                  ...current,
+                                  sources: { ...current.sources, direct: { ...current.sources.direct, percent: val } },
+                                  directTrafficPercent: val
+                                });
+                              }}
+                              min={0}
+                              max={100}
+                              step={5}
+                              data-testid="slider-direct-traffic"
+                            />
+                          )}
                         </div>
-                        <div className="space-y-2">
-                          <Label>Recherche Organique / Google (%): {form.watch('trafficSourceConfig.organicSearchPercent')}</Label>
-                          <Slider
-                            value={[form.watch('trafficSourceConfig.organicSearchPercent') || 70]}
-                            onValueChange={([val]) => {
-                              const current = form.watch('trafficSourceConfig');
-                              form.setValue('trafficSourceConfig', { ...current, organicSearchPercent: val, directTrafficPercent: 100 - val });
-                            }}
-                            min={0}
-                            max={100}
-                            step={5}
-                            data-testid="slider-organic-traffic"
-                          />
+
+                        {/* Organic Traffic */}
+                        <div className={`p-4 border rounded-lg space-y-3 ${form.watch('trafficSourceConfig.sources.organic.enabled') ? 'border-primary bg-primary/5' : ''}`}>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Checkbox
+                                checked={form.watch('trafficSourceConfig.sources.organic.enabled')}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, organic: { ...current.sources.organic, enabled: !!checked } }
+                                  });
+                                }}
+                                data-testid="checkbox-organic-traffic"
+                              />
+                              <div>
+                                <Label className="font-semibold">Recherche Organique</Label>
+                                <p className="text-xs text-muted-foreground">Via Google et moteurs de recherche</p>
+                              </div>
+                            </div>
+                            <Badge variant="outline">{form.watch('trafficSourceConfig.sources.organic.percent')}%</Badge>
+                          </div>
+                          {form.watch('trafficSourceConfig.sources.organic.enabled') && (
+                            <Slider
+                              value={[form.watch('trafficSourceConfig.sources.organic.percent') || 50]}
+                              onValueChange={([val]) => {
+                                const current = form.watch('trafficSourceConfig');
+                                form.setValue('trafficSourceConfig', {
+                                  ...current,
+                                  sources: { ...current.sources, organic: { ...current.sources.organic, percent: val } },
+                                  organicSearchPercent: val
+                                });
+                              }}
+                              min={0}
+                              max={100}
+                              step={5}
+                              data-testid="slider-organic-traffic"
+                            />
+                          )}
+                        </div>
+
+                        {/* Referral Traffic */}
+                        <div className={`p-4 border rounded-lg space-y-3 ${form.watch('trafficSourceConfig.sources.referral.enabled') ? 'border-primary bg-primary/5' : ''}`}>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Checkbox
+                                checked={form.watch('trafficSourceConfig.sources.referral.enabled')}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, referral: { ...current.sources.referral, enabled: !!checked } }
+                                  });
+                                }}
+                                data-testid="checkbox-referral-traffic"
+                              />
+                              <div>
+                                <Label className="font-semibold">Referral</Label>
+                                <p className="text-xs text-muted-foreground">Depuis d'autres sites web</p>
+                              </div>
+                            </div>
+                            <Badge variant="outline">{form.watch('trafficSourceConfig.sources.referral.percent')}%</Badge>
+                          </div>
+                          {form.watch('trafficSourceConfig.sources.referral.enabled') && (
+                            <div className="space-y-3">
+                              <Slider
+                                value={[form.watch('trafficSourceConfig.sources.referral.percent') || 20]}
+                                onValueChange={([val]) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, referral: { ...current.sources.referral, percent: val } }
+                                  });
+                                }}
+                                min={0}
+                                max={100}
+                                step={5}
+                                data-testid="slider-referral-traffic"
+                              />
+                              <Input
+                                value={form.watch('trafficSourceConfig.sources.referral.url') || ''}
+                                onChange={(e) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, referral: { ...current.sources.referral, url: e.target.value } }
+                                  });
+                                }}
+                                placeholder="URL du site référent (ex: blog.example.com)"
+                                data-testid="input-referral-url"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Social Traffic */}
+                        <div className={`p-4 border rounded-lg space-y-3 ${form.watch('trafficSourceConfig.sources.social.enabled') ? 'border-primary bg-primary/5' : ''}`}>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Checkbox
+                                checked={form.watch('trafficSourceConfig.sources.social.enabled')}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, social: { ...current.sources.social, enabled: !!checked } }
+                                  });
+                                }}
+                                data-testid="checkbox-social-traffic"
+                              />
+                              <div>
+                                <Label className="font-semibold">Social</Label>
+                                <p className="text-xs text-muted-foreground">Depuis les réseaux sociaux</p>
+                              </div>
+                            </div>
+                            <Badge variant="outline">{form.watch('trafficSourceConfig.sources.social.percent')}%</Badge>
+                          </div>
+                          {form.watch('trafficSourceConfig.sources.social.enabled') && (
+                            <div className="space-y-3">
+                              <Slider
+                                value={[form.watch('trafficSourceConfig.sources.social.percent') || 10]}
+                                onValueChange={([val]) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, social: { ...current.sources.social, percent: val } }
+                                  });
+                                }}
+                                min={0}
+                                max={100}
+                                step={5}
+                                data-testid="slider-social-traffic"
+                              />
+                              <Select
+                                value={form.watch('trafficSourceConfig.sources.social.platform') || 'facebook'}
+                                onValueChange={(val) => {
+                                  const current = form.watch('trafficSourceConfig');
+                                  form.setValue('trafficSourceConfig', {
+                                    ...current,
+                                    sources: { ...current.sources, social: { ...current.sources.social, platform: val } }
+                                  });
+                                }}
+                              >
+                                <SelectTrigger data-testid="select-social-platform">
+                                  <SelectValue placeholder="Plateforme" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="facebook">Facebook</SelectItem>
+                                  <SelectItem value="twitter">Twitter / X</SelectItem>
+                                  <SelectItem value="linkedin">LinkedIn</SelectItem>
+                                  <SelectItem value="instagram">Instagram</SelectItem>
+                                  <SelectItem value="pinterest">Pinterest</SelectItem>
+                                  <SelectItem value="youtube">YouTube</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
                         </div>
                       </div>
+
+                      {/* Total percentage indicator */}
+                      {(() => {
+                        const sources = form.watch('trafficSourceConfig.sources');
+                        const total = 
+                          (sources.direct.enabled ? sources.direct.percent : 0) +
+                          (sources.organic.enabled ? sources.organic.percent : 0) +
+                          (sources.referral.enabled ? sources.referral.percent : 0) +
+                          (sources.social.enabled ? sources.social.percent : 0);
+                        return (
+                          <div className={`p-3 rounded-lg flex items-center justify-between ${total === 100 ? 'bg-green-500/10 border border-green-500/30' : 'bg-yellow-500/10 border border-yellow-500/30'}`}>
+                            <span className="text-sm font-medium">
+                              Total des sources actives
+                            </span>
+                            <Badge variant={total === 100 ? 'default' : 'secondary'} className={total === 100 ? 'bg-green-600' : 'bg-yellow-600'}>
+                              {total}% {total !== 100 && `(objectif: 100%)`}
+                            </Badge>
+                          </div>
+                        );
+                      })()}
 
                       <div className="space-y-2">
                         <Label>Liste de mots-clés</Label>
