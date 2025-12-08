@@ -30,19 +30,19 @@ export default function InviteAccept() {
 
   const fetchInvitation = async () => {
     try {
-      // Simuler la récupération de l'invitation
-      // Dans une vraie application, vous feriez un appel API
-      const mockInvitation: InvitationData = {
-        id: parseInt(invitationId || '0'),
-        email: 'nouveau@membre.com',
-        role: 'collaborator',
-        status: 'pending',
-        invitedBy: 'Admin Système',
-        createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-      };
-
-      setInvitation(mockInvitation);
+      const response = await fetch(`/api/team/invitations/${invitationId}`);
+      if (!response.ok) {
+        if (response.status === 404) {
+          setError('Cette invitation n\'existe pas ou a été supprimée');
+        } else {
+          setError('Erreur lors de la récupération de l\'invitation');
+        }
+        setLoading(false);
+        return;
+      }
+      
+      const data = await response.json();
+      setInvitation(data);
       setLoading(false);
     } catch (err) {
       setError('Erreur lors de la récupération de l\'invitation');
@@ -55,9 +55,23 @@ export default function InviteAccept() {
 
     setAccepting(true);
     try {
-      // Simuler l'acceptation de l'invitation
-      // Dans une vraie application, vous feriez un appel API
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const response = await fetch(`/api/team/invitations/${invitation.id}/accept`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          firstName: '',
+          lastName: '',
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        setError(errorData.message || 'Erreur lors de l\'acceptation de l\'invitation');
+        setAccepting(false);
+        return;
+      }
       
       setInvitation(prev => prev ? { ...prev, status: 'accepted' } : null);
       setAccepting(false);

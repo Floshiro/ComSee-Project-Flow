@@ -178,6 +178,42 @@ export class TeamStorage {
       throw error;
     }
   }
+
+  // Récupérer une invitation par ID
+  async getInvitationById(id: number): Promise<TeamInvitationData | null> {
+    try {
+      const result = await this.pool.query('SELECT * FROM team_invitations WHERE id = $1', [id]);
+      if (result.rows.length === 0) {
+        return null;
+      }
+      const invitation = result.rows[0];
+      return {
+        id: invitation.id,
+        email: invitation.email,
+        role: invitation.role as 'admin' | 'collaborator' | 'client',
+        status: invitation.status as 'pending' | 'accepted' | 'expired',
+        invitedBy: invitation.invited_by,
+        createdAt: invitation.created_at?.toISOString().split('T')[0] || new Date().toISOString().split('T')[0],
+        expiresAt: invitation.expires_at.toISOString().split('T')[0]
+      };
+    } catch (error) {
+      console.error('Erreur lors de la récupération de l\'invitation:', error);
+      throw error;
+    }
+  }
+
+  // Mettre à jour le statut d'une invitation
+  async updateInvitationStatus(id: number, status: 'pending' | 'accepted' | 'expired'): Promise<void> {
+    try {
+      await this.pool.query(
+        'UPDATE team_invitations SET status = $1, updated_at = NOW() WHERE id = $2',
+        [status, id]
+      );
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du statut de l\'invitation:', error);
+      throw error;
+    }
+  }
 }
 
 export const teamStorage = new TeamStorage();

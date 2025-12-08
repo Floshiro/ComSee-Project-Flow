@@ -98,4 +98,65 @@ router.delete('/invitations/:id', async (req, res) => {
   }
 });
 
+// Récupérer une invitation spécifique par ID
+router.get('/invitations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const invitation = await teamStorage.getInvitationById(parseInt(id));
+    if (!invitation) {
+      return res.status(404).json({ message: 'Invitation non trouvée' });
+    }
+    res.json(invitation);
+  } catch (error) {
+    console.error('Erreur lors de la récupération de l\'invitation:', error);
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+
+// Accepter une invitation et créer un compte utilisateur
+router.post('/invitations/:id/accept', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { firstName, lastName, password } = req.body;
+    
+    // Récupérer l'invitation
+    const invitation = await teamStorage.getInvitationById(parseInt(id));
+    if (!invitation) {
+      return res.status(404).json({ message: 'Invitation non trouvée' });
+    }
+    
+    // Vérifier si l'invitation est encore valide
+    if (invitation.status !== 'pending') {
+      return res.status(400).json({ message: 'Cette invitation a déjà été utilisée ou a expiré' });
+    }
+    
+    // Vérifier si l'invitation n'a pas expiré
+    if (new Date(invitation.expiresAt) < new Date()) {
+      return res.status(400).json({ message: 'Cette invitation a expiré' });
+    }
+    
+    // Créer l'utilisateur
+    const newUser = await teamStorage.createUser({
+      firstName: firstName || invitation.email.split('@')[0],
+      lastName: lastName || '',
+      email: invitation.email,
+      role: invitation.role,
+      projectPermissions: [],
+      spacePermissions: []
+    });
+    
+    // Mettre à jour le statut de l'invitation
+    await teamStorage.updateInvitationStatus(parseInt(id), 'accepted');
+    
+    res.json({ 
+      success: true, 
+      message: 'Invitation acceptée avec succès',
+      user: newUser 
+    });
+  } catch (error) {
+    console.error('Erreur lors de l\'acceptation de l\'invitation:', error);
+    res.status(500).json({ message: 'Erreur lors de l\'acceptation de l\'invitation' });
+  }
+});
+
 export default router;
