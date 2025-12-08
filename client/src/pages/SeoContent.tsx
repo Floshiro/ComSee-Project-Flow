@@ -1093,6 +1093,7 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
+  const [editingCampaignId, setEditingCampaignId] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [openSections, setOpenSections] = useState<string[]>(['project', 'traffic']);
   const [keywordsText, setKeywordsText] = useState('');
@@ -1220,6 +1221,110 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
     },
   });
 
+  // Update campaign mutation
+  const updateCampaignMutation = useMutation({
+    mutationFn: async ({ campaignId, data }: { campaignId: number; data: any }) => {
+      const res = await apiRequest('PUT', `/api/spark-traffic/campaigns/${campaignId}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/spark-traffic/campaigns/client/${clientId}`] });
+      toast({
+        title: "Campagne mise à jour",
+        description: "Les paramètres de la campagne ont été sauvegardés",
+      });
+      form.reset();
+      setEditingCampaignId(null);
+      setIsCreatingCampaign(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Erreur lors de la mise à jour de la campagne",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Load campaign data into form for editing
+  const loadCampaignForEditing = (campaign: SparkTrafficCampaign) => {
+    setEditingCampaignId(campaign.id);
+    setIsCreatingCampaign(true);
+    
+    // Parse campaign data and load into form
+    const campaignData = campaign as any;
+    
+    form.reset({
+      clientId,
+      projectName: campaignData.projectName || '',
+      websiteUrl: campaignData.websiteUrl || '',
+      createdBy: campaignData.createdBy || 'admin-user',
+      pageViewsPerDay: campaignData.pageViewsPerDay || campaignData.dailyVisits || 100,
+      dailyTrafficSchedule: campaignData.dailyTrafficSchedule || ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+      autoIncreaseTraffic: campaignData.autoIncreaseTraffic || false,
+      minVisitDuration: campaignData.minVisitDuration || 30,
+      maxVisitDuration: campaignData.maxVisitDuration || 120,
+      bounceRate: campaignData.bounceRate || 50,
+      returnRate: campaignData.returnRate || 20,
+      timeOnEachPage: campaignData.timeOnEachPage || 'random',
+      randomizeTimeOnPage: campaignData.randomizeTimeOnPage !== false,
+      primaryUrls: campaignData.primaryUrls?.length > 0 
+        ? campaignData.primaryUrls 
+        : [{ id: 'primary-1', url: campaignData.websiteUrl || '', viewCountPerVisit: 1 }],
+      urlGroups: campaignData.urlGroups?.length > 0 
+        ? campaignData.urlGroups 
+        : [{ id: 'group-1', urls: [], viewCountPerVisit: 1, autoExtractUrls: false, autoCrawlUrls: false }],
+      exitUrls: campaignData.exitUrls?.length > 0 
+        ? campaignData.exitUrls 
+        : [{ id: 'exit-1', url: '', autoCrawl: false }],
+      trafficSourceConfig: campaignData.trafficSourceConfig || {
+        sources: {
+          direct: { enabled: true, percent: 20 },
+          organic: { enabled: true, percent: 50 },
+          referral: { enabled: false, percent: 20, url: '' },
+          social: { enabled: false, percent: 10, platform: 'facebook' },
+        },
+        keywordsList: [],
+        directTrafficPercent: 20,
+        organicSearchPercent: 50,
+        additionalSources: [],
+      },
+      deviceTargeting: campaignData.deviceTargeting || {
+        desktopPercent: 60,
+        mobilePercent: 40,
+        devices: [],
+      },
+      geoTargetingType: campaignData.geoTargetingType || 'country',
+      geoTargets: campaignData.geoTargets?.length > 0 
+        ? campaignData.geoTargets 
+        : [{id: '1', type: 'country', code: 'FR', name: 'France', percent: 100}],
+      pageViewsWithScrollEvents: campaignData.pageViewsWithScrollEvents !== false,
+      viewsWithExternalWebsite: campaignData.viewsWithExternalWebsite || false,
+      pageViewedBeforeExit: campaignData.pageViewedBeforeExit !== false,
+      changeVolumeByTimeOfDay: campaignData.changeVolumeByTimeOfDay || false,
+      timezone: campaignData.timezone || 'Europe/Paris',
+      utmSource: campaignData.utmSource || '',
+      utmMedium: campaignData.utmMedium || '',
+      utmCampaign: campaignData.utmCampaign || '',
+      httpAcceptLanguage: campaignData.httpAcceptLanguage || 'fr-FR',
+      targetCountry: campaignData.targetCountry || 'FR',
+      targetCity: campaignData.targetCity || '',
+      trafficSource: campaignData.trafficSource || 'organic',
+      dailyVisits: campaignData.dailyVisits || 100,
+      sessionDuration: campaignData.sessionDuration || 60,
+      pagesPerVisit: campaignData.pagesPerVisit || 2,
+      deviceType: campaignData.deviceType || 'desktop',
+      campaignDuration: campaignData.campaignDuration || 30,
+    });
+    
+    // Load keywords into textarea
+    const keywords = campaignData.trafficSourceConfig?.keywordsList || [];
+    setKeywordsText(keywords.join('\n'));
+    
+    // Open all sections to show current config
+    setOpenSections(['project', 'traffic', 'urls', 'sources', 'devices', 'geo', 'events', 'advanced']);
+  };
+
   const onSubmitCampaign = form.handleSubmit((data) => {
     // Parse keywords from text area (one keyword per line)
     const keywordsList = keywordsText
@@ -1236,7 +1341,11 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
       },
     };
     
-    createCampaignMutation.mutate(submissionData);
+    if (editingCampaignId) {
+      updateCampaignMutation.mutate({ campaignId: editingCampaignId, data: submissionData });
+    } else {
+      createCampaignMutation.mutate(submissionData);
+    }
   });
 
   // Delete campaign mutation
@@ -1473,17 +1582,33 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <Plus className="h-5 w-5" />
-                    Nouvelle Campagne Traffic Ciblé
+                    {editingCampaignId ? (
+                      <>
+                        <Edit className="h-5 w-5" />
+                        Modifier la Campagne
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-5 w-5" />
+                        Nouvelle Campagne Traffic Ciblé
+                      </>
+                    )}
                   </CardTitle>
                   <CardDescription>
-                    Configuration complète de la campagne SparkTraffic
+                    {editingCampaignId 
+                      ? "Modifiez les paramètres de votre campagne SparkTraffic"
+                      : "Configuration complète de la campagne SparkTraffic"
+                    }
                   </CardDescription>
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setIsCreatingCampaign(false)}
+                  onClick={() => {
+                    setIsCreatingCampaign(false);
+                    setEditingCampaignId(null);
+                    form.reset();
+                  }}
                   data-testid="button-cancel-campaign"
                 >
                   <X className="h-4 w-4" />
@@ -2543,20 +2668,24 @@ référencement seo lorraine"
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setIsCreatingCampaign(false)}
+                    onClick={() => {
+                      setIsCreatingCampaign(false);
+                      setEditingCampaignId(null);
+                      form.reset();
+                    }}
                     data-testid="button-cancel-campaign-form"
                   >
                     Annuler
                   </Button>
                   <Button
                     type="submit"
-                    disabled={createCampaignMutation.isPending}
-                    data-testid="button-create-campaign"
+                    disabled={createCampaignMutation.isPending || updateCampaignMutation.isPending}
+                    data-testid="button-submit-campaign"
                   >
-                    {createCampaignMutation.isPending && (
+                    {(createCampaignMutation.isPending || updateCampaignMutation.isPending) && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Créer la campagne
+                    {editingCampaignId ? 'Sauvegarder les modifications' : 'Créer la campagne'}
                   </Button>
                 </div>
               </form>
@@ -2631,8 +2760,18 @@ référencement seo lorraine"
                           <Button
                             variant="ghost"
                             size="icon"
+                            onClick={() => loadCampaignForEditing(campaign)}
+                            data-testid={`button-edit-campaign-${campaign.id}`}
+                            title="Modifier la campagne"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => deleteCampaignMutation.mutate(campaign.id)}
                             data-testid={`button-delete-campaign-${campaign.id}`}
+                            title="Supprimer la campagne"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

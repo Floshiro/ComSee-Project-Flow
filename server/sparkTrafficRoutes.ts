@@ -492,6 +492,71 @@ router.post("/campaigns/:id/:action", async (req, res) => {
   }
 });
 
+// Update a campaign
+router.put("/campaigns/:id", async (req, res) => {
+  try {
+    const campaignId = parseInt(req.params.id);
+    
+    const [existingCampaign] = await db
+      .select()
+      .from(sparkTrafficCampaigns)
+      .where(eq(sparkTrafficCampaigns.id, campaignId));
+
+    if (!existingCampaign) {
+      return res.status(404).json({ error: "Campagne non trouvée" });
+    }
+
+    // Validate update data
+    const validatedData = updateSparkTrafficCampaignSchema.parse(req.body);
+
+    // Prepare update data - exclude id and other non-updatable fields
+    const updateData: Record<string, any> = {
+      updatedAt: new Date(),
+    };
+
+    // Copy allowed fields from validated data
+    const allowedFields = [
+      'projectName', 'websiteUrl', 'pageViewsPerDay', 'dailyTrafficSchedule',
+      'autoIncreaseTraffic', 'minVisitDuration', 'maxVisitDuration', 'bounceRate',
+      'returnRate', 'timeOnEachPage', 'randomizeTimeOnPage', 'primaryUrls',
+      'urlGroups', 'exitUrls', 'trafficSourceConfig', 'deviceTargeting',
+      'geoTargetingType', 'geoTargets', 'pageViewsWithScrollEvents',
+      'viewsWithExternalWebsite', 'pageViewedBeforeExit', 'changeVolumeByTimeOfDay',
+      'timezone', 'utmSource', 'utmMedium', 'utmCampaign', 'httpAcceptLanguage',
+      'targetCountry', 'targetCity', 'trafficSource', 'dailyVisits',
+      'sessionDuration', 'pagesPerVisit', 'deviceType', 'campaignDuration'
+    ];
+
+    for (const field of allowedFields) {
+      if (validatedData[field as keyof typeof validatedData] !== undefined) {
+        updateData[field] = validatedData[field as keyof typeof validatedData];
+      }
+    }
+
+    // Update campaign in database
+    const [updatedCampaign] = await db
+      .update(sparkTrafficCampaigns)
+      .set(updateData)
+      .where(eq(sparkTrafficCampaigns.id, campaignId))
+      .returning();
+
+    // TODO: If campaign has sparkProjectId, optionally sync changes to SparkTraffic API
+    // This would require mapping our fields to SparkTraffic's expected format
+
+    console.log(`Campaign ${campaignId} updated successfully`);
+    res.json(updatedCampaign);
+  } catch (error) {
+    console.error("Error updating campaign:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ 
+        error: "Données invalides", 
+        details: error.errors 
+      });
+    }
+    res.status(500).json({ error: "Erreur lors de la mise à jour de la campagne" });
+  }
+});
+
 // Delete a campaign
 router.delete("/campaigns/:id", async (req, res) => {
   try {
