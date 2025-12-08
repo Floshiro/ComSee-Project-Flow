@@ -118,8 +118,20 @@ export function TaskDisplayCustomizeModal({
 
   useEffect(() => {
     if (preferences) {
-      setVisibleFields(preferences.visibleFields as TaskDisplayField[] || [...DEFAULT_VISIBLE_FIELDS]);
-      setFieldOrder(preferences.fieldOrder as TaskDisplayField[] || [...DEFAULT_FIELD_ORDER]);
+      const savedVisibleFields = (preferences.visibleFields as TaskDisplayField[]) || [];
+      const savedFieldOrder = (preferences.fieldOrder as TaskDisplayField[]) || [];
+      
+      const validVisibleFields = savedVisibleFields.filter(f => TASK_DISPLAY_FIELDS.includes(f));
+      const validFieldOrder = savedFieldOrder.filter(f => TASK_DISPLAY_FIELDS.includes(f));
+      
+      const missingFields = TASK_DISPLAY_FIELDS.filter(f => !validFieldOrder.includes(f));
+      const finalFieldOrder = [...validFieldOrder, ...missingFields];
+      
+      setVisibleFields(validVisibleFields.length > 0 ? validVisibleFields : [...DEFAULT_VISIBLE_FIELDS]);
+      setFieldOrder(finalFieldOrder);
+    } else {
+      setVisibleFields([...DEFAULT_VISIBLE_FIELDS]);
+      setFieldOrder([...DEFAULT_FIELD_ORDER]);
     }
   }, [preferences]);
 
