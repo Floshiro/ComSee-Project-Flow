@@ -417,7 +417,7 @@ Analyse le domaine, l'extension, et les mots-clés pour déterminer les meilleur
 Ton rôle est de:
 1. Analyser l'URL du site fournie
 2. Proposer des groupes d'URLs pertinents basés sur la structure probable du site
-3. Suggérer des URLs de sortie (liens externes pertinents)
+3. Suggérer des URLs de sortie (pages INTERNES du site où le visiteur termine sa visite: contact, devis, panier, etc.)
 4. Expliquer tes choix
 
 STRUCTURE TYPIQUE DES SITES:
@@ -461,11 +461,11 @@ ${keywords.length > 0 ? `MOTS-CLÉS CIBLES: ${keywords.join(', ')}` : ''}
 
 Propose:
 1. 3-5 groupes d'URLs logiques basés sur la structure probable du site (pages principales, blog, services, etc.)
-2. 3-5 URLs de sortie pertinentes (sites d'autorité dans le même domaine, annuaires, réseaux sociaux professionnels)
+2. 3-5 URLs de sortie - ce sont des pages INTERNES du site où le visiteur peut terminer sa session (contact, devis, formulaire, panier, etc.)
 3. 1-3 URLs principales à prioriser
 
-Pour les URLs du site, utilise le domaine ${baseUrl} et suggère des chemins probables.
-Pour les URLs de sortie, suggère des sites réels et pertinents (Wikipedia, LinkedIn, annuaires professionnels, sites d'autorité).
+IMPORTANT: Toutes les URLs (principales, groupes et sorties) doivent être des URLs du site ${baseUrl}.
+Les URLs de sortie sont les pages où l'on souhaite que le visiteur termine sa visite (pages de conversion, contact, etc.).
 
 JSON uniquement.`
           },

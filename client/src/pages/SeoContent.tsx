@@ -2099,11 +2099,11 @@ référencement seo lorraine"
                             {/* Suggested Exit URLs */}
                             {websiteAnalysis.exitUrls?.length > 0 && (
                               <div className="space-y-2">
-                                <Label className="text-sm font-medium">URLs de sortie suggérées:</Label>
+                                <Label className="text-sm font-medium">URLs de sortie suggérées (pages de conversion):</Label>
                                 <ul className="text-sm space-y-1">
                                   {websiteAnalysis.exitUrls.map((e, idx) => (
                                     <li key={idx} className="flex items-start gap-2 p-2 bg-white dark:bg-gray-900 rounded border">
-                                      <ExternalLink className="h-4 w-4 mt-0.5 text-orange-500 flex-shrink-0" />
+                                      <Target className="h-4 w-4 mt-0.5 text-orange-500 flex-shrink-0" />
                                       <div>
                                         <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 rounded">{e.url}</code>
                                         <p className="text-muted-foreground text-xs mt-1">{e.description}</p>
