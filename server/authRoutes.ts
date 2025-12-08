@@ -58,7 +58,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Route de déconnexion
+// Route de déconnexion (POST)
 router.post('/logout', (req, res) => {
   req.session.destroy((err) => {
     if (err) {
@@ -67,6 +67,17 @@ router.post('/logout', (req, res) => {
     }
     res.clearCookie('connect.sid');
     res.json({ success: true, message: 'Déconnecté avec succès' });
+  });
+});
+
+// Route de déconnexion (GET) - pour compatibilité avec Replit Auth
+router.get('/logout', (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      console.error('Erreur lors de la déconnexion:', err);
+    }
+    res.clearCookie('connect.sid');
+    res.redirect('/');
   });
 });
 

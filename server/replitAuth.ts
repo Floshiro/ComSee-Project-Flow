@@ -8,9 +8,9 @@ import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 
-if (!process.env.REPLIT_DOMAINS) {
-  throw new Error("Environment variable REPLIT_DOMAINS not provided");
-}
+// Check if we're in demo mode (AUTH_MODE=demo or not set)
+// In demo mode, authentication is simulated. In production mode, Replit Auth is used.
+export const isDemoMode = process.env.AUTH_MODE !== 'production';
 
 const getOidcConfig = memoize(
   async () => {
@@ -57,18 +57,32 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  // Generate a username from email or sub
+  const email = claims["email"] || "";
+  const username = email ? email.split("@")[0] : `user_${claims["sub"]}`;
+  
   await storage.upsertUser({
     id: claims["sub"],
+    username: username,
+    passwordHash: "", // No password for OAuth users
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    role: "collaborator", // Default role for new users
   });
 }
 
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
   app.use(getSession());
+  
+  // In demo mode, skip Replit Auth setup
+  if (isDemoMode) {
+    console.log("Running in demo mode - Replit Auth disabled");
+    return;
+  }
+  
   app.use(passport.initialize());
   app.use(passport.session());
 

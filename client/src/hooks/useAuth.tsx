@@ -7,13 +7,15 @@ interface User {
   firstName: string;
   lastName: string;
   role: 'admin' | 'collaborator' | 'client';
+  profileImageUrl?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   login: (username: string, password: string) => Promise<boolean>;
-  logout: () => Promise<void>;
+  logout: () => void;
   loading: boolean;
+  isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,7 +25,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Vérifier si l'utilisateur est connecté au démarrage
     const checkAuth = async () => {
       try {
         const response = await fetch('/api/auth/me', {
@@ -33,9 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (response.ok) {
           const userData = await response.json();
           setUser(userData);
+        } else if (response.status === 401) {
+          setUser(null);
         }
       } catch (error) {
         console.error('Erreur lors de la vérification de l\'authentification:', error);
+        setUser(null);
       } finally {
         setLoading(false);
       }
@@ -67,21 +71,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = async (): Promise<void> => {
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      });
-    } catch (error) {
-      console.error('Erreur lors de la déconnexion:', error);
-    } finally {
-      setUser(null);
-    }
+  const logout = () => {
+    setUser(null);
+    window.location.href = '/api/logout';
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

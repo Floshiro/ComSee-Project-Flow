@@ -97,3 +97,8 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_database:1.0.0", "javascript_auth_all_persistance:1.0.0", "javascript_log_in_with_replit:1.0.0", "javascript_openai:1.0.0"]
+
+[userenv]
+
+[userenv.development]
+AUTH_MODE = "demo"

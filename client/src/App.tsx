@@ -58,7 +58,12 @@ function Router() {
   }
 
   if (!user) {
-    return <Login />;
+    return (
+      <Switch>
+        <Route path="/invite/:invitationId" component={InviteAccept} />
+        <Route component={Landing} />
+      </Switch>
+    );
   }
 
   return (

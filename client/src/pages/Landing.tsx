@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FolderOpen, CheckSquare, Users, Calendar, BarChart, Shield } from "lucide-react";
+import { FolderOpen, CheckSquare, Users, Calendar, BarChart, Shield, LogIn } from "lucide-react";
+import { SiGoogle } from "react-icons/si";
 
 export default function Landing() {
   const features = [
@@ -36,6 +37,10 @@ export default function Landing() {
     }
   ];
 
+  const handleLogin = () => {
+    window.location.href = "/api/login";
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-accent">
       {/* Header */}
@@ -46,8 +51,9 @@ export default function Landing() {
               <FolderOpen className="h-8 w-8 text-primary" />
               <h1 className="text-2xl font-bold text-foreground">ProjectFlow</h1>
             </div>
-            <Button onClick={() => window.location.href = "/"}>
-              Commencer
+            <Button onClick={handleLogin} data-testid="button-login">
+              <LogIn className="h-4 w-4 mr-2" />
+              Se connecter
             </Button>
           </div>
         </div>
@@ -66,17 +72,22 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
               size="lg" 
-              onClick={() => window.location.href = "/"}
+              onClick={handleLogin}
               className="text-lg px-8 py-4"
+              data-testid="button-start-projects"
             >
-              Commencer à Gérer vos Projets
+              <SiGoogle className="h-5 w-5 mr-2" />
+              Se connecter avec Google
             </Button>
             <Button 
               variant="outline" 
               size="lg" 
               className="text-lg px-8 py-4"
+              onClick={handleLogin}
+              data-testid="button-learn-more"
             >
-              En Savoir Plus
+              <LogIn className="h-5 w-5 mr-2" />
+              Connexion classique
             </Button>
           </div>
         </div>
@@ -122,9 +133,11 @@ export default function Landing() {
           </p>
           <Button 
             size="lg" 
-            onClick={() => window.location.href = "/"}
+            onClick={handleLogin}
             className="text-lg px-8 py-4"
+            data-testid="button-start-now"
           >
+            <SiGoogle className="h-5 w-5 mr-2" />
             Commencer Maintenant
           </Button>
         </div>

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, isDemoAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated, isDemoAuthenticated, isDemoMode } from "./replitAuth";
 import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
 import seoRoutes from "./seoRoutes";
@@ -53,35 +53,86 @@ const upload = multer({
   },
 });
 
-// Middleware pour simuler une session utilisateur en mode démo
-const simulateDemoSession = (req: any, res: any, next: any) => {
-  if (!req.session.userId) {
-    req.session.userId = 'admin-user';
-    req.session.userRole = 'admin';
-  }
-  next();
-};
-
-export async function registerRoutes(app: Express): Promise<Server> {
-  // Configure sessions for authentication
-  app.use(session(sessionConfig));
-  
-  // Global middleware to bypass auth for demo mode
-  app.use('/api', (req: any, res: any, next: any) => {
-    // Auto-login for demo mode
-    // NOTE: In production, disable this and enable real authentication (setupAuth)
+// Middleware conditionnel pour l'authentification
+// En mode démo: simule une session admin
+// En mode production: vérifie l'authentification Replit Auth
+const conditionalAuth = (req: any, res: any, next: any) => {
+  if (isDemoMode) {
+    // Mode démo: auto-login si pas de session
     if (!req.session.userId) {
       req.session.userId = 'admin-user';
       req.session.userRole = 'admin';
     }
     next();
-  });
+  } else {
+    // Mode production: utilise isAuthenticated de Replit Auth
+    isAuthenticated(req, res, next);
+  }
+};
 
-  // Auth routes (login, logout, etc.)
-  app.use('/api/auth', authRoutes);
+// Alias pour compatibilité avec le code existant
+const simulateDemoSession = conditionalAuth;
 
-  // Old auth middleware (disabled for demo mode)
-  // await setupAuth(app);
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication based on mode
+  if (isDemoMode) {
+    console.log("Running in DEMO MODE - Using simulated authentication");
+    // Configure sessions for demo mode
+    app.use(session(sessionConfig));
+    
+    // Global middleware to bypass auth for demo mode
+    app.use('/api', (req: any, res: any, next: any) => {
+      // Skip auth for public endpoints
+      const publicPaths = ['/api/login', '/api/callback', '/api/logout'];
+      if (publicPaths.some(p => req.path.startsWith(p))) {
+        return next();
+      }
+      // Auto-login for demo mode
+      if (!req.session.userId) {
+        req.session.userId = 'admin-user';
+        req.session.userRole = 'admin';
+      }
+      next();
+    });
+    
+    // Auth routes (login, logout, etc.) for demo mode
+    app.use('/api/auth', authRoutes);
+  } else {
+    console.log("Running in PRODUCTION MODE - Using Replit Auth with Google/GitHub/Apple login");
+    // Setup Replit Auth (handles session configuration internally)
+    await setupAuth(app);
+    
+    // Global middleware to require authentication for all /api routes in production
+    // Except for public authentication endpoints
+    app.use('/api', async (req: any, res: any, next: any) => {
+      // Skip auth for public endpoints (req.path is relative to mount point /api)
+      const publicPaths = ['/login', '/callback', '/logout', '/auth'];
+      if (publicPaths.some(p => req.path.startsWith(p))) {
+        return next();
+      }
+      
+      // Check if user is authenticated via Replit Auth
+      if (!req.isAuthenticated || !req.isAuthenticated()) {
+        return res.status(401).json({ message: 'Unauthorized - Please log in' });
+      }
+      
+      // Populate session with user info from Replit Auth claims
+      const user = req.user as any;
+      if (user?.claims?.sub) {
+        req.session.userId = user.claims.sub;
+        
+        // Look up user role from database
+        try {
+          const dbUser = await storage.getUser(user.claims.sub);
+          req.session.userRole = dbUser?.role || 'collaborator';
+        } catch (error) {
+          req.session.userRole = 'collaborator';
+        }
+      }
+      
+      next();
+    });
+  }
 
   // Google Calendar routes (real OAuth2 integration)
   app.use('/api/google', googleCalendarRoutes);
@@ -123,11 +174,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendFile(path.resolve(process.cwd(), 'google-apps-script.js'));
   });
 
-  // Auth routes
-  app.get('/api/auth/user', simulateDemoSession, async (req: any, res) => {
+  // Auth routes - support both demo mode and production (Replit Auth)
+  const getUserFromRequest = async (req: any) => {
+    if (isDemoMode) {
+      // Demo mode: use session userId
+      return await storage.getUser(req.session.userId);
+    } else {
+      // Production mode: use Replit Auth claims
+      const userId = req.user?.claims?.sub;
+      if (!userId) return null;
+      return await storage.getUser(userId);
+    }
+  };
+
+  app.get('/api/auth/user', isDemoMode ? simulateDemoSession : isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.session.userId;
-      const user = await storage.getUser(userId);
+      const user = await getUserFromRequest(req);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -136,10 +201,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Alias for /api/auth/user to support frontend compatibility
-  app.get('/api/auth/me', simulateDemoSession, async (req: any, res) => {
+  app.get('/api/auth/me', isDemoMode ? simulateDemoSession : isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.session.userId;
-      const user = await storage.getUser(userId);
+      const user = await getUserFromRequest(req);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
