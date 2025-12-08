@@ -1865,15 +1865,16 @@ référencement seo lorraine"
                               <Textarea
                                 value={(group.urls || []).join('\n')}
                                 onChange={(e) => {
-                                  const urls = e.target.value.split('\n').filter(u => u.trim());
+                                  const urls = e.target.value.split('\n');
                                   const current = form.watch('urlGroups') || [];
                                   const updated = current.map((g: any) => 
                                     g.id === group.id ? { ...g, urls } : g
                                   );
                                   form.setValue('urlGroups', updated);
                                 }}
-                                placeholder="https://example.com/page1&#10;https://example.com/page2&#10;https://example.com/page3"
-                                className="min-h-[80px]"
+                                placeholder="https://example.com/page1&#10;https://example.com/page2&#10;https://example.com/page3&#10;https://example.com/page4&#10;https://example.com/page5"
+                                className="min-h-[150px] resize-y"
+                                rows={8}
                                 data-testid={`textarea-group-urls-${groupIndex}`}
                               />
                             </div>
