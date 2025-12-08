@@ -1279,43 +1279,37 @@ export type MenuItem = typeof menuItems.$inferSelect;
 // ========== TASK DISPLAY PREFERENCES ==========
 
 export const TASK_DISPLAY_FIELDS = [
-  'checkbox',
   'title',
   'description',
-  'priority',
-  'status',
+  'project',
   'assignee',
   'client',
-  'dueDate',
+  'parentTask',
+  'priority',
+  'status',
   'startDate',
-  'deadline',
+  'dueDate',
   'duration',
-  'timeTracker',
-  'comments',
-  'files',
+  'deadline',
   'labels',
-  'createdAt',
 ] as const;
 
 export type TaskDisplayField = typeof TASK_DISPLAY_FIELDS[number];
 
 export const TASK_DISPLAY_FIELD_LABELS: Record<TaskDisplayField, string> = {
-  checkbox: 'Case à cocher',
   title: 'Titre',
   description: 'Description',
+  project: 'Projet',
+  assignee: 'Assigné à',
+  client: 'Client',
+  parentTask: 'Tâche parent',
   priority: 'Priorité',
   status: 'Statut',
-  assignee: 'Assigné',
-  client: 'Client',
-  dueDate: 'Date d\'échéance',
   startDate: 'Date de début',
-  deadline: 'Deadline',
+  dueDate: 'Date de fin',
   duration: 'Durée',
-  timeTracker: 'Suivi du temps',
-  comments: 'Commentaires',
-  files: 'Fichiers',
-  labels: 'Labels',
-  createdAt: 'Date de création',
+  deadline: 'Deadline',
+  labels: 'Étiquette',
 };
 
 export const taskDisplayPreferences = pgTable("task_display_preferences", {
@@ -1332,12 +1326,12 @@ export const taskDisplayPreferences = pgTable("task_display_preferences", {
 ]);
 
 export const DEFAULT_VISIBLE_FIELDS: TaskDisplayField[] = [
-  'checkbox', 'title', 'status', 'priority', 'startDate', 'duration', 'dueDate', 'deadline', 'assignee', 'client', 'description'
+  'title', 'status', 'priority', 'startDate', 'duration', 'dueDate', 'deadline', 'assignee', 'client'
 ];
 
 export const DEFAULT_FIELD_ORDER: TaskDisplayField[] = [
-  'checkbox', 'title', 'description', 'priority', 'status', 'assignee', 'client', 
-  'dueDate', 'startDate', 'deadline', 'duration', 'timeTracker', 'comments', 'files', 'labels', 'createdAt'
+  'title', 'description', 'project', 'assignee', 'client', 'parentTask', 'priority', 'status', 
+  'startDate', 'dueDate', 'duration', 'deadline', 'labels'
 ];
 
 export const insertTaskDisplayPreferencesSchema = createInsertSchema(taskDisplayPreferences).omit({

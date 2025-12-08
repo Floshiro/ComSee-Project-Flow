@@ -1339,15 +1339,19 @@ export default function ProjectDetail() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="w-[250px]">Titre</TableHead>
+                          {visibleFields.includes('title') && <TableHead className="w-[250px]">Titre</TableHead>}
+                          {visibleFields.includes('description') && <TableHead>Description</TableHead>}
+                          {visibleFields.includes('project') && <TableHead>Projet</TableHead>}
                           {visibleFields.includes('status') && <TableHead>Statut</TableHead>}
                           {visibleFields.includes('priority') && <TableHead>Priorité</TableHead>}
                           {visibleFields.includes('startDate') && <TableHead>Date de début</TableHead>}
                           {visibleFields.includes('duration') && <TableHead>Durée</TableHead>}
-                          {visibleFields.includes('dueDate') && <TableHead>Date d'échéance (calculée)</TableHead>}
+                          {visibleFields.includes('dueDate') && <TableHead>Date de fin</TableHead>}
                           {visibleFields.includes('deadline') && <TableHead>Deadline</TableHead>}
                           {visibleFields.includes('assignee') && <TableHead>Assigné à</TableHead>}
                           {visibleFields.includes('client') && <TableHead>Client</TableHead>}
+                          {visibleFields.includes('parentTask') && <TableHead>Tâche parent</TableHead>}
+                          {visibleFields.includes('labels') && <TableHead>Étiquettes</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1373,16 +1377,23 @@ export default function ProjectDetail() {
                                 onClick={() => handleTaskEdit(task)}
                                 data-testid={`table-row-task-${task.id}`}
                               >
-                                <TableCell className="font-medium">
-                                  <div className="flex flex-col">
+                                {visibleFields.includes('title') && (
+                                  <TableCell className="font-medium">
                                     <span className="text-sm font-medium">{task.title}</span>
-                                    {visibleFields.includes('description') && task.description && (
-                                      <span className="text-xs text-muted-foreground truncate max-w-[200px]">
-                                        {task.description}
-                                      </span>
-                                    )}
-                                  </div>
-                                </TableCell>
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('description') && (
+                                  <TableCell>
+                                    <span className="text-xs text-muted-foreground truncate max-w-[200px]">
+                                      {task.description || '-'}
+                                    </span>
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('project') && (
+                                  <TableCell className="text-sm text-muted-foreground">
+                                    {project?.name || '-'}
+                                  </TableCell>
+                                )}
                                 {visibleFields.includes('status') && (
                                   <TableCell>
                                     <Badge 
@@ -1456,6 +1467,28 @@ export default function ProjectDetail() {
                                 {visibleFields.includes('client') && (
                                   <TableCell className="text-sm text-muted-foreground">
                                     {task.client ? (task.client.company || task.client.name) : '-'}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('parentTask') && (
+                                  <TableCell className="text-sm text-muted-foreground">
+                                    {task.parentTaskId ? (
+                                      tasks?.find((t: any) => t.id === task.parentTaskId)?.title || '-'
+                                    ) : '-'}
+                                  </TableCell>
+                                )}
+                                {visibleFields.includes('labels') && (
+                                  <TableCell>
+                                    {task.labels && task.labels.length > 0 ? (
+                                      <div className="flex flex-wrap gap-1">
+                                        {task.labels.map((label: any, idx: number) => (
+                                          <Badge key={idx} variant="outline" className="text-xs">
+                                            {label.name || label}
+                                          </Badge>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">-</span>
+                                    )}
                                   </TableCell>
                                 )}
                               </TableRow>
