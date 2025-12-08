@@ -1275,3 +1275,76 @@ export const insertMenuItemSchema = createInsertSchema(menuItems).omit({
 
 export type InsertMenuItem = z.infer<typeof insertMenuItemSchema>;
 export type MenuItem = typeof menuItems.$inferSelect;
+
+// ========== TASK DISPLAY PREFERENCES ==========
+
+export const TASK_DISPLAY_FIELDS = [
+  'checkbox',
+  'title',
+  'description',
+  'priority',
+  'status',
+  'assignee',
+  'client',
+  'dueDate',
+  'startDate',
+  'deadline',
+  'duration',
+  'timeTracker',
+  'comments',
+  'files',
+  'labels',
+  'createdAt',
+] as const;
+
+export type TaskDisplayField = typeof TASK_DISPLAY_FIELDS[number];
+
+export const TASK_DISPLAY_FIELD_LABELS: Record<TaskDisplayField, string> = {
+  checkbox: 'Case à cocher',
+  title: 'Titre',
+  description: 'Description',
+  priority: 'Priorité',
+  status: 'Statut',
+  assignee: 'Assigné',
+  client: 'Client',
+  dueDate: 'Date d\'échéance',
+  startDate: 'Date de début',
+  deadline: 'Deadline',
+  duration: 'Durée',
+  timeTracker: 'Suivi du temps',
+  comments: 'Commentaires',
+  files: 'Fichiers',
+  labels: 'Labels',
+  createdAt: 'Date de création',
+};
+
+export const taskDisplayPreferences = pgTable("task_display_preferences", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  projectId: integer("project_id"),
+  viewType: varchar("view_type").notNull().default("list"),
+  visibleFields: jsonb("visible_fields").$type<TaskDisplayField[]>().notNull(),
+  fieldOrder: jsonb("field_order").$type<TaskDisplayField[]>().notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("task_display_preferences_user_project_view").on(table.userId, table.projectId, table.viewType),
+]);
+
+export const DEFAULT_VISIBLE_FIELDS: TaskDisplayField[] = [
+  'checkbox', 'title', 'priority', 'status', 'assignee', 'dueDate', 'comments', 'files', 'timeTracker'
+];
+
+export const DEFAULT_FIELD_ORDER: TaskDisplayField[] = [
+  'checkbox', 'title', 'description', 'priority', 'status', 'assignee', 'client', 
+  'dueDate', 'startDate', 'deadline', 'duration', 'timeTracker', 'comments', 'files', 'labels', 'createdAt'
+];
+
+export const insertTaskDisplayPreferencesSchema = createInsertSchema(taskDisplayPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertTaskDisplayPreferences = z.infer<typeof insertTaskDisplayPreferencesSchema>;
+export type TaskDisplayPreferences = typeof taskDisplayPreferences.$inferSelect;

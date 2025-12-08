@@ -11,7 +11,7 @@ import { TaskModal } from "@/components/TaskModal";
 import { ImportCSVModal } from "@/components/ImportCSVModal";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -28,9 +28,12 @@ import { useLocation } from "wouter";
 import { toast } from "@/hooks/use-toast";
 import { useToast } from "@/hooks/use-toast";
 import { CommentSection } from "@/components/CommentSection";
+import { TaskDisplayCustomizeModal, useTaskDisplayPreferences } from "@/components/TaskDisplayCustomizeModal";
+
+import type { TaskDisplayField } from "@shared/schema";
 
 // Component for a sortable task item
-const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, customStatuses = [], hexToRgba }: {
+const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, customStatuses = [], hexToRgba, visibleFields }: {
   task: any;
   onEdit: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
@@ -38,7 +41,9 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
   level: number;
   customStatuses?: Array<{ id: number; name: string; color: string; position: number; isDefault: boolean; spaceId: number | null; projectId: number | null; }>;
   hexToRgba: (hex: string, alpha: number) => string;
+  visibleFields?: TaskDisplayField[];
 }) => {
+  const showField = (field: TaskDisplayField) => !visibleFields || visibleFields.includes(field);
   const {
     attributes,
     listeners,
@@ -245,13 +250,13 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
                   </Badge>
                 )}
               </div>
-              {task.description && (
+              {showField('description') && task.description && (
                 <p className="text-sm text-muted-foreground truncate">{task.description}</p>
               )}
             </div>
 
             <div className="flex items-center gap-2 flex-shrink-0">
-              {task.assignee && (
+              {showField('assignee') && task.assignee && (
                 <Avatar className="w-8 h-8">
                   <AvatarImage src="" alt={task.assignee?.firstName ?? ""} />
                   <AvatarFallback className="bg-purple-600 text-white text-xs">
@@ -260,21 +265,44 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
                 </Avatar>
               )}
               
-              {task.client && (
+              {showField('client') && task.client && (
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Users className="w-4 h-4" />
                   <span className="hidden sm:inline">{task.client.company || task.client.name}</span>
                 </div>
               )}
               
-              <Badge variant="secondary" className={`${getPriorityColor(task.priority)} text-white text-xs`}>
-                {getPriorityLabel(task.priority)}
-              </Badge>
+              {showField('priority') && (
+                <Badge variant="secondary" className={`${getPriorityColor(task.priority)} text-white text-xs`}>
+                  {getPriorityLabel(task.priority)}
+                </Badge>
+              )}
               
-              {task.dueDate && (
+              {showField('dueDate') && task.dueDate && (
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Calendar className="w-4 h-4" />
                   <span className="hidden md:inline">{new Date(task.dueDate).toLocaleDateString('fr-FR')}</span>
+                </div>
+              )}
+              
+              {showField('startDate') && task.startDate && (
+                <div className="flex items-center gap-1 text-sm text-muted-foreground text-blue-600">
+                  <Calendar className="w-4 h-4" />
+                  <span className="hidden md:inline">Début: {new Date(task.startDate).toLocaleDateString('fr-FR')}</span>
+                </div>
+              )}
+              
+              {showField('deadline') && task.deadline && (
+                <div className="flex items-center gap-1 text-sm text-red-600">
+                  <Calendar className="w-4 h-4" />
+                  <span className="hidden md:inline">Deadline: {new Date(task.deadline).toLocaleDateString('fr-FR')}</span>
+                </div>
+              )}
+              
+              {showField('duration') && task.duration && (
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <Clock className="w-4 h-4" />
+                  <span>{task.duration}h</span>
                 </div>
               )}
               
@@ -307,6 +335,7 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
             level={level + 1}
             customStatuses={customStatuses}
             hexToRgba={hexToRgba}
+            visibleFields={visibleFields}
           />
         </div>
       )}
@@ -315,7 +344,7 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
 };
 
 // Component for displaying tasks in a tree structure with subtasks
-const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customStatuses, hexToRgba }: {
+const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customStatuses, hexToRgba, visibleFields }: {
   tasks: any[];
   onEdit: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
@@ -323,6 +352,7 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customSt
   level?: number;
   customStatuses?: Array<{ id: number; name: string; color: string; position: number; isDefault: boolean; spaceId: number | null; projectId: number | null; }>;
   hexToRgba: (hex: string, alpha: number) => string;
+  visibleFields?: TaskDisplayField[];
 }) => {
   const taskIds = tasks.map(task => task.id.toString());
 
@@ -338,6 +368,7 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customSt
           level={level}
           customStatuses={customStatuses}
           hexToRgba={hexToRgba}
+          visibleFields={visibleFields}
         />
       ))}
     </SortableContext>
@@ -409,11 +440,15 @@ export default function ProjectDetail() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isImportCSVModalOpen, setIsImportCSVModalOpen] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [isDisplayCustomizeModalOpen, setIsDisplayCustomizeModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithDetails | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban" | "table">("list");
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  
+  // Préférences d'affichage des tâches
+  const { visibleFields } = useTaskDisplayPreferences(projectId || undefined, viewMode);
   
   // Drag and drop sensors
   const sensors = useSensors(
@@ -927,6 +962,16 @@ export default function ProjectDetail() {
             </button>
           </div>
           
+          <Button 
+            variant="outline" 
+            size="icon"
+            onClick={() => setIsDisplayCustomizeModalOpen(true)}
+            title="Personnaliser l'affichage"
+            data-testid="customize-display-button"
+          >
+            <Settings2 className="w-4 h-4" />
+          </Button>
+          
           <Button onClick={() => setIsTaskModalOpen(true)}>
             <Plus className="w-4 h-4 mr-2" />
             Nouvelle tâche
@@ -1160,6 +1205,7 @@ export default function ProjectDetail() {
                     onStatusChange={updateTaskStatus}
                     customStatuses={availableStatuses}
                     hexToRgba={hexToRgba}
+                    visibleFields={visibleFields}
                   />
                 </DndContext>
               </div>
@@ -1460,6 +1506,14 @@ export default function ProjectDetail() {
           queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
           setIsProjectModalOpen(false);
         }}
+      />
+
+      {/* Modal de personnalisation de l'affichage */}
+      <TaskDisplayCustomizeModal
+        isOpen={isDisplayCustomizeModalOpen}
+        onClose={() => setIsDisplayCustomizeModalOpen(false)}
+        projectId={projectId || undefined}
+        viewType={viewMode}
       />
     </div>
   );

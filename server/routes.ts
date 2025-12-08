@@ -3061,6 +3061,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ========== TASK DISPLAY PREFERENCES ==========
+  
+  // Get task display preferences for a user and optional project
+  app.get("/api/task-display-preferences", async (req: any, res) => {
+    try {
+      const userId = req.session.userId || 'admin-user';
+      const projectId = req.query.projectId ? parseInt(req.query.projectId) : null;
+      const viewType = req.query.viewType || 'list';
+      
+      // First try to find project-specific preferences
+      let preferences;
+      if (projectId) {
+        [preferences] = await db.select()
+          .from(schema.taskDisplayPreferences)
+          .where(
+            eq(schema.taskDisplayPreferences.userId, userId)
+          );
+        
+        // Filter by projectId and viewType
+        const allPrefs = await db.select()
+          .from(schema.taskDisplayPreferences)
+          .where(eq(schema.taskDisplayPreferences.userId, userId));
+        
+        preferences = allPrefs.find(p => 
+          p.projectId === projectId && p.viewType === viewType
+        ) || allPrefs.find(p => 
+          p.projectId === null && p.viewType === viewType
+        );
+      } else {
+        // Global preferences (no project)
+        const allPrefs = await db.select()
+          .from(schema.taskDisplayPreferences)
+          .where(eq(schema.taskDisplayPreferences.userId, userId));
+        
+        preferences = allPrefs.find(p => 
+          p.projectId === null && p.viewType === viewType
+        );
+      }
+      
+      // Return preferences or default values
+      if (preferences) {
+        res.json(preferences);
+      } else {
+        res.json({
+          id: null,
+          userId,
+          projectId,
+          viewType,
+          visibleFields: ['checkbox', 'title', 'priority', 'status', 'assignee', 'dueDate', 'comments', 'files', 'timeTracker'],
+          fieldOrder: ['checkbox', 'title', 'priority', 'status', 'assignee', 'dueDate', 'comments', 'files', 'timeTracker'],
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching task display preferences:", error);
+      res.status(500).json({ message: "Failed to fetch preferences" });
+    }
+  });
+  
+  // Save task display preferences
+  app.post("/api/task-display-preferences", async (req: any, res) => {
+    try {
+      const userId = req.session.userId || 'admin-user';
+      const { projectId, viewType, visibleFields, fieldOrder } = req.body;
+      
+      // Check if preferences already exist
+      const allPrefs = await db.select()
+        .from(schema.taskDisplayPreferences)
+        .where(eq(schema.taskDisplayPreferences.userId, userId));
+      
+      const existingPref = allPrefs.find(p => 
+        p.projectId === (projectId || null) && p.viewType === (viewType || 'list')
+      );
+      
+      if (existingPref) {
+        // Update existing
+        const [updated] = await db.update(schema.taskDisplayPreferences)
+          .set({
+            visibleFields,
+            fieldOrder,
+            updatedAt: new Date()
+          })
+          .where(eq(schema.taskDisplayPreferences.id, existingPref.id))
+          .returning();
+        
+        res.json(updated);
+      } else {
+        // Create new
+        const [created] = await db.insert(schema.taskDisplayPreferences)
+          .values({
+            userId,
+            projectId: projectId || null,
+            viewType: viewType || 'list',
+            visibleFields,
+            fieldOrder
+          })
+          .returning();
+        
+        res.json(created);
+      }
+    } catch (error) {
+      console.error("Error saving task display preferences:", error);
+      res.status(500).json({ message: "Failed to save preferences" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
