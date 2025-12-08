@@ -1353,80 +1353,54 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
             </CardHeader>
             <CardContent>
               <form onSubmit={onSubmitCampaign} className="space-y-6">
-                {/* Essential Fields - Always visible */}
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="projectName">Nom de la campagne *</Label>
-                    <Input
-                      id="projectName"
-                      {...form.register('projectName')}
-                      placeholder="Ex: Campagne SEO - Mon site"
-                      data-testid="input-project-name"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="websiteUrl">URL du site *</Label>
-                    <Input
-                      id="websiteUrl"
-                      {...form.register('websiteUrl')}
-                      placeholder="https://monsite.fr"
-                      data-testid="input-website-url"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      L'URL principale du site à cibler
-                    </p>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="keywords">Mots-clés à travailler *</Label>
-                    <Textarea
-                      id="keywords"
-                      value={keywordsText}
-                      onChange={(e) => setKeywordsText(e.target.value)}
-                      placeholder="Entrez un mot-clé par ligne, exemple:
-agence web nancy
-création site internet
-référencement seo lorraine"
-                      className="min-h-[120px]"
-                      data-testid="textarea-keywords"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      Un mot-clé par ligne. Ces mots-clés seront utilisés pour le trafic organique.
-                    </p>
-                  </div>
-                </div>
+                <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} defaultValue={["project", "traffic", "urls", "source", "device", "geo", "events", "advanced"]}>
+                  {/* 1. Project Information */}
+                  <AccordionItem value="project">
+                    <AccordionTrigger className="text-lg font-semibold">
+                      1. Informations du Projet
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4 pt-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="projectName">Nom du projet *</Label>
+                          <Input
+                            id="projectName"
+                            {...form.register('projectName')}
+                            placeholder="Ma campagne SEO"
+                            data-testid="input-project-name"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="websiteUrl">URL du site *</Label>
+                          <Input
+                            id="websiteUrl"
+                            {...form.register('websiteUrl')}
+                            placeholder="https://example.com"
+                            data-testid="input-website-url"
+                          />
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
 
-                {/* Toggle for advanced settings */}
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/50">
-                  <div>
-                    <Label className="font-medium">Paramètres avancés</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Personnaliser le taux de rebond, la durée de visite, etc.
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowAdvanced(!showAdvanced)}
-                    data-testid="button-toggle-advanced"
-                  >
-                    {showAdvanced ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
-                    {showAdvanced ? 'Masquer' : 'Afficher'}
-                  </Button>
-                </div>
-
-                {/* Advanced Settings - Collapsible */}
-                {showAdvanced && (
-                <Accordion type="multiple" value={openSections} onValueChange={setOpenSections}>
-                  {/* Traffic Information */}
+                  {/* 2. Traffic Information */}
                   <AccordionItem value="traffic">
                     <AccordionTrigger className="text-lg font-semibold">
-                      Paramètres de Trafic
+                      2. Informations de Trafic
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-4">
                       <div className="grid grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label>Pages vues par jour: {form.watch('pageViewsPerDay')}</Label>
+                          <Slider
+                            value={[form.watch('pageViewsPerDay') || 100]}
+                            onValueChange={([val]) => form.setValue('pageViewsPerDay', val)}
+                            min={10}
+                            max={10000}
+                            step={10}
+                            data-testid="slider-page-views"
+                          />
+                        </div>
                         <div className="space-y-2">
                           <Label>Planning de trafic journalier</Label>
                           <div className="flex gap-1">
@@ -1445,12 +1419,49 @@ référencement seo lorraine"
                           </div>
                         </div>
                       </div>
+                      
+                      <div className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <Label>Augmenter le trafic automatiquement</Label>
+                          <p className="text-sm text-muted-foreground">Ajuste automatiquement le volume de trafic</p>
+                        </div>
+                        <Switch
+                          checked={form.watch('autoIncreaseTraffic')}
+                          onCheckedChange={(val) => form.setValue('autoIncreaseTraffic', val)}
+                          data-testid="switch-auto-increase"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label>Durée min. de visite (sec): {form.watch('minVisitDuration')}</Label>
+                          <Slider
+                            value={[form.watch('minVisitDuration') || 30]}
+                            onValueChange={([val]) => form.setValue('minVisitDuration', val)}
+                            min={5}
+                            max={300}
+                            step={5}
+                            data-testid="slider-min-duration"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Durée max. de visite (sec): {form.watch('maxVisitDuration')}</Label>
+                          <Slider
+                            value={[form.watch('maxVisitDuration') || 120]}
+                            onValueChange={([val]) => form.setValue('maxVisitDuration', val)}
+                            min={10}
+                            max={600}
+                            step={10}
+                            data-testid="slider-max-duration"
+                          />
+                        </div>
+                      </div>
 
                       <div className="grid grid-cols-2 gap-6">
                         <div className="space-y-2">
                           <Label>Taux de rebond (%): {form.watch('bounceRate')}</Label>
                           <Slider
-                            value={[form.watch('bounceRate') || 40]}
+                            value={[form.watch('bounceRate') || 50]}
                             onValueChange={([val]) => form.setValue('bounceRate', val)}
                             min={0}
                             max={100}
@@ -1461,7 +1472,7 @@ référencement seo lorraine"
                         <div className="space-y-2">
                           <Label>Taux de retour (%): {form.watch('returnRate')}</Label>
                           <Slider
-                            value={[form.watch('returnRate') || 25]}
+                            value={[form.watch('returnRate') || 20]}
                             onValueChange={([val]) => form.setValue('returnRate', val)}
                             min={0}
                             max={100}
@@ -1482,38 +1493,226 @@ référencement seo lorraine"
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="5sec">5 secondes</SelectItem>
-                              <SelectItem value="30sec">30 secondes</SelectItem>
-                              <SelectItem value="1min">1 minute</SelectItem>
-                              <SelectItem value="2min">2 minutes</SelectItem>
-                              <SelectItem value="3min">3 minutes</SelectItem>
-                              <SelectItem value="4min">4 minutes</SelectItem>
-                              <SelectItem value="5min">5 minutes</SelectItem>
+                              <SelectItem value="random">Aléatoire</SelectItem>
+                              <SelectItem value="short">Court (10-30s)</SelectItem>
+                              <SelectItem value="medium">Moyen (30-60s)</SelectItem>
+                              <SelectItem value="long">Long (60-120s)</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="space-y-2">
-                          <Label>Desktop / Mobile (%): {form.watch('deviceTargeting.desktopPercent') || 60} / {form.watch('deviceTargeting.mobilePercent') || 40}</Label>
-                          <Slider
-                            value={[form.watch('deviceTargeting.desktopPercent') || 60]}
-                            onValueChange={([val]) => {
-                              form.setValue('deviceTargeting.desktopPercent', val);
-                              form.setValue('deviceTargeting.mobilePercent', 100 - val);
-                            }}
-                            min={0}
-                            max={100}
-                            step={5}
-                            data-testid="slider-desktop-rate"
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <Label>Randomiser le temps sur page</Label>
+                          <Switch
+                            checked={form.watch('randomizeTimeOnPage')}
+                            onCheckedChange={(val) => form.setValue('randomizeTimeOnPage', val)}
+                            data-testid="switch-randomize-time"
                           />
                         </div>
                       </div>
                     </AccordionContent>
                   </AccordionItem>
 
-                  {/* Geo-Targeting */}
+                  {/* 3. URLs Configuration */}
+                  <AccordionItem value="urls">
+                    <AccordionTrigger className="text-lg font-semibold">
+                      3. Configuration des URLs
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-6 pt-4">
+                      <div className="p-4 border rounded-lg space-y-4">
+                        <h4 className="font-semibold">Groupe d'URLs #1</h4>
+                        <div className="space-y-2">
+                          <Label>URL principale</Label>
+                          <Input
+                            value={form.watch('urlGroup1.primaryUrl') || ''}
+                            onChange={(e) => form.setValue('urlGroup1.primaryUrl', e.target.value)}
+                            placeholder="https://example.com/page"
+                            data-testid="input-primary-url-1"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Vues par visite</Label>
+                            <Input
+                              type="number"
+                              value={form.watch('urlGroup1.viewCountPerVisit') || 1}
+                              onChange={(e) => form.setValue('urlGroup1.viewCountPerVisit', parseInt(e.target.value) || 1)}
+                              min={1}
+                              data-testid="input-view-count-1"
+                            />
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={form.watch('urlGroup1.autoExtractUrls')}
+                                onCheckedChange={(val) => form.setValue('urlGroup1.autoExtractUrls', val)}
+                                data-testid="switch-auto-extract-1"
+                              />
+                              <Label>Auto-Extract URLs</Label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={form.watch('urlGroup1.autoCrawlUrls')}
+                                onCheckedChange={(val) => form.setValue('urlGroup1.autoCrawlUrls', val)}
+                                data-testid="switch-auto-crawl-1"
+                              />
+                              <Label>Auto-Crawl</Label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-4 border rounded-lg space-y-4">
+                        <h4 className="font-semibold">Groupe d'URLs #2 (URLs additionnelles)</h4>
+                        <div className="space-y-2">
+                          <Label>URL principale</Label>
+                          <Input
+                            value={form.watch('urlGroup2.primaryUrl') || ''}
+                            onChange={(e) => form.setValue('urlGroup2.primaryUrl', e.target.value)}
+                            placeholder="https://example.com/autre-page"
+                            data-testid="input-primary-url-2"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={form.watch('urlGroup2.autoCrawlUrls')}
+                            onCheckedChange={(val) => form.setValue('urlGroup2.autoCrawlUrls', val)}
+                            data-testid="switch-auto-crawl-2"
+                          />
+                          <Label>Auto-Crawl URLs</Label>
+                        </div>
+                      </div>
+
+                      <div className="p-4 border rounded-lg space-y-4">
+                        <h4 className="font-semibold">Groupe d'URLs #3 (URL de sortie)</h4>
+                        <div className="space-y-2">
+                          <Label>URL de sortie</Label>
+                          <Input
+                            value={form.watch('urlGroup3ExitUrl') || ''}
+                            onChange={(e) => form.setValue('urlGroup3ExitUrl', e.target.value)}
+                            placeholder="https://example.com/exit"
+                            data-testid="input-exit-url"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={form.watch('urlGroup3AutoCrawl')}
+                            onCheckedChange={(val) => form.setValue('urlGroup3AutoCrawl', val)}
+                            data-testid="switch-auto-crawl-exit"
+                          />
+                          <Label>Auto-Crawl URLs</Label>
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* 4. Traffic Source */}
+                  <AccordionItem value="source">
+                    <AccordionTrigger className="text-lg font-semibold">
+                      4. Source de Trafic
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4 pt-4">
+                      <div className="grid grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label>Trafic Direct (%): {form.watch('trafficSourceConfig.directTrafficPercent')}</Label>
+                          <Slider
+                            value={[form.watch('trafficSourceConfig.directTrafficPercent') || 30]}
+                            onValueChange={([val]) => {
+                              const current = form.watch('trafficSourceConfig');
+                              form.setValue('trafficSourceConfig', { ...current, directTrafficPercent: val, organicSearchPercent: 100 - val });
+                            }}
+                            min={0}
+                            max={100}
+                            step={5}
+                            data-testid="slider-direct-traffic"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Recherche Organique / Google (%): {form.watch('trafficSourceConfig.organicSearchPercent')}</Label>
+                          <Slider
+                            value={[form.watch('trafficSourceConfig.organicSearchPercent') || 70]}
+                            onValueChange={([val]) => {
+                              const current = form.watch('trafficSourceConfig');
+                              form.setValue('trafficSourceConfig', { ...current, organicSearchPercent: val, directTrafficPercent: 100 - val });
+                            }}
+                            min={0}
+                            max={100}
+                            step={5}
+                            data-testid="slider-organic-traffic"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Liste de mots-clés</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            value={newKeyword}
+                            onChange={(e) => setNewKeyword(e.target.value)}
+                            placeholder="Ajouter un mot-clé"
+                            onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addKeyword())}
+                            data-testid="input-new-keyword"
+                          />
+                          <Button type="button" onClick={addKeyword} data-testid="button-add-keyword">
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {(form.watch('trafficSourceConfig.keywordsList') || []).map((kw: string, idx: number) => (
+                            <span key={idx} className="px-2 py-1 bg-secondary rounded-md flex items-center gap-1 text-sm">
+                              {kw}
+                              <button type="button" onClick={() => removeKeyword(idx)} className="text-muted-foreground hover:text-foreground">
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* 5. Device Targeting */}
+                  <AccordionItem value="device">
+                    <AccordionTrigger className="text-lg font-semibold">
+                      5. Ciblage Appareil
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4 pt-4">
+                      <div className="grid grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label>Desktop (%): {form.watch('deviceTargeting.desktopPercent')}</Label>
+                          <Slider
+                            value={[form.watch('deviceTargeting.desktopPercent') || 60]}
+                            onValueChange={([val]) => {
+                              const current = form.watch('deviceTargeting');
+                              form.setValue('deviceTargeting', { ...current, desktopPercent: val, mobilePercent: 100 - val });
+                            }}
+                            min={0}
+                            max={100}
+                            step={5}
+                            data-testid="slider-desktop"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Mobile (%): {form.watch('deviceTargeting.mobilePercent')}</Label>
+                          <Slider
+                            value={[form.watch('deviceTargeting.mobilePercent') || 40]}
+                            onValueChange={([val]) => {
+                              const current = form.watch('deviceTargeting');
+                              form.setValue('deviceTargeting', { ...current, mobilePercent: val, desktopPercent: 100 - val });
+                            }}
+                            min={0}
+                            max={100}
+                            step={5}
+                            data-testid="slider-mobile"
+                          />
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* 6. Geo-Targeting */}
                   <AccordionItem value="geo">
                     <AccordionTrigger className="text-lg font-semibold">
-                      Ciblage Géographique
+                      6. Ciblage Géographique
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-4">
                       <div className="space-y-2">
@@ -1526,74 +1725,232 @@ référencement seo lorraine"
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="global">Global (Monde entier)</SelectItem>
-                            <SelectItem value="countries">Par pays</SelectItem>
-                            <SelectItem value="cities">Par villes</SelectItem>
+                            <SelectItem value="country">Pays</SelectItem>
+                            <SelectItem value="region">Région</SelectItem>
+                            <SelectItem value="city">Ville</SelectItem>
                           </SelectContent>
                         </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label>Zones ciblées</Label>
+                          <Button type="button" variant="outline" size="sm" onClick={addGeoTarget} data-testid="button-add-geo">
+                            <Plus className="h-4 w-4 mr-1" />
+                            Ajouter
+                          </Button>
+                        </div>
+                        <div className="space-y-2">
+                          {(form.watch('geoTargets') || []).map((target: any, idx: number) => (
+                            <div key={target.id} className="flex items-center gap-2 p-2 border rounded">
+                              <Select
+                                value={target.code}
+                                onValueChange={(val) => {
+                                  const current = form.watch('geoTargets') || [];
+                                  const updated = [...current];
+                                  const countryNames: Record<string, string> = { FR: 'France', US: 'États-Unis', GB: 'Royaume-Uni', DE: 'Allemagne', ES: 'Espagne', IT: 'Italie', CA: 'Canada', BE: 'Belgique', CH: 'Suisse' };
+                                  updated[idx] = { ...target, code: val, name: countryNames[val] || val };
+                                  form.setValue('geoTargets', updated);
+                                }}
+                              >
+                                <SelectTrigger className="w-40" data-testid={`select-geo-country-${idx}`}>
+                                  <SelectValue placeholder="Pays" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="FR">France</SelectItem>
+                                  <SelectItem value="US">États-Unis</SelectItem>
+                                  <SelectItem value="GB">Royaume-Uni</SelectItem>
+                                  <SelectItem value="DE">Allemagne</SelectItem>
+                                  <SelectItem value="ES">Espagne</SelectItem>
+                                  <SelectItem value="IT">Italie</SelectItem>
+                                  <SelectItem value="CA">Canada</SelectItem>
+                                  <SelectItem value="BE">Belgique</SelectItem>
+                                  <SelectItem value="CH">Suisse</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <div className="flex-1 flex items-center gap-2">
+                                <span className="text-sm text-muted-foreground w-8">{target.percent}%</span>
+                                <Slider
+                                  value={[target.percent || 0]}
+                                  onValueChange={([val]) => {
+                                    const current = form.watch('geoTargets') || [];
+                                    const updated = [...current];
+                                    updated[idx] = { ...target, percent: val };
+                                    form.setValue('geoTargets', updated);
+                                  }}
+                                  min={0}
+                                  max={100}
+                                  step={5}
+                                  className="flex-1"
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removeGeoTarget(target.id)}
+                                data-testid={`button-remove-geo-${idx}`}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </AccordionContent>
                   </AccordionItem>
 
-                  {/* Duration */}
-                  <AccordionItem value="duration">
+                  {/* 7. Events */}
+                  <AccordionItem value="events">
                     <AccordionTrigger className="text-lg font-semibold">
-                      Durée de la campagne
+                      7. Événements
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-4">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div>
+                            <Label>Pages vues avec événements de scroll</Label>
+                            <p className="text-sm text-muted-foreground">Simule le défilement de page</p>
+                          </div>
+                          <Switch
+                            checked={form.watch('pageViewsWithScrollEvents')}
+                            onCheckedChange={(val) => form.setValue('pageViewsWithScrollEvents', val)}
+                            data-testid="switch-scroll-events"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div>
+                            <Label>Vues avec &gt;1s sur site externe</Label>
+                            <p className="text-sm text-muted-foreground">Inclut les visites sur sites externes</p>
+                          </div>
+                          <Switch
+                            checked={form.watch('viewsWithExternalWebsite')}
+                            onCheckedChange={(val) => form.setValue('viewsWithExternalWebsite', val)}
+                            data-testid="switch-external-views"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div>
+                            <Label>Page vue &gt;1min avant sortie</Label>
+                            <p className="text-sm text-muted-foreground">Durée minimum avant de quitter</p>
+                          </div>
+                          <Switch
+                            checked={form.watch('pageViewedBeforeExit')}
+                            onCheckedChange={(val) => form.setValue('pageViewedBeforeExit', val)}
+                            data-testid="switch-page-before-exit"
+                          />
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* 8. Advanced */}
+                  <AccordionItem value="advanced">
+                    <AccordionTrigger className="text-lg font-semibold">
+                      8. Paramètres Avancés
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4 pt-4">
+                      <div className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <Label>Ajuster le volume selon l'heure</Label>
+                          <p className="text-sm text-muted-foreground">Modifie le trafic selon l'heure de la journée</p>
+                        </div>
+                        <Switch
+                          checked={form.watch('changeVolumeByTimeOfDay')}
+                          onCheckedChange={(val) => form.setValue('changeVolumeByTimeOfDay', val)}
+                          data-testid="switch-volume-by-time"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Fuseau horaire</Label>
+                          <Select
+                            value={form.watch('timezone')}
+                            onValueChange={(val) => form.setValue('timezone', val)}
+                          >
+                            <SelectTrigger data-testid="select-timezone">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {timezones.map((tz) => (
+                                <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>HTTP Accept-Language</Label>
+                          <Input
+                            value={form.watch('httpAcceptLanguage') || ''}
+                            onChange={(e) => form.setValue('httpAcceptLanguage', e.target.value)}
+                            placeholder="fr-FR"
+                            data-testid="input-accept-language"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label>utm_source</Label>
+                          <Input
+                            value={form.watch('utmSource') || ''}
+                            onChange={(e) => form.setValue('utmSource', e.target.value)}
+                            placeholder="google"
+                            data-testid="input-utm-source"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>utm_medium</Label>
+                          <Input
+                            value={form.watch('utmMedium') || ''}
+                            onChange={(e) => form.setValue('utmMedium', e.target.value)}
+                            placeholder="organic"
+                            data-testid="input-utm-medium"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>utm_campaign</Label>
+                          <Input
+                            value={form.watch('utmCampaign') || ''}
+                            onChange={(e) => form.setValue('utmCampaign', e.target.value)}
+                            placeholder="seo_campaign"
+                            data-testid="input-utm-campaign"
+                          />
+                        </div>
+                      </div>
+
                       <div className="space-y-2">
-                        <Label>Durée (jours): {form.watch('campaignDuration') || 30}</Label>
-                        <Slider
-                          value={[form.watch('campaignDuration') || 30]}
-                          onValueChange={([val]) => form.setValue('campaignDuration', val)}
-                          min={7}
-                          max={365}
-                          step={1}
-                          data-testid="slider-campaign-duration"
+                        <Label>Durée de la campagne (jours)</Label>
+                        <Input
+                          type="number"
+                          value={form.watch('campaignDuration') || 30}
+                          onChange={(e) => form.setValue('campaignDuration', parseInt(e.target.value) || 30)}
+                          min={1}
+                          data-testid="input-campaign-duration"
                         />
                       </div>
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
-                )}
 
-                {/* Summary before submission */}
-                <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
-                    Résumé de la campagne
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>Type de trafic: <span className="font-medium">Organique</span></div>
-                    <div>Taux de rebond: <span className="font-medium">{form.watch('bounceRate') || 40}%</span></div>
-                    <div>Taux de retour: <span className="font-medium">{form.watch('returnRate') || 25}%</span></div>
-                    <div>Durée: <span className="font-medium">{form.watch('campaignDuration') || 30} jours</span></div>
-                    <div>Mots-clés: <span className="font-medium">{keywordsText.split('\n').filter(k => k.trim()).length}</span></div>
-                    <div>Desktop/Mobile: <span className="font-medium">{form.watch('deviceTargeting.desktopPercent') || 60}% / {form.watch('deviceTargeting.mobilePercent') || 40}%</span></div>
-                  </div>
-                </div>
-
-                {/* Form Actions */}
                 <div className="flex justify-end gap-2 pt-4 border-t">
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => {
-                      setIsCreatingCampaign(false);
-                      setShowAdvanced(false);
-                      setKeywordsText('');
-                      form.reset();
-                    }}
+                    onClick={() => setIsCreatingCampaign(false)}
                     data-testid="button-cancel-campaign-form"
                   >
                     Annuler
                   </Button>
                   <Button
                     type="submit"
-                    disabled={createCampaignMutation.isPending || !form.watch('websiteUrl') || !form.watch('projectName')}
+                    disabled={createCampaignMutation.isPending}
                     data-testid="button-create-campaign"
                   >
-                    {createCampaignMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    {createCampaignMutation.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
                     Créer la campagne
                   </Button>
                 </div>
