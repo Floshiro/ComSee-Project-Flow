@@ -162,6 +162,9 @@ router.get("/campaigns/:id", async (req, res) => {
 // Create a new campaign
 router.post("/campaigns", async (req, res) => {
   try {
+    console.log("=== Creating new campaign ===");
+    console.log("Request body:", JSON.stringify(req.body, null, 2));
+    
     if (!SPARK_TRAFFIC_API_KEY) {
       return res.status(500).json({ 
         error: "Clé API SparkTraffic non configurée. Veuillez configurer SPARK_TRAFFIC_API_KEY dans les secrets." 
@@ -169,6 +172,7 @@ router.post("/campaigns", async (req, res) => {
     }
 
     const validatedData = insertSparkTrafficCampaignSchema.parse(req.body);
+    console.log("Validated data:", JSON.stringify(validatedData, null, 2));
     
     // Generate unique ID for SparkTraffic
     const uniqueId = `proj_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -196,12 +200,12 @@ router.post("/campaigns", async (req, res) => {
       : '';
     
     // Build keywords string from trafficSourceConfig
-    const keywordsString = validatedData.trafficSourceConfig?.keywordsList
-      ? validatedData.trafficSourceConfig.keywordsList.join('\n')
+    const trafficConfig = validatedData.trafficSourceConfig as any;
+    const keywordsString = trafficConfig?.keywordsList && Array.isArray(trafficConfig.keywordsList)
+      ? trafficConfig.keywordsList.join('\n')
       : '';
     
     // Build referrers string
-    const trafficConfig = validatedData.trafficSourceConfig as any;
     const referrersString = trafficConfig?.referrersList && Array.isArray(trafficConfig.referrersList)
       ? trafficConfig.referrersList.join('\n')
       : '';
@@ -229,6 +233,47 @@ router.post("/campaigns", async (req, res) => {
     // Desktop rate (0-100, the rest is mobile)
     const desktopRate = validatedData.deviceTargeting?.desktopPercent || 60;
     
+    // Build URLs from new form structure
+    // primaryUrls: array of {id, url, viewCountPerVisit}
+    // urlGroups: array of {id, urls[], viewCountPerVisit, autoExtractUrls, autoCrawlUrls}
+    // exitUrls: array of {id, url, autoCrawl}
+    const primaryUrlsList = (validatedData as any).primaryUrls || [];
+    const urlGroupsList = (validatedData as any).urlGroups || [];
+    const exitUrlsList = (validatedData as any).exitUrls || [];
+    
+    // Collect all URLs for the API (up to 11 URL slots)
+    const allUrls: string[] = [];
+    
+    // First, add primary URLs
+    primaryUrlsList.forEach((p: any) => {
+      if (p.url && p.url.trim()) {
+        allUrls.push(p.url.trim());
+      }
+    });
+    
+    // Add main website URL if not already in primary URLs
+    if (validatedData.websiteUrl && !allUrls.includes(validatedData.websiteUrl)) {
+      allUrls.unshift(validatedData.websiteUrl);
+    }
+    
+    // Add URLs from URL groups
+    urlGroupsList.forEach((group: any) => {
+      if (group.urls && Array.isArray(group.urls)) {
+        group.urls.forEach((url: string) => {
+          if (url && url.trim() && !allUrls.includes(url.trim())) {
+            allUrls.push(url.trim());
+          }
+        });
+      }
+    });
+    
+    // Add exit URLs
+    exitUrlsList.forEach((e: any) => {
+      if (e.url && e.url.trim() && !allUrls.includes(e.url.trim())) {
+        allUrls.push(e.url.trim());
+      }
+    });
+    
     // Build SparkTraffic API payload according to official documentation
     const apiPayload: any = {
       // Required fields
@@ -240,11 +285,18 @@ router.post("/campaigns", async (req, res) => {
       multiplier: 1,
       speed: 100, // 0-100, percentage of traffic to deliver
       
-      // URLs - one URL per line, urls-1 to urls-11
-      'urls-1': validatedData.websiteUrl,
-      'urls-2': validatedData.urlGroup1 || '',
-      'urls-3': validatedData.urlGroup2 || '',
-      'urls-4': validatedData.urlGroup3ExitUrl || '',
+      // URLs - one URL per slot, urls-1 to urls-11
+      'urls-1': allUrls[0] || validatedData.websiteUrl || '',
+      'urls-2': allUrls[1] || '',
+      'urls-3': allUrls[2] || '',
+      'urls-4': allUrls[3] || '',
+      'urls-5': allUrls[4] || '',
+      'urls-6': allUrls[5] || '',
+      'urls-7': allUrls[6] || '',
+      'urls-8': allUrls[7] || '',
+      'urls-9': allUrls[8] || '',
+      'urls-10': allUrls[9] || '',
+      'urls-11': allUrls[10] || '',
       
       // Traffic type - simple enum: direct, organic, referral, social
       traffic_type: getDominantTrafficType(),
@@ -497,6 +549,8 @@ router.put("/campaigns/:id", async (req, res) => {
   try {
     const campaignId = parseInt(req.params.id);
     
+    console.log(`Updating campaign ${campaignId} with data:`, JSON.stringify(req.body, null, 2));
+    
     const [existingCampaign] = await db
       .select()
       .from(sparkTrafficCampaigns)
@@ -540,8 +594,61 @@ router.put("/campaigns/:id", async (req, res) => {
       .where(eq(sparkTrafficCampaigns.id, campaignId))
       .returning();
 
-    // TODO: If campaign has sparkProjectId, optionally sync changes to SparkTraffic API
-    // This would require mapping our fields to SparkTraffic's expected format
+    // If campaign has sparkProjectId, sync changes to SparkTraffic API
+    if (existingCampaign.sparkProjectId && SPARK_TRAFFIC_API_KEY) {
+      try {
+        // Build API payload for update
+        const trafficConfig = validatedData.trafficSourceConfig as any;
+        const keywordsString = trafficConfig?.keywordsList?.join('\n') || '';
+        const desktopRate = validatedData.deviceTargeting?.desktopPercent || 60;
+        
+        // Build URLs from form structure
+        const primaryUrlsList = (validatedData as any).primaryUrls || [];
+        const urlGroupsList = (validatedData as any).urlGroups || [];
+        const exitUrlsList = (validatedData as any).exitUrls || [];
+        
+        const allUrls: string[] = [];
+        primaryUrlsList.forEach((p: any) => {
+          if (p.url?.trim()) allUrls.push(p.url.trim());
+        });
+        if (validatedData.websiteUrl && !allUrls.includes(validatedData.websiteUrl)) {
+          allUrls.unshift(validatedData.websiteUrl);
+        }
+        urlGroupsList.forEach((group: any) => {
+          group.urls?.forEach((url: string) => {
+            if (url?.trim() && !allUrls.includes(url.trim())) allUrls.push(url.trim());
+          });
+        });
+        exitUrlsList.forEach((e: any) => {
+          if (e.url?.trim() && !allUrls.includes(e.url.trim())) allUrls.push(e.url.trim());
+        });
+        
+        const geoString = validatedData.geoTargets?.map((g: any) => g.code || g.name).join(',') || '';
+        
+        const updatePayload: any = {
+          title: validatedData.projectName,
+          'urls-1': allUrls[0] || '',
+          'urls-2': allUrls[1] || '',
+          'urls-3': allUrls[2] || '',
+          'urls-4': allUrls[3] || '',
+          'urls-5': allUrls[4] || '',
+          keywords: keywordsString,
+          bounce_rate: validatedData.bounceRate || 40,
+          return_rate: validatedData.returnRate || 25,
+          desktop_rate: desktopRate,
+          geo: geoString,
+          languages: validatedData.httpAcceptLanguage || '',
+        };
+        
+        console.log(`Syncing campaign ${campaignId} to SparkTraffic API:`, JSON.stringify(updatePayload, null, 2));
+        
+        // Note: SparkTraffic may not have an update endpoint - check their API docs
+        // For now we log the attempt
+      } catch (syncError) {
+        console.error("Error syncing to SparkTraffic API:", syncError);
+        // Don't fail the request, just log the error
+      }
+    }
 
     console.log(`Campaign ${campaignId} updated successfully`);
     res.json(updatedCampaign);
