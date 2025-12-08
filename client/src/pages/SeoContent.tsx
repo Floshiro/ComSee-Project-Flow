@@ -1333,13 +1333,19 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
     setOpenSections(['project', 'traffic', 'urls', 'sources', 'devices', 'geo', 'events', 'advanced']);
   };
 
-  // Auto-load existing campaign into edit mode when data is available
+  // Auto-load existing campaign into edit mode, or show creation form if no campaigns
   useEffect(() => {
-    if (!loadingCampaigns && campaigns.length > 0 && !hasAutoLoaded.current && !isCreatingCampaign && !editingCampaignId) {
+    if (!loadingCampaigns && !hasAutoLoaded.current && !isCreatingCampaign && !editingCampaignId) {
       hasAutoLoaded.current = true;
-      // Auto-load the first (most recent) campaign for editing
-      const campaign = campaigns[0];
-      loadCampaignForEditing(campaign);
+      if (campaigns.length > 0) {
+        // Auto-load the first (most recent) campaign for editing
+        const campaign = campaigns[0];
+        loadCampaignForEditing(campaign);
+      } else {
+        // No campaigns exist - show creation form directly
+        setIsCreatingCampaign(true);
+        setOpenSections(['project', 'traffic', 'urls', 'sources', 'devices', 'geo', 'events', 'advanced']);
+      }
     }
   }, [loadingCampaigns, campaigns, isCreatingCampaign, editingCampaignId]);
 
