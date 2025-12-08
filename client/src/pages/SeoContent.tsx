@@ -847,6 +847,7 @@ function SeoActionsTab() {
                 <ParametrageTab 
                   clientId={startActionEntry.clientId}
                   toolType="traffic"
+                  initialKeywords={startActionEntry.keywords || ''}
                 />
               </TabsContent>
             </Tabs>
@@ -1089,14 +1090,14 @@ function CalendarTab() {
 }
 
 // Paramétrage Tab - Settings for Traffic Ciblé or Back Link tools
-function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: string | null }) {
+function ParametrageTab({ clientId, toolType, initialKeywords = '' }: { clientId: number; toolType: string | null; initialKeywords?: string }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
   const [editingCampaignId, setEditingCampaignId] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [openSections, setOpenSections] = useState<string[]>(['project', 'traffic']);
-  const [keywordsText, setKeywordsText] = useState('');
+  const [keywordsText, setKeywordsText] = useState(initialKeywords);
 
   // Fetch campaigns for this client
   const { data: campaigns = [], isLoading: loadingCampaigns } = useQuery<SparkTrafficCampaign[]>({
@@ -1342,12 +1343,16 @@ function ParametrageTab({ clientId, toolType }: { clientId: number; toolType: st
         const campaign = campaigns[0];
         loadCampaignForEditing(campaign);
       } else {
-        // No campaigns exist - show creation form directly
+        // No campaigns exist - show creation form directly with initial keywords
         setIsCreatingCampaign(true);
         setOpenSections(['project', 'traffic', 'urls', 'sources', 'devices', 'geo', 'events', 'advanced']);
+        // Pre-fill keywords from SEO action if available
+        if (initialKeywords) {
+          setKeywordsText(initialKeywords);
+        }
       }
     }
-  }, [loadingCampaigns, campaigns, isCreatingCampaign, editingCampaignId]);
+  }, [loadingCampaigns, campaigns, isCreatingCampaign, editingCampaignId, initialKeywords]);
 
   const onSubmitCampaign = form.handleSubmit((data) => {
     // Parse keywords from text area (one keyword per line)
