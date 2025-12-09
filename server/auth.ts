@@ -3,6 +3,9 @@ import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { Request, Response, NextFunction } from 'express';
 import session from 'express-session';
+import { db } from './db';
+import { users } from '@shared/schema';
+import { eq, or } from 'drizzle-orm';
 
 const scryptAsync = promisify(scrypt);
 
@@ -16,33 +19,7 @@ export interface AuthUser {
 }
 
 export class AuthService {
-  private demoUsers: Map<string, AuthUser & { password: string }>;
-
-  constructor() {
-    // Mode démonstration avec utilisateurs en mémoire
-    this.demoUsers = new Map();
-    
-    // Créer les utilisateurs de démonstration
-    this.demoUsers.set('admin', {
-      id: 'admin-user',
-      username: 'admin',
-      email: 'florian@com-see.com',
-      firstName: 'Florian',
-      lastName: 'Acar',
-      role: 'admin',
-      password: 'admin123'
-    });
-    
-    this.demoUsers.set('demo', {
-      id: 'demo-user',
-      username: 'demo',
-      email: 'demo@com-see.com',
-      firstName: 'Demo',
-      lastName: 'User',
-      role: 'collaborator',
-      password: 'demo123'
-    });
-  }
+  constructor() {}
 
   // Hacher un mot de passe
   async hashPassword(password: string): Promise<string> {
@@ -53,31 +30,62 @@ export class AuthService {
 
   // Vérifier un mot de passe
   async comparePasswords(supplied: string, stored: string): Promise<boolean> {
-    const [hashed, salt] = stored.split('.');
-    const hashedBuf = Buffer.from(hashed, 'hex');
-    const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-    return timingSafeEqual(hashedBuf, suppliedBuf);
+    try {
+      const [hashed, salt] = stored.split('.');
+      if (!hashed || !salt) return false;
+      const hashedBuf = Buffer.from(hashed, 'hex');
+      const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
+      return timingSafeEqual(hashedBuf, suppliedBuf);
+    } catch (error) {
+      console.error('Erreur de comparaison de mot de passe:', error);
+      return false;
+    }
   }
 
-  // Connexion utilisateur (mode démonstration)
-  async loginUser(username: string, password: string): Promise<AuthUser | null> {
+  // Connexion utilisateur (vérifie dans la base de données)
+  async loginUser(usernameOrEmail: string, password: string): Promise<AuthUser | null> {
     try {
-      const user = this.demoUsers.get(username);
+      // Chercher l'utilisateur par username ou email
+      const [user] = await db.select().from(users).where(
+        or(
+          eq(users.username, usernameOrEmail),
+          eq(users.email, usernameOrEmail)
+        )
+      );
       
-      if (!user || user.password !== password) {
+      if (!user) {
+        console.log('Utilisateur non trouvé:', usernameOrEmail);
         return null;
       }
 
-      // Retourner l'utilisateur sans le mot de passe
-      const { password: _, ...userData } = user;
-      return userData;
+      // Vérifier le mot de passe
+      if (!user.passwordHash) {
+        console.log('Pas de mot de passe configuré pour:', usernameOrEmail);
+        return null;
+      }
+
+      const isValid = await this.comparePasswords(password, user.passwordHash);
+      if (!isValid) {
+        console.log('Mot de passe invalide pour:', usernameOrEmail);
+        return null;
+      }
+
+      // Retourner l'utilisateur
+      return {
+        id: user.id,
+        username: (user.username || user.email) as string,
+        email: user.email as string,
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        role: user.role as 'admin' | 'collaborator' | 'client'
+      };
     } catch (error) {
       console.error('Erreur lors de la connexion:', error);
       return null;
     }
   }
 
-  // Créer un utilisateur (mode démonstration)
+  // Créer un utilisateur
   async createUser(userData: {
     username: string;
     email: string;
@@ -87,37 +95,61 @@ export class AuthService {
     role?: 'admin' | 'collaborator' | 'client';
   }): Promise<AuthUser | null> {
     try {
-      const newUser = {
-        id: `user-${Date.now()}`,
+      const passwordHash = await this.hashPassword(userData.password);
+      
+      const [newUser] = await db.insert(users).values({
+        id: `user-${Date.now()}-${randomBytes(4).toString('hex')}`,
         username: userData.username,
         email: userData.email,
-        firstName: userData.firstName || '',
-        lastName: userData.lastName || '',
-        role: userData.role || 'collaborator' as const,
-        password: userData.password
+        passwordHash,
+        firstName: userData.firstName || null,
+        lastName: userData.lastName || null,
+        role: userData.role || 'collaborator'
+      }).returning();
+      
+      return {
+        id: newUser.id,
+        username: (newUser.username || newUser.email) as string,
+        email: newUser.email as string,
+        firstName: newUser.firstName || '',
+        lastName: newUser.lastName || '',
+        role: newUser.role as 'admin' | 'collaborator' | 'client'
       };
-      
-      this.demoUsers.set(userData.username, newUser);
-      
-      // Retourner l'utilisateur sans le mot de passe
-      const { password: _, ...userResponse } = newUser;
-      return userResponse;
     } catch (error) {
       console.error('Erreur lors de la création d\'utilisateur:', error);
       return null;
     }
   }
 
-  // Récupérer un utilisateur par ID (mode démonstration)
+  // Mettre à jour le mot de passe d'un utilisateur
+  async setUserPassword(userId: string, password: string): Promise<boolean> {
+    try {
+      const passwordHash = await this.hashPassword(password);
+      await db.update(users)
+        .set({ passwordHash })
+        .where(eq(users.id, userId));
+      return true;
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du mot de passe:', error);
+      return false;
+    }
+  }
+
+  // Récupérer un utilisateur par ID
   async getUserById(id: string): Promise<AuthUser | null> {
     try {
-      for (const user of Array.from(this.demoUsers.values())) {
-        if (user.id === id) {
-          const { password: _, ...userData } = user;
-          return userData;
-        }
-      }
-      return null;
+      const [user] = await db.select().from(users).where(eq(users.id, id));
+      
+      if (!user) return null;
+
+      return {
+        id: user.id,
+        username: (user.username || user.email) as string,
+        email: user.email as string,
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        role: user.role as 'admin' | 'collaborator' | 'client'
+      };
     } catch (error) {
       console.error('Erreur lors de la récupération d\'utilisateur:', error);
       return null;
