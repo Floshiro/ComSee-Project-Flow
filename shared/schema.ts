@@ -62,6 +62,7 @@ export const projects = pgTable("projects", {
   ownerId: varchar("owner_id").notNull(),
   spaceId: integer("space_id").notNull(), // Appartient à un espace
   clientId: integer("client_id"), // Nouveau: assignation des projets aux clients
+  projectManagerId: varchar("project_manager_id"), // Chef de projet assigné
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
