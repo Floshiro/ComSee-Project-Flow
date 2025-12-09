@@ -76,27 +76,27 @@ const simulateDemoSession = conditionalAuth;
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication based on mode
   if (isDemoMode) {
-    console.log("Running in DEMO MODE - Using simulated authentication");
+    console.log("Running in DEMO MODE - Using individual authentication");
     // Configure sessions for demo mode
     app.use(session(sessionConfig));
     
-    // Global middleware to bypass auth for demo mode
+    // Auth routes (login, logout, etc.) for demo mode - MUST be before the auth middleware
+    app.use('/api/auth', authRoutes);
+    
+    // Global middleware to require authentication for all /api routes
+    // But allow users to login individually (no auto-login)
     app.use('/api', (req: any, res: any, next: any) => {
-      // Skip auth for public endpoints
-      const publicPaths = ['/api/login', '/api/callback', '/api/logout'];
+      // Skip auth for public endpoints (req.path is relative to mount point /api)
+      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
-      // Auto-login for demo mode
+      // If not authenticated, return 401
       if (!req.session.userId) {
-        req.session.userId = 'admin-user';
-        req.session.userRole = 'admin';
+        return res.status(401).json({ message: 'Non authentifié - Veuillez vous connecter' });
       }
       next();
     });
-    
-    // Auth routes (login, logout, etc.) for demo mode
-    app.use('/api/auth', authRoutes);
   } else {
     console.log("Running in PRODUCTION MODE - Using Replit Auth with Google/GitHub/Apple login");
     // Setup Replit Auth (handles session configuration internally)
