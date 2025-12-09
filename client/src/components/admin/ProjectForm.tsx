@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { insertProjectSchema, type InsertProject, type Project, type Space, type Client } from "@shared/schema";
+import { insertProjectSchema, type InsertProject, type Project, type Space, type Client, type User } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Form,
@@ -44,6 +44,10 @@ export function ProjectForm({ item, onClose, onSuccess }: ProjectFormProps) {
     queryKey: ["/api/clients"],
   });
 
+  const { data: teamMembers, isLoading: teamLoading } = useQuery<User[]>({
+    queryKey: ["/api/team/members"],
+  });
+
   const form = useForm<InsertProject>({
     resolver: zodResolver(insertProjectSchema),
     defaultValues: {
@@ -54,6 +58,7 @@ export function ProjectForm({ item, onClose, onSuccess }: ProjectFormProps) {
       ownerId: user?.id || "admin-user",
       spaceId: item?.spaceId || undefined,
       clientId: item?.clientId || undefined,
+      projectManagerId: item?.projectManagerId || undefined,
     },
   });
 
@@ -82,7 +87,7 @@ export function ProjectForm({ item, onClose, onSuccess }: ProjectFormProps) {
   });
 
   const onSubmit = (data: InsertProject) => {
-    if (spacesLoading || clientsLoading) {
+    if (spacesLoading || clientsLoading || teamLoading) {
       toast({
         title: "Chargement",
         description: "Veuillez patienter, chargement des données...",
@@ -222,6 +227,46 @@ export function ProjectForm({ item, onClose, onSuccess }: ProjectFormProps) {
           />
         </div>
 
+        <FormField
+          control={form.control}
+          name="projectManagerId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Chef de projet</FormLabel>
+              <Select
+                onValueChange={(value) => field.onChange(value === "none" ? undefined : value)}
+                defaultValue={field.value || "none"}
+              >
+                <FormControl>
+                  <SelectTrigger data-testid="select-project-manager">
+                    <SelectValue placeholder="Sélectionner un chef de projet" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none" data-testid="option-manager-none">
+                    Aucun chef de projet
+                  </SelectItem>
+                  {teamMembers?.map((member) => (
+                    <SelectItem
+                      key={member.id}
+                      value={member.id}
+                      data-testid={`option-manager-${member.id}`}
+                    >
+                      {member.firstName && member.lastName
+                        ? `${member.firstName} ${member.lastName}`
+                        : member.username}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                Le chef de projet sera responsable de la gestion du projet
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
@@ -270,10 +315,10 @@ export function ProjectForm({ item, onClose, onSuccess }: ProjectFormProps) {
           </Button>
           <Button
             type="submit"
-            disabled={mutation.isPending || spacesLoading || clientsLoading}
+            disabled={mutation.isPending || spacesLoading || clientsLoading || teamLoading}
             data-testid="button-submit-project"
           >
-            {spacesLoading || clientsLoading
+            {spacesLoading || clientsLoading || teamLoading
               ? "Chargement..."
               : mutation.isPending
               ? "Enregistrement..."
