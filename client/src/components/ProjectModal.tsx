@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { X, Plus } from "lucide-react";
-import type { Project, InsertProject, Space } from "@shared/schema";
+import type { Project, InsertProject, Space, User } from "@shared/schema";
 
 interface ProjectModalProps {
   isOpen: boolean;
@@ -32,7 +32,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     color: "#3B82F6",
     spaceId: "",
     clientId: "",
-    templateId: ""
+    templateId: "",
+    projectManagerId: ""
   });
 
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
@@ -59,6 +60,11 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
     enabled: !project, // Seulement lors de la création, pas de l'édition
   });
 
+  // Récupérer les membres de l'équipe pour la sélection du chef de projet
+  const { data: teamMembers = [] } = useQuery<User[]>({
+    queryKey: ["/api/team/members"],
+  });
+
   // Mise à jour du formulaire quand le modal s'ouvre ou que le projet change
   useEffect(() => {
     if (isOpen) {
@@ -72,7 +78,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
           color: project.color || "#3B82F6",
           spaceId: project.spaceId?.toString() || "",
           clientId: project.clientId?.toString() || "",
-          templateId: ""
+          templateId: "",
+          projectManagerId: project.projectManagerId || ""
         });
       } else if (spaceId) {
         // Mode création avec spaceId pré-sélectionné
@@ -84,7 +91,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
           color: "#3B82F6",
           spaceId: spaceId.toString(),
           clientId: "",
-          templateId: ""
+          templateId: "",
+          projectManagerId: ""
         });
       } else {
         // Mode création sans pré-sélection
@@ -96,7 +104,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
           color: "#3B82F6",
           spaceId: "",
           clientId: "",
-          templateId: ""
+          templateId: "",
+          projectManagerId: ""
         });
       }
     }
@@ -183,7 +192,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         color: "#3B82F6",
         spaceId: spaceId?.toString() || "",
         clientId: "",
-        templateId: ""
+        templateId: "",
+        projectManagerId: ""
       });
       onClose();
       toast({
@@ -252,7 +262,8 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         color: "#3B82F6",
         spaceId: spaceId?.toString() || "",
         clientId: "",
-        templateId: ""
+        templateId: "",
+        projectManagerId: ""
       });
       setSelectedTemplate(null);
       onClose();
@@ -303,6 +314,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         color: formData.color,
         spaceId: Number(formData.spaceId),
         clientId: formData.clientId ? Number(formData.clientId) : undefined,
+        projectManagerId: formData.projectManagerId || undefined,
         ownerId: "demo-user",
       };
       updateProjectMutation.mutate({ id: formData.id, projectData });
@@ -323,6 +335,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         color: formData.color,
         spaceId: Number(formData.spaceId),
         clientId: formData.clientId ? Number(formData.clientId) : undefined,
+        projectManagerId: formData.projectManagerId || undefined,
         ownerId: "demo-user",
       };
       createProjectMutation.mutate(projectData);
@@ -582,6 +595,31 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
                 </Button>
               </div>
             )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="projectManager">Chef de projet</Label>
+            <Select 
+              value={formData.projectManagerId} 
+              onValueChange={(value) => handleChange("projectManagerId", value === "none" ? "" : value)}
+            >
+              <SelectTrigger data-testid="select-project-manager">
+                <SelectValue placeholder="Sélectionnez un chef de projet" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Aucun chef de projet</SelectItem>
+                {teamMembers.map((member) => (
+                  <SelectItem key={member.id} value={member.id} data-testid={`option-manager-${member.id}`}>
+                    {member.firstName && member.lastName
+                      ? `${member.firstName} ${member.lastName}`
+                      : member.username || member.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-sm text-muted-foreground">
+              Le chef de projet sera responsable de la gestion du projet
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
