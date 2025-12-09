@@ -62,7 +62,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
 
   // Récupérer les membres de l'équipe pour la sélection du chef de projet
   const { data: teamMembers = [] } = useQuery<User[]>({
-    queryKey: ["/api/team/members"],
+    queryKey: ["/api/team/users"],
   });
 
   // Mise à jour du formulaire quand le modal s'ouvre ou que le projet change
