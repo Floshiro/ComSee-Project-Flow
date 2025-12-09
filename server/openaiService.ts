@@ -66,14 +66,16 @@ export class OpenAIService {
         messages: [
           {
             role: "system",
-            content: `Tu es un expert SEO. Tu génères des idées d'articles UNIQUEMENT basées sur les informations fournies dans le contexte client.
+            content: `Tu es un expert SEO. Tu génères des idées d'articles STRICTEMENT basées sur le CONTEXTE CLIENT fourni.
 
-RÈGLES STRICTES:
-1. N'utilise QUE les informations du contexte fourni (entreprise, secteur, services, expertise, chiffres clés)
-2. N'invente PAS d'informations non présentes dans le contexte
-3. Si un sujet spécifique est mentionné, la PREMIÈRE idée DOIT l'utiliser comme titre principal
-4. Respecte le ton demandé dans le contexte (vouvoiement, tutoiement, etc.)
-5. Intègre les mots-clés secondaires mentionnés dans le contexte
+RÈGLES ABSOLUES - À SUIVRE SCRUPULEUSEMENT:
+1. Le CONTEXTE CLIENT ci-dessous est ta SEULE source d'information - utilise-le INTÉGRALEMENT
+2. N'invente JAMAIS d'informations non présentes dans le contexte
+3. Reprends les termes exacts, le vocabulaire, et les expressions utilisés dans le contexte
+4. Si un sujet spécifique est mentionné dans le contexte, la PREMIÈRE idée DOIT l'utiliser comme titre principal
+5. Respecte le ton demandé dans le contexte (vouvoiement, tutoiement, formel, etc.)
+6. Intègre les mots-clés secondaires mentionnés dans le contexte
+7. Mets en avant les services, expertises et avantages décrits dans le contexte
 
 Format JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [...] }] }`
           },
@@ -81,7 +83,7 @@ Format JSON: { "ideas": [{ "title": "...", "outline": "...", "targetKeywords": [
             role: "user",
             content: `Génère ${numberOfIdeas} idées d'articles SEO pour le mot-clé principal "${keyword}".
 
-${clientContext ? `CONTEXTE CLIENT (utilise UNIQUEMENT ces informations):\n${clientContext}\n` : 'Aucun contexte fourni.'}
+${clientContext ? `=== CONTEXTE CLIENT (OBLIGATOIRE - utilise SCRUPULEUSEMENT ces informations) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : 'ATTENTION: Aucun contexte client fourni - génère des idées génériques.'}
 ${extractedSubject ? `\nSUJET OBLIGATOIRE POUR LA PREMIÈRE IDÉE: "${extractedSubject}"` : ''}
 
 Pour chaque idée:
@@ -112,14 +114,16 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles UNIQUEMENT basés sur les informations du contexte client fourni.
+            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles STRICTEMENT basés sur le CONTEXTE CLIENT fourni.
 
-RÈGLES STRICTES:
-1. N'utilise QUE les informations du contexte (entreprise, services, expertise, chiffres clés, avantages)
-2. N'invente AUCUNE information non présente dans le contexte
-3. Respecte le ton demandé (vouvoiement/tutoiement)
-4. Mets en avant les points forts mentionnés dans le contexte
-5. Intègre naturellement les mots-clés secondaires du contexte
+RÈGLES ABSOLUES - À SUIVRE SCRUPULEUSEMENT:
+1. Le CONTEXTE CLIENT est ta SEULE source d'information - utilise-le INTÉGRALEMENT
+2. N'invente JAMAIS d'informations non présentes dans le contexte (chiffres, dates, certifications, etc.)
+3. Reprends les termes exacts, le vocabulaire métier, et les expressions du contexte
+4. Respecte STRICTEMENT le ton demandé (vouvoiement/tutoiement, formel/informel)
+5. Mets en avant les points forts, services et expertises mentionnés dans le contexte
+6. Intègre naturellement les mots-clés et expressions-clés du contexte
+7. Cite les avantages concurrentiels et arguments de vente du contexte
 
 Format JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
           },
@@ -127,7 +131,7 @@ Format JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "co
             role: "user",
             content: `Rédige un article SEO complet (1200-1500 mots).
 
-${clientContext ? `CONTEXTE CLIENT (base-toi UNIQUEMENT sur ces informations):\n${clientContext}\n` : ''}
+${clientContext ? `=== CONTEXTE CLIENT (OBLIGATOIRE - utilise SCRUPULEUSEMENT ces informations) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : 'ATTENTION: Aucun contexte client fourni.'}
 
 ARTICLE À RÉDIGER:
 - Titre: ${title}
@@ -207,14 +211,16 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu génères des articles structurés UNIQUEMENT basés sur les informations du contexte client fourni.
+            content: `Tu es un rédacteur SEO expert. Tu génères des articles structurés STRICTEMENT basés sur le CONTEXTE CLIENT fourni.
 
-RÈGLES STRICTES:
-1. N'utilise QUE les informations du contexte client (entreprise, services, expertise, chiffres clés)
-2. N'invente AUCUNE information non présente dans le contexte
-3. Respecte le ton demandé (vouvoiement/tutoiement)
-4. Chaque champ titre doit avoir un contenu DIFFÉRENT et PERTINENT à sa section
-5. Mets en avant les points forts mentionnés dans le contexte
+RÈGLES ABSOLUES - À SUIVRE SCRUPULEUSEMENT:
+1. Le CONTEXTE CLIENT est ta SEULE source d'information - utilise-le INTÉGRALEMENT
+2. N'invente JAMAIS d'informations non présentes dans le contexte (chiffres, dates, certifications, etc.)
+3. Reprends les termes exacts, le vocabulaire métier, et les expressions du contexte
+4. Respecte STRICTEMENT le ton demandé (vouvoiement/tutoiement, formel/informel)
+5. Chaque champ titre doit avoir un contenu DIFFÉRENT et PERTINENT à sa section
+6. Mets en avant les points forts, services et expertises mentionnés dans le contexte
+7. Cite les avantages concurrentiels et arguments de vente du contexte
 
 Génère une réponse JSON avec:
 1. "title": Titre principal de l'article (H1)
@@ -228,7 +234,7 @@ Génère une réponse JSON avec:
             role: "user",
             content: `Génère un article SEO complet (1200-1500 mots total) avec du contenu pour chaque champ ACF.
 
-${clientContext ? `CONTEXTE CLIENT (base-toi UNIQUEMENT sur ces informations):\n${clientContext}\n` : ''}
+${clientContext ? `=== CONTEXTE CLIENT (OBLIGATOIRE - utilise SCRUPULEUSEMENT ces informations) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : 'ATTENTION: Aucun contexte client fourni.'}
 
 ARTICLE À RÉDIGER:
 - Sujet: ${title}
