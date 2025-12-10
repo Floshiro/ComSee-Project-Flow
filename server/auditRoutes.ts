@@ -136,15 +136,25 @@ router.get("/:id", async (req, res) => {
 router.patch("/result/:resultId", async (req, res) => {
   try {
     const resultId = parseInt(req.params.resultId);
-    const { contentType } = req.body;
+    const { contentType, contentTags } = req.body;
 
-    if (!contentType) {
-      return res.status(400).json({ error: "Le type de contenu est requis" });
+    const updateData: { contentType?: string; contentTags?: string[] } = {};
+    
+    if (contentType !== undefined) {
+      updateData.contentType = contentType;
+    }
+    
+    if (contentTags !== undefined) {
+      updateData.contentTags = contentTags;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({ error: "Aucune donnée à mettre à jour" });
     }
 
     await db
       .update(serpResults)
-      .set({ contentType })
+      .set(updateData)
       .where(eq(serpResults.id, resultId));
 
     res.json({ success: true });

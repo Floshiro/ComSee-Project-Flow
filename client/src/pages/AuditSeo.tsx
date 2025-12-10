@@ -41,6 +41,21 @@ const contentTypeLabels: Record<string, { label: string; color: string }> = {
   unknown: { label: "Inconnu", color: "bg-gray-100 text-gray-500" },
 };
 
+const contentTagOptions: Record<string, { label: string; color: string }> = {
+  faq: { label: "FAQ", color: "bg-amber-100 text-amber-800" },
+  maps: { label: "Maps", color: "bg-red-100 text-red-800" },
+  gallery: { label: "Galerie", color: "bg-violet-100 text-violet-800" },
+  video: { label: "Vidéo", color: "bg-rose-100 text-rose-800" },
+  table: { label: "Tableau", color: "bg-emerald-100 text-emerald-800" },
+  list: { label: "Listes", color: "bg-teal-100 text-teal-800" },
+  reviews: { label: "Avis", color: "bg-yellow-100 text-yellow-800" },
+  prices: { label: "Tarifs", color: "bg-lime-100 text-lime-800" },
+  form: { label: "Formulaire", color: "bg-sky-100 text-sky-800" },
+  cta: { label: "CTA", color: "bg-fuchsia-100 text-fuchsia-800" },
+  testimonials: { label: "Témoignages", color: "bg-orange-100 text-orange-800" },
+  infographic: { label: "Infographie", color: "bg-indigo-100 text-indigo-800" },
+};
+
 export default function AuditSeo() {
   const { toast } = useToast();
   const [keyword, setKeyword] = useState("");
@@ -93,18 +108,25 @@ export default function AuditSeo() {
     },
   });
 
-  const updateContentTypeMutation = useMutation({
-    mutationFn: async ({ resultId, contentType }: { resultId: number; contentType: string }) => {
-      await apiRequest("PATCH", `/api/audit/result/${resultId}`, { contentType });
+  const updateResultMutation = useMutation({
+    mutationFn: async ({ resultId, contentType, contentTags }: { resultId: number; contentType?: string; contentTags?: string[] }) => {
+      await apiRequest("PATCH", `/api/audit/result/${resultId}`, { contentType, contentTags });
     },
     onSuccess: () => {
-      toast({ title: "Type de contenu mis à jour" });
       queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
     },
     onError: (error: Error) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
     },
   });
+
+  const toggleContentTag = (resultId: number, currentTags: string[] | null, tag: string) => {
+    const tags = currentTags || [];
+    const newTags = tags.includes(tag) 
+      ? tags.filter(t => t !== tag)
+      : [...tags, tag];
+    updateResultMutation.mutate({ resultId, contentTags: newTags });
+  };
 
   useEffect(() => {
     if ((selectedAudit?.status === "completed" || selectedAudit?.status === "failed") && pollingAuditId === selectedAuditId) {
@@ -383,7 +405,7 @@ export default function AuditSeo() {
                               <Select
                                 value={result.contentType || "unknown"}
                                 onValueChange={(value) => 
-                                  updateContentTypeMutation.mutate({ resultId: result.id, contentType: value })
+                                  updateResultMutation.mutate({ resultId: result.id, contentType: value })
                                 }
                               >
                                 <SelectTrigger className="h-7 w-[160px] text-xs">
@@ -416,6 +438,22 @@ export default function AuditSeo() {
                             {result.snippet}
                           </p>
                         )}
+
+                        <div className="flex flex-wrap gap-1 pt-2 border-t">
+                          {Object.entries(contentTagOptions).map(([key, { label, color }]) => {
+                            const isSelected = (result.contentTags || []).includes(key);
+                            return (
+                              <Badge
+                                key={key}
+                                variant={isSelected ? "default" : "outline"}
+                                className={`text-xs cursor-pointer transition-all ${isSelected ? color : "hover:bg-muted"}`}
+                                onClick={() => toggleContentTag(result.id, result.contentTags, key)}
+                              >
+                                {label}
+                              </Badge>
+                            );
+                          })}
+                        </div>
                       </div>
                     ))}
                   </div>

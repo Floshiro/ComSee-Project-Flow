@@ -1370,6 +1370,7 @@ export const serpResults = pgTable("serp_results", {
   snippet: text("snippet"), // Google snippet
   domain: varchar("domain"), // Extracted domain
   contentType: varchar("content_type"), // blog, product, landing, service, homepage, etc.
+  contentTags: text("content_tags").array(), // Multiple content tags: FAQ, Maps, Gallery, Video, etc.
   wordCount: integer("word_count"),
   h1Count: integer("h1_count"),
   h2Count: integer("h2_count"),
