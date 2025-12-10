@@ -130,6 +130,19 @@ export default function AuditSeo() {
     updateResultMutation.mutate({ resultId, contentTags: newTags });
   };
 
+  const deleteResultMutation = useMutation({
+    mutationFn: async (resultId: number) => {
+      await apiRequest("DELETE", `/api/audit/result/${resultId}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Résultat supprimé" });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
   useEffect(() => {
     if ((selectedAudit?.status === "completed" || selectedAudit?.status === "failed") && pollingAuditId === selectedAuditId) {
       setPollingAuditId(null);
@@ -433,6 +446,16 @@ export default function AuditSeo() {
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={() => deleteResultMutation.mutate(result.id)}
+                            disabled={deleteResultMutation.isPending}
+                            data-testid={`delete-result-${result.rank}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
 
                         {result.snippet && (

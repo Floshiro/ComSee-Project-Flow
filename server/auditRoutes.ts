@@ -164,6 +164,17 @@ router.patch("/result/:resultId", async (req, res) => {
   }
 });
 
+router.delete("/result/:resultId", async (req, res) => {
+  try {
+    const resultId = parseInt(req.params.resultId);
+    await db.delete(serpResults).where(eq(serpResults.id, resultId));
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting result:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression du résultat" });
+  }
+});
+
 router.delete("/:id", async (req, res) => {
   try {
     const auditId = parseInt(req.params.id);
