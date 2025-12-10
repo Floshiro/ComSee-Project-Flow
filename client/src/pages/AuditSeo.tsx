@@ -61,8 +61,22 @@ const contentTagOptions: Record<string, { label: string; color: string }> = {
 export default function AuditSeo() {
   const { toast } = useToast();
   const [keyword, setKeyword] = useState("");
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const [pollingAuditId, setPollingAuditId] = useState<number | null>(null);
+
+  const { data: clients } = useQuery<{ id: number; name: string }[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: projects } = useQuery<{ id: number; name: string; clientId?: number }[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  const filteredProjects = selectedClientId 
+    ? projects?.filter(p => p.clientId === selectedClientId)
+    : projects;
 
   const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
     queryKey: ["/api/audit/list"],
@@ -84,8 +98,8 @@ export default function AuditSeo() {
   });
 
   const runAuditMutation = useMutation({
-    mutationFn: async (kw: string) => {
-      const response = await apiRequest("POST", "/api/audit/run", { keyword: kw });
+    mutationFn: async ({ keyword, clientId, projectId }: { keyword: string; clientId?: number | null; projectId?: number | null }) => {
+      const response = await apiRequest("POST", "/api/audit/run", { keyword, clientId, projectId });
       return await response.json();
     },
     onSuccess: (data) => {
@@ -155,7 +169,11 @@ export default function AuditSeo() {
       toast({ title: "Erreur", description: "Entrez un mot-clé", variant: "destructive" });
       return;
     }
-    runAuditMutation.mutate(keyword.trim());
+    runAuditMutation.mutate({ 
+      keyword: keyword.trim(), 
+      clientId: selectedClientId, 
+      projectId: selectedProjectId 
+    });
   };
 
   const insights = selectedAudit?.summaryInsights as {
@@ -186,6 +204,47 @@ export default function AuditSeo() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Client (optionnel)</Label>
+                  <Select
+                    value={selectedClientId?.toString() || "none"}
+                    onValueChange={(value) => {
+                      setSelectedClientId(value === "none" ? null : parseInt(value));
+                      setSelectedProjectId(null);
+                    }}
+                  >
+                    <SelectTrigger data-testid="select-audit-client">
+                      <SelectValue placeholder="Sélectionner un client" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Aucun client</SelectItem>
+                      {clients?.map((client) => (
+                        <SelectItem key={client.id} value={client.id.toString()}>
+                          {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Projet (optionnel)</Label>
+                  <Select
+                    value={selectedProjectId?.toString() || "none"}
+                    onValueChange={(value) => setSelectedProjectId(value === "none" ? null : parseInt(value))}
+                  >
+                    <SelectTrigger data-testid="select-audit-project">
+                      <SelectValue placeholder="Sélectionner un projet" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Aucun projet</SelectItem>
+                      {filteredProjects?.map((project) => (
+                        <SelectItem key={project.id} value={project.id.toString()}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="keyword">Mot-clé</Label>
                   <Input
@@ -329,7 +388,11 @@ export default function AuditSeo() {
                     Une erreur s'est produite lors de l'analyse. Vérifiez que la clé API Serper est configurée.
                   </p>
                 </div>
-                <Button onClick={() => runAuditMutation.mutate(selectedAudit.keyword)}>
+                <Button onClick={() => runAuditMutation.mutate({ 
+                  keyword: selectedAudit.keyword, 
+                  clientId: selectedAudit.clientId, 
+                  projectId: selectedAudit.projectId 
+                })}>
                   <RefreshCw className="h-4 w-4 mr-2" />
                   Réessayer
                 </Button>

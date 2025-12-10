@@ -8,7 +8,7 @@ const router = Router();
 
 router.post("/run", async (req, res) => {
   try {
-    const { keyword, clientId } = req.body;
+    const { keyword, clientId, projectId } = req.body;
 
     if (!keyword || typeof keyword !== "string" || keyword.trim().length === 0) {
       return res.status(400).json({ error: "Le mot-clé est requis" });
@@ -22,6 +22,7 @@ router.post("/run", async (req, res) => {
       .values({
         keyword: keyword.trim(),
         clientId: clientId || null,
+        projectId: projectId || null,
         status: "processing",
         createdBy: userId,
       })

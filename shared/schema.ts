@@ -1350,6 +1350,7 @@ export type TaskDisplayPreferences = typeof taskDisplayPreferences.$inferSelect;
 export const seoAudits = pgTable("seo_audits", {
   id: serial("id").primaryKey(),
   clientId: integer("client_id"), // Optional: link to specific client
+  projectId: integer("project_id"), // Optional: link to specific project
   keyword: varchar("keyword").notNull(), // The keyword being audited
   status: varchar("status").notNull().default("pending"), // pending, processing, completed, failed
   totalResults: integer("total_results").default(0),
