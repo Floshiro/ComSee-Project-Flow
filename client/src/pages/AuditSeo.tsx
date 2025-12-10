@@ -562,6 +562,51 @@ export default function AuditSeo() {
                 </CardContent>
               </Card>
 
+              {insights && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5" />
+                      Insights pour "{selectedAudit.keyword}"
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{insights.averageWordCount || 0}</p>
+                        <p className="text-xs text-muted-foreground">Mots en moyenne</p>
+                      </div>
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{insights.averageH2Count || 0}</p>
+                        <p className="text-xs text-muted-foreground">H2 en moyenne</p>
+                      </div>
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{selectedAudit.totalResults}</p>
+                        <p className="text-xs text-muted-foreground">Pages analysées</p>
+                      </div>
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{insights.dominantContentTypes?.[0]?.type || "-"}</p>
+                        <p className="text-xs text-muted-foreground">Type dominant</p>
+                      </div>
+                    </div>
+
+                    {insights.recommendations && insights.recommendations.length > 0 && (
+                      <div>
+                        <p className="text-sm font-medium mb-2">Recommandations:</p>
+                        <ul className="space-y-1">
+                          {insights.recommendations.map((rec, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                              {rec}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
