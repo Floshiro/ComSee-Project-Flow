@@ -93,7 +93,7 @@ export default function WireframeBuilder() {
   });
 
   const { data: seoAudits } = useQuery<SeoAudit[]>({
-    queryKey: ["/api/seo-audits"],
+    queryKey: ["/api/audit/list"],
   });
 
   const { data: clients } = useQuery<Client[]>({
