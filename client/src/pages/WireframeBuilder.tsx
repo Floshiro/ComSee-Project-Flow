@@ -320,10 +320,11 @@ export default function WireframeBuilder() {
           }} 
         />
         <span 
-          className="text-xs opacity-60 truncate px-1"
+          className="truncate px-1"
           style={{ 
             color: element.textColor || "#1f2937",
-            fontSize: Math.min(element.fontSize || 12, element.height > 50 ? 14 : 10),
+            fontSize: element.fontSize || 14,
+            fontWeight: element.fontWeight || "normal",
             maxWidth: element.width - 8
           }}
         >
@@ -662,6 +663,37 @@ export default function WireframeBuilder() {
                       value={selectedElement.borderRadius || 4}
                       onChange={(e) => handlePropertyChange("borderRadius", parseInt(e.target.value))}
                       className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <Label>Taille du texte (px)</Label>
+                  <Input
+                    type="number"
+                    value={selectedElement.fontSize || 14}
+                    onChange={(e) => handlePropertyChange("fontSize", parseInt(e.target.value))}
+                    className="mt-1"
+                    min={8}
+                    max={72}
+                  />
+                </div>
+
+                <div>
+                  <Label>Couleur du texte</Label>
+                  <div className="flex gap-2 mt-1">
+                    <Input
+                      type="color"
+                      value={selectedElement.textColor || "#1f2937"}
+                      onChange={(e) => handlePropertyChange("textColor", e.target.value)}
+                      className="w-12 h-8 p-1"
+                    />
+                    <Input
+                      value={selectedElement.textColor || "#1f2937"}
+                      onChange={(e) => handlePropertyChange("textColor", e.target.value)}
+                      className="flex-1"
                     />
                   </div>
                 </div>
