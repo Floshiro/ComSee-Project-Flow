@@ -157,6 +157,20 @@ export default function AuditSeo() {
     },
   });
 
+  const updateAuditMutation = useMutation({
+    mutationFn: async ({ auditId, clientId, projectId }: { auditId: number; clientId?: number | null; projectId?: number | null }) => {
+      await apiRequest("PATCH", `/api/audit/${auditId}`, { clientId, projectId });
+    },
+    onSuccess: () => {
+      toast({ title: "Audit mis à jour" });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit/list"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
   useEffect(() => {
     if ((selectedAudit?.status === "completed" || selectedAudit?.status === "failed") && pollingAuditId === selectedAuditId) {
       setPollingAuditId(null);
@@ -400,6 +414,70 @@ export default function AuditSeo() {
             </Card>
           ) : selectedAudit?.status === "completed" ? (
             <>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg">Attribution</CardTitle>
+                  <CardDescription>Attribuer cet audit à un client et/ou projet</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Client</Label>
+                      <Select
+                        value={selectedAudit.clientId?.toString() || "none"}
+                        onValueChange={(value) => {
+                          const newClientId = value === "none" ? null : parseInt(value);
+                          updateAuditMutation.mutate({ 
+                            auditId: selectedAudit.id, 
+                            clientId: newClientId,
+                            projectId: newClientId !== selectedAudit.clientId ? null : selectedAudit.projectId
+                          });
+                        }}
+                      >
+                        <SelectTrigger data-testid="select-edit-audit-client">
+                          <SelectValue placeholder="Sélectionner un client" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">Aucun client</SelectItem>
+                          {clients?.map((client) => (
+                            <SelectItem key={client.id} value={client.id.toString()}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Projet</Label>
+                      <Select
+                        value={selectedAudit.projectId?.toString() || "none"}
+                        onValueChange={(value) => {
+                          updateAuditMutation.mutate({ 
+                            auditId: selectedAudit.id, 
+                            projectId: value === "none" ? null : parseInt(value)
+                          });
+                        }}
+                      >
+                        <SelectTrigger data-testid="select-edit-audit-project">
+                          <SelectValue placeholder="Sélectionner un projet" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">Aucun projet</SelectItem>
+                          {(selectedAudit.clientId 
+                            ? projects?.filter(p => p.clientId === selectedAudit.clientId)
+                            : projects
+                          )?.map((project) => (
+                            <SelectItem key={project.id} value={project.id.toString()}>
+                              {project.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               {insights && (
                 <Card>
                   <CardHeader className="pb-3">

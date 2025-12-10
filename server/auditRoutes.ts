@@ -165,6 +165,26 @@ router.patch("/result/:resultId", async (req, res) => {
   }
 });
 
+router.patch("/:id", async (req, res) => {
+  try {
+    const auditId = parseInt(req.params.id);
+    const { clientId, projectId } = req.body;
+
+    await db
+      .update(seoAudits)
+      .set({ 
+        clientId: clientId !== undefined ? clientId : undefined, 
+        projectId: projectId !== undefined ? projectId : undefined 
+      })
+      .where(eq(seoAudits.id, auditId));
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error updating audit:", error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour de l'audit" });
+  }
+});
+
 router.delete("/result/:resultId", async (req, res) => {
   try {
     const resultId = parseInt(req.params.resultId);
