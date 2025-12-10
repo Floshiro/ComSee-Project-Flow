@@ -1429,6 +1429,7 @@ export const wireframes = pgTable("wireframes", {
   description: text("description"),
   projectId: integer("project_id"), // Optional link to project
   clientId: integer("client_id"), // Optional link to client
+  seoAuditId: integer("seo_audit_id"), // Link to SEO content audit
   width: integer("width").notNull().default(1200),
   height: integer("height").notNull().default(800),
   backgroundColor: varchar("background_color").default("#ffffff"),

@@ -10,7 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import type { SeoAudit, Client } from "@shared/schema";
 import {
   Plus, Save, Download, Undo, Redo, Trash2, Copy, 
   Move, Square, Type, Image, MousePointer, 
@@ -88,6 +90,25 @@ export default function WireframeBuilder() {
   const { data: wireframe, isLoading } = useQuery<WireframeWithPages>({
     queryKey: [`/api/wireframes/${wireframeId}`],
     enabled: !!wireframeId,
+  });
+
+  const { data: seoAudits } = useQuery<SeoAudit[]>({
+    queryKey: ["/api/seo-audits"],
+  });
+
+  const { data: clients } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const updateWireframeMutation = useMutation({
+    mutationFn: async (data: Partial<Wireframe>) => {
+      const res = await apiRequest("PATCH", `/api/wireframes/${wireframeId}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes"] });
+    },
   });
 
   useEffect(() => {
@@ -535,6 +556,45 @@ export default function WireframeBuilder() {
                 ))}
               </TabsContent>
             </Tabs>
+          </div>
+          
+          <Separator />
+
+          <div className="p-4">
+            <h3 className="font-semibold mb-3">Lien audit SEO</h3>
+            <Select
+              value={wireframe?.seoAuditId?.toString() || "none"}
+              onValueChange={(value) => {
+                const auditId = value === "none" ? null : parseInt(value);
+                updateWireframeMutation.mutate({ seoAuditId: auditId });
+              }}
+            >
+              <SelectTrigger className="w-full" data-testid="select-seo-audit">
+                <SelectValue placeholder="Sélectionner un audit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Aucun audit</SelectItem>
+                {seoAudits?.map((audit) => {
+                  const client = clients?.find(c => c.id === audit.clientId);
+                  return (
+                    <SelectItem key={audit.id} value={audit.id.toString()}>
+                      {audit.keyword} {client ? `(${client.name})` : ""}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+            {wireframe?.seoAuditId && (
+              <div className="mt-2 text-xs text-muted-foreground">
+                {(() => {
+                  const audit = seoAudits?.find(a => a.id === wireframe.seoAuditId);
+                  const client = clients?.find(c => c.id === audit?.clientId);
+                  return audit ? (
+                    <span>Client: {client?.name || "N/A"}</span>
+                  ) : null;
+                })()}
+              </div>
+            )}
           </div>
           
           <Separator />

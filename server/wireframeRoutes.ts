@@ -59,7 +59,7 @@ router.post("/wireframes", async (req, res) => {
       return res.status(400).json({ error: "Invalid data", details: validationResult.error.errors });
     }
 
-    const { name, description, projectId, clientId, width, height, backgroundColor } = validationResult.data;
+    const { name, description, projectId, clientId, seoAuditId, width, height, backgroundColor } = validationResult.data;
     const userId = (req as any).user?.id || (req as any).session?.userId || "demo";
 
     const [newWireframe] = await db.insert(wireframes).values({
@@ -67,6 +67,7 @@ router.post("/wireframes", async (req, res) => {
       description,
       projectId,
       clientId,
+      seoAuditId,
       width: width || 1200,
       height: height || 800,
       backgroundColor: backgroundColor || "#ffffff",
