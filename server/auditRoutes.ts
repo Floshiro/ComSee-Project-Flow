@@ -133,6 +133,27 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+router.patch("/result/:resultId", async (req, res) => {
+  try {
+    const resultId = parseInt(req.params.resultId);
+    const { contentType } = req.body;
+
+    if (!contentType) {
+      return res.status(400).json({ error: "Le type de contenu est requis" });
+    }
+
+    await db
+      .update(serpResults)
+      .set({ contentType })
+      .where(eq(serpResults.id, resultId));
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error updating result:", error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour" });
+  }
+});
+
 router.delete("/:id", async (req, res) => {
   try {
     const auditId = parseInt(req.params.id);

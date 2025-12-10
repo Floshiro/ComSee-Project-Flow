@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Search, 
   Loader2, 
@@ -16,7 +17,8 @@ import {
   CheckCircle,
   AlertCircle,
   RefreshCw,
-  Trash2
+  Trash2,
+  Edit2
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -88,6 +90,19 @@ export default function AuditSeo() {
       toast({ title: "Audit supprimé" });
       if (selectedAuditId) setSelectedAuditId(null);
       queryClient.invalidateQueries({ queryKey: ["/api/audit/list"] });
+    },
+  });
+
+  const updateContentTypeMutation = useMutation({
+    mutationFn: async ({ resultId, contentType }: { resultId: number; contentType: string }) => {
+      await apiRequest("PATCH", `/api/audit/result/${resultId}`, { contentType });
+    },
+    onSuccess: () => {
+      toast({ title: "Type de contenu mis à jour" });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
     },
   });
 
@@ -361,13 +376,27 @@ export default function AuditSeo() {
                       >
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-2">
                               <Badge variant="outline" className="text-xs">
                                 #{result.rank}
                               </Badge>
-                              <Badge className={contentTypeLabels[result.contentType || "unknown"]?.color || "bg-gray-100"}>
-                                {contentTypeLabels[result.contentType || "unknown"]?.label || result.contentType}
-                              </Badge>
+                              <Select
+                                value={result.contentType || "unknown"}
+                                onValueChange={(value) => 
+                                  updateContentTypeMutation.mutate({ resultId: result.id, contentType: value })
+                                }
+                              >
+                                <SelectTrigger className="h-7 w-[160px] text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {Object.entries(contentTypeLabels).map(([key, { label }]) => (
+                                    <SelectItem key={key} value={key} className="text-xs">
+                                      {label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </div>
                             <h4 className="font-medium text-sm line-clamp-2">{result.title}</h4>
                             <a 
