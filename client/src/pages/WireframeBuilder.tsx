@@ -86,7 +86,7 @@ export default function WireframeBuilder() {
   });
 
   const { data: wireframe, isLoading } = useQuery<WireframeWithPages>({
-    queryKey: ["/api/wireframes", wireframeId],
+    queryKey: [`/api/wireframes/${wireframeId}`],
     enabled: !!wireframeId,
   });
 
@@ -116,19 +116,26 @@ export default function WireframeBuilder() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/wireframes", wireframeId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
     },
   });
 
   const createElementMutation = useMutation({
     mutationFn: async (data: Partial<WireframeElement>) => {
+      console.log("Mutation: Creating element with pageId:", currentPageId, "data:", data);
       const res = await apiRequest("POST", `/api/wireframe-pages/${currentPageId}/elements`, data);
       return res.json();
     },
     onSuccess: (newElement: WireframeElement) => {
+      console.log("Mutation: Element created successfully:", newElement);
       setElements(prev => [...prev, newElement]);
       setSelectedElementId(newElement.id);
-      queryClient.invalidateQueries({ queryKey: ["/api/wireframes", wireframeId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
+      toast({ title: "Élément ajouté" });
+    },
+    onError: (error: any) => {
+      console.error("Mutation: Error creating element:", error);
+      toast({ title: "Erreur", description: error.message || "Impossible de créer l'élément", variant: "destructive" });
     },
   });
 
@@ -140,7 +147,7 @@ export default function WireframeBuilder() {
     onSuccess: (_, id) => {
       setElements(prev => prev.filter(el => el.id !== id));
       setSelectedElementId(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/wireframes", wireframeId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
     },
   });
 
@@ -171,7 +178,13 @@ export default function WireframeBuilder() {
   }, [history, historyIndex]);
 
   const handleAddElement = (elementType: typeof ALL_ELEMENTS[number]) => {
-    if (!currentPageId) return;
+    console.log("handleAddElement called:", { elementType, currentPageId, wireframeId });
+    
+    if (!currentPageId) {
+      console.error("No currentPageId set - cannot add element");
+      toast({ title: "Erreur", description: "Aucune page sélectionnée", variant: "destructive" });
+      return;
+    }
     
     const newElement = {
       type: elementType.type,
@@ -190,6 +203,7 @@ export default function WireframeBuilder() {
       zIndex: elements.length + 1,
     };
 
+    console.log("Creating element:", newElement);
     createElementMutation.mutate(newElement);
     saveToHistory();
   };
@@ -388,7 +402,7 @@ export default function WireframeBuilder() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <Input
-            value={wireframe?.name || ""}
+            defaultValue={wireframe?.name || ""}
             className="w-48 h-8"
             placeholder="Nom du wireframe"
             data-testid="input-wireframe-name"
