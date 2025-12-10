@@ -1408,3 +1408,98 @@ export type SerpResult = typeof serpResults.$inferSelect;
 export type SeoAuditWithResults = SeoAudit & {
   results: SerpResult[];
 };
+
+// ========== WIREFRAMES ==========
+
+// Wireframe element types
+export const WIREFRAME_ELEMENT_TYPES = [
+  'section', 'header', 'footer', 'sidebar', 'card',
+  'heading', 'paragraph', 'list',
+  'button', 'link', 'input', 'select', 'checkbox', 'textarea',
+  'image', 'icon', 'video',
+  'menu', 'breadcrumb', 'tabs', 'pagination'
+] as const;
+
+export type WireframeElementType = typeof WIREFRAME_ELEMENT_TYPES[number];
+
+// Wireframe projects
+export const wireframes = pgTable("wireframes", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  projectId: integer("project_id"), // Optional link to project
+  clientId: integer("client_id"), // Optional link to client
+  width: integer("width").notNull().default(1200),
+  height: integer("height").notNull().default(800),
+  backgroundColor: varchar("background_color").default("#ffffff"),
+  createdBy: varchar("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Wireframe pages (a wireframe can have multiple pages/screens)
+export const wireframePages = pgTable("wireframe_pages", {
+  id: serial("id").primaryKey(),
+  wireframeId: integer("wireframe_id").notNull(),
+  name: varchar("name").notNull(),
+  position: integer("position").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Wireframe elements on each page
+export const wireframeElements = pgTable("wireframe_elements", {
+  id: serial("id").primaryKey(),
+  pageId: integer("page_id").notNull(),
+  type: varchar("type").notNull(), // element type
+  label: varchar("label"), // Display text
+  x: integer("x").notNull().default(0),
+  y: integer("y").notNull().default(0),
+  width: integer("width").notNull().default(100),
+  height: integer("height").notNull().default(50),
+  rotation: integer("rotation").default(0),
+  backgroundColor: varchar("background_color").default("#e5e7eb"),
+  borderColor: varchar("border_color").default("#9ca3af"),
+  borderWidth: integer("border_width").default(1),
+  borderRadius: integer("border_radius").default(4),
+  textColor: varchar("text_color").default("#1f2937"),
+  fontSize: integer("font_size").default(14),
+  fontWeight: varchar("font_weight").default("normal"),
+  zIndex: integer("z_index").default(1),
+  parentId: integer("parent_id"), // For nested elements
+  properties: jsonb("properties"), // Additional element-specific properties
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for wireframes
+export const insertWireframeSchema = createInsertSchema(wireframes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWireframePageSchema = createInsertSchema(wireframePages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWireframeElementSchema = createInsertSchema(wireframeElements).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types for wireframes
+export type InsertWireframe = z.infer<typeof insertWireframeSchema>;
+export type Wireframe = typeof wireframes.$inferSelect;
+export type InsertWireframePage = z.infer<typeof insertWireframePageSchema>;
+export type WireframePage = typeof wireframePages.$inferSelect;
+export type InsertWireframeElement = z.infer<typeof insertWireframeElementSchema>;
+export type WireframeElement = typeof wireframeElements.$inferSelect;
+
+// Extended types
+export type WireframePageWithElements = WireframePage & {
+  elements: WireframeElement[];
+};
+
+export type WireframeWithPages = Wireframe & {
+  pages: WireframePageWithElements[];
+};
