@@ -565,9 +565,11 @@ export default function WireframeBuilder() {
             <Select
               value={wireframe?.seoAuditId?.toString() || "none"}
               onValueChange={(value) => {
+                if (!wireframeId) return;
                 const auditId = value === "none" ? null : parseInt(value);
                 updateWireframeMutation.mutate({ seoAuditId: auditId });
               }}
+              disabled={!wireframeId}
             >
               <SelectTrigger className="w-full" data-testid="select-seo-audit">
                 <SelectValue placeholder="Sélectionner un audit" />
