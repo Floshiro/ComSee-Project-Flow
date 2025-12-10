@@ -213,6 +213,18 @@ export default function WireframeBuilder() {
     },
   });
 
+  const deleteWireframeMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/wireframes/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes"] });
+      navigate("/wireframe");
+      toast({ title: "Wireframe supprimé" });
+    },
+  });
+
   const [editingPageId, setEditingPageId] = useState<number | null>(null);
   const [editingPageName, setEditingPageName] = useState("");
 
@@ -431,10 +443,24 @@ export default function WireframeBuilder() {
             {wireframes?.map((wf) => (
               <Card 
                 key={wf.id} 
-                className="cursor-pointer hover:border-primary transition-colors"
+                className="cursor-pointer hover:border-primary transition-colors relative group"
                 onClick={() => navigate(`/wireframe/${wf.id}`)}
                 data-testid={`wireframe-card-${wf.id}`}
               >
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (confirm("Supprimer ce wireframe ?")) {
+                      deleteWireframeMutation.mutate(wf.id);
+                    }
+                  }}
+                  data-testid={`delete-wireframe-${wf.id}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
                 <CardHeader>
                   <CardTitle className="text-lg">{wf.name}</CardTitle>
                 </CardHeader>
