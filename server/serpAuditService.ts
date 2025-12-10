@@ -25,6 +25,13 @@ export interface PageAnalysis {
   hasFaq: boolean;
   h2Titles: string[];
   contentType: string;
+  mainContent: string;
+  aiContentAnalysis?: {
+    detectedContentType: string;
+    keyTopics: string[];
+    contentStructure: string[];
+    uniqueAngles: string[];
+  };
   structureAnalysis: {
     hasSchema: boolean;
     hasBreadcrumbs: boolean;
@@ -40,6 +47,13 @@ export interface AuditInsights {
   averageH2Count: number;
   commonStructures: string[];
   recommendations: string[];
+  pageConstructionRecommendations?: {
+    suggestedStructure: string[];
+    suggestedSections: string[];
+    suggestedContentTypes: string[];
+    keyDifferentiators: string[];
+    seoTips: string[];
+  };
 }
 
 class SerpAuditService {
@@ -117,9 +131,15 @@ class SerpAuditService {
     const $ = cheerio.load(html);
     const domain = new URL(url).hostname.replace("www.", "");
 
-    $("script, style, nav, footer, header, aside, .sidebar, .menu, .navigation").remove();
+    const hasSchema = $("script[type='application/ld+json']").length > 0;
+    const hasBreadcrumbs = $(".breadcrumb, .breadcrumbs, [itemtype*='BreadcrumbList']").length > 0;
+    const hasAuthor = $(".author, [rel='author'], [itemtype*='Person']").length > 0;
+    const hasDate = $("time, .date, .published, [datetime]").length > 0;
 
-    const bodyText = $("body").text().replace(/\s+/g, " ").trim();
+    $("script, style, nav, footer, header, aside, .sidebar, .menu, .navigation, .cookie, .popup").remove();
+
+    const mainContent = $("main, article, .content, .post-content, #content").first().text().replace(/\s+/g, " ").trim();
+    const bodyText = mainContent || $("body").text().replace(/\s+/g, " ").trim();
     const wordCount = bodyText.split(/\s+/).filter(w => w.length > 0).length;
 
     const h1Elements = $("h1");
@@ -137,14 +157,11 @@ class SerpAuditService {
       $(".faq, #faq, .frequently-asked-questions").length > 0 ||
       h2Titles.some(t => t.toLowerCase().includes("faq") || t.toLowerCase().includes("questions"));
 
-    const hasSchema = $("script[type='application/ld+json']").length > 0;
-    const hasBreadcrumbs = $(".breadcrumb, .breadcrumbs, [itemtype*='BreadcrumbList']").length > 0;
-    const hasAuthor = $(".author, [rel='author'], [itemtype*='Person']").length > 0;
-    const hasDate = $("time, .date, .published, [datetime]").length > 0;
-
     const estimatedReadTime = Math.ceil(wordCount / 200);
 
     const contentType = this.detectContentType($, url, h2Titles);
+
+    const truncatedContent = bodyText.substring(0, 3000);
 
     return {
       url,
@@ -161,6 +178,7 @@ class SerpAuditService {
       hasFaq,
       h2Titles,
       contentType,
+      mainContent: truncatedContent,
       structureAnalysis: {
         hasSchema,
         hasBreadcrumbs,
@@ -169,6 +187,66 @@ class SerpAuditService {
         estimatedReadTime,
       },
     };
+  }
+
+  async analyzeContentWithAI<T extends PageAnalysis>(results: T[], keyword: string): Promise<T[]> {
+    const analyzedResults: T[] = [];
+
+    for (const result of results) {
+      if (!result.mainContent || result.mainContent.length < 100) {
+        analyzedResults.push(result);
+        continue;
+      }
+
+      try {
+        const aiResponse = await openai.chat.completions.create({
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "system",
+              content: `Tu es un expert SEO. Analyse le contenu d'une page web pour le mot-clé "${keyword}" et identifie les éléments clés.`
+            },
+            {
+              role: "user",
+              content: `Analyse ce contenu de page pour le mot-clé "${keyword}":
+
+Titre: ${result.title}
+URL: ${result.url}
+Contenu (extrait): ${result.mainContent.substring(0, 2000)}
+
+Titres H2: ${result.h2Titles.join(", ")}
+
+Réponds en JSON avec ce format:
+{
+  "detectedContentType": "type de contenu (guide, comparatif, page produit, article informatif, landing page, FAQ, etc.)",
+  "keyTopics": ["sujet 1", "sujet 2", "sujet 3"],
+  "contentStructure": ["description de la structure", "type d'intro", "organisation des sections"],
+  "uniqueAngles": ["angle unique 1", "approche différenciante"]
+}`
+            }
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.5,
+          max_tokens: 500,
+        });
+
+        const aiResult = JSON.parse(aiResponse.choices[0].message.content || "{}");
+        analyzedResults.push({
+          ...result,
+          aiContentAnalysis: {
+            detectedContentType: aiResult.detectedContentType || result.contentType,
+            keyTopics: aiResult.keyTopics || [],
+            contentStructure: aiResult.contentStructure || [],
+            uniqueAngles: aiResult.uniqueAngles || [],
+          },
+        } as T);
+      } catch (error) {
+        console.error(`Error analyzing content for ${result.url}:`, error);
+        analyzedResults.push(result);
+      }
+    }
+
+    return analyzedResults;
   }
 
   private detectContentType($: cheerio.CheerioAPI, url: string, h2Titles: string[]): string {
@@ -222,7 +300,8 @@ class SerpAuditService {
     const allH2Titles: string[] = [];
 
     for (const result of results) {
-      contentTypeCounts[result.contentType] = (contentTypeCounts[result.contentType] || 0) + 1;
+      const typeToCount = result.aiContentAnalysis?.detectedContentType || result.contentType;
+      contentTypeCounts[typeToCount] = (contentTypeCounts[typeToCount] || 0) + 1;
       totalWordCount += result.wordCount;
       totalH2Count += result.h2Count;
       allH2Titles.push(...result.h2Titles);
@@ -243,39 +322,71 @@ class SerpAuditService {
     if (results.every(r => r.structureAnalysis.hasSchema)) commonStructures.push("Données structurées");
 
     let recommendations: string[] = [];
+    let pageConstructionRecommendations: AuditInsights["pageConstructionRecommendations"];
     
     try {
+      const allTopics = results.flatMap(r => r.aiContentAnalysis?.keyTopics || []);
+      const allAngles = results.flatMap(r => r.aiContentAnalysis?.uniqueAngles || []);
+      const allStructures = results.flatMap(r => r.aiContentAnalysis?.contentStructure || []);
+
       const aiResponse = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `Tu es un expert SEO. Analyse les données des 5 premiers résultats Google pour un mot-clé et génère des recommandations concrètes.`
+            content: `Tu es un expert SEO senior. Analyse les données des 5 premiers résultats Google et fournis des recommandations TRÈS détaillées pour construire une page optimisée qui surpassera la concurrence.`
           },
           {
             role: "user",
             content: `Mot-clé analysé: "${keyword}"
 
-Données des 5 premiers résultats:
+ANALYSE DES 5 PREMIERS RÉSULTATS:
 ${results.map((r, i) => `
-${i + 1}. ${r.title}
-   - Type: ${r.contentType}
-   - Mots: ${r.wordCount}
-   - H2: ${r.h2Count} (${r.h2Titles.slice(0, 3).join(", ")})
-   - Images: ${r.imageCount}
-   - Listes: ${r.hasLists ? "Oui" : "Non"}
-   - FAQ: ${r.hasFaq ? "Oui" : "Non"}
+--- RÉSULTAT ${i + 1} ---
+Titre: ${r.title}
+URL: ${r.url}
+Type de contenu détecté: ${r.aiContentAnalysis?.detectedContentType || r.contentType}
+Nombre de mots: ${r.wordCount}
+Structure H2 (${r.h2Count} sections): ${r.h2Titles.join(" | ")}
+Sujets clés: ${r.aiContentAnalysis?.keyTopics?.join(", ") || "Non analysé"}
+Angles uniques: ${r.aiContentAnalysis?.uniqueAngles?.join(", ") || "Non analysé"}
+Structure: ${r.aiContentAnalysis?.contentStructure?.join(", ") || "Non analysé"}
+Éléments: Images(${r.imageCount}), Listes(${r.hasLists}), FAQ(${r.hasFaq}), Vidéo(${r.hasVideo}), Tables(${r.hasTables})
 `).join("")}
 
-Génère 5 recommandations SEO concrètes en JSON: { "recommendations": ["...", "...", ...] }`
+SUJETS COMMUNS: ${Array.from(new Set(allTopics)).slice(0, 10).join(", ")}
+ANGLES DIFFÉRENCIANTS: ${Array.from(new Set(allAngles)).slice(0, 8).join(", ")}
+
+Génère une réponse JSON COMPLÈTE avec:
+{
+  "recommendations": ["5 recommandations SEO générales très concrètes"],
+  "pageConstruction": {
+    "suggestedStructure": ["Structure H1/H2/H3 recommandée avec titres précis"],
+    "suggestedSections": ["Sections à inclure obligatoirement avec description"],
+    "suggestedContentTypes": ["Types de contenu à mixer pour se démarquer"],
+    "keyDifferentiators": ["Comment se différencier de la concurrence existante"],
+    "seoTips": ["Conseils SEO techniques pour optimiser la page"]
+  }
+}`
           }
         ],
         response_format: { type: "json_object" },
         temperature: 0.7,
+        max_tokens: 2000,
       });
 
       const aiResult = JSON.parse(aiResponse.choices[0].message.content || "{}");
       recommendations = aiResult.recommendations || [];
+      
+      if (aiResult.pageConstruction) {
+        pageConstructionRecommendations = {
+          suggestedStructure: aiResult.pageConstruction.suggestedStructure || [],
+          suggestedSections: aiResult.pageConstruction.suggestedSections || [],
+          suggestedContentTypes: aiResult.pageConstruction.suggestedContentTypes || [],
+          keyDifferentiators: aiResult.pageConstruction.keyDifferentiators || [],
+          seoTips: aiResult.pageConstruction.seoTips || [],
+        };
+      }
     } catch (error) {
       console.error("Error generating AI insights:", error);
       recommendations = [
@@ -291,6 +402,7 @@ Génère 5 recommandations SEO concrètes en JSON: { "recommendations": ["...", 
       averageH2Count,
       commonStructures,
       recommendations,
+      pageConstructionRecommendations,
     };
   }
 
@@ -330,6 +442,7 @@ Génère 5 recommandations SEO concrètes en JSON: { "recommendations": ["...", 
             hasFaq: false,
             h2Titles: [],
             contentType: "unknown",
+            mainContent: "",
             structureAnalysis: {
               hasSchema: false,
               hasBreadcrumbs: false,
@@ -344,9 +457,13 @@ Génère 5 recommandations SEO concrètes en JSON: { "recommendations": ["...", 
       }
     }
 
-    const insights = await this.generateInsights(analyzedResults, keyword);
+    console.log(`Analyzing content with AI for ${analyzedResults.length} pages...`);
+    const aiAnalyzedResults = await this.analyzeContentWithAI(analyzedResults, keyword);
 
-    return { results: analyzedResults, insights };
+    console.log(`Generating insights...`);
+    const insights = await this.generateInsights(aiAnalyzedResults, keyword);
+
+    return { results: aiAnalyzedResults, insights };
   }
 }
 

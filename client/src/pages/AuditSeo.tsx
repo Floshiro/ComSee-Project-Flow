@@ -19,7 +19,14 @@ import {
   AlertCircle,
   RefreshCw,
   Trash2,
-  Edit2
+  Edit2,
+  Layers,
+  FileText,
+  LayoutGrid,
+  Tags,
+  Target,
+  Sparkles,
+  Lightbulb
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -197,6 +204,13 @@ export default function AuditSeo() {
     averageH2Count?: number;
     commonStructures?: string[];
     recommendations?: string[];
+    pageConstructionRecommendations?: {
+      suggestedStructure?: string[];
+      suggestedSections?: string[];
+      suggestedContentTypes?: string[];
+      keyDifferentiators?: string[];
+      seoTips?: string[];
+    };
   } | null;
 
   const recurringTags = useMemo(() => {
@@ -598,6 +612,108 @@ export default function AuditSeo() {
                             <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
                               <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
                               {rec}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {insights?.pageConstructionRecommendations && (
+                <Card className="border-blue-200 dark:border-blue-800">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Layers className="h-5 w-5 text-blue-600" />
+                      Construction de Page Recommandée
+                    </CardTitle>
+                    <CardDescription>
+                      Analyse IA des 5 premiers résultats pour "{selectedAudit?.keyword}"
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {insights.pageConstructionRecommendations.suggestedStructure && 
+                     insights.pageConstructionRecommendations.suggestedStructure.length > 0 && (
+                      <div>
+                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <FileText className="h-4 w-4" />
+                          Structure H1/H2/H3 suggérée:
+                        </p>
+                        <ul className="space-y-1 ml-4">
+                          {insights.pageConstructionRecommendations.suggestedStructure.map((item, i) => (
+                            <li key={i} className="text-sm text-muted-foreground list-disc">
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {insights.pageConstructionRecommendations.suggestedSections && 
+                     insights.pageConstructionRecommendations.suggestedSections.length > 0 && (
+                      <div>
+                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <LayoutGrid className="h-4 w-4" />
+                          Sections à inclure:
+                        </p>
+                        <ul className="space-y-1 ml-4">
+                          {insights.pageConstructionRecommendations.suggestedSections.map((item, i) => (
+                            <li key={i} className="text-sm text-muted-foreground list-disc">
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {insights.pageConstructionRecommendations.suggestedContentTypes && 
+                     insights.pageConstructionRecommendations.suggestedContentTypes.length > 0 && (
+                      <div>
+                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <Tags className="h-4 w-4" />
+                          Types de contenu à mixer:
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {insights.pageConstructionRecommendations.suggestedContentTypes.map((type, i) => (
+                            <Badge key={i} variant="secondary" className="text-xs">
+                              {type}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {insights.pageConstructionRecommendations.keyDifferentiators && 
+                     insights.pageConstructionRecommendations.keyDifferentiators.length > 0 && (
+                      <div>
+                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <Target className="h-4 w-4" />
+                          Comment se différencier:
+                        </p>
+                        <ul className="space-y-1">
+                          {insights.pageConstructionRecommendations.keyDifferentiators.map((item, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <Sparkles className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {insights.pageConstructionRecommendations.seoTips && 
+                     insights.pageConstructionRecommendations.seoTips.length > 0 && (
+                      <div>
+                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <Lightbulb className="h-4 w-4" />
+                          Conseils SEO techniques:
+                        </p>
+                        <ul className="space-y-1">
+                          {insights.pageConstructionRecommendations.seoTips.map((tip, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                              {tip}
                             </li>
                           ))}
                         </ul>
