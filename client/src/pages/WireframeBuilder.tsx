@@ -319,18 +319,16 @@ export default function WireframeBuilder() {
             color: element.textColor || "#1f2937"
           }} 
         />
-        {element.height > 40 && (
-          <span 
-            className="text-xs opacity-60 truncate px-1"
-            style={{ 
-              color: element.textColor || "#1f2937",
-              fontSize: Math.min(element.fontSize || 12, 14),
-              maxWidth: element.width - 8
-            }}
-          >
-            {element.label || element.type}
-          </span>
-        )}
+        <span 
+          className="text-xs opacity-60 truncate px-1"
+          style={{ 
+            color: element.textColor || "#1f2937",
+            fontSize: Math.min(element.fontSize || 12, element.height > 50 ? 14 : 10),
+            maxWidth: element.width - 8
+          }}
+        >
+          {element.label || element.type}
+        </span>
         
         {isSelected && (
           <>
