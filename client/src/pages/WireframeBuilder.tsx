@@ -305,6 +305,10 @@ export default function WireframeBuilder() {
           gap: 4,
         }}
         onMouseDown={(e) => handleMouseDown(e, element.id)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setSelectedElementId(element.id);
+        }}
         data-testid={`wireframe-element-${element.id}`}
       >
         <IconComponent 
