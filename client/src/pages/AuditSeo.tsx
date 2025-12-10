@@ -54,6 +54,7 @@ const contentTagOptions: Record<string, { label: string; color: string }> = {
   cta: { label: "CTA", color: "bg-fuchsia-100 text-fuchsia-800" },
   testimonials: { label: "Témoignages", color: "bg-orange-100 text-orange-800" },
   infographic: { label: "Infographie", color: "bg-indigo-100 text-indigo-800" },
+  reassurance: { label: "Réassurance client", color: "bg-cyan-100 text-cyan-800" },
 };
 
 export default function AuditSeo() {
