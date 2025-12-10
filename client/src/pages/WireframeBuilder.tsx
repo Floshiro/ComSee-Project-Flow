@@ -189,8 +189,8 @@ export default function WireframeBuilder() {
     const newElement = {
       type: elementType.type,
       label: elementType.label,
-      x: 100 + Math.random() * 200,
-      y: 100 + Math.random() * 200,
+      x: Math.round(100 + Math.random() * 200),
+      y: Math.round(100 + Math.random() * 200),
       width: elementType.defaultWidth,
       height: elementType.defaultHeight,
       backgroundColor: "#e5e7eb",
