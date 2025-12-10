@@ -1,0 +1,446 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Search, 
+  Loader2, 
+  FileText, 
+  Image, 
+  List, 
+  Table2, 
+  Video, 
+  HelpCircle,
+  ExternalLink,
+  TrendingUp,
+  BarChart3,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  RefreshCw,
+  Trash2
+} from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { SeoAudit, SerpResult } from "@shared/schema";
+
+interface AuditWithResults extends SeoAudit {
+  results: SerpResult[];
+}
+
+const contentTypeLabels: Record<string, { label: string; color: string }> = {
+  blog: { label: "Article de blog", color: "bg-blue-100 text-blue-800" },
+  product: { label: "Page produit", color: "bg-green-100 text-green-800" },
+  service: { label: "Page service", color: "bg-purple-100 text-purple-800" },
+  guide: { label: "Guide/Tutoriel", color: "bg-orange-100 text-orange-800" },
+  landing: { label: "Landing page", color: "bg-pink-100 text-pink-800" },
+  homepage: { label: "Page d'accueil", color: "bg-gray-100 text-gray-800" },
+  category: { label: "Catégorie", color: "bg-yellow-100 text-yellow-800" },
+  contact: { label: "Contact", color: "bg-cyan-100 text-cyan-800" },
+  article: { label: "Article", color: "bg-indigo-100 text-indigo-800" },
+  unknown: { label: "Inconnu", color: "bg-gray-100 text-gray-500" },
+};
+
+export default function AuditSeo() {
+  const { toast } = useToast();
+  const [keyword, setKeyword] = useState("");
+  const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
+  const [pollingAuditId, setPollingAuditId] = useState<number | null>(null);
+
+  const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
+    queryKey: ["/api/audit/list"],
+  });
+
+  const { data: selectedAudit, isLoading: auditLoading } = useQuery<AuditWithResults>({
+    queryKey: ["/api/audit", selectedAuditId],
+    enabled: !!selectedAuditId,
+    refetchInterval: pollingAuditId === selectedAuditId ? 2000 : false,
+  });
+
+  const runAuditMutation = useMutation({
+    mutationFn: async (kw: string) => {
+      const response = await apiRequest("POST", "/api/audit/run", { keyword: kw });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Audit démarré", description: "L'analyse est en cours..." });
+      setSelectedAuditId(data.auditId);
+      setPollingAuditId(data.auditId);
+      queryClient.invalidateQueries({ queryKey: ["/api/audit/list"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteAuditMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/audit/${id}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Audit supprimé" });
+      if (selectedAuditId) setSelectedAuditId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/audit/list"] });
+    },
+  });
+
+  if (selectedAudit?.status === "completed" && pollingAuditId === selectedAuditId) {
+    setPollingAuditId(null);
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!keyword.trim()) {
+      toast({ title: "Erreur", description: "Entrez un mot-clé", variant: "destructive" });
+      return;
+    }
+    runAuditMutation.mutate(keyword.trim());
+  };
+
+  const insights = selectedAudit?.summaryInsights as {
+    dominantContentTypes?: { type: string; count: number }[];
+    averageWordCount?: number;
+    averageH2Count?: number;
+    commonStructures?: string[];
+    recommendations?: string[];
+  } | null;
+
+  return (
+    <div className="container mx-auto py-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Audit de Contenu SEO</h1>
+          <p className="text-muted-foreground mt-1">
+            Analysez les 5 premiers résultats Google pour identifier les récurrences de contenu
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Nouveau audit</CardTitle>
+              <CardDescription>Entrez un mot-clé pour analyser la SERP</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="keyword">Mot-clé</Label>
+                  <Input
+                    id="keyword"
+                    placeholder="ex: agence seo paris"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    disabled={runAuditMutation.isPending}
+                    data-testid="input-audit-keyword"
+                  />
+                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  disabled={runAuditMutation.isPending}
+                  data-testid="button-run-audit"
+                >
+                  {runAuditMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Analyse en cours...
+                    </>
+                  ) : (
+                    <>
+                      <Search className="h-4 w-4 mr-2" />
+                      Lancer l'audit
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Historique</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {auditsLoading ? (
+                <div className="space-y-2">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-12 w-full" />
+                  ))}
+                </div>
+              ) : audits?.length === 0 ? (
+                <p className="text-muted-foreground text-sm">Aucun audit réalisé</p>
+              ) : (
+                audits?.slice(0, 10).map((audit) => (
+                  <div
+                    key={audit.id}
+                    className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                      selectedAuditId === audit.id 
+                        ? "bg-primary/10 border-primary" 
+                        : "hover:bg-muted"
+                    }`}
+                    onClick={() => setSelectedAuditId(audit.id)}
+                    data-testid={`audit-item-${audit.id}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{audit.keyword}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          {audit.status === "completed" ? (
+                            <Badge variant="outline" className="text-green-600">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Terminé
+                            </Badge>
+                          ) : audit.status === "processing" ? (
+                            <Badge variant="outline" className="text-blue-600">
+                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                              En cours
+                            </Badge>
+                          ) : audit.status === "failed" ? (
+                            <Badge variant="outline" className="text-red-600">
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              Échec
+                            </Badge>
+                          ) : null}
+                          {audit.durationMs && (
+                            <span className="text-xs text-muted-foreground">
+                              {(audit.durationMs / 1000).toFixed(1)}s
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteAuditMutation.mutate(audit.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-2 space-y-4">
+          {!selectedAuditId ? (
+            <Card className="h-[400px] flex items-center justify-center">
+              <div className="text-center text-muted-foreground">
+                <Search className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>Sélectionnez un audit ou lancez-en un nouveau</p>
+              </div>
+            </Card>
+          ) : auditLoading ? (
+            <Card className="p-6">
+              <div className="space-y-4">
+                <Skeleton className="h-8 w-1/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            </Card>
+          ) : selectedAudit?.status === "processing" ? (
+            <Card className="p-6">
+              <div className="text-center space-y-4">
+                <Loader2 className="h-12 w-12 mx-auto animate-spin text-primary" />
+                <div>
+                  <h3 className="text-lg font-semibold">Analyse en cours...</h3>
+                  <p className="text-muted-foreground">
+                    Récupération des 5 premiers résultats Google pour "{selectedAudit.keyword}"
+                  </p>
+                </div>
+                <Progress value={33} className="w-full max-w-xs mx-auto" />
+              </div>
+            </Card>
+          ) : selectedAudit?.status === "failed" ? (
+            <Card className="p-6">
+              <div className="text-center space-y-4">
+                <AlertCircle className="h-12 w-12 mx-auto text-red-500" />
+                <div>
+                  <h3 className="text-lg font-semibold">Échec de l'audit</h3>
+                  <p className="text-muted-foreground">
+                    Une erreur s'est produite lors de l'analyse. Vérifiez que la clé API Serper est configurée.
+                  </p>
+                </div>
+                <Button onClick={() => runAuditMutation.mutate(selectedAudit.keyword)}>
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Réessayer
+                </Button>
+              </div>
+            </Card>
+          ) : selectedAudit?.status === "completed" ? (
+            <>
+              {insights && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5" />
+                      Insights pour "{selectedAudit.keyword}"
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{insights.averageWordCount || 0}</p>
+                        <p className="text-xs text-muted-foreground">Mots en moyenne</p>
+                      </div>
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{insights.averageH2Count || 0}</p>
+                        <p className="text-xs text-muted-foreground">H2 en moyenne</p>
+                      </div>
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{selectedAudit.totalResults}</p>
+                        <p className="text-xs text-muted-foreground">Pages analysées</p>
+                      </div>
+                      <div className="p-3 bg-muted rounded-lg text-center">
+                        <p className="text-2xl font-bold">{insights.dominantContentTypes?.[0]?.type || "-"}</p>
+                        <p className="text-xs text-muted-foreground">Type dominant</p>
+                      </div>
+                    </div>
+
+                    {insights.commonStructures && insights.commonStructures.length > 0 && (
+                      <div>
+                        <p className="text-sm font-medium mb-2">Éléments récurrents:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {insights.commonStructures.map((s, i) => (
+                            <Badge key={i} variant="secondary">{s}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {insights.recommendations && insights.recommendations.length > 0 && (
+                      <div>
+                        <p className="text-sm font-medium mb-2">Recommandations:</p>
+                        <ul className="space-y-1">
+                          {insights.recommendations.map((rec, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                              {rec}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5" />
+                    Résultats SERP
+                  </CardTitle>
+                  <CardDescription>
+                    Les 5 premiers résultats Google pour "{selectedAudit.keyword}"
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {selectedAudit.results?.map((result) => (
+                      <div 
+                        key={result.id} 
+                        className="p-4 border rounded-lg space-y-3"
+                        data-testid={`serp-result-${result.rank}`}
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge variant="outline" className="text-xs">
+                                #{result.rank}
+                              </Badge>
+                              <Badge className={contentTypeLabels[result.contentType || "unknown"]?.color || "bg-gray-100"}>
+                                {contentTypeLabels[result.contentType || "unknown"]?.label || result.contentType}
+                              </Badge>
+                            </div>
+                            <h4 className="font-medium text-sm line-clamp-2">{result.title}</h4>
+                            <a 
+                              href={result.url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-xs text-blue-600 hover:underline flex items-center gap-1 mt-1"
+                            >
+                              {result.domain}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </div>
+
+                        <Separator />
+
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                          <div className="flex items-center gap-2">
+                            <FileText className="h-4 w-4 text-muted-foreground" />
+                            <span>{result.wordCount || 0} mots</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs bg-muted px-1 rounded">H2</span>
+                            <span>{result.h2Count || 0}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Image className="h-4 w-4 text-muted-foreground" />
+                            <span>{result.imageCount || 0} images</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-muted-foreground" />
+                            <span>~{Math.ceil((result.wordCount || 0) / 200)} min</span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {result.hasLists && (
+                            <Badge variant="outline" className="text-xs">
+                              <List className="h-3 w-3 mr-1" />
+                              Listes
+                            </Badge>
+                          )}
+                          {result.hasTables && (
+                            <Badge variant="outline" className="text-xs">
+                              <Table2 className="h-3 w-3 mr-1" />
+                              Tableaux
+                            </Badge>
+                          )}
+                          {result.hasVideo && (
+                            <Badge variant="outline" className="text-xs">
+                              <Video className="h-3 w-3 mr-1" />
+                              Vidéo
+                            </Badge>
+                          )}
+                          {result.hasFaq && (
+                            <Badge variant="outline" className="text-xs">
+                              <HelpCircle className="h-3 w-3 mr-1" />
+                              FAQ
+                            </Badge>
+                          )}
+                        </div>
+
+                        {result.aiNotes && (
+                          <div className="text-xs text-muted-foreground">
+                            <span className="font-medium">Sections H2:</span> {result.aiNotes}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -45,6 +45,7 @@ import AdminLabels from "@/pages/admin/AdminLabels";
 import AdminSchemaBuilder from "@/pages/admin/AdminSchemaBuilder";
 import MenuAdministration from "@/pages/MenuAdministration";
 import GoogleAdsTracking from "@/pages/GoogleAdsTracking";
+import AuditSeo from "@/pages/AuditSeo";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -108,6 +109,7 @@ function Router() {
         <Route path="/admin/schema-builder" component={AdminSchemaBuilder} />
         <Route path="/menu-administration" component={MenuAdministration} />
         <Route path="/google-ads-tracking" component={GoogleAdsTracking} />
+        <Route path="/audit-seo" component={AuditSeo} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
