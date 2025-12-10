@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -577,150 +578,154 @@ export default function AuditSeo() {
               </Card>
 
               {insights && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <BarChart3 className="h-5 w-5" />
-                      Insights pour "{selectedAudit.keyword}"
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{insights.averageWordCount || 0}</p>
-                        <p className="text-xs text-muted-foreground">Mots en moyenne</p>
+                <Accordion type="multiple" className="space-y-2">
+                  <AccordionItem value="insights" className="border rounded-lg px-4">
+                    <AccordionTrigger className="hover:no-underline">
+                      <div className="flex items-center gap-2 text-base font-semibold">
+                        <BarChart3 className="h-5 w-5" />
+                        Insights pour "{selectedAudit.keyword}"
                       </div>
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{insights.averageH2Count || 0}</p>
-                        <p className="text-xs text-muted-foreground">H2 en moyenne</p>
-                      </div>
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{selectedAudit.totalResults}</p>
-                        <p className="text-xs text-muted-foreground">Pages analysées</p>
-                      </div>
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{insights.dominantContentTypes?.[0]?.type || "-"}</p>
-                        <p className="text-xs text-muted-foreground">Type dominant</p>
-                      </div>
-                    </div>
-
-                    {insights.recommendations && insights.recommendations.length > 0 && (
-                      <div>
-                        <p className="text-sm font-medium mb-2">Recommandations:</p>
-                        <ul className="space-y-1">
-                          {insights.recommendations.map((rec, i) => (
-                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                              <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                              {rec}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {insights?.pageConstructionRecommendations && (
-                <Card className="border-blue-200 dark:border-blue-800">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Layers className="h-5 w-5 text-blue-600" />
-                      Construction de Page Recommandée
-                    </CardTitle>
-                    <CardDescription>
-                      Analyse IA des 5 premiers résultats pour "{selectedAudit?.keyword}"
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    {insights.pageConstructionRecommendations.suggestedStructure && 
-                     insights.pageConstructionRecommendations.suggestedStructure.length > 0 && (
-                      <div>
-                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <FileText className="h-4 w-4" />
-                          Structure H1/H2/H3 suggérée:
-                        </p>
-                        <ul className="space-y-1 ml-4">
-                          {insights.pageConstructionRecommendations.suggestedStructure.map((item, i) => (
-                            <li key={i} className="text-sm text-muted-foreground list-disc">
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {insights.pageConstructionRecommendations.suggestedSections && 
-                     insights.pageConstructionRecommendations.suggestedSections.length > 0 && (
-                      <div>
-                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <LayoutGrid className="h-4 w-4" />
-                          Sections à inclure:
-                        </p>
-                        <ul className="space-y-1 ml-4">
-                          {insights.pageConstructionRecommendations.suggestedSections.map((item, i) => (
-                            <li key={i} className="text-sm text-muted-foreground list-disc">
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {insights.pageConstructionRecommendations.suggestedContentTypes && 
-                     insights.pageConstructionRecommendations.suggestedContentTypes.length > 0 && (
-                      <div>
-                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <Tags className="h-4 w-4" />
-                          Types de contenu à mixer:
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {insights.pageConstructionRecommendations.suggestedContentTypes.map((type, i) => (
-                            <Badge key={i} variant="secondary" className="text-xs">
-                              {type}
-                            </Badge>
-                          ))}
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4 pt-2">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="p-3 bg-muted rounded-lg text-center">
+                          <p className="text-2xl font-bold">{insights.averageWordCount || 0}</p>
+                          <p className="text-xs text-muted-foreground">Mots en moyenne</p>
+                        </div>
+                        <div className="p-3 bg-muted rounded-lg text-center">
+                          <p className="text-2xl font-bold">{insights.averageH2Count || 0}</p>
+                          <p className="text-xs text-muted-foreground">H2 en moyenne</p>
+                        </div>
+                        <div className="p-3 bg-muted rounded-lg text-center">
+                          <p className="text-2xl font-bold">{selectedAudit.totalResults}</p>
+                          <p className="text-xs text-muted-foreground">Pages analysées</p>
+                        </div>
+                        <div className="p-3 bg-muted rounded-lg text-center">
+                          <p className="text-2xl font-bold">{insights.dominantContentTypes?.[0]?.type || "-"}</p>
+                          <p className="text-xs text-muted-foreground">Type dominant</p>
                         </div>
                       </div>
-                    )}
 
-                    {insights.pageConstructionRecommendations.keyDifferentiators && 
-                     insights.pageConstructionRecommendations.keyDifferentiators.length > 0 && (
-                      <div>
-                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <Target className="h-4 w-4" />
-                          Comment se différencier:
-                        </p>
-                        <ul className="space-y-1">
-                          {insights.pageConstructionRecommendations.keyDifferentiators.map((item, i) => (
-                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                              <Sparkles className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                      {insights.recommendations && insights.recommendations.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium mb-2">Recommandations:</p>
+                          <ul className="space-y-1">
+                            {insights.recommendations.map((rec, i) => (
+                              <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                                <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                                {rec}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
 
-                    {insights.pageConstructionRecommendations.seoTips && 
-                     insights.pageConstructionRecommendations.seoTips.length > 0 && (
-                      <div>
-                        <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <Lightbulb className="h-4 w-4" />
-                          Conseils SEO techniques:
-                        </p>
-                        <ul className="space-y-1">
-                          {insights.pageConstructionRecommendations.seoTips.map((tip, i) => (
-                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                              <CheckCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
-                              {tip}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                  {insights?.pageConstructionRecommendations && (
+                    <AccordionItem value="page-construction" className="border border-blue-200 dark:border-blue-800 rounded-lg px-4">
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex flex-col items-start gap-1">
+                          <div className="flex items-center gap-2 text-base font-semibold">
+                            <Layers className="h-5 w-5 text-blue-600" />
+                            Construction de Page Recommandée
+                          </div>
+                          <span className="text-xs text-muted-foreground font-normal">
+                            Analyse IA des 5 premiers résultats pour "{selectedAudit?.keyword}"
+                          </span>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent className="space-y-6 pt-2">
+                        {insights.pageConstructionRecommendations.suggestedStructure && 
+                         insights.pageConstructionRecommendations.suggestedStructure.length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <FileText className="h-4 w-4" />
+                              Structure H1/H2/H3 suggérée:
+                            </p>
+                            <ul className="space-y-1 ml-4">
+                              {insights.pageConstructionRecommendations.suggestedStructure.map((item, i) => (
+                                <li key={i} className="text-sm text-muted-foreground list-disc">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {insights.pageConstructionRecommendations.suggestedSections && 
+                         insights.pageConstructionRecommendations.suggestedSections.length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <LayoutGrid className="h-4 w-4" />
+                              Sections à inclure:
+                            </p>
+                            <ul className="space-y-1 ml-4">
+                              {insights.pageConstructionRecommendations.suggestedSections.map((item, i) => (
+                                <li key={i} className="text-sm text-muted-foreground list-disc">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {insights.pageConstructionRecommendations.suggestedContentTypes && 
+                         insights.pageConstructionRecommendations.suggestedContentTypes.length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <Tags className="h-4 w-4" />
+                              Types de contenu à mixer:
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {insights.pageConstructionRecommendations.suggestedContentTypes.map((type, i) => (
+                                <Badge key={i} variant="secondary" className="text-xs">
+                                  {type}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {insights.pageConstructionRecommendations.keyDifferentiators && 
+                         insights.pageConstructionRecommendations.keyDifferentiators.length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <Target className="h-4 w-4" />
+                              Comment se différencier:
+                            </p>
+                            <ul className="space-y-1">
+                              {insights.pageConstructionRecommendations.keyDifferentiators.map((item, i) => (
+                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <Sparkles className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {insights.pageConstructionRecommendations.seoTips && 
+                         insights.pageConstructionRecommendations.seoTips.length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <Lightbulb className="h-4 w-4" />
+                              Conseils SEO techniques:
+                            </p>
+                            <ul className="space-y-1">
+                              {insights.pageConstructionRecommendations.seoTips.map((tip, i) => (
+                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <CheckCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                                  {tip}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
+                </Accordion>
               )}
 
               <Card>
