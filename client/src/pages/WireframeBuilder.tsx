@@ -151,6 +151,48 @@ export default function WireframeBuilder() {
     },
   });
 
+  const createPageMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const res = await apiRequest("POST", `/api/wireframes/${wireframeId}/pages`, { name });
+      return res.json();
+    },
+    onSuccess: (newPage) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
+      setCurrentPageId(newPage.id);
+      setElements([]);
+      toast({ title: "Page créée" });
+    },
+  });
+
+  const updatePageMutation = useMutation({
+    mutationFn: async ({ id, name }: { id: number; name: string }) => {
+      const res = await apiRequest("PATCH", `/api/wireframe-pages/${id}`, { name });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
+    },
+  });
+
+  const deletePageMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/wireframe-pages/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
+      const remainingPages = wireframe?.pages?.filter(p => p.id !== currentPageId) || [];
+      if (remainingPages.length > 0) {
+        setCurrentPageId(remainingPages[0].id);
+        setElements(remainingPages[0].elements || []);
+      }
+      toast({ title: "Page supprimée" });
+    },
+  });
+
+  const [editingPageId, setEditingPageId] = useState<number | null>(null);
+  const [editingPageName, setEditingPageName] = useState("");
+
   const selectedElement = useMemo(() => 
     elements.find(el => el.id === selectedElementId), 
     [elements, selectedElementId]
@@ -496,21 +538,81 @@ export default function WireframeBuilder() {
           <Separator />
           
           <div className="p-4">
-            <h3 className="font-semibold mb-4">Pages</h3>
-            <ScrollArea className="h-32">
-              {wireframe?.pages?.map((page, idx) => (
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold">Pages</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => createPageMutation.mutate(`Page ${(wireframe?.pages?.length || 0) + 1}`)}
+                disabled={createPageMutation.isPending}
+                data-testid="button-add-page"
+              >
+                <Plus className="h-3 w-3" />
+              </Button>
+            </div>
+            <ScrollArea className="h-40">
+              {wireframe?.pages?.map((page) => (
                 <div
                   key={page.id}
-                  className={`p-2 rounded cursor-pointer mb-1 ${
+                  className={`group flex items-center justify-between p-2 rounded cursor-pointer mb-1 ${
                     currentPageId === page.id ? "bg-primary/10 text-primary" : "hover:bg-muted"
                   }`}
-                  onClick={() => {
-                    setCurrentPageId(page.id);
-                    setElements(page.elements || []);
-                  }}
                   data-testid={`page-${page.id}`}
                 >
-                  {page.name}
+                  {editingPageId === page.id ? (
+                    <Input
+                      value={editingPageName}
+                      onChange={(e) => setEditingPageName(e.target.value)}
+                      onBlur={() => {
+                        if (editingPageName.trim()) {
+                          updatePageMutation.mutate({ id: page.id, name: editingPageName });
+                        }
+                        setEditingPageId(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          if (editingPageName.trim()) {
+                            updatePageMutation.mutate({ id: page.id, name: editingPageName });
+                          }
+                          setEditingPageId(null);
+                        }
+                        if (e.key === "Escape") setEditingPageId(null);
+                      }}
+                      className="h-6 text-sm"
+                      autoFocus
+                    />
+                  ) : (
+                    <span
+                      className="flex-1 truncate"
+                      onClick={() => {
+                        setCurrentPageId(page.id);
+                        setElements(page.elements || []);
+                        setSelectedElementId(null);
+                      }}
+                      onDoubleClick={() => {
+                        setEditingPageId(page.id);
+                        setEditingPageName(page.name);
+                      }}
+                    >
+                      {page.name}
+                    </span>
+                  )}
+                  {(wireframe?.pages?.length || 0) > 1 && !editingPageId && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm("Supprimer cette page ?")) {
+                          deletePageMutation.mutate(page.id);
+                        }
+                      }}
+                      data-testid={`delete-page-${page.id}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  )}
                 </div>
               ))}
             </ScrollArea>
