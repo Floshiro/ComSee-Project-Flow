@@ -7,20 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { 
   Search, 
   Loader2, 
-  FileText, 
-  Image, 
-  List, 
-  Table2, 
-  Video, 
-  HelpCircle,
   ExternalLink,
   TrendingUp,
   BarChart3,
-  Clock,
   CheckCircle,
   AlertCircle,
   RefreshCw,
@@ -390,58 +382,10 @@ export default function AuditSeo() {
                           </div>
                         </div>
 
-                        <Separator />
-
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                          <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4 text-muted-foreground" />
-                            <span>{result.wordCount || 0} mots</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs bg-muted px-1 rounded">H2</span>
-                            <span>{result.h2Count || 0}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Image className="h-4 w-4 text-muted-foreground" />
-                            <span>{result.imageCount || 0} images</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-muted-foreground" />
-                            <span>~{Math.ceil((result.wordCount || 0) / 200)} min</span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                          {result.hasLists && (
-                            <Badge variant="outline" className="text-xs">
-                              <List className="h-3 w-3 mr-1" />
-                              Listes
-                            </Badge>
-                          )}
-                          {result.hasTables && (
-                            <Badge variant="outline" className="text-xs">
-                              <Table2 className="h-3 w-3 mr-1" />
-                              Tableaux
-                            </Badge>
-                          )}
-                          {result.hasVideo && (
-                            <Badge variant="outline" className="text-xs">
-                              <Video className="h-3 w-3 mr-1" />
-                              Vidéo
-                            </Badge>
-                          )}
-                          {result.hasFaq && (
-                            <Badge variant="outline" className="text-xs">
-                              <HelpCircle className="h-3 w-3 mr-1" />
-                              FAQ
-                            </Badge>
-                          )}
-                        </div>
-
-                        {result.aiNotes && (
-                          <div className="text-xs text-muted-foreground">
-                            <span className="font-medium">Sections H2:</span> {result.aiNotes}
-                          </div>
+                        {result.snippet && (
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {result.snippet}
+                          </p>
                         )}
                       </div>
                     ))}
