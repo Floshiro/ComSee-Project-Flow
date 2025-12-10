@@ -59,6 +59,15 @@ export default function AuditSeo() {
 
   const { data: selectedAudit, isLoading: auditLoading } = useQuery<AuditWithResults>({
     queryKey: ["/api/audit", selectedAuditId],
+    queryFn: async () => {
+      const response = await fetch(`/api/audit/${selectedAuditId}`, {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to fetch audit");
+      }
+      return response.json();
+    },
     enabled: !!selectedAuditId,
     refetchInterval: pollingAuditId === selectedAuditId ? 2000 : false,
   });
@@ -91,7 +100,7 @@ export default function AuditSeo() {
   });
 
   useEffect(() => {
-    if (selectedAudit?.status === "completed" && pollingAuditId === selectedAuditId) {
+    if ((selectedAudit?.status === "completed" || selectedAudit?.status === "failed") && pollingAuditId === selectedAuditId) {
       setPollingAuditId(null);
     }
   }, [selectedAudit?.status, pollingAuditId, selectedAuditId]);
