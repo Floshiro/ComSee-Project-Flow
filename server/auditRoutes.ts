@@ -168,14 +168,16 @@ router.patch("/result/:resultId", async (req, res) => {
 router.patch("/:id", async (req, res) => {
   try {
     const auditId = parseInt(req.params.id);
-    const { clientId, projectId } = req.body;
+    const { clientId, projectId, comments } = req.body;
+
+    const updateData: { clientId?: number | null; projectId?: number | null; comments?: string | null } = {};
+    if (clientId !== undefined) updateData.clientId = clientId;
+    if (projectId !== undefined) updateData.projectId = projectId;
+    if (comments !== undefined) updateData.comments = comments;
 
     await db
       .update(seoAudits)
-      .set({ 
-        clientId: clientId !== undefined ? clientId : undefined, 
-        projectId: projectId !== undefined ? projectId : undefined 
-      })
+      .set(updateData)
       .where(eq(seoAudits.id, auditId));
 
     res.json({ success: true });

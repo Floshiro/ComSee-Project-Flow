@@ -1355,6 +1355,7 @@ export const seoAudits = pgTable("seo_audits", {
   status: varchar("status").notNull().default("pending"), // pending, processing, completed, failed
   totalResults: integer("total_results").default(0),
   summaryInsights: jsonb("summary_insights"), // AI-generated insights summary
+  comments: text("comments"), // User comments/notes for this audit
   executedAt: timestamp("executed_at"),
   durationMs: integer("duration_ms"),
   createdBy: varchar("created_by"),

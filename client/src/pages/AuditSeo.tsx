@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Search, 
@@ -197,6 +198,39 @@ export default function AuditSeo() {
     commonStructures?: string[];
     recommendations?: string[];
   } | null;
+
+  const recurringTags = useMemo(() => {
+    if (!selectedAudit?.results) return [];
+    const tagCounts: Record<string, number> = {};
+    selectedAudit.results.forEach((result) => {
+      (result.contentTags || []).forEach((tag) => {
+        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+      });
+    });
+    return Object.entries(tagCounts)
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [selectedAudit?.results]);
+
+  const [localComments, setLocalComments] = useState("");
+  const [commentsTimeout, setCommentsTimeout] = useState<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (selectedAudit?.comments !== undefined) {
+      setLocalComments(selectedAudit.comments || "");
+    }
+  }, [selectedAudit?.id, selectedAudit?.comments]);
+
+  const handleCommentsChange = (value: string) => {
+    setLocalComments(value);
+    if (commentsTimeout) clearTimeout(commentsTimeout);
+    const timeout = setTimeout(() => {
+      if (selectedAudit) {
+        updateAuditMutation.mutate({ auditId: selectedAudit.id, comments: value });
+      }
+    }, 1000);
+    setCommentsTimeout(timeout);
+  };
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -478,61 +512,55 @@ export default function AuditSeo() {
                 </CardContent>
               </Card>
 
-              {insights && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <TrendingUp className="h-5 w-5" />
-                      Insights pour "{selectedAudit.keyword}"
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{insights.averageWordCount || 0}</p>
-                        <p className="text-xs text-muted-foreground">Mots en moyenne</p>
-                      </div>
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{insights.averageH2Count || 0}</p>
-                        <p className="text-xs text-muted-foreground">H2 en moyenne</p>
-                      </div>
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{selectedAudit.totalResults}</p>
-                        <p className="text-xs text-muted-foreground">Pages analysées</p>
-                      </div>
-                      <div className="p-3 bg-muted rounded-lg text-center">
-                        <p className="text-2xl font-bold">{insights.dominantContentTypes?.[0]?.type || "-"}</p>
-                        <p className="text-xs text-muted-foreground">Type dominant</p>
-                      </div>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5" />
+                    Éléments récurrents
+                  </CardTitle>
+                  <CardDescription>
+                    Basé sur les tags attribués aux résultats SERP
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {recurringTags.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {recurringTags.map(({ tag, count }) => {
+                        const tagInfo = contentTagOptions[tag];
+                        const totalResults = selectedAudit.results?.length || 1;
+                        const percentage = Math.round((count / totalResults) * 100);
+                        return (
+                          <Badge 
+                            key={tag} 
+                            className={`${tagInfo?.color || "bg-gray-100 text-gray-800"}`}
+                          >
+                            {tagInfo?.label || tag} ({count}/{totalResults} - {percentage}%)
+                          </Badge>
+                        );
+                      })}
                     </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Aucun tag attribué. Cliquez sur les tags dans les résultats SERP pour les marquer.
+                    </p>
+                  )}
 
-                    {insights.commonStructures && insights.commonStructures.length > 0 && (
-                      <div>
-                        <p className="text-sm font-medium mb-2">Éléments récurrents:</p>
-                        <div className="flex flex-wrap gap-2">
-                          {insights.commonStructures.map((s, i) => (
-                            <Badge key={i} variant="secondary">{s}</Badge>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {insights.recommendations && insights.recommendations.length > 0 && (
-                      <div>
-                        <p className="text-sm font-medium mb-2">Recommandations:</p>
-                        <ul className="space-y-1">
-                          {insights.recommendations.map((rec, i) => (
-                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                              <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                              {rec}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
+                  <div className="space-y-2 pt-4 border-t">
+                    <Label htmlFor="audit-comments">Commentaires</Label>
+                    <Textarea
+                      id="audit-comments"
+                      placeholder="Ajoutez vos notes et observations sur cet audit..."
+                      value={localComments}
+                      onChange={(e) => handleCommentsChange(e.target.value)}
+                      rows={4}
+                      data-testid="textarea-audit-comments"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Les commentaires sont sauvegardés automatiquement
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
 
               <Card>
                 <CardHeader className="pb-3">
