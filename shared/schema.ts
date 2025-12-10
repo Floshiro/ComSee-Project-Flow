@@ -1343,3 +1343,65 @@ export const insertTaskDisplayPreferencesSchema = createInsertSchema(taskDisplay
 
 export type InsertTaskDisplayPreferences = z.infer<typeof insertTaskDisplayPreferencesSchema>;
 export type TaskDisplayPreferences = typeof taskDisplayPreferences.$inferSelect;
+
+// ========== SEO CONTENT AUDITS ==========
+
+// SEO Audit - stores audit sessions for keyword analysis
+export const seoAudits = pgTable("seo_audits", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id"), // Optional: link to specific client
+  keyword: varchar("keyword").notNull(), // The keyword being audited
+  status: varchar("status").notNull().default("pending"), // pending, processing, completed, failed
+  totalResults: integer("total_results").default(0),
+  summaryInsights: jsonb("summary_insights"), // AI-generated insights summary
+  executedAt: timestamp("executed_at"),
+  durationMs: integer("duration_ms"),
+  createdBy: varchar("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// SERP Results - stores individual search results for an audit
+export const serpResults = pgTable("serp_results", {
+  id: serial("id").primaryKey(),
+  auditId: integer("audit_id").notNull(), // Link to seoAudits
+  rank: integer("rank").notNull(), // Position in SERP (1-5)
+  title: varchar("title").notNull(),
+  url: text("url").notNull(),
+  snippet: text("snippet"), // Google snippet
+  domain: varchar("domain"), // Extracted domain
+  contentType: varchar("content_type"), // blog, product, landing, service, homepage, etc.
+  wordCount: integer("word_count"),
+  h1Count: integer("h1_count"),
+  h2Count: integer("h2_count"),
+  h3Count: integer("h3_count"),
+  imageCount: integer("image_count"),
+  hasLists: boolean("has_lists").default(false),
+  hasTables: boolean("has_tables").default(false),
+  hasVideo: boolean("has_video").default(false),
+  hasFaq: boolean("has_faq").default(false),
+  structureAnalysis: jsonb("structure_analysis"), // Detailed structure analysis
+  aiNotes: text("ai_notes"), // AI-generated analysis notes
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for SEO audits
+export const insertSeoAuditSchema = createInsertSchema(seoAudits).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSerpResultSchema = createInsertSchema(serpResults).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types for SEO audits
+export type InsertSeoAudit = z.infer<typeof insertSeoAuditSchema>;
+export type SeoAudit = typeof seoAudits.$inferSelect;
+export type InsertSerpResult = z.infer<typeof insertSerpResultSchema>;
+export type SerpResult = typeof serpResults.$inferSelect;
+
+// Extended type with results
+export type SeoAuditWithResults = SeoAudit & {
+  results: SerpResult[];
+};
