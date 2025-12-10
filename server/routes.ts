@@ -13,6 +13,7 @@ import sparkTrafficRoutes from "./sparkTrafficRoutes";
 import googleAdsRoutes from "./googleAdsRoutes";
 import timeTrackingRoutes from "./timeTrackingRoutes";
 import seoActionsRoutes from "./seoActionsRoutes";
+import auditRoutes from "./auditRoutes";
 import session from "express-session";
 import { requireAuth, requireRole, requireAdmin } from "./auth";
 import * as schema from "@shared/schema";
@@ -157,6 +158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/google-ads', googleAdsRoutes);
   app.use('/api/time-tracking', timeTrackingRoutes);
   app.use('/api/seo-actions', seoActionsRoutes);
+  app.use('/api/audit', auditRoutes);
 
   // Documentation routes
   app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {
