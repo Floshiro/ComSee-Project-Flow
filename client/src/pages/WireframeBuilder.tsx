@@ -179,12 +179,14 @@ export default function WireframeBuilder() {
       const res = await apiRequest("DELETE", `/api/wireframe-pages/${id}`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, deletedPageId) => {
       queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
-      const remainingPages = wireframe?.pages?.filter(p => p.id !== currentPageId) || [];
-      if (remainingPages.length > 0) {
-        setCurrentPageId(remainingPages[0].id);
-        setElements(remainingPages[0].elements || []);
+      if (currentPageId === deletedPageId) {
+        const remainingPages = wireframe?.pages?.filter(p => p.id !== deletedPageId) || [];
+        if (remainingPages.length > 0) {
+          setCurrentPageId(remainingPages[0].id);
+          setElements(remainingPages[0].elements || []);
+        }
       }
       toast({ title: "Page supprimée" });
     },
