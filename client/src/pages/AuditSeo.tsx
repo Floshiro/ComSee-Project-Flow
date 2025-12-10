@@ -47,7 +47,7 @@ const contentTagOptions: Record<string, { label: string; color: string }> = {
   gallery: { label: "Galerie", color: "bg-violet-100 text-violet-800" },
   video: { label: "Vidéo", color: "bg-rose-100 text-rose-800" },
   table: { label: "Tableau", color: "bg-emerald-100 text-emerald-800" },
-  list: { label: "Listes", color: "bg-teal-100 text-teal-800" },
+  list: { label: "Listes services", color: "bg-teal-100 text-teal-800" },
   reviews: { label: "Avis", color: "bg-yellow-100 text-yellow-800" },
   prices: { label: "Tarifs", color: "bg-lime-100 text-lime-800" },
   form: { label: "Formulaire", color: "bg-sky-100 text-sky-800" },
