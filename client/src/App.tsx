@@ -46,6 +46,7 @@ import AdminSchemaBuilder from "@/pages/admin/AdminSchemaBuilder";
 import MenuAdministration from "@/pages/MenuAdministration";
 import GoogleAdsTracking from "@/pages/GoogleAdsTracking";
 import AuditSeo from "@/pages/AuditSeo";
+import WireframeBuilder from "@/pages/WireframeBuilder";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -110,6 +111,8 @@ function Router() {
         <Route path="/menu-administration" component={MenuAdministration} />
         <Route path="/google-ads-tracking" component={GoogleAdsTracking} />
         <Route path="/audit-seo" component={AuditSeo} />
+        <Route path="/wireframe" component={WireframeBuilder} />
+        <Route path="/wireframe/:id" component={WireframeBuilder} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

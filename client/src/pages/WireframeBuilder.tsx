@@ -1,0 +1,698 @@
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useRoute, useLocation } from "wouter";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Plus, Save, Download, Undo, Redo, Trash2, Copy, 
+  Move, Square, Type, Image, MousePointer, 
+  LayoutGrid, Menu, List, CheckSquare, 
+  Link2, Circle, Minus, ArrowLeft, FileText,
+  Layers, Settings, ChevronLeft, ChevronRight,
+  ToggleLeft, FormInput, Film
+} from "lucide-react";
+import type { Wireframe, WireframeWithPages, WireframeElement, WireframePage } from "@shared/schema";
+
+const ELEMENT_TYPES = {
+  containers: [
+    { type: "section", label: "Section", icon: Square, defaultWidth: 400, defaultHeight: 200 },
+    { type: "header", label: "Header", icon: LayoutGrid, defaultWidth: 800, defaultHeight: 80 },
+    { type: "footer", label: "Footer", icon: LayoutGrid, defaultWidth: 800, defaultHeight: 60 },
+    { type: "sidebar", label: "Sidebar", icon: LayoutGrid, defaultWidth: 200, defaultHeight: 400 },
+    { type: "card", label: "Carte", icon: Square, defaultWidth: 300, defaultHeight: 200 },
+  ],
+  text: [
+    { type: "heading", label: "Titre", icon: Type, defaultWidth: 200, defaultHeight: 40 },
+    { type: "paragraph", label: "Paragraphe", icon: FileText, defaultWidth: 300, defaultHeight: 80 },
+    { type: "list", label: "Liste", icon: List, defaultWidth: 200, defaultHeight: 100 },
+  ],
+  interactive: [
+    { type: "button", label: "Bouton", icon: Square, defaultWidth: 120, defaultHeight: 40 },
+    { type: "link", label: "Lien", icon: Link2, defaultWidth: 100, defaultHeight: 24 },
+    { type: "input", label: "Input", icon: FormInput, defaultWidth: 200, defaultHeight: 40 },
+    { type: "select", label: "Select", icon: Menu, defaultWidth: 200, defaultHeight: 40 },
+    { type: "checkbox", label: "Checkbox", icon: CheckSquare, defaultWidth: 24, defaultHeight: 24 },
+    { type: "textarea", label: "Textarea", icon: Square, defaultWidth: 300, defaultHeight: 100 },
+  ],
+  media: [
+    { type: "image", label: "Image", icon: Image, defaultWidth: 200, defaultHeight: 150 },
+    { type: "icon", label: "Icône", icon: Circle, defaultWidth: 40, defaultHeight: 40 },
+    { type: "video", label: "Vidéo", icon: Film, defaultWidth: 400, defaultHeight: 225 },
+  ],
+  navigation: [
+    { type: "menu", label: "Menu", icon: Menu, defaultWidth: 600, defaultHeight: 50 },
+    { type: "breadcrumb", label: "Breadcrumb", icon: ChevronRight, defaultWidth: 300, defaultHeight: 30 },
+    { type: "tabs", label: "Tabs", icon: ToggleLeft, defaultWidth: 400, defaultHeight: 40 },
+    { type: "pagination", label: "Pagination", icon: LayoutGrid, defaultWidth: 300, defaultHeight: 40 },
+  ],
+};
+
+const ALL_ELEMENTS = Object.values(ELEMENT_TYPES).flat();
+
+interface CanvasElement extends WireframeElement {
+  isSelected?: boolean;
+}
+
+export default function WireframeBuilder() {
+  const [, params] = useRoute("/wireframe/:id");
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  
+  const wireframeId = params?.id ? parseInt(params.id) : null;
+  const canvasRef = useRef<HTMLDivElement>(null);
+  
+  const [elements, setElements] = useState<CanvasElement[]>([]);
+  const [selectedElementId, setSelectedElementId] = useState<number | null>(null);
+  const [currentPageId, setCurrentPageId] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isResizing, setIsResizing] = useState(false);
+  const [resizeHandle, setResizeHandle] = useState<string | null>(null);
+  const [tool, setTool] = useState<"select" | "pan">("select");
+  const [zoom, setZoom] = useState(100);
+  const [history, setHistory] = useState<CanvasElement[][]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+
+  const { data: wireframes } = useQuery<Wireframe[]>({
+    queryKey: ["/api/wireframes"],
+  });
+
+  const { data: wireframe, isLoading } = useQuery<WireframeWithPages>({
+    queryKey: ["/api/wireframes", wireframeId],
+    enabled: !!wireframeId,
+  });
+
+  useEffect(() => {
+    if (wireframe?.pages && wireframe.pages.length > 0) {
+      const page = wireframe.pages[0];
+      setCurrentPageId(page.id);
+      setElements(page.elements || []);
+    }
+  }, [wireframe]);
+
+  const createWireframeMutation = useMutation({
+    mutationFn: async (data: { name: string }) => {
+      const res = await apiRequest("POST", "/api/wireframes", data);
+      return res.json();
+    },
+    onSuccess: (newWireframe: WireframeWithPages) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes"] });
+      navigate(`/wireframe/${newWireframe.id}`);
+      toast({ title: "Wireframe créé" });
+    },
+  });
+
+  const updateElementMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: Partial<WireframeElement> & { id: number }) => {
+      const res = await apiRequest("PATCH", `/api/wireframe-elements/${id}`, updates);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes", wireframeId] });
+    },
+  });
+
+  const createElementMutation = useMutation({
+    mutationFn: async (data: Partial<WireframeElement>) => {
+      const res = await apiRequest("POST", `/api/wireframe-pages/${currentPageId}/elements`, data);
+      return res.json();
+    },
+    onSuccess: (newElement: WireframeElement) => {
+      setElements(prev => [...prev, newElement]);
+      setSelectedElementId(newElement.id);
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes", wireframeId] });
+    },
+  });
+
+  const deleteElementMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/wireframe-elements/${id}`);
+      return res.json();
+    },
+    onSuccess: (_, id) => {
+      setElements(prev => prev.filter(el => el.id !== id));
+      setSelectedElementId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes", wireframeId] });
+    },
+  });
+
+  const selectedElement = useMemo(() => 
+    elements.find(el => el.id === selectedElementId), 
+    [elements, selectedElementId]
+  );
+
+  const saveToHistory = useCallback(() => {
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push([...elements]);
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+  }, [elements, history, historyIndex]);
+
+  const undo = useCallback(() => {
+    if (historyIndex > 0) {
+      setHistoryIndex(historyIndex - 1);
+      setElements(history[historyIndex - 1]);
+    }
+  }, [history, historyIndex]);
+
+  const redo = useCallback(() => {
+    if (historyIndex < history.length - 1) {
+      setHistoryIndex(historyIndex + 1);
+      setElements(history[historyIndex + 1]);
+    }
+  }, [history, historyIndex]);
+
+  const handleAddElement = (elementType: typeof ALL_ELEMENTS[number]) => {
+    if (!currentPageId) return;
+    
+    const newElement = {
+      type: elementType.type,
+      label: elementType.label,
+      x: 100 + Math.random() * 200,
+      y: 100 + Math.random() * 200,
+      width: elementType.defaultWidth,
+      height: elementType.defaultHeight,
+      backgroundColor: "#e5e7eb",
+      borderColor: "#9ca3af",
+      borderWidth: 1,
+      borderRadius: 4,
+      textColor: "#1f2937",
+      fontSize: 14,
+      fontWeight: "normal",
+      zIndex: elements.length + 1,
+    };
+
+    createElementMutation.mutate(newElement);
+    saveToHistory();
+  };
+
+  const handleMouseDown = (e: React.MouseEvent, elementId: number) => {
+    if (tool !== "select") return;
+    e.stopPropagation();
+    
+    const element = elements.find(el => el.id === elementId);
+    if (!element) return;
+
+    setSelectedElementId(elementId);
+    setIsDragging(true);
+    
+    const rect = (e.target as HTMLElement).getBoundingClientRect();
+    setDragOffset({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
+  };
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isDragging || !selectedElementId || !canvasRef.current) return;
+
+    const canvasRect = canvasRef.current.getBoundingClientRect();
+    const newX = Math.max(0, e.clientX - canvasRect.left - dragOffset.x);
+    const newY = Math.max(0, e.clientY - canvasRect.top - dragOffset.y);
+
+    setElements(prev => prev.map(el => 
+      el.id === selectedElementId ? { ...el, x: Math.round(newX), y: Math.round(newY) } : el
+    ));
+  }, [isDragging, selectedElementId, dragOffset]);
+
+  const handleMouseUp = useCallback(() => {
+    if (isDragging && selectedElementId) {
+      const element = elements.find(el => el.id === selectedElementId);
+      if (element) {
+        updateElementMutation.mutate({ id: selectedElementId, x: element.x, y: element.y });
+      }
+      saveToHistory();
+    }
+    setIsDragging(false);
+    setIsResizing(false);
+    setResizeHandle(null);
+  }, [isDragging, selectedElementId, elements, updateElementMutation, saveToHistory]);
+
+  const handleCanvasClick = () => {
+    setSelectedElementId(null);
+  };
+
+  const handleDeleteSelected = () => {
+    if (selectedElementId) {
+      deleteElementMutation.mutate(selectedElementId);
+      saveToHistory();
+    }
+  };
+
+  const handlePropertyChange = (property: string, value: any) => {
+    if (!selectedElementId) return;
+    
+    setElements(prev => prev.map(el => 
+      el.id === selectedElementId ? { ...el, [property]: value } : el
+    ));
+    
+    updateElementMutation.mutate({ id: selectedElementId, [property]: value });
+  };
+
+  const handleExport = () => {
+    if (!canvasRef.current) return;
+    toast({ title: "Export en cours...", description: "Fonctionnalité bientôt disponible" });
+  };
+
+  const renderElement = (element: CanvasElement) => {
+    const isSelected = element.id === selectedElementId;
+    const elementConfig = ALL_ELEMENTS.find(e => e.type === element.type);
+    const IconComponent = elementConfig?.icon || Square;
+
+    return (
+      <div
+        key={element.id}
+        className={`absolute cursor-move transition-shadow ${
+          isSelected ? "ring-2 ring-blue-500 ring-offset-2" : ""
+        }`}
+        style={{
+          left: element.x,
+          top: element.y,
+          width: element.width,
+          height: element.height,
+          backgroundColor: element.backgroundColor || "#e5e7eb",
+          borderColor: element.borderColor || "#9ca3af",
+          borderWidth: element.borderWidth || 1,
+          borderStyle: "solid",
+          borderRadius: element.borderRadius || 4,
+          zIndex: element.zIndex || 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexDirection: "column",
+          gap: 4,
+        }}
+        onMouseDown={(e) => handleMouseDown(e, element.id)}
+        data-testid={`wireframe-element-${element.id}`}
+      >
+        <IconComponent 
+          className="opacity-40" 
+          style={{ 
+            width: Math.min(24, element.width * 0.3), 
+            height: Math.min(24, element.height * 0.3),
+            color: element.textColor || "#1f2937"
+          }} 
+        />
+        {element.height > 40 && (
+          <span 
+            className="text-xs opacity-60 truncate px-1"
+            style={{ 
+              color: element.textColor || "#1f2937",
+              fontSize: Math.min(element.fontSize || 12, 14),
+              maxWidth: element.width - 8
+            }}
+          >
+            {element.label || element.type}
+          </span>
+        )}
+        
+        {isSelected && (
+          <>
+            <div className="absolute -top-1 -left-1 w-2 h-2 bg-blue-500 rounded-full cursor-nw-resize" />
+            <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full cursor-ne-resize" />
+            <div className="absolute -bottom-1 -left-1 w-2 h-2 bg-blue-500 rounded-full cursor-sw-resize" />
+            <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-blue-500 rounded-full cursor-se-resize" />
+          </>
+        )}
+      </div>
+    );
+  };
+
+  if (!wireframeId) {
+    return (
+      <div className="min-h-screen bg-background p-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold">Wireframe Builder</h1>
+              <p className="text-muted-foreground">Créez des maquettes interactives</p>
+            </div>
+            <Button
+              onClick={() => createWireframeMutation.mutate({ name: "Nouveau wireframe" })}
+              disabled={createWireframeMutation.isPending}
+              data-testid="button-create-wireframe"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Nouveau wireframe
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {wireframes?.map((wf) => (
+              <Card 
+                key={wf.id} 
+                className="cursor-pointer hover:border-primary transition-colors"
+                onClick={() => navigate(`/wireframe/${wf.id}`)}
+                data-testid={`wireframe-card-${wf.id}`}
+              >
+                <CardHeader>
+                  <CardTitle className="text-lg">{wf.name}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="aspect-video bg-muted rounded-md flex items-center justify-center">
+                    <LayoutGrid className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    {wf.width} x {wf.height}px
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-screen flex flex-col bg-background overflow-hidden">
+      <div className="h-14 border-b flex items-center justify-between px-4 bg-card">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/wireframe")}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <Input
+            value={wireframe?.name || ""}
+            className="w-48 h-8"
+            placeholder="Nom du wireframe"
+            data-testid="input-wireframe-name"
+          />
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={undo} disabled={historyIndex <= 0}>
+            <Undo className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="sm" onClick={redo} disabled={historyIndex >= history.length - 1}>
+            <Redo className="h-4 w-4" />
+          </Button>
+          <Separator orientation="vertical" className="h-6" />
+          <Button variant="outline" size="sm" onClick={handleExport}>
+            <Download className="h-4 w-4 mr-2" />
+            Exporter
+          </Button>
+          <Button size="sm" data-testid="button-save-wireframe">
+            <Save className="h-4 w-4 mr-2" />
+            Sauvegarder
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 flex overflow-hidden">
+        <div className="w-64 border-r bg-card overflow-y-auto">
+          <div className="p-4">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Layers className="h-4 w-4" />
+              Éléments
+            </h3>
+            
+            <Tabs defaultValue="containers" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsTrigger value="containers" className="text-xs">Blocs</TabsTrigger>
+                <TabsTrigger value="interactive" className="text-xs">Interactifs</TabsTrigger>
+                <TabsTrigger value="media" className="text-xs">Médias</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="containers" className="space-y-2">
+                {[...ELEMENT_TYPES.containers, ...ELEMENT_TYPES.text].map((el) => (
+                  <Button
+                    key={el.type}
+                    variant="outline"
+                    className="w-full justify-start h-10"
+                    onClick={() => handleAddElement(el)}
+                    data-testid={`add-element-${el.type}`}
+                  >
+                    <el.icon className="h-4 w-4 mr-2" />
+                    {el.label}
+                  </Button>
+                ))}
+              </TabsContent>
+              
+              <TabsContent value="interactive" className="space-y-2">
+                {[...ELEMENT_TYPES.interactive, ...ELEMENT_TYPES.navigation].map((el) => (
+                  <Button
+                    key={el.type}
+                    variant="outline"
+                    className="w-full justify-start h-10"
+                    onClick={() => handleAddElement(el)}
+                    data-testid={`add-element-${el.type}`}
+                  >
+                    <el.icon className="h-4 w-4 mr-2" />
+                    {el.label}
+                  </Button>
+                ))}
+              </TabsContent>
+              
+              <TabsContent value="media" className="space-y-2">
+                {ELEMENT_TYPES.media.map((el) => (
+                  <Button
+                    key={el.type}
+                    variant="outline"
+                    className="w-full justify-start h-10"
+                    onClick={() => handleAddElement(el)}
+                    data-testid={`add-element-${el.type}`}
+                  >
+                    <el.icon className="h-4 w-4 mr-2" />
+                    {el.label}
+                  </Button>
+                ))}
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          <Separator />
+          
+          <div className="p-4">
+            <h3 className="font-semibold mb-4">Pages</h3>
+            <ScrollArea className="h-32">
+              {wireframe?.pages?.map((page, idx) => (
+                <div
+                  key={page.id}
+                  className={`p-2 rounded cursor-pointer mb-1 ${
+                    currentPageId === page.id ? "bg-primary/10 text-primary" : "hover:bg-muted"
+                  }`}
+                  onClick={() => {
+                    setCurrentPageId(page.id);
+                    setElements(page.elements || []);
+                  }}
+                  data-testid={`page-${page.id}`}
+                >
+                  {page.name}
+                </div>
+              ))}
+            </ScrollArea>
+          </div>
+        </div>
+
+        <div 
+          className="flex-1 overflow-auto bg-muted/30 p-8"
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+        >
+          <div
+            ref={canvasRef}
+            className="relative bg-white shadow-lg mx-auto"
+            style={{
+              width: wireframe?.width || 1200,
+              height: wireframe?.height || 800,
+              transform: `scale(${zoom / 100})`,
+              transformOrigin: "top left",
+              backgroundImage: "radial-gradient(circle, #ddd 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+            }}
+            onClick={handleCanvasClick}
+            data-testid="wireframe-canvas"
+          >
+            {elements.map(renderElement)}
+          </div>
+        </div>
+
+        <div className="w-72 border-l bg-card overflow-y-auto">
+          <div className="p-4">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              Propriétés
+            </h3>
+            
+            {selectedElement ? (
+              <div className="space-y-4">
+                <div>
+                  <Label>Type</Label>
+                  <Badge variant="outline" className="mt-1">
+                    {selectedElement.type}
+                  </Badge>
+                </div>
+
+                <div>
+                  <Label htmlFor="element-label">Label</Label>
+                  <Input
+                    id="element-label"
+                    value={selectedElement.label || ""}
+                    onChange={(e) => handlePropertyChange("label", e.target.value)}
+                    className="mt-1"
+                    data-testid="input-element-label"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label>X</Label>
+                    <Input
+                      type="number"
+                      value={selectedElement.x}
+                      onChange={(e) => handlePropertyChange("x", parseInt(e.target.value))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label>Y</Label>
+                    <Input
+                      type="number"
+                      value={selectedElement.y}
+                      onChange={(e) => handlePropertyChange("y", parseInt(e.target.value))}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label>Largeur</Label>
+                    <Input
+                      type="number"
+                      value={selectedElement.width}
+                      onChange={(e) => handlePropertyChange("width", parseInt(e.target.value))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label>Hauteur</Label>
+                    <Input
+                      type="number"
+                      value={selectedElement.height}
+                      onChange={(e) => handlePropertyChange("height", parseInt(e.target.value))}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <Label>Couleur de fond</Label>
+                  <div className="flex gap-2 mt-1">
+                    <Input
+                      type="color"
+                      value={selectedElement.backgroundColor || "#e5e7eb"}
+                      onChange={(e) => handlePropertyChange("backgroundColor", e.target.value)}
+                      className="w-12 h-8 p-1"
+                    />
+                    <Input
+                      value={selectedElement.backgroundColor || "#e5e7eb"}
+                      onChange={(e) => handlePropertyChange("backgroundColor", e.target.value)}
+                      className="flex-1"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Couleur de bordure</Label>
+                  <div className="flex gap-2 mt-1">
+                    <Input
+                      type="color"
+                      value={selectedElement.borderColor || "#9ca3af"}
+                      onChange={(e) => handlePropertyChange("borderColor", e.target.value)}
+                      className="w-12 h-8 p-1"
+                    />
+                    <Input
+                      value={selectedElement.borderColor || "#9ca3af"}
+                      onChange={(e) => handlePropertyChange("borderColor", e.target.value)}
+                      className="flex-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label>Bordure (px)</Label>
+                    <Input
+                      type="number"
+                      value={selectedElement.borderWidth || 1}
+                      onChange={(e) => handlePropertyChange("borderWidth", parseInt(e.target.value))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label>Rayon (px)</Label>
+                    <Input
+                      type="number"
+                      value={selectedElement.borderRadius || 4}
+                      onChange={(e) => handlePropertyChange("borderRadius", parseInt(e.target.value))}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                <Button
+                  variant="destructive"
+                  className="w-full"
+                  onClick={handleDeleteSelected}
+                  data-testid="button-delete-element"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Supprimer
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Sélectionnez un élément pour voir ses propriétés
+              </p>
+            )}
+          </div>
+
+          <Separator />
+
+          <div className="p-4">
+            <Label>Zoom</Label>
+            <div className="flex items-center gap-2 mt-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setZoom(Math.max(25, zoom - 25))}
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <span className="flex-1 text-center text-sm">{zoom}%</span>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setZoom(Math.min(200, zoom + 25))}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -160,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/time-tracking', timeTrackingRoutes);
   app.use('/api/seo-actions', seoActionsRoutes);
   app.use('/api/audit', auditRoutes);
-  app.use(wireframeRoutes);
+  app.use('/api', wireframeRoutes);
 
   // Documentation routes
   app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {

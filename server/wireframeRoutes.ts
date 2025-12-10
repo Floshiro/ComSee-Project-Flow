@@ -1,11 +1,19 @@
 import { Router } from "express";
 import { db } from "./db";
-import { wireframes, wireframePages, wireframeElements } from "@shared/schema";
+import { 
+  wireframes, 
+  wireframePages, 
+  wireframeElements,
+  insertWireframeSchema,
+  insertWireframePageSchema,
+  insertWireframeElementSchema
+} from "@shared/schema";
 import { eq, asc } from "drizzle-orm";
+import { z } from "zod";
 
 const router = Router();
 
-router.get("/api/wireframes", async (req, res) => {
+router.get("/wireframes", async (req, res) => {
   try {
     const allWireframes = await db.select().from(wireframes).orderBy(asc(wireframes.createdAt));
     res.json(allWireframes);
@@ -15,7 +23,7 @@ router.get("/api/wireframes", async (req, res) => {
   }
 });
 
-router.get("/api/wireframes/:id", async (req, res) => {
+router.get("/wireframes/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const [wireframe] = await db.select().from(wireframes).where(eq(wireframes.id, id));
@@ -44,10 +52,15 @@ router.get("/api/wireframes/:id", async (req, res) => {
   }
 });
 
-router.post("/api/wireframes", async (req, res) => {
+router.post("/wireframes", async (req, res) => {
   try {
-    const { name, description, projectId, clientId, width, height, backgroundColor } = req.body;
-    const userId = (req as any).user?.id || "demo";
+    const validationResult = insertWireframeSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      return res.status(400).json({ error: "Invalid data", details: validationResult.error.errors });
+    }
+
+    const { name, description, projectId, clientId, width, height, backgroundColor } = validationResult.data;
+    const userId = (req as any).user?.id || (req as any).session?.userId || "demo";
 
     const [newWireframe] = await db.insert(wireframes).values({
       name: name || "Nouveau wireframe",
@@ -73,7 +86,7 @@ router.post("/api/wireframes", async (req, res) => {
   }
 });
 
-router.patch("/api/wireframes/:id", async (req, res) => {
+router.patch("/wireframes/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const updates = req.body;
@@ -90,7 +103,7 @@ router.patch("/api/wireframes/:id", async (req, res) => {
   }
 });
 
-router.delete("/api/wireframes/:id", async (req, res) => {
+router.delete("/wireframes/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
 
@@ -108,7 +121,7 @@ router.delete("/api/wireframes/:id", async (req, res) => {
   }
 });
 
-router.post("/api/wireframes/:id/pages", async (req, res) => {
+router.post("/wireframes/:id/pages", async (req, res) => {
   try {
     const wireframeId = parseInt(req.params.id);
     const { name } = req.body;
@@ -129,7 +142,7 @@ router.post("/api/wireframes/:id/pages", async (req, res) => {
   }
 });
 
-router.patch("/api/wireframe-pages/:id", async (req, res) => {
+router.patch("/wireframe-pages/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const updates = req.body;
@@ -146,7 +159,7 @@ router.patch("/api/wireframe-pages/:id", async (req, res) => {
   }
 });
 
-router.delete("/api/wireframe-pages/:id", async (req, res) => {
+router.delete("/wireframe-pages/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await db.delete(wireframeElements).where(eq(wireframeElements.pageId, id));
@@ -158,15 +171,17 @@ router.delete("/api/wireframe-pages/:id", async (req, res) => {
   }
 });
 
-router.post("/api/wireframe-pages/:pageId/elements", async (req, res) => {
+router.post("/wireframe-pages/:pageId/elements", async (req, res) => {
   try {
     const pageId = parseInt(req.params.pageId);
-    const elementData = req.body;
+    const elementData = { ...req.body, pageId };
 
-    const [newElement] = await db.insert(wireframeElements).values({
-      pageId,
-      ...elementData,
-    }).returning();
+    const validationResult = insertWireframeElementSchema.safeParse(elementData);
+    if (!validationResult.success) {
+      return res.status(400).json({ error: "Invalid element data", details: validationResult.error.errors });
+    }
+
+    const [newElement] = await db.insert(wireframeElements).values(validationResult.data).returning();
 
     res.json(newElement);
   } catch (error) {
@@ -175,7 +190,7 @@ router.post("/api/wireframe-pages/:pageId/elements", async (req, res) => {
   }
 });
 
-router.patch("/api/wireframe-elements/:id", async (req, res) => {
+router.patch("/wireframe-elements/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const updates = req.body;
@@ -192,7 +207,7 @@ router.patch("/api/wireframe-elements/:id", async (req, res) => {
   }
 });
 
-router.delete("/api/wireframe-elements/:id", async (req, res) => {
+router.delete("/wireframe-elements/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await db.delete(wireframeElements).where(eq(wireframeElements.id, id));
@@ -203,7 +218,7 @@ router.delete("/api/wireframe-elements/:id", async (req, res) => {
   }
 });
 
-router.post("/api/wireframe-elements/batch", async (req, res) => {
+router.post("/wireframe-elements/batch", async (req, res) => {
   try {
     const { pageId, elements } = req.body;
 
