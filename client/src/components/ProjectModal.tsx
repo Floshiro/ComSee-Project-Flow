@@ -247,6 +247,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
         name: data.name,
         spaceId: data.spaceId,
         clientId: data.clientId,
+        startDate: new Date().toISOString().split('T')[0], // Date du jour par défaut
       });
       return await response.json();
     },
