@@ -114,37 +114,50 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles STRICTEMENT basés sur le CONTEXTE CLIENT fourni.
+            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles complets, optimisés SEO, avec les exigences suivantes:
 
-RÈGLES ABSOLUES - À SUIVRE SCRUPULEUSEMENT:
-1. Le CONTEXTE CLIENT est ta SEULE source d'information - utilise-le INTÉGRALEMENT
-2. N'invente JAMAIS d'informations non présentes dans le contexte (chiffres, dates, certifications, etc.)
-3. Reprends les termes exacts, le vocabulaire métier, et les expressions du contexte
-4. Respecte STRICTEMENT le ton demandé (vouvoiement/tutoiement, formel/informel)
-5. Mets en avant les points forts, services et expertises mentionnés dans le contexte
-6. Intègre naturellement les mots-clés et expressions-clés du contexte
-7. Cite les avantages concurrentiels et arguments de vente du contexte
+EXIGENCES DE RÉDACTION:
+1. Longueur: minimum 600 mots
+2. Structure: introduction, développement structuré, conclusion, avec des titres et sous-titres clairs SANS utiliser de signes dièse (#) ou astérisques (*)
+3. Ton: professionnel, clair, informatif, avec un style rédactionnel fluide et orienté valeur
+4. SEO: Inclure naturellement les mots-clés principaux et secondaires
+5. Meta title: optimisé (60 caractères maximum)
+6. Meta description: optimisée (150-160 caractères)
+
+QUALITÉ DU CONTENU:
+- Aucune répétition
+- Aucune information fausse ou approximative
+- Pas de texte artificiellement allongé
+- Pas de mots inutiles
+
+MISE EN FORME:
+- Pas de puces ni listes utilisant les symboles *, -, ou #
+- Présente les sections sous forme de paragraphes continus avec titres en texte simple
+- Utilise des balises HTML simples: <h2>, <h3>, <p> pour structurer
 
 Format JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
           },
           {
             role: "user",
-            content: `Rédige un article SEO complet (1200-1500 mots).
+            content: `Rédige un article SEO complet.
 
-${clientContext ? `=== CONTEXTE CLIENT (OBLIGATOIRE - utilise SCRUPULEUSEMENT ces informations) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : 'ATTENTION: Aucun contexte client fourni.'}
+${clientContext ? `=== CONTEXTE CLIENT (à utiliser pour personnaliser l'article) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : ''}
 
-ARTICLE À RÉDIGER:
-- Titre: ${title}
-- Plan suggéré: ${outline}
-- Mots-clés à intégrer: ${keywords.join(", ")}
+SUJET DE L'ARTICLE: ${title}
+
+PLAN SUGGÉRÉ: ${outline}
+
+MOTS-CLÉS À INTÉGRER: ${keywords.join(", ")}
 
 STRUCTURE ATTENDUE:
-- H1 (titre principal)
-- 3-4 sections H2 avec paragraphes détaillés
-- Listes à puces pour les avantages/services
-- Meta-title: 50-60 caractères
-- Meta-description: 150 caractères max
-- Image prompt: description en anglais pour génération d'image
+- Titre principal (H1)
+- Introduction engageante
+- 3-4 sections (H2) avec paragraphes continus et détaillés
+- Sous-sections (H3) si pertinent
+- Conclusion avec appel à l'action
+- Meta-title: 60 caractères max
+- Meta-description: 150-160 caractères
+- Image prompt: description détaillée en anglais pour l'image de mise en avant
 
 JSON uniquement.`
           },
@@ -211,52 +224,62 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu génères des articles structurés STRICTEMENT basés sur le CONTEXTE CLIENT fourni.
+            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles complets, optimisés SEO, avec les exigences suivantes:
 
-RÈGLES ABSOLUES - À SUIVRE SCRUPULEUSEMENT:
-1. Le CONTEXTE CLIENT est ta SEULE source d'information - utilise-le INTÉGRALEMENT
-2. N'invente JAMAIS d'informations non présentes dans le contexte (chiffres, dates, certifications, etc.)
-3. Reprends les termes exacts, le vocabulaire métier, et les expressions du contexte
-4. Respecte STRICTEMENT le ton demandé (vouvoiement/tutoiement, formel/informel)
-5. Chaque champ titre doit avoir un contenu DIFFÉRENT et PERTINENT à sa section
-6. Mets en avant les points forts, services et expertises mentionnés dans le contexte
-7. Cite les avantages concurrentiels et arguments de vente du contexte
+EXIGENCES DE RÉDACTION:
+1. Longueur: minimum 600 mots
+2. Structure: introduction, développement structuré, conclusion, avec des titres et sous-titres clairs SANS utiliser de signes dièse (#) ou astérisques (*)
+3. Ton: professionnel, clair, informatif, avec un style rédactionnel fluide et orienté valeur
+4. SEO: Inclure naturellement les mots-clés principaux et secondaires
+5. Meta title: optimisé (60 caractères maximum)
+6. Meta description: optimisée (150-160 caractères)
+
+QUALITÉ DU CONTENU:
+- Aucune répétition
+- Aucune information fausse ou approximative
+- Pas de texte artificiellement allongé
+- Pas de mots inutiles
+
+MISE EN FORME:
+- Pas de puces ni listes utilisant les symboles *, -, ou #
+- Présente les sections sous forme de paragraphes continus avec titres en texte simple
+- Utilise des balises HTML: <h2>, <h3>, <p> pour structurer le contenu
 
 Génère une réponse JSON avec:
 1. "title": Titre principal de l'article (H1)
-2. "metaTitle": Meta-titre SEO (50-60 caractères)
-3. "metaDescription": Meta-description (150 caractères max)
-4. "content": Article complet en format Markdown avec H2/H3, paragraphes, listes
-5. "imagePrompt": Prompt DALL-E en anglais pour l'image principale
+2. "metaTitle": Meta-titre SEO (60 caractères max)
+3. "metaDescription": Meta-description (150-160 caractères)
+4. "content": Article complet en HTML avec <h2>, <h3>, <p>
+5. "imagePrompt": Prompt DALL-E en anglais pour l'image de mise en avant
 6. "acfValues": Objet avec le contenu pour chaque champ ACF`
           },
           {
             role: "user",
-            content: `Génère un article SEO complet (1200-1500 mots total) avec du contenu pour chaque champ ACF.
+            content: `Rédige un article SEO complet avec du contenu pour chaque champ ACF.
 
-${clientContext ? `=== CONTEXTE CLIENT (OBLIGATOIRE - utilise SCRUPULEUSEMENT ces informations) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : 'ATTENTION: Aucun contexte client fourni.'}
+${clientContext ? `=== CONTEXTE CLIENT (à utiliser pour personnaliser l'article) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : ''}
 
-ARTICLE À RÉDIGER:
-- Sujet: ${title}
-- Plan: ${outline}
-- Mots-clés à intégrer: ${keywords.join(", ")}
+SUJET DE L'ARTICLE: ${title}
 
-CHAMPS ACF À REMPLIR (dans cet ordre):
+PLAN SUGGÉRÉ: ${outline}
+
+MOTS-CLÉS À INTÉGRER: ${keywords.join(", ")}
+
+CHAMPS ACF À REMPLIR:
 ${fieldHints}
 
-IMPORTANT:
-- N'utilise QUE les informations du contexte client ci-dessus
-- Chaque titre de section doit être UNIQUE et décrire le contenu de SA section
+CONSIGNES:
+- Chaque titre de section doit être UNIQUE et pertinent
 - Les paragraphes doivent être riches et informatifs (200-400 mots chacun)
-- Respecte le ton demandé dans le contexte
-- Le champ "content" doit être un article Markdown complet, cohérent avec les champs ACF
+- Le champ "content" doit être un article HTML complet, cohérent avec les champs ACF
+- Pas de symboles #, *, - pour les listes ou titres
 
 Retourne un JSON avec cette structure exacte:
 {
   "title": "...",
   "metaTitle": "...",
   "metaDescription": "...",
-  "content": "# Titre\\n\\n## Section 1\\n\\nContenu...",
+  "content": "<h2>Section 1</h2><p>Contenu...</p>",
   "imagePrompt": "...",
   "acfValues": {
 ${fieldDescriptions}
