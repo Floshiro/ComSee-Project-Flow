@@ -244,10 +244,16 @@ export default function ProjectTemplates() {
 
   // Mutation pour modifier un modèle
   const updateTemplateMutation = useMutation({
-    mutationFn: ({ id, ...data }: { id: number } & Partial<ProjectTemplateForm>) =>
-      apiRequest("PUT", `/api/project-templates/${id}`, data),
-    onSuccess: () => {
+    mutationFn: async ({ id, ...data }: { id: number } & Partial<ProjectTemplateForm>) => {
+      const response = await apiRequest("PUT", `/api/project-templates/${id}`, data);
+      return response.json();
+    },
+    onSuccess: (updatedTemplate) => {
       queryClient.invalidateQueries({ queryKey: ["/api/project-templates"] });
+      // Mettre à jour le selectedTemplate si c'est le même
+      if (selectedTemplate && selectedTemplate.id === updatedTemplate.id) {
+        setSelectedTemplate(updatedTemplate);
+      }
       setIsEditModalOpen(false);
       setEditingTemplate(null);
       toast({ title: "Modèle modifié avec succès" });
