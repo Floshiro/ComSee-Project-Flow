@@ -114,50 +114,46 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles complets, optimisés SEO, avec les exigences suivantes:
+            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles complets, optimisés SEO.
 
-EXIGENCES DE RÉDACTION:
-1. Longueur: minimum 600 mots
-2. Structure: introduction, développement structuré, conclusion, avec des titres et sous-titres clairs SANS utiliser de signes dièse (#) ou astérisques (*)
-3. Ton: professionnel, clair, informatif, avec un style rédactionnel fluide et orienté valeur
-4. SEO: Inclure naturellement les mots-clés principaux et secondaires
-5. Meta title: optimisé (60 caractères maximum)
-6. Meta description: optimisée (150-160 caractères)
+EXIGENCE CRITIQUE - NOMBRE DE MOTS:
+⚠️ L'article DOIT contenir MINIMUM 800 MOTS (vise 800-1000 mots). C'est NON NÉGOCIABLE.
+⚠️ Compte tes mots avant de répondre. Si moins de 800 mots, développe davantage chaque section.
 
-QUALITÉ DU CONTENU:
-- Aucune répétition
-- Aucune information fausse ou approximative
-- Pas de texte artificiellement allongé
-- Pas de mots inutiles
+STRUCTURE OBLIGATOIRE:
+1. Introduction engageante (100-150 mots)
+2. 4-5 sections H2 développées (150-200 mots chacune)
+3. Conclusion avec appel à l'action (100 mots)
+
+STYLE ET TON:
+- Professionnel, clair, informatif
+- Style rédactionnel fluide et orienté valeur
+- Inclure naturellement les mots-clés
+
+META SEO:
+- Meta title: 60 caractères max
+- Meta description: 150-160 caractères
 
 MISE EN FORME:
-- Pas de puces ni listes utilisant les symboles *, -, ou #
-- Présente les sections sous forme de paragraphes continus avec titres en texte simple
-- Utilise des balises HTML simples: <h2>, <h3>, <p> pour structurer
+- PAS de signes #, *, - pour titres ou listes
+- Paragraphes continus avec balises HTML: <h2>, <h3>, <p>
+- Texte riche et développé, pas de phrases courtes
 
-Format JSON: { "title": "...", "metaTitle": "...", "metaDescription": "...", "content": "...", "imagePrompt": "..." }`
+Format JSON: { "title", "metaTitle", "metaDescription", "content", "imagePrompt" }`
           },
           {
             role: "user",
-            content: `Rédige un article SEO complet.
+            content: `Rédige un article SEO LONG et COMPLET (MINIMUM 800 MOTS).
 
-${clientContext ? `=== CONTEXTE CLIENT (à utiliser pour personnaliser l'article) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : ''}
+${clientContext ? `=== CONTEXTE CLIENT ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : ''}
 
-SUJET DE L'ARTICLE: ${title}
+SUJET: ${title}
 
-PLAN SUGGÉRÉ: ${outline}
+PLAN: ${outline}
 
-MOTS-CLÉS À INTÉGRER: ${keywords.join(", ")}
+MOTS-CLÉS: ${keywords.join(", ")}
 
-STRUCTURE ATTENDUE:
-- Titre principal (H1)
-- Introduction engageante
-- 3-4 sections (H2) avec paragraphes continus et détaillés
-- Sous-sections (H3) si pertinent
-- Conclusion avec appel à l'action
-- Meta-title: 60 caractères max
-- Meta-description: 150-160 caractères
-- Image prompt: description détaillée en anglais pour l'image de mise en avant
+RAPPEL: L'article doit faire AU MOINS 800 mots avec des paragraphes riches et développés.
 
 JSON uniquement.`
           },
@@ -224,67 +220,54 @@ JSON uniquement.`
         messages: [
           {
             role: "system",
-            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles complets, optimisés SEO, avec les exigences suivantes:
+            content: `Tu es un rédacteur SEO expert. Tu rédiges des articles complets, optimisés SEO.
 
-EXIGENCES DE RÉDACTION:
-1. Longueur: minimum 600 mots
-2. Structure: introduction, développement structuré, conclusion, avec des titres et sous-titres clairs SANS utiliser de signes dièse (#) ou astérisques (*)
-3. Ton: professionnel, clair, informatif, avec un style rédactionnel fluide et orienté valeur
-4. SEO: Inclure naturellement les mots-clés principaux et secondaires
-5. Meta title: optimisé (60 caractères maximum)
-6. Meta description: optimisée (150-160 caractères)
+EXIGENCE CRITIQUE - NOMBRE DE MOTS:
+⚠️ L'article DOIT contenir MINIMUM 800 MOTS (vise 800-1000 mots). C'est NON NÉGOCIABLE.
+⚠️ Compte tes mots avant de répondre. Si moins de 800 mots, développe davantage chaque section.
 
-QUALITÉ DU CONTENU:
-- Aucune répétition
-- Aucune information fausse ou approximative
-- Pas de texte artificiellement allongé
-- Pas de mots inutiles
+STRUCTURE OBLIGATOIRE:
+1. Introduction engageante (100-150 mots)
+2. 4-5 sections H2 développées (150-200 mots chacune)
+3. Conclusion avec appel à l'action (100 mots)
+
+STYLE ET TON:
+- Professionnel, clair, informatif
+- Style rédactionnel fluide et orienté valeur
+- Inclure naturellement les mots-clés
+
+META SEO:
+- Meta title: 60 caractères max
+- Meta description: 150-160 caractères
 
 MISE EN FORME:
-- Pas de puces ni listes utilisant les symboles *, -, ou #
-- Présente les sections sous forme de paragraphes continus avec titres en texte simple
-- Utilise des balises HTML: <h2>, <h3>, <p> pour structurer le contenu
+- PAS de signes #, *, - pour titres ou listes
+- Paragraphes continus avec balises HTML: <h2>, <h3>, <p>
+- Texte riche et développé, pas de phrases courtes
 
-Génère une réponse JSON avec:
-1. "title": Titre principal de l'article (H1)
-2. "metaTitle": Meta-titre SEO (60 caractères max)
-3. "metaDescription": Meta-description (150-160 caractères)
-4. "content": Article complet en HTML avec <h2>, <h3>, <p>
-5. "imagePrompt": Prompt DALL-E en anglais pour l'image de mise en avant
-6. "acfValues": Objet avec le contenu pour chaque champ ACF`
+Format JSON: { "title", "metaTitle", "metaDescription", "content", "imagePrompt", "acfValues" }`
           },
           {
             role: "user",
-            content: `Rédige un article SEO complet avec du contenu pour chaque champ ACF.
+            content: `Rédige un article SEO LONG et COMPLET (MINIMUM 800 MOTS) avec du contenu pour chaque champ ACF.
 
-${clientContext ? `=== CONTEXTE CLIENT (à utiliser pour personnaliser l'article) ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : ''}
+${clientContext ? `=== CONTEXTE CLIENT ===\n${clientContext}\n=== FIN DU CONTEXTE ===\n` : ''}
 
-SUJET DE L'ARTICLE: ${title}
+SUJET: ${title}
 
-PLAN SUGGÉRÉ: ${outline}
+PLAN: ${outline}
 
-MOTS-CLÉS À INTÉGRER: ${keywords.join(", ")}
+MOTS-CLÉS: ${keywords.join(", ")}
 
 CHAMPS ACF À REMPLIR:
 ${fieldHints}
 
-CONSIGNES:
-- Chaque titre de section doit être UNIQUE et pertinent
-- Les paragraphes doivent être riches et informatifs (200-400 mots chacun)
-- Le champ "content" doit être un article HTML complet, cohérent avec les champs ACF
-- Pas de symboles #, *, - pour les listes ou titres
+RAPPEL CRITIQUE:
+⚠️ L'article dans "content" doit faire AU MOINS 800 MOTS
+⚠️ Chaque section H2 doit avoir 150-200 mots minimum
+⚠️ Développe chaque idée en profondeur
 
-Retourne un JSON avec cette structure exacte:
-{
-  "title": "...",
-  "metaTitle": "...",
-  "metaDescription": "...",
-  "content": "<h2>Section 1</h2><p>Contenu...</p>",
-  "imagePrompt": "...",
-  "acfValues": {
-${fieldDescriptions}
-  }
-}`
+JSON avec: title, metaTitle, metaDescription, content (HTML 800+ mots), imagePrompt, acfValues`
           },
         ],
         response_format: { type: "json_object" },
