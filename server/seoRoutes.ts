@@ -425,6 +425,9 @@ function extractContentSections(content: string): Array<{ title: string; content
 // Background function to generate complete article
 async function generateCompleteArticle(idea: any) {
   try {
+    console.log("=== generateCompleteArticle START ===");
+    console.log("Idea:", { id: idea.id, title: idea.title, clientId: idea.clientId });
+    
     // Get client SEO context
     const [client] = await db
       .select()
@@ -432,6 +435,9 @@ async function generateCompleteArticle(idea: any) {
       .where(eq(clients.id, idea.clientId));
 
     const clientContext = client?.seoContext || undefined;
+    console.log("Client found:", client?.name);
+    console.log("Client SEO Context exists:", !!clientContext);
+    console.log("Context preview:", clientContext?.substring(0, 200) + "...");
 
     // Check if client has ACF configuration
     const [acfConfig] = await db
