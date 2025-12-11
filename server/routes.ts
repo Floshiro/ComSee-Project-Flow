@@ -795,7 +795,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = "demo-user"; // Fixed demo user ID
       const clients = await storage.getClients(userId);
-      res.json(clients);
+      // Sort clients alphabetically by name
+      const sortedClients = clients.sort((a, b) => 
+        (a.name || '').localeCompare(b.name || '', 'fr', { sensitivity: 'base' })
+      );
+      res.json(sortedClients);
     } catch (error) {
       console.error("Error fetching clients:", error);
       res.status(500).json({ message: "Failed to fetch clients" });
@@ -1820,7 +1824,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session?.userId || "demo-user";
       const isAdmin = req.session?.userRole === 'admin';
       const clients = await storage.getClients(userId, isAdmin);
-      res.json(clients);
+      // Sort clients alphabetically by name
+      const sortedClients = clients.sort((a, b) => 
+        (a.name || '').localeCompare(b.name || '', 'fr', { sensitivity: 'base' })
+      );
+      res.json(sortedClients);
     } catch (error) {
       console.error("Error fetching clients:", error);
       res.status(500).json({ message: "Failed to fetch clients" });
