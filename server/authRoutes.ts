@@ -94,6 +94,11 @@ router.get('/me', async (req, res) => {
       return res.status(401).json({ message: 'Utilisateur non trouvé' });
     }
 
+    // Synchroniser le rôle de la session avec la base de données
+    if (req.session.userRole !== user.role) {
+      req.session.userRole = user.role as 'admin' | 'collaborator' | 'client';
+    }
+
     res.json({
       id: user.id,
       username: user.username,
