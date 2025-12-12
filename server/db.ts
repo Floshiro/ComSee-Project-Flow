@@ -433,7 +433,7 @@ export class DatabaseStorage implements IStorage {
   async createComment(commentData: InsertComment): Promise<Comment> {
     const [comment] = await db
       .insert(schema.comments)
-      .values(commentData)
+      .values(commentData as typeof schema.comments.$inferInsert)
       .returning();
     return comment;
   }
@@ -698,17 +698,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
+    const dbData = {
+      ...productData,
+      price: productData.price != null ? String(productData.price) : null,
+    };
     const [product] = await db
       .insert(schema.products)
-      .values(productData)
+      .values(dbData as typeof schema.products.$inferInsert)
       .returning();
     return product;
   }
 
   async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product> {
+    const dbData = {
+      ...productData,
+      price: productData.price != null ? String(productData.price) : productData.price,
+      updatedAt: new Date(),
+    };
     const [product] = await db
       .update(schema.products)
-      .set({ ...productData, updatedAt: new Date() })
+      .set(dbData as Partial<typeof schema.products.$inferInsert>)
       .where(eq(schema.products.id, id))
       .returning();
     return product;
