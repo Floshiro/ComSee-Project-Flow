@@ -91,6 +91,8 @@ export interface IStorage {
   getAllUsers(): Promise<User[]>;
   updateUser(id: string, user: Partial<UpsertUser>): Promise<User>;
   deleteUser(id: string): Promise<void>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  updateUserReplitId(oldId: string, newId: string): Promise<void>;
   
   // Team invitation operations
   createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation>;

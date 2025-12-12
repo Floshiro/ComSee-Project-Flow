@@ -123,11 +123,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (user?.claims?.sub) {
         req.session.userId = user.claims.sub;
         
-        // Look up user role from database
+        // Look up user role from database - try by ID first, then by email
         try {
-          const dbUser = await storage.getUser(user.claims.sub);
+          let dbUser = await storage.getUser(user.claims.sub);
+          
+          // If not found by ID, try to find by email (for users created in demo mode)
+          if (!dbUser && user.claims.email) {
+            dbUser = await storage.getUserByEmail(user.claims.email);
+            // Update the user's ID to match Replit Auth ID for future logins
+            if (dbUser) {
+              console.log(`Updating user ${dbUser.email} ID from ${dbUser.id} to ${user.claims.sub}`);
+              await storage.updateUserReplitId(dbUser.id, user.claims.sub);
+              req.session.userId = user.claims.sub;
+            }
+          }
+          
           req.session.userRole = dbUser?.role || 'collaborator';
+          console.log('Production auth - userId:', req.session.userId, 'role:', req.session.userRole, 'email:', user.claims.email);
         } catch (error) {
+          console.error('Error looking up user role:', error);
           req.session.userRole = 'collaborator';
         }
       }

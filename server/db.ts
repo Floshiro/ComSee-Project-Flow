@@ -116,6 +116,18 @@ export class DatabaseStorage implements IStorage {
     await db.delete(schema.users).where(eq(schema.users.id, id));
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+    return user;
+  }
+
+  async updateUserReplitId(oldId: string, newId: string): Promise<void> {
+    // Update the user's ID to match Replit Auth ID
+    await db.update(schema.users)
+      .set({ id: newId, updatedAt: new Date() })
+      .where(eq(schema.users.id, oldId));
+  }
+
   // Space operations
   async getSpaces(userId: string, isAdmin: boolean = false): Promise<Space[]> {
     if (isAdmin) {
