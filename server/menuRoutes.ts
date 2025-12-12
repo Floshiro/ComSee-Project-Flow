@@ -15,11 +15,13 @@ router.get("/", requireAuth, async (req, res) => {
       .orderBy(menuItems.order);
 
     const userRole = req.session?.userRole || 'client'; // Default to most restrictive role
+    console.log('Menu items - userRole from session:', userRole, 'userId:', req.session?.userId);
 
     // Filter items by role and visibility on server side for security
     const filteredItems = items.filter(item => 
       item.isVisible && (item.roleScope as string[]).includes(userRole)
     );
+    console.log('Menu items - filtered count:', filteredItems.length, 'total:', items.length);
 
     // Build hierarchy
     const itemsMap = new Map<number, MenuItem & { children?: MenuItem[] }>();
