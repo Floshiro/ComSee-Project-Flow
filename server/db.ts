@@ -85,18 +85,33 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(schema.users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: schema.users.id,
-        set: {
-          ...userData,
+    // Check if user exists to preserve their role
+    const existingUser = await this.getUser(userData.id);
+    
+    if (existingUser) {
+      // Update existing user but preserve their role
+      const [user] = await db
+        .update(schema.users)
+        .set({
+          username: userData.username,
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
+          // Do NOT update role - preserve existing role
           updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
+        })
+        .where(eq(schema.users.id, userData.id))
+        .returning();
+      return user;
+    } else {
+      // Insert new user with default role
+      const [user] = await db
+        .insert(schema.users)
+        .values(userData)
+        .returning();
+      return user;
+    }
   }
 
   async getAllUsers(): Promise<User[]> {
