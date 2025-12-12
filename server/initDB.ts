@@ -58,7 +58,7 @@ async function initializeDB() {
     console.log("Création de la table discovery_field_configs si elle n'existe pas...");
     
     // Créer la table si elle n'existe pas
-    await db.execute(`
+    await db.execute(sql`
       CREATE TABLE IF NOT EXISTS discovery_field_configs (
         id SERIAL PRIMARY KEY,
         field_key VARCHAR(255) NOT NULL UNIQUE,
