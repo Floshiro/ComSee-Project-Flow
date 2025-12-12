@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { sql } from "drizzle-orm";
 import * as schema from "@shared/schema";
 
 // Données d'initialisation des champs de découverte client

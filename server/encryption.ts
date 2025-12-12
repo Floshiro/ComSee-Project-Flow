@@ -90,8 +90,13 @@ export const decryptPassword = (encryptedPassword: string): string => {
     // Derive the same key
     const key = deriveKey(masterPassword, salt);
     
-    // Create decipher
-    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+    // Validate auth tag length to prevent truncation attacks
+    if (authTag.length !== TAG_LENGTH) {
+      throw new Error('Invalid authentication tag length');
+    }
+    
+    // Create decipher with explicit auth tag length
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv, { authTagLength: TAG_LENGTH });
     decipher.setAuthTag(authTag);
     
     // Decrypt
