@@ -41,6 +41,9 @@ router.put("/projects/:projectId/pipeline-state", async (req, res) => {
     const state = await storage.upsertPipelineState(data);
     res.json(state);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating pipeline state:", error);
     res.status(500).json({ message: "Failed to update pipeline state" });
   }
@@ -69,6 +72,9 @@ router.post("/projects/:projectId/brief", async (req, res) => {
     const brief = await storage.createSeoBrief(data);
     res.json(brief);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error creating SEO brief:", error);
     res.status(500).json({ message: "Failed to create SEO brief" });
   }
@@ -81,6 +87,9 @@ router.put("/projects/:projectId/brief", async (req, res) => {
     const brief = await storage.updateSeoBrief(projectId, data);
     res.json(brief);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating SEO brief:", error);
     res.status(500).json({ message: "Failed to update SEO brief" });
   }
@@ -101,10 +110,14 @@ router.get("/projects/:projectId/keywords", async (req, res) => {
 
 router.get("/projects/:projectId/keywords/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
     const keyword = await storage.getSeoKeyword(id);
     if (!keyword) {
       return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
     }
     res.json(keyword);
   } catch (error) {
@@ -123,6 +136,9 @@ router.post("/projects/:projectId/keywords", async (req, res) => {
     const keyword = await storage.createSeoKeyword(data);
     res.json(keyword);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error creating keyword:", error);
     res.status(500).json({ message: "Failed to create keyword" });
   }
@@ -144,6 +160,9 @@ router.post("/projects/:projectId/keywords/bulk", async (req, res) => {
     const created = await storage.createSeoKeywordsBulk(validatedKeywords);
     res.json({ count: created.length, keywords: created });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error bulk creating keywords:", error);
     res.status(500).json({ message: "Failed to bulk create keywords" });
   }
@@ -151,11 +170,22 @@ router.post("/projects/:projectId/keywords/bulk", async (req, res) => {
 
 router.put("/projects/:projectId/keywords/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getSeoKeyword(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     const data = insertSeoKeywordSchema.partial().parse(req.body);
     const keyword = await storage.updateSeoKeyword(id, data);
     res.json(keyword);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating keyword:", error);
     res.status(500).json({ message: "Failed to update keyword" });
   }
@@ -163,7 +193,15 @@ router.put("/projects/:projectId/keywords/:id", async (req, res) => {
 
 router.delete("/projects/:projectId/keywords/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getSeoKeyword(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     await storage.deleteSeoKeyword(id);
     res.json({ message: "Keyword deleted successfully" });
   } catch (error) {
@@ -177,6 +215,17 @@ router.delete("/projects/:projectId/keywords/:id", async (req, res) => {
 router.get("/keywords/:keywordId/metrics", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     const metrics = await storage.getKeywordMetrics(keywordId);
     res.json(metrics || null);
   } catch (error) {
@@ -188,6 +237,17 @@ router.get("/keywords/:keywordId/metrics", async (req, res) => {
 router.put("/keywords/:keywordId/metrics", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     const data = insertKeywordMetricsSchema.parse({
       ...req.body,
       keywordId,
@@ -195,6 +255,9 @@ router.put("/keywords/:keywordId/metrics", async (req, res) => {
     const metrics = await storage.upsertKeywordMetrics(data);
     res.json(metrics);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error upserting keyword metrics:", error);
     res.status(500).json({ message: "Failed to update keyword metrics" });
   }
@@ -202,6 +265,7 @@ router.put("/keywords/:keywordId/metrics", async (req, res) => {
 
 router.post("/projects/:projectId/keywords/bulk-metrics", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const { metrics } = req.body;
     
     if (!Array.isArray(metrics)) {
@@ -210,6 +274,13 @@ router.post("/projects/:projectId/keywords/bulk-metrics", async (req, res) => {
     
     const results = await Promise.all(
       metrics.map(async (m: any) => {
+        const keyword = await storage.getSeoKeyword(m.keywordId);
+        if (!keyword) {
+          throw new Error(`Keyword ${m.keywordId} not found`);
+        }
+        if (keyword.projectId !== projectId) {
+          throw new Error(`Keyword ${m.keywordId} does not belong to this project`);
+        }
         const data = insertKeywordMetricsSchema.parse(m);
         return storage.upsertKeywordMetrics(data);
       })
@@ -217,6 +288,15 @@ router.post("/projects/:projectId/keywords/bulk-metrics", async (req, res) => {
     
     res.json({ count: results.length, metrics: results });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
+    if (error instanceof Error && error.message.includes("does not belong")) {
+      return res.status(403).json({ message: error.message });
+    }
+    if (error instanceof Error && error.message.includes("not found")) {
+      return res.status(404).json({ message: error.message });
+    }
     console.error("Error bulk upserting metrics:", error);
     res.status(500).json({ message: "Failed to bulk update metrics" });
   }
@@ -227,6 +307,17 @@ router.post("/projects/:projectId/keywords/bulk-metrics", async (req, res) => {
 router.get("/keywords/:keywordId/intent", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     const intent = await storage.getKeywordIntent(keywordId);
     res.json(intent || null);
   } catch (error) {
@@ -238,6 +329,17 @@ router.get("/keywords/:keywordId/intent", async (req, res) => {
 router.put("/keywords/:keywordId/intent", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     const data = insertKeywordIntentSchema.parse({
       ...req.body,
       keywordId,
@@ -245,6 +347,9 @@ router.put("/keywords/:keywordId/intent", async (req, res) => {
     const intent = await storage.upsertKeywordIntent(data);
     res.json(intent);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error upserting keyword intent:", error);
     res.status(500).json({ message: "Failed to update keyword intent" });
   }
@@ -252,6 +357,7 @@ router.put("/keywords/:keywordId/intent", async (req, res) => {
 
 router.post("/projects/:projectId/keywords/bulk-intent", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const { intents } = req.body;
     
     if (!Array.isArray(intents)) {
@@ -260,6 +366,13 @@ router.post("/projects/:projectId/keywords/bulk-intent", async (req, res) => {
     
     const results = await Promise.all(
       intents.map(async (i: any) => {
+        const keyword = await storage.getSeoKeyword(i.keywordId);
+        if (!keyword) {
+          throw new Error(`Keyword ${i.keywordId} not found`);
+        }
+        if (keyword.projectId !== projectId) {
+          throw new Error(`Keyword ${i.keywordId} does not belong to this project`);
+        }
         const data = insertKeywordIntentSchema.parse(i);
         return storage.upsertKeywordIntent(data);
       })
@@ -267,6 +380,15 @@ router.post("/projects/:projectId/keywords/bulk-intent", async (req, res) => {
     
     res.json({ count: results.length, intents: results });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
+    if (error instanceof Error && error.message.includes("does not belong")) {
+      return res.status(403).json({ message: error.message });
+    }
+    if (error instanceof Error && error.message.includes("not found")) {
+      return res.status(404).json({ message: error.message });
+    }
     console.error("Error bulk upserting intents:", error);
     res.status(500).json({ message: "Failed to bulk update intents" });
   }
@@ -287,10 +409,14 @@ router.get("/projects/:projectId/clusters", async (req, res) => {
 
 router.get("/projects/:projectId/clusters/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
     const cluster = await storage.getKeywordCluster(id);
     if (!cluster) {
       return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
     }
     
     const clusterKeywords = await storage.getClusterKeywords(id);
@@ -322,6 +448,9 @@ router.post("/projects/:projectId/clusters", async (req, res) => {
     const cluster = await storage.createKeywordCluster(data);
     res.json(cluster);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error creating cluster:", error);
     res.status(500).json({ message: "Failed to create cluster" });
   }
@@ -329,11 +458,22 @@ router.post("/projects/:projectId/clusters", async (req, res) => {
 
 router.put("/projects/:projectId/clusters/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getKeywordCluster(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
     const data = insertKeywordClusterSchema.partial().parse(req.body);
     const cluster = await storage.updateKeywordCluster(id, data);
     res.json(cluster);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating cluster:", error);
     res.status(500).json({ message: "Failed to update cluster" });
   }
@@ -341,7 +481,15 @@ router.put("/projects/:projectId/clusters/:id", async (req, res) => {
 
 router.delete("/projects/:projectId/clusters/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getKeywordCluster(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
     await storage.deleteKeywordCluster(id);
     res.json({ message: "Cluster deleted successfully" });
   } catch (error) {
@@ -350,10 +498,21 @@ router.delete("/projects/:projectId/clusters/:id", async (req, res) => {
   }
 });
 
-// Cluster-Keyword relationships
+// Cluster-Keyword relationships (require projectId query param for project isolation)
 router.get("/clusters/:clusterId/keywords", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const cluster = await storage.getKeywordCluster(clusterId);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
     const clusterKeywords = await storage.getClusterKeywords(clusterId);
     res.json(clusterKeywords);
   } catch (error) {
@@ -365,6 +524,27 @@ router.get("/clusters/:clusterId/keywords", async (req, res) => {
 router.post("/clusters/:clusterId/keywords", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const cluster = await storage.getKeywordCluster(clusterId);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
+    const { keywordId } = req.body;
+    if (keywordId) {
+      const keyword = await storage.getSeoKeyword(keywordId);
+      if (!keyword) {
+        return res.status(404).json({ message: "Keyword not found" });
+      }
+      if (keyword.projectId !== projectId) {
+        return res.status(403).json({ message: "Keyword does not belong to this project" });
+      }
+    }
     const data = insertClusterKeywordSchema.parse({
       ...req.body,
       clusterId,
@@ -372,6 +552,9 @@ router.post("/clusters/:clusterId/keywords", async (req, res) => {
     const relation = await storage.addKeywordToCluster(data);
     res.json(relation);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error adding keyword to cluster:", error);
     res.status(500).json({ message: "Failed to add keyword to cluster" });
   }
@@ -381,6 +564,24 @@ router.delete("/clusters/:clusterId/keywords/:keywordId", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
     const keywordId = parseInt(req.params.keywordId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const cluster = await storage.getKeywordCluster(clusterId);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
     await storage.removeKeywordFromCluster(clusterId, keywordId);
     res.json({ message: "Keyword removed from cluster successfully" });
   } catch (error) {
@@ -432,6 +633,9 @@ router.post("/projects/:projectId/score-configs", async (req, res) => {
     const config = await storage.createScoreConfig(data);
     res.json(config);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error creating score config:", error);
     res.status(500).json({ message: "Failed to create score config" });
   }
@@ -439,21 +643,50 @@ router.post("/projects/:projectId/score-configs", async (req, res) => {
 
 router.put("/projects/:projectId/score-configs/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getScoreConfig(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Score config not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Score config does not belong to this project" });
+    }
     const data = insertScoreConfigSchema.partial().parse(req.body);
     const config = await storage.updateScoreConfig(id, data);
     res.json(config);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating score config:", error);
     res.status(500).json({ message: "Failed to update score config" });
   }
 });
 
-// Keyword Scores
+// Keyword Scores (require projectId query param for project isolation)
 router.get("/keywords/:keywordId/scores/:configId", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
     const configId = parseInt(req.params.configId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
+    const config = await storage.getScoreConfig(configId);
+    if (!config) {
+      return res.status(404).json({ message: "Score config not found" });
+    }
+    if (config.projectId !== projectId) {
+      return res.status(403).json({ message: "Score config does not belong to this project" });
+    }
     const score = await storage.getKeywordScore(keywordId, configId);
     res.json(score || null);
   } catch (error) {
@@ -465,6 +698,27 @@ router.get("/keywords/:keywordId/scores/:configId", async (req, res) => {
 router.put("/keywords/:keywordId/scores", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const keyword = await storage.getSeoKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (keyword.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
+    const { configId } = req.body;
+    if (configId) {
+      const config = await storage.getScoreConfig(configId);
+      if (!config) {
+        return res.status(404).json({ message: "Score config not found" });
+      }
+      if (config.projectId !== projectId) {
+        return res.status(403).json({ message: "Score config does not belong to this project" });
+      }
+    }
     const data = insertKeywordScoreSchema.parse({
       ...req.body,
       keywordId,
@@ -472,6 +726,9 @@ router.put("/keywords/:keywordId/scores", async (req, res) => {
     const score = await storage.upsertKeywordScore(data);
     res.json(score);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error upserting keyword score:", error);
     res.status(500).json({ message: "Failed to update keyword score" });
   }
@@ -479,6 +736,7 @@ router.put("/keywords/:keywordId/scores", async (req, res) => {
 
 router.post("/projects/:projectId/keywords/bulk-scores", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const { scores } = req.body;
     
     if (!Array.isArray(scores)) {
@@ -487,6 +745,22 @@ router.post("/projects/:projectId/keywords/bulk-scores", async (req, res) => {
     
     const results = await Promise.all(
       scores.map(async (s: any) => {
+        const keyword = await storage.getSeoKeyword(s.keywordId);
+        if (!keyword) {
+          throw new Error(`Keyword ${s.keywordId} not found`);
+        }
+        if (keyword.projectId !== projectId) {
+          throw new Error(`Keyword ${s.keywordId} does not belong to this project`);
+        }
+        if (s.configId) {
+          const config = await storage.getScoreConfig(s.configId);
+          if (!config) {
+            throw new Error(`Score config ${s.configId} not found`);
+          }
+          if (config.projectId !== projectId) {
+            throw new Error(`Score config ${s.configId} does not belong to this project`);
+          }
+        }
         const data = insertKeywordScoreSchema.parse(s);
         return storage.upsertKeywordScore(data);
       })
@@ -494,6 +768,15 @@ router.post("/projects/:projectId/keywords/bulk-scores", async (req, res) => {
     
     res.json({ count: results.length, scores: results });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
+    if (error instanceof Error && error.message.includes("does not belong")) {
+      return res.status(403).json({ message: error.message });
+    }
+    if (error instanceof Error && error.message.includes("not found")) {
+      return res.status(404).json({ message: error.message });
+    }
     console.error("Error bulk upserting scores:", error);
     res.status(500).json({ message: "Failed to bulk update scores" });
   }
@@ -504,6 +787,17 @@ router.post("/projects/:projectId/keywords/bulk-scores", async (req, res) => {
 router.get("/clusters/:clusterId/brief", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const cluster = await storage.getKeywordCluster(clusterId);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
     const brief = await storage.getContentBrief(clusterId);
     res.json(brief || null);
   } catch (error) {
@@ -515,6 +809,17 @@ router.get("/clusters/:clusterId/brief", async (req, res) => {
 router.post("/clusters/:clusterId/brief", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const cluster = await storage.getKeywordCluster(clusterId);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
     const data = insertContentBriefSchema.parse({
       ...req.body,
       clusterId,
@@ -522,6 +827,9 @@ router.post("/clusters/:clusterId/brief", async (req, res) => {
     const brief = await storage.createContentBrief(data);
     res.json(brief);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error creating content brief:", error);
     res.status(500).json({ message: "Failed to create content brief" });
   }
@@ -529,11 +837,30 @@ router.post("/clusters/:clusterId/brief", async (req, res) => {
 
 router.put("/clusters/:clusterId/brief/:id", async (req, res) => {
   try {
+    const clusterId = parseInt(req.params.clusterId);
     const id = parseInt(req.params.id);
+    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    if (!projectId) {
+      return res.status(400).json({ message: "projectId query parameter is required" });
+    }
+    const cluster = await storage.getKeywordCluster(clusterId);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    if (cluster.projectId !== projectId) {
+      return res.status(403).json({ message: "Cluster does not belong to this project" });
+    }
+    const existingBrief = await storage.getContentBrief(clusterId);
+    if (!existingBrief || existingBrief.id !== id) {
+      return res.status(404).json({ message: "Content brief not found for this cluster" });
+    }
     const data = insertContentBriefSchema.partial().parse(req.body);
     const brief = await storage.updateContentBrief(id, data);
     res.json(brief);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating content brief:", error);
     res.status(500).json({ message: "Failed to update content brief" });
   }
@@ -565,10 +892,14 @@ router.get("/projects/:projectId/roadmap", async (req, res) => {
 
 router.get("/projects/:projectId/roadmap/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
     const item = await storage.getRoadmapItem(id);
     if (!item) {
       return res.status(404).json({ message: "Roadmap item not found" });
+    }
+    if (item.projectId !== projectId) {
+      return res.status(403).json({ message: "Roadmap item does not belong to this project" });
     }
     res.json(item);
   } catch (error) {
@@ -587,6 +918,9 @@ router.post("/projects/:projectId/roadmap", async (req, res) => {
     const item = await storage.createRoadmapItem(data);
     res.json(item);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error creating roadmap item:", error);
     res.status(500).json({ message: "Failed to create roadmap item" });
   }
@@ -594,11 +928,22 @@ router.post("/projects/:projectId/roadmap", async (req, res) => {
 
 router.put("/projects/:projectId/roadmap/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getRoadmapItem(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Roadmap item not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Roadmap item does not belong to this project" });
+    }
     const data = insertRoadmapItemSchema.partial().parse(req.body);
     const item = await storage.updateRoadmapItem(id, data);
     res.json(item);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
     console.error("Error updating roadmap item:", error);
     res.status(500).json({ message: "Failed to update roadmap item" });
   }
@@ -606,7 +951,15 @@ router.put("/projects/:projectId/roadmap/:id", async (req, res) => {
 
 router.delete("/projects/:projectId/roadmap/:id", async (req, res) => {
   try {
+    const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    const existing = await storage.getRoadmapItem(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Roadmap item not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Roadmap item does not belong to this project" });
+    }
     await storage.deleteRoadmapItem(id);
     res.json({ message: "Roadmap item deleted successfully" });
   } catch (error) {

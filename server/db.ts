@@ -1620,6 +1620,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(schema.scoreConfigs.projectId, projectId));
   }
 
+  async getScoreConfig(id: number): Promise<ScoreConfig | undefined> {
+    const [config] = await db.select().from(schema.scoreConfigs)
+      .where(eq(schema.scoreConfigs.id, id));
+    return config;
+  }
+
   async getDefaultScoreConfig(projectId: number): Promise<ScoreConfig | undefined> {
     const [config] = await db.select().from(schema.scoreConfigs)
       .where(and(
