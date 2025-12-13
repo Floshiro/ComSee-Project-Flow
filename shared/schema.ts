@@ -1504,3 +1504,371 @@ export type WireframePageWithElements = WireframePage & {
 export type WireframeWithPages = Wireframe & {
   pages: WireframePageWithElements[];
 };
+
+// ========== KEYWORD STRATEGY BUILDER ==========
+
+// Intent types for keywords
+export const KEYWORD_INTENT_TYPES = [
+  'informational',    // User wants information
+  'navigational',     // User wants a specific page
+  'commercial',       // User is researching before purchase
+  'transactional',    // User wants to buy/convert
+] as const;
+
+// SERP feature types
+export const SERP_FEATURE_TYPES = [
+  'organic',
+  'featured_snippet',
+  'local_pack',
+  'knowledge_panel',
+  'people_also_ask',
+  'video',
+  'images',
+  'shopping',
+  'news',
+] as const;
+
+// Page types for content architecture
+export const PAGE_TYPE_ENUM = [
+  'pillar',           // Main topic page
+  'cluster',          // Supporting topic page
+  'landing',          // Conversion focused
+  'blog',             // Blog post
+  'product',          // Product page
+  'category',         // Category page
+  'guide',            // In-depth guide
+  'faq',              // FAQ page
+] as const;
+
+// Roadmap effort and impact levels
+export const EFFORT_LEVELS = ['low', 'medium', 'high'] as const;
+export const IMPACT_LEVELS = ['low', 'medium', 'high'] as const;
+export const ROADMAP_STATUS = ['backlog', 'planned', 'in_progress', 'completed'] as const;
+
+// SEO Brief - structured intake for a project
+export const seoBriefs = pgTable("seo_briefs", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  
+  // Business context
+  offer: text("offer"),                      // What the business offers
+  uvp: text("uvp"),                          // Unique Value Proposition
+  audience: text("audience"),                 // Target audience description
+  constraints: text("constraints"),           // Any limitations or restrictions
+  
+  // SEO specifics
+  geoTargets: text("geo_targets").array(),   // Geographic targets
+  languages: text("languages").array(),       // Target languages
+  seasonality: jsonb("seasonality"),         // Seasonal patterns JSON
+  competitors: text("competitors").array(),   // Competitor domains
+  
+  // Notes
+  notes: text("notes"),
+  
+  status: varchar("status").notNull().default("draft"), // draft, active, completed
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Keywords - the core keyword universe
+export const seoKeywords = pgTable("seo_keywords", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  
+  phrase: varchar("phrase", { length: 500 }).notNull(),   // Original keyword phrase
+  normalized: varchar("normalized", { length: 500 }),      // Normalized version (lowercase, trimmed)
+  language: varchar("language").default("fr"),
+  geo: varchar("geo").default("FR"),
+  
+  source: varchar("source"),                              // Where this keyword came from
+  notes: text("notes"),
+  
+  // Manual override fields
+  manualVolume: integer("manual_volume"),
+  manualDifficulty: integer("manual_difficulty"),
+  
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_seo_keywords_project").on(table.projectId),
+  index("idx_seo_keywords_normalized").on(table.normalized),
+]);
+
+// Keyword Metrics - external/manual metrics data
+export const keywordMetrics = pgTable("keyword_metrics", {
+  id: serial("id").primaryKey(),
+  keywordId: integer("keyword_id").notNull(),
+  
+  volume: integer("volume"),                             // Monthly search volume
+  difficulty: integer("difficulty"),                      // 0-100 difficulty score
+  cpc: numeric("cpc", { precision: 10, scale: 2 }),      // Cost per click
+  trend: jsonb("trend"),                                 // Trend data over time
+  seasonality: jsonb("seasonality"),                     // Seasonal pattern
+  
+  provider: varchar("provider").default("manual"),        // Data source
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Keyword Intent - AI/rule-based intent classification
+export const keywordIntents = pgTable("keyword_intents", {
+  id: serial("id").primaryKey(),
+  keywordId: integer("keyword_id").notNull(),
+  
+  intent: varchar("intent").notNull(),                   // informational, navigational, commercial, transactional
+  serpType: varchar("serp_type"),                        // Expected SERP feature
+  confidence: numeric("confidence", { precision: 5, scale: 2 }), // 0-1 confidence score
+  
+  rationaleJson: jsonb("rationale_json"),                // Explanation of classification
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Keyword Clusters - topic groupings
+export const keywordClusters = pgTable("keyword_clusters", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  
+  name: varchar("name").notNull(),
+  description: text("description"),
+  canonicalUrl: varchar("canonical_url"),                 // Target URL for this cluster
+  pageType: varchar("page_type"),                         // pillar, cluster, landing, etc.
+  primaryIntent: varchar("primary_intent"),               // Main intent of this cluster
+  
+  rationaleJson: jsonb("rationale_json"),                 // Why keywords were grouped
+  
+  position: integer("position").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_keyword_clusters_project").on(table.projectId),
+]);
+
+// Cluster-Keyword relationship
+export const clusterKeywords = pgTable("cluster_keywords", {
+  id: serial("id").primaryKey(),
+  clusterId: integer("cluster_id").notNull(),
+  keywordId: integer("keyword_id").notNull(),
+  
+  role: varchar("role").notNull().default("secondary"),   // primary, secondary, support
+  position: integer("position").default(0),
+});
+
+// Score Configuration - customizable scoring weights
+export const scoreConfigs = pgTable("score_configs", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  
+  name: varchar("name").notNull().default("Default"),
+  
+  // Weight percentages (should sum to 1.0)
+  weightValue: numeric("weight_value", { precision: 3, scale: 2 }).default("0.35"),
+  weightOpportunity: numeric("weight_opportunity", { precision: 3, scale: 2 }).default("0.30"),
+  weightDemand: numeric("weight_demand", { precision: 3, scale: 2 }).default("0.20"),
+  weightFit: numeric("weight_fit", { precision: 3, scale: 2 }).default("0.15"),
+  
+  // Preset configuration
+  presets: jsonb("presets"),                              // Additional preset configurations
+  
+  isDefault: boolean("is_default").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Keyword Scores - calculated priority scores
+export const keywordScores = pgTable("keyword_scores", {
+  id: serial("id").primaryKey(),
+  keywordId: integer("keyword_id").notNull(),
+  configId: integer("config_id").notNull(),
+  
+  // Component scores (0-100)
+  valueScore: integer("value_score"),                     // Business value potential
+  opportunityScore: integer("opportunity_score"),         // Ranking opportunity (inverse of difficulty)
+  demandScore: integer("demand_score"),                   // Search volume/demand
+  fitScore: integer("fit_score"),                         // Brand/content fit
+  
+  // Calculated total
+  totalScore: numeric("total_score", { precision: 5, scale: 2 }),
+  
+  // Overrides and metadata
+  manualOverride: boolean("manual_override").default(false),
+  tagsJson: jsonb("tags_json"),                          // Quick wins, low-hanging fruit, etc.
+  rationaleJson: jsonb("rationale_json"),                // Explanation of scoring
+  
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Content Briefs - detailed content specifications for clusters
+export const contentBriefs = pgTable("content_briefs", {
+  id: serial("id").primaryKey(),
+  clusterId: integer("cluster_id").notNull(),
+  
+  // Core content elements
+  h1: varchar("h1"),
+  metaTitle: varchar("meta_title", { length: 70 }),
+  metaDescription: varchar("meta_description", { length: 160 }),
+  
+  // Structured content
+  outlineJson: jsonb("outline_json"),                     // H2/H3 outline structure
+  faqJson: jsonb("faq_json"),                             // FAQ questions and answers
+  schemaJson: jsonb("schema_json"),                       // Structured data suggestions
+  internalLinksJson: jsonb("internal_links_json"),        // Internal linking suggestions
+  ctasJson: jsonb("ctas_json"),                           // Call-to-action suggestions
+  
+  // AI generation metadata
+  promptUsed: text("prompt_used"),
+  modelOutput: text("model_output"),
+  
+  status: varchar("status").default("draft"),             // draft, reviewed, approved
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Roadmap Items - prioritized execution plan
+export const roadmapItems = pgTable("roadmap_items", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  clusterId: integer("cluster_id"),
+  
+  title: varchar("title").notNull(),
+  description: text("description"),
+  
+  // Priority factors
+  effort: varchar("effort").default("medium"),            // low, medium, high
+  impact: varchar("impact").default("medium"),            // low, medium, high
+  priority: integer("priority").default(0),               // Calculated priority order
+  
+  // Execution
+  dependenciesJson: jsonb("dependencies_json"),           // Other items this depends on
+  kpiJson: jsonb("kpi_json"),                             // Success metrics
+  
+  status: varchar("status").default("backlog"),           // backlog, planned, in_progress, completed
+  assigneeId: varchar("assignee_id"),
+  
+  startDate: timestamp("start_date"),
+  dueDate: timestamp("due_date"),
+  completedAt: timestamp("completed_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_roadmap_items_project").on(table.projectId),
+  index("idx_roadmap_items_status").on(table.status),
+]);
+
+// Pipeline State - tracks wizard progress
+export const keywordPipelineState = pgTable("keyword_pipeline_state", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  
+  currentStep: integer("current_step").default(0),        // 0-8 for the 9 steps
+  stepData: jsonb("step_data"),                           // Intermediate data per step
+  
+  status: varchar("status").default("in_progress"),       // in_progress, completed, abandoned
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertSeoBriefSchema = createInsertSchema(seoBriefs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSeoKeywordSchema = createInsertSchema(seoKeywords).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertKeywordMetricsSchema = createInsertSchema(keywordMetrics).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertKeywordIntentSchema = createInsertSchema(keywordIntents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertKeywordClusterSchema = createInsertSchema(keywordClusters).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertClusterKeywordSchema = createInsertSchema(clusterKeywords).omit({
+  id: true,
+});
+
+export const insertScoreConfigSchema = createInsertSchema(scoreConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertKeywordScoreSchema = createInsertSchema(keywordScores).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertContentBriefSchema = createInsertSchema(contentBriefs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertRoadmapItemSchema = createInsertSchema(roadmapItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertKeywordPipelineStateSchema = createInsertSchema(keywordPipelineState).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
+export type InsertSeoBrief = z.infer<typeof insertSeoBriefSchema>;
+export type SeoBrief = typeof seoBriefs.$inferSelect;
+export type InsertSeoKeyword = z.infer<typeof insertSeoKeywordSchema>;
+export type SeoKeyword = typeof seoKeywords.$inferSelect;
+export type InsertKeywordMetrics = z.infer<typeof insertKeywordMetricsSchema>;
+export type KeywordMetrics = typeof keywordMetrics.$inferSelect;
+export type InsertKeywordIntent = z.infer<typeof insertKeywordIntentSchema>;
+export type KeywordIntent = typeof keywordIntents.$inferSelect;
+export type InsertKeywordCluster = z.infer<typeof insertKeywordClusterSchema>;
+export type KeywordCluster = typeof keywordClusters.$inferSelect;
+export type InsertClusterKeyword = z.infer<typeof insertClusterKeywordSchema>;
+export type ClusterKeyword = typeof clusterKeywords.$inferSelect;
+export type InsertScoreConfig = z.infer<typeof insertScoreConfigSchema>;
+export type ScoreConfig = typeof scoreConfigs.$inferSelect;
+export type InsertKeywordScore = z.infer<typeof insertKeywordScoreSchema>;
+export type KeywordScore = typeof keywordScores.$inferSelect;
+export type InsertContentBrief = z.infer<typeof insertContentBriefSchema>;
+export type ContentBrief = typeof contentBriefs.$inferSelect;
+export type InsertRoadmapItem = z.infer<typeof insertRoadmapItemSchema>;
+export type RoadmapItem = typeof roadmapItems.$inferSelect;
+export type InsertKeywordPipelineState = z.infer<typeof insertKeywordPipelineStateSchema>;
+export type KeywordPipelineState = typeof keywordPipelineState.$inferSelect;
+
+// Extended types for API responses
+export type SeoKeywordWithDetails = SeoKeyword & {
+  metrics?: KeywordMetrics;
+  intent?: KeywordIntent;
+  score?: KeywordScore;
+  cluster?: KeywordCluster;
+};
+
+export type KeywordClusterWithKeywords = KeywordCluster & {
+  keywords: (ClusterKeyword & { keyword: SeoKeywordWithDetails })[];
+  brief?: ContentBrief;
+};
+
+export type RoadmapItemWithCluster = RoadmapItem & {
+  cluster?: KeywordCluster;
+};

@@ -1,0 +1,89 @@
+ROLE
+You are a senior full-stack engineer + technical SEO lead. Build a production-ready module named "Keyword Strategy Builder" inside an existing project-management web app.
+
+GOAL
+Create an end-to-end workflow to generate the best possible SEO keyword strategy for a given client + project:
+- intake brief (structured)
+- generate and clean keyword universe
+- classify intent and SERP-type
+- cluster keywords into topics/pages
+- compute a configurable priority score
+- output: architecture + content briefs + roadmap + exports
+
+NON-NEGOTIABLE QUALITY BARS
+- No fake data. If external metrics are unavailable, use clearly labeled proxies and allow manual input overrides.
+- Prevent keyword cannibalization by enforcing "one dominant intent = one canonical URL".
+- Every decision must be explainable: store "why" fields for intent, clustering, scoring.
+- Deterministic where possible: use rules + configurable weights; AI assists but does not hide logic.
+- Write tests for critical logic (dedupe, scoring, cannibalization guard).
+
+TECH STACK (choose sane defaults if not provided)
+- Frontend: React + TypeScript + Tailwind
+- Backend: Node.js (Express or Fastify) + TypeScript
+- DB: Postgres (use Prisma ORM)
+- Auth: assume existing auth middleware (create placeholders)
+- Background jobs: simple queue table + worker (no external services required)
+
+INTEGRATIONS (optional but scaffolded)
+- Google Search Console import (OAuth) as a pluggable provider
+- Keyword metrics provider interface (Volume, Trend, Difficulty). Provide a "ManualMetricsProvider" by default.
+
+FEATURES
+1) Data model (Prisma)
+- Client, Project
+- SeoBrief (project_id, offer, UVP, geo_targets, audience, constraints, seasonality, competitors[])
+- Keyword (project_id, phrase, normalized, language, geo, source, notes)
+- KeywordMetrics (keyword_id, volume?, difficulty?, cpc?, trend?, seasonality?, updated_at, provider)
+- KeywordIntent (keyword_id, intent_enum, serp_type_enum, confidence, rationale_json)
+- Cluster (project_id, name, canonical_url, page_type_enum, primary_intent, rationale_json)
+- ClusterKeyword (cluster_id, keyword_id, role: primary|secondary|support)
+- ScoreConfig (project_id, weights_json, presets)
+- KeywordScore (keyword_id, value, opportunity, demand, fit, total, tags_json, rationale_json)
+- ContentBrief (cluster_id, h1, meta_title, meta_desc, outline_json, faq_json, schema_json, internal_links_json, ctas_json)
+- RoadmapItem (project_id, cluster_id, effort_enum, impact_enum, priority, dependencies_json, kpi_json, status_enum)
+
+2) Pipeline steps (API + UI wizard)
+Step A: Brief intake (form + validation)
+Step B: Seed generation (AI + rules), user can edit seeds
+Step C: Expansion + normalization + dedupe (show before/after)
+Step D: Intent classification (AI assisted + heuristics) with rationale
+Step E: Clustering (embedding-based if possible locally; otherwise TF-IDF + cosine). Must be repeatable and allow manual merge/split.
+Step F: Scoring (configurable weights; default preset: Value 0.35, Opportunity 0.30, Demand 0.20, Fit 0.15). Allow per-keyword manual overrides.
+Step G: Cannibalization guard: detect if multiple clusters target same dominant intent & similar normalized phrases; propose fixes.
+Step H: Generate architecture + content briefs (outline, FAQ, schema suggestions, internal links).
+Step I: Build roadmap (quick wins first) and export CSV + Markdown.
+
+3) AI usage
+- Use a local "LLMClient" abstraction (mock implementation) so the module works without external keys.
+- Provide a config panel for plugging OpenAI/other later, but keep the app functional without it.
+- Store prompts and model outputs in rationale_json for auditability.
+
+4) UI pages
+- /projects/:id/seo/keyword-strategy (wizard)
+- /projects/:id/seo/keywords (table with filters: intent, cluster, score, geo)
+- /projects/:id/seo/clusters (cluster list + detail editor)
+- /projects/:id/seo/briefs/:clusterId (content brief viewer/export)
+- /projects/:id/seo/roadmap (kanban + table)
+
+5) Exports
+- CSV: keywords universe + clusters mapping + roadmap
+- Markdown: one file per content brief + an architecture summary
+
+6) Testing
+- Unit tests: normalization, dedupe, scoring, cannibalization detection
+- API tests for pipeline endpoints
+
+DELIVERABLES
+- Implement backend routes, services, and DB migrations
+- Implement frontend wizard and pages
+- Provide seed/expansion/intent/clustering/scoring algorithms with clear code comments
+- Provide a "Getting Started" section in README with sample project data and how to run tests
+
+OUTPUT FORMAT
+Return:
+1) File tree
+2) Key files content (only the most important; do not dump everything)
+3) Instructions to run locally (db migrate/seed/test)
+
+IMPORTANT
+If you must choose between adding more features or improving explainability + correctness, choose correctness.

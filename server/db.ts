@@ -63,7 +63,31 @@ import type {
   OnboardingFieldConfig,
   InsertOnboardingFieldConfig,
   EmailIntegrationConfig,
-  InsertEmailIntegrationConfig
+  InsertEmailIntegrationConfig,
+  SeoBrief,
+  InsertSeoBrief,
+  SeoKeyword,
+  InsertSeoKeyword,
+  KeywordMetrics,
+  InsertKeywordMetrics,
+  KeywordIntent,
+  InsertKeywordIntent,
+  KeywordCluster,
+  InsertKeywordCluster,
+  ClusterKeyword,
+  InsertClusterKeyword,
+  ScoreConfig,
+  InsertScoreConfig,
+  KeywordScore,
+  InsertKeywordScore,
+  ContentBrief,
+  InsertContentBrief,
+  RoadmapItem,
+  InsertRoadmapItem,
+  KeywordPipelineState,
+  InsertKeywordPipelineState,
+  SeoKeywordWithDetails,
+  KeywordClusterWithKeywords
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -1425,5 +1449,297 @@ export class DatabaseStorage implements IStorage {
       customStatuses: Number(customStatusesCount[0]?.value ?? 0),
       activities: Number(activitiesCount[0]?.value ?? 0)
     };
+  }
+
+  // ========== KEYWORD STRATEGY BUILDER ==========
+
+  // SEO Brief operations
+  async getSeoBrief(projectId: number): Promise<SeoBrief | undefined> {
+    const [brief] = await db.select().from(schema.seoBriefs).where(eq(schema.seoBriefs.projectId, projectId));
+    return brief;
+  }
+
+  async createSeoBrief(data: InsertSeoBrief): Promise<SeoBrief> {
+    const [brief] = await db.insert(schema.seoBriefs).values(data as typeof schema.seoBriefs.$inferInsert).returning();
+    return brief;
+  }
+
+  async updateSeoBrief(projectId: number, data: Partial<InsertSeoBrief>): Promise<SeoBrief> {
+    const [brief] = await db.update(schema.seoBriefs)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.seoBriefs.projectId, projectId))
+      .returning();
+    return brief;
+  }
+
+  // SEO Keywords operations
+  async getSeoKeywords(projectId: number): Promise<SeoKeyword[]> {
+    return await db.select().from(schema.seoKeywords)
+      .where(eq(schema.seoKeywords.projectId, projectId))
+      .orderBy(schema.seoKeywords.id);
+  }
+
+  async getSeoKeyword(id: number): Promise<SeoKeyword | undefined> {
+    const [keyword] = await db.select().from(schema.seoKeywords).where(eq(schema.seoKeywords.id, id));
+    return keyword;
+  }
+
+  async createSeoKeyword(data: InsertSeoKeyword): Promise<SeoKeyword> {
+    const normalized = data.phrase?.toLowerCase().trim();
+    const [keyword] = await db.insert(schema.seoKeywords)
+      .values({ ...data, normalized } as typeof schema.seoKeywords.$inferInsert)
+      .returning();
+    return keyword;
+  }
+
+  async createSeoKeywordsBulk(keywords: InsertSeoKeyword[]): Promise<SeoKeyword[]> {
+    const dataWithNormalized = keywords.map(k => ({
+      ...k,
+      normalized: k.phrase?.toLowerCase().trim()
+    }));
+    return await db.insert(schema.seoKeywords)
+      .values(dataWithNormalized as (typeof schema.seoKeywords.$inferInsert)[])
+      .returning();
+  }
+
+  async updateSeoKeyword(id: number, data: Partial<InsertSeoKeyword>): Promise<SeoKeyword> {
+    const updateData = { ...data, updatedAt: new Date() };
+    if (data.phrase) {
+      (updateData as any).normalized = data.phrase.toLowerCase().trim();
+    }
+    const [keyword] = await db.update(schema.seoKeywords)
+      .set(updateData)
+      .where(eq(schema.seoKeywords.id, id))
+      .returning();
+    return keyword;
+  }
+
+  async deleteSeoKeyword(id: number): Promise<void> {
+    await db.delete(schema.seoKeywords).where(eq(schema.seoKeywords.id, id));
+  }
+
+  // Keyword Metrics operations
+  async getKeywordMetrics(keywordId: number): Promise<KeywordMetrics | undefined> {
+    const [metrics] = await db.select().from(schema.keywordMetrics).where(eq(schema.keywordMetrics.keywordId, keywordId));
+    return metrics;
+  }
+
+  async upsertKeywordMetrics(data: InsertKeywordMetrics): Promise<KeywordMetrics> {
+    const existing = await this.getKeywordMetrics(data.keywordId);
+    if (existing) {
+      const [updated] = await db.update(schema.keywordMetrics)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(schema.keywordMetrics.keywordId, data.keywordId))
+        .returning();
+      return updated;
+    }
+    const [metrics] = await db.insert(schema.keywordMetrics)
+      .values(data as typeof schema.keywordMetrics.$inferInsert)
+      .returning();
+    return metrics;
+  }
+
+  // Keyword Intent operations
+  async getKeywordIntent(keywordId: number): Promise<KeywordIntent | undefined> {
+    const [intent] = await db.select().from(schema.keywordIntents).where(eq(schema.keywordIntents.keywordId, keywordId));
+    return intent;
+  }
+
+  async upsertKeywordIntent(data: InsertKeywordIntent): Promise<KeywordIntent> {
+    const existing = await this.getKeywordIntent(data.keywordId);
+    if (existing) {
+      const [updated] = await db.update(schema.keywordIntents)
+        .set(data)
+        .where(eq(schema.keywordIntents.keywordId, data.keywordId))
+        .returning();
+      return updated;
+    }
+    const [intent] = await db.insert(schema.keywordIntents)
+      .values(data as typeof schema.keywordIntents.$inferInsert)
+      .returning();
+    return intent;
+  }
+
+  // Keyword Clusters operations
+  async getKeywordClusters(projectId: number): Promise<KeywordCluster[]> {
+    return await db.select().from(schema.keywordClusters)
+      .where(eq(schema.keywordClusters.projectId, projectId))
+      .orderBy(schema.keywordClusters.position);
+  }
+
+  async getKeywordCluster(id: number): Promise<KeywordCluster | undefined> {
+    const [cluster] = await db.select().from(schema.keywordClusters).where(eq(schema.keywordClusters.id, id));
+    return cluster;
+  }
+
+  async createKeywordCluster(data: InsertKeywordCluster): Promise<KeywordCluster> {
+    const [cluster] = await db.insert(schema.keywordClusters)
+      .values(data as typeof schema.keywordClusters.$inferInsert)
+      .returning();
+    return cluster;
+  }
+
+  async updateKeywordCluster(id: number, data: Partial<InsertKeywordCluster>): Promise<KeywordCluster> {
+    const [cluster] = await db.update(schema.keywordClusters)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.keywordClusters.id, id))
+      .returning();
+    return cluster;
+  }
+
+  async deleteKeywordCluster(id: number): Promise<void> {
+    await db.delete(schema.clusterKeywords).where(eq(schema.clusterKeywords.clusterId, id));
+    await db.delete(schema.keywordClusters).where(eq(schema.keywordClusters.id, id));
+  }
+
+  // Cluster Keywords operations
+  async getClusterKeywords(clusterId: number): Promise<ClusterKeyword[]> {
+    return await db.select().from(schema.clusterKeywords)
+      .where(eq(schema.clusterKeywords.clusterId, clusterId))
+      .orderBy(schema.clusterKeywords.position);
+  }
+
+  async addKeywordToCluster(data: InsertClusterKeyword): Promise<ClusterKeyword> {
+    const [relation] = await db.insert(schema.clusterKeywords)
+      .values(data as typeof schema.clusterKeywords.$inferInsert)
+      .returning();
+    return relation;
+  }
+
+  async removeKeywordFromCluster(clusterId: number, keywordId: number): Promise<void> {
+    await db.delete(schema.clusterKeywords)
+      .where(and(
+        eq(schema.clusterKeywords.clusterId, clusterId),
+        eq(schema.clusterKeywords.keywordId, keywordId)
+      ));
+  }
+
+  // Score Config operations
+  async getScoreConfigs(projectId: number): Promise<ScoreConfig[]> {
+    return await db.select().from(schema.scoreConfigs)
+      .where(eq(schema.scoreConfigs.projectId, projectId));
+  }
+
+  async getDefaultScoreConfig(projectId: number): Promise<ScoreConfig | undefined> {
+    const [config] = await db.select().from(schema.scoreConfigs)
+      .where(and(
+        eq(schema.scoreConfigs.projectId, projectId),
+        eq(schema.scoreConfigs.isDefault, true)
+      ));
+    return config;
+  }
+
+  async createScoreConfig(data: InsertScoreConfig): Promise<ScoreConfig> {
+    const [config] = await db.insert(schema.scoreConfigs)
+      .values(data as typeof schema.scoreConfigs.$inferInsert)
+      .returning();
+    return config;
+  }
+
+  async updateScoreConfig(id: number, data: Partial<InsertScoreConfig>): Promise<ScoreConfig> {
+    const [config] = await db.update(schema.scoreConfigs)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.scoreConfigs.id, id))
+      .returning();
+    return config;
+  }
+
+  // Keyword Score operations
+  async getKeywordScore(keywordId: number, configId: number): Promise<KeywordScore | undefined> {
+    const [score] = await db.select().from(schema.keywordScores)
+      .where(and(
+        eq(schema.keywordScores.keywordId, keywordId),
+        eq(schema.keywordScores.configId, configId)
+      ));
+    return score;
+  }
+
+  async upsertKeywordScore(data: InsertKeywordScore): Promise<KeywordScore> {
+    const existing = await this.getKeywordScore(data.keywordId, data.configId);
+    if (existing) {
+      const [updated] = await db.update(schema.keywordScores)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(schema.keywordScores.id, existing.id))
+        .returning();
+      return updated;
+    }
+    const [score] = await db.insert(schema.keywordScores)
+      .values(data as typeof schema.keywordScores.$inferInsert)
+      .returning();
+    return score;
+  }
+
+  // Content Brief operations
+  async getContentBrief(clusterId: number): Promise<ContentBrief | undefined> {
+    const [brief] = await db.select().from(schema.contentBriefs).where(eq(schema.contentBriefs.clusterId, clusterId));
+    return brief;
+  }
+
+  async createContentBrief(data: InsertContentBrief): Promise<ContentBrief> {
+    const [brief] = await db.insert(schema.contentBriefs)
+      .values(data as typeof schema.contentBriefs.$inferInsert)
+      .returning();
+    return brief;
+  }
+
+  async updateContentBrief(id: number, data: Partial<InsertContentBrief>): Promise<ContentBrief> {
+    const [brief] = await db.update(schema.contentBriefs)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.contentBriefs.id, id))
+      .returning();
+    return brief;
+  }
+
+  // Roadmap Item operations
+  async getRoadmapItems(projectId: number): Promise<RoadmapItem[]> {
+    return await db.select().from(schema.roadmapItems)
+      .where(eq(schema.roadmapItems.projectId, projectId))
+      .orderBy(schema.roadmapItems.priority);
+  }
+
+  async getRoadmapItem(id: number): Promise<RoadmapItem | undefined> {
+    const [item] = await db.select().from(schema.roadmapItems).where(eq(schema.roadmapItems.id, id));
+    return item;
+  }
+
+  async createRoadmapItem(data: InsertRoadmapItem): Promise<RoadmapItem> {
+    const [item] = await db.insert(schema.roadmapItems)
+      .values(data as typeof schema.roadmapItems.$inferInsert)
+      .returning();
+    return item;
+  }
+
+  async updateRoadmapItem(id: number, data: Partial<InsertRoadmapItem>): Promise<RoadmapItem> {
+    const [item] = await db.update(schema.roadmapItems)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.roadmapItems.id, id))
+      .returning();
+    return item;
+  }
+
+  async deleteRoadmapItem(id: number): Promise<void> {
+    await db.delete(schema.roadmapItems).where(eq(schema.roadmapItems.id, id));
+  }
+
+  // Pipeline State operations
+  async getPipelineState(projectId: number): Promise<KeywordPipelineState | undefined> {
+    const [state] = await db.select().from(schema.keywordPipelineState)
+      .where(eq(schema.keywordPipelineState.projectId, projectId));
+    return state;
+  }
+
+  async upsertPipelineState(data: InsertKeywordPipelineState): Promise<KeywordPipelineState> {
+    const existing = await this.getPipelineState(data.projectId);
+    if (existing) {
+      const [updated] = await db.update(schema.keywordPipelineState)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(schema.keywordPipelineState.projectId, data.projectId))
+        .returning();
+      return updated;
+    }
+    const [state] = await db.insert(schema.keywordPipelineState)
+      .values(data as typeof schema.keywordPipelineState.$inferInsert)
+      .returning();
+    return state;
   }
 }
