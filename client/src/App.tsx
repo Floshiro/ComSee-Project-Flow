@@ -47,6 +47,7 @@ import MenuAdministration from "@/pages/MenuAdministration";
 import GoogleAdsTracking from "@/pages/GoogleAdsTracking";
 import AuditSeo from "@/pages/AuditSeo";
 import WireframeBuilder from "@/pages/WireframeBuilder";
+import KeywordStrategy from "@/pages/KeywordStrategy";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -113,6 +114,8 @@ function Router() {
         <Route path="/audit-seo" component={AuditSeo} />
         <Route path="/wireframe" component={WireframeBuilder} />
         <Route path="/wireframe/:id" component={WireframeBuilder} />
+        <Route path="/keyword-strategy" component={KeywordStrategy} />
+        <Route path="/keyword-strategy/:projectId" component={KeywordStrategy} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
