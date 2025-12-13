@@ -1,0 +1,793 @@
+import { Router } from "express";
+import { storage } from "./storage";
+import { z } from "zod";
+import {
+  insertSeoBriefSchema,
+  insertSeoKeywordSchema,
+  insertKeywordMetricsSchema,
+  insertKeywordIntentSchema,
+  insertKeywordClusterSchema,
+  insertClusterKeywordSchema,
+  insertScoreConfigSchema,
+  insertKeywordScoreSchema,
+  insertContentBriefSchema,
+  insertRoadmapItemSchema,
+  insertKeywordPipelineStateSchema,
+} from "@shared/schema";
+
+const router = Router();
+
+// ========== PIPELINE STATE ==========
+
+router.get("/projects/:projectId/pipeline-state", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const state = await storage.getPipelineState(projectId);
+    res.json(state || { projectId, currentStep: 0, status: "not_started" });
+  } catch (error) {
+    console.error("Error fetching pipeline state:", error);
+    res.status(500).json({ message: "Failed to fetch pipeline state" });
+  }
+});
+
+router.put("/projects/:projectId/pipeline-state", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertKeywordPipelineStateSchema.parse({
+      ...req.body,
+      projectId,
+    });
+    const state = await storage.upsertPipelineState(data);
+    res.json(state);
+  } catch (error) {
+    console.error("Error updating pipeline state:", error);
+    res.status(500).json({ message: "Failed to update pipeline state" });
+  }
+});
+
+// ========== STEP 1: SEO BRIEF ==========
+
+router.get("/projects/:projectId/brief", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const brief = await storage.getSeoBrief(projectId);
+    res.json(brief || null);
+  } catch (error) {
+    console.error("Error fetching SEO brief:", error);
+    res.status(500).json({ message: "Failed to fetch SEO brief" });
+  }
+});
+
+router.post("/projects/:projectId/brief", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertSeoBriefSchema.parse({
+      ...req.body,
+      projectId,
+    });
+    const brief = await storage.createSeoBrief(data);
+    res.json(brief);
+  } catch (error) {
+    console.error("Error creating SEO brief:", error);
+    res.status(500).json({ message: "Failed to create SEO brief" });
+  }
+});
+
+router.put("/projects/:projectId/brief", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertSeoBriefSchema.partial().parse(req.body);
+    const brief = await storage.updateSeoBrief(projectId, data);
+    res.json(brief);
+  } catch (error) {
+    console.error("Error updating SEO brief:", error);
+    res.status(500).json({ message: "Failed to update SEO brief" });
+  }
+});
+
+// ========== STEP 2: KEYWORDS (Collect) ==========
+
+router.get("/projects/:projectId/keywords", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const keywords = await storage.getSeoKeywords(projectId);
+    res.json(keywords);
+  } catch (error) {
+    console.error("Error fetching keywords:", error);
+    res.status(500).json({ message: "Failed to fetch keywords" });
+  }
+});
+
+router.get("/projects/:projectId/keywords/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const keyword = await storage.getSeoKeyword(id);
+    if (!keyword) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    res.json(keyword);
+  } catch (error) {
+    console.error("Error fetching keyword:", error);
+    res.status(500).json({ message: "Failed to fetch keyword" });
+  }
+});
+
+router.post("/projects/:projectId/keywords", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertSeoKeywordSchema.parse({
+      ...req.body,
+      projectId,
+    });
+    const keyword = await storage.createSeoKeyword(data);
+    res.json(keyword);
+  } catch (error) {
+    console.error("Error creating keyword:", error);
+    res.status(500).json({ message: "Failed to create keyword" });
+  }
+});
+
+router.post("/projects/:projectId/keywords/bulk", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { keywords } = req.body;
+    
+    if (!Array.isArray(keywords)) {
+      return res.status(400).json({ message: "Keywords must be an array" });
+    }
+    
+    const validatedKeywords = keywords.map((kw: any) => 
+      insertSeoKeywordSchema.parse({ ...kw, projectId })
+    );
+    
+    const created = await storage.createSeoKeywordsBulk(validatedKeywords);
+    res.json({ count: created.length, keywords: created });
+  } catch (error) {
+    console.error("Error bulk creating keywords:", error);
+    res.status(500).json({ message: "Failed to bulk create keywords" });
+  }
+});
+
+router.put("/projects/:projectId/keywords/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = insertSeoKeywordSchema.partial().parse(req.body);
+    const keyword = await storage.updateSeoKeyword(id, data);
+    res.json(keyword);
+  } catch (error) {
+    console.error("Error updating keyword:", error);
+    res.status(500).json({ message: "Failed to update keyword" });
+  }
+});
+
+router.delete("/projects/:projectId/keywords/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteSeoKeyword(id);
+    res.json({ message: "Keyword deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting keyword:", error);
+    res.status(500).json({ message: "Failed to delete keyword" });
+  }
+});
+
+// ========== STEP 3: KEYWORD METRICS (Enrich) ==========
+
+router.get("/keywords/:keywordId/metrics", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const metrics = await storage.getKeywordMetrics(keywordId);
+    res.json(metrics || null);
+  } catch (error) {
+    console.error("Error fetching keyword metrics:", error);
+    res.status(500).json({ message: "Failed to fetch keyword metrics" });
+  }
+});
+
+router.put("/keywords/:keywordId/metrics", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const data = insertKeywordMetricsSchema.parse({
+      ...req.body,
+      keywordId,
+    });
+    const metrics = await storage.upsertKeywordMetrics(data);
+    res.json(metrics);
+  } catch (error) {
+    console.error("Error upserting keyword metrics:", error);
+    res.status(500).json({ message: "Failed to update keyword metrics" });
+  }
+});
+
+router.post("/projects/:projectId/keywords/bulk-metrics", async (req, res) => {
+  try {
+    const { metrics } = req.body;
+    
+    if (!Array.isArray(metrics)) {
+      return res.status(400).json({ message: "Metrics must be an array" });
+    }
+    
+    const results = await Promise.all(
+      metrics.map(async (m: any) => {
+        const data = insertKeywordMetricsSchema.parse(m);
+        return storage.upsertKeywordMetrics(data);
+      })
+    );
+    
+    res.json({ count: results.length, metrics: results });
+  } catch (error) {
+    console.error("Error bulk upserting metrics:", error);
+    res.status(500).json({ message: "Failed to bulk update metrics" });
+  }
+});
+
+// ========== STEP 4: KEYWORD INTENT (Classify) ==========
+
+router.get("/keywords/:keywordId/intent", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const intent = await storage.getKeywordIntent(keywordId);
+    res.json(intent || null);
+  } catch (error) {
+    console.error("Error fetching keyword intent:", error);
+    res.status(500).json({ message: "Failed to fetch keyword intent" });
+  }
+});
+
+router.put("/keywords/:keywordId/intent", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const data = insertKeywordIntentSchema.parse({
+      ...req.body,
+      keywordId,
+    });
+    const intent = await storage.upsertKeywordIntent(data);
+    res.json(intent);
+  } catch (error) {
+    console.error("Error upserting keyword intent:", error);
+    res.status(500).json({ message: "Failed to update keyword intent" });
+  }
+});
+
+router.post("/projects/:projectId/keywords/bulk-intent", async (req, res) => {
+  try {
+    const { intents } = req.body;
+    
+    if (!Array.isArray(intents)) {
+      return res.status(400).json({ message: "Intents must be an array" });
+    }
+    
+    const results = await Promise.all(
+      intents.map(async (i: any) => {
+        const data = insertKeywordIntentSchema.parse(i);
+        return storage.upsertKeywordIntent(data);
+      })
+    );
+    
+    res.json({ count: results.length, intents: results });
+  } catch (error) {
+    console.error("Error bulk upserting intents:", error);
+    res.status(500).json({ message: "Failed to bulk update intents" });
+  }
+});
+
+// ========== STEP 5: CLUSTERS (Group) ==========
+
+router.get("/projects/:projectId/clusters", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const clusters = await storage.getKeywordClusters(projectId);
+    res.json(clusters);
+  } catch (error) {
+    console.error("Error fetching clusters:", error);
+    res.status(500).json({ message: "Failed to fetch clusters" });
+  }
+});
+
+router.get("/projects/:projectId/clusters/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const cluster = await storage.getKeywordCluster(id);
+    if (!cluster) {
+      return res.status(404).json({ message: "Cluster not found" });
+    }
+    
+    const clusterKeywords = await storage.getClusterKeywords(id);
+    const keywordsWithDetails = await Promise.all(
+      clusterKeywords.map(async (ck) => {
+        const keyword = await storage.getSeoKeyword(ck.keywordId);
+        const metrics = await storage.getKeywordMetrics(ck.keywordId);
+        const intent = await storage.getKeywordIntent(ck.keywordId);
+        return { ...ck, keyword: { ...keyword, metrics, intent } };
+      })
+    );
+    
+    const brief = await storage.getContentBrief(id);
+    
+    res.json({ ...cluster, keywords: keywordsWithDetails, brief });
+  } catch (error) {
+    console.error("Error fetching cluster:", error);
+    res.status(500).json({ message: "Failed to fetch cluster" });
+  }
+});
+
+router.post("/projects/:projectId/clusters", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertKeywordClusterSchema.parse({
+      ...req.body,
+      projectId,
+    });
+    const cluster = await storage.createKeywordCluster(data);
+    res.json(cluster);
+  } catch (error) {
+    console.error("Error creating cluster:", error);
+    res.status(500).json({ message: "Failed to create cluster" });
+  }
+});
+
+router.put("/projects/:projectId/clusters/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = insertKeywordClusterSchema.partial().parse(req.body);
+    const cluster = await storage.updateKeywordCluster(id, data);
+    res.json(cluster);
+  } catch (error) {
+    console.error("Error updating cluster:", error);
+    res.status(500).json({ message: "Failed to update cluster" });
+  }
+});
+
+router.delete("/projects/:projectId/clusters/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteKeywordCluster(id);
+    res.json({ message: "Cluster deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting cluster:", error);
+    res.status(500).json({ message: "Failed to delete cluster" });
+  }
+});
+
+// Cluster-Keyword relationships
+router.get("/clusters/:clusterId/keywords", async (req, res) => {
+  try {
+    const clusterId = parseInt(req.params.clusterId);
+    const clusterKeywords = await storage.getClusterKeywords(clusterId);
+    res.json(clusterKeywords);
+  } catch (error) {
+    console.error("Error fetching cluster keywords:", error);
+    res.status(500).json({ message: "Failed to fetch cluster keywords" });
+  }
+});
+
+router.post("/clusters/:clusterId/keywords", async (req, res) => {
+  try {
+    const clusterId = parseInt(req.params.clusterId);
+    const data = insertClusterKeywordSchema.parse({
+      ...req.body,
+      clusterId,
+    });
+    const relation = await storage.addKeywordToCluster(data);
+    res.json(relation);
+  } catch (error) {
+    console.error("Error adding keyword to cluster:", error);
+    res.status(500).json({ message: "Failed to add keyword to cluster" });
+  }
+});
+
+router.delete("/clusters/:clusterId/keywords/:keywordId", async (req, res) => {
+  try {
+    const clusterId = parseInt(req.params.clusterId);
+    const keywordId = parseInt(req.params.keywordId);
+    await storage.removeKeywordFromCluster(clusterId, keywordId);
+    res.json({ message: "Keyword removed from cluster successfully" });
+  } catch (error) {
+    console.error("Error removing keyword from cluster:", error);
+    res.status(500).json({ message: "Failed to remove keyword from cluster" });
+  }
+});
+
+// ========== STEP 6: SCORE CONFIGURATION ==========
+
+router.get("/projects/:projectId/score-configs", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const configs = await storage.getScoreConfigs(projectId);
+    res.json(configs);
+  } catch (error) {
+    console.error("Error fetching score configs:", error);
+    res.status(500).json({ message: "Failed to fetch score configs" });
+  }
+});
+
+router.get("/projects/:projectId/score-configs/default", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    let config = await storage.getDefaultScoreConfig(projectId);
+    
+    if (!config) {
+      config = await storage.createScoreConfig({
+        projectId,
+        name: "Default",
+        isDefault: true,
+      });
+    }
+    
+    res.json(config);
+  } catch (error) {
+    console.error("Error fetching default score config:", error);
+    res.status(500).json({ message: "Failed to fetch default score config" });
+  }
+});
+
+router.post("/projects/:projectId/score-configs", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertScoreConfigSchema.parse({
+      ...req.body,
+      projectId,
+    });
+    const config = await storage.createScoreConfig(data);
+    res.json(config);
+  } catch (error) {
+    console.error("Error creating score config:", error);
+    res.status(500).json({ message: "Failed to create score config" });
+  }
+});
+
+router.put("/projects/:projectId/score-configs/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = insertScoreConfigSchema.partial().parse(req.body);
+    const config = await storage.updateScoreConfig(id, data);
+    res.json(config);
+  } catch (error) {
+    console.error("Error updating score config:", error);
+    res.status(500).json({ message: "Failed to update score config" });
+  }
+});
+
+// Keyword Scores
+router.get("/keywords/:keywordId/scores/:configId", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const configId = parseInt(req.params.configId);
+    const score = await storage.getKeywordScore(keywordId, configId);
+    res.json(score || null);
+  } catch (error) {
+    console.error("Error fetching keyword score:", error);
+    res.status(500).json({ message: "Failed to fetch keyword score" });
+  }
+});
+
+router.put("/keywords/:keywordId/scores", async (req, res) => {
+  try {
+    const keywordId = parseInt(req.params.keywordId);
+    const data = insertKeywordScoreSchema.parse({
+      ...req.body,
+      keywordId,
+    });
+    const score = await storage.upsertKeywordScore(data);
+    res.json(score);
+  } catch (error) {
+    console.error("Error upserting keyword score:", error);
+    res.status(500).json({ message: "Failed to update keyword score" });
+  }
+});
+
+router.post("/projects/:projectId/keywords/bulk-scores", async (req, res) => {
+  try {
+    const { scores } = req.body;
+    
+    if (!Array.isArray(scores)) {
+      return res.status(400).json({ message: "Scores must be an array" });
+    }
+    
+    const results = await Promise.all(
+      scores.map(async (s: any) => {
+        const data = insertKeywordScoreSchema.parse(s);
+        return storage.upsertKeywordScore(data);
+      })
+    );
+    
+    res.json({ count: results.length, scores: results });
+  } catch (error) {
+    console.error("Error bulk upserting scores:", error);
+    res.status(500).json({ message: "Failed to bulk update scores" });
+  }
+});
+
+// ========== STEP 7: CONTENT BRIEFS ==========
+
+router.get("/clusters/:clusterId/brief", async (req, res) => {
+  try {
+    const clusterId = parseInt(req.params.clusterId);
+    const brief = await storage.getContentBrief(clusterId);
+    res.json(brief || null);
+  } catch (error) {
+    console.error("Error fetching content brief:", error);
+    res.status(500).json({ message: "Failed to fetch content brief" });
+  }
+});
+
+router.post("/clusters/:clusterId/brief", async (req, res) => {
+  try {
+    const clusterId = parseInt(req.params.clusterId);
+    const data = insertContentBriefSchema.parse({
+      ...req.body,
+      clusterId,
+    });
+    const brief = await storage.createContentBrief(data);
+    res.json(brief);
+  } catch (error) {
+    console.error("Error creating content brief:", error);
+    res.status(500).json({ message: "Failed to create content brief" });
+  }
+});
+
+router.put("/clusters/:clusterId/brief/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = insertContentBriefSchema.partial().parse(req.body);
+    const brief = await storage.updateContentBrief(id, data);
+    res.json(brief);
+  } catch (error) {
+    console.error("Error updating content brief:", error);
+    res.status(500).json({ message: "Failed to update content brief" });
+  }
+});
+
+// ========== STEP 8: ROADMAP ==========
+
+router.get("/projects/:projectId/roadmap", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const items = await storage.getRoadmapItems(projectId);
+    
+    const itemsWithClusters = await Promise.all(
+      items.map(async (item) => {
+        if (item.clusterId) {
+          const cluster = await storage.getKeywordCluster(item.clusterId);
+          return { ...item, cluster };
+        }
+        return item;
+      })
+    );
+    
+    res.json(itemsWithClusters);
+  } catch (error) {
+    console.error("Error fetching roadmap:", error);
+    res.status(500).json({ message: "Failed to fetch roadmap" });
+  }
+});
+
+router.get("/projects/:projectId/roadmap/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const item = await storage.getRoadmapItem(id);
+    if (!item) {
+      return res.status(404).json({ message: "Roadmap item not found" });
+    }
+    res.json(item);
+  } catch (error) {
+    console.error("Error fetching roadmap item:", error);
+    res.status(500).json({ message: "Failed to fetch roadmap item" });
+  }
+});
+
+router.post("/projects/:projectId/roadmap", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertRoadmapItemSchema.parse({
+      ...req.body,
+      projectId,
+    });
+    const item = await storage.createRoadmapItem(data);
+    res.json(item);
+  } catch (error) {
+    console.error("Error creating roadmap item:", error);
+    res.status(500).json({ message: "Failed to create roadmap item" });
+  }
+});
+
+router.put("/projects/:projectId/roadmap/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = insertRoadmapItemSchema.partial().parse(req.body);
+    const item = await storage.updateRoadmapItem(id, data);
+    res.json(item);
+  } catch (error) {
+    console.error("Error updating roadmap item:", error);
+    res.status(500).json({ message: "Failed to update roadmap item" });
+  }
+});
+
+router.delete("/projects/:projectId/roadmap/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteRoadmapItem(id);
+    res.json({ message: "Roadmap item deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting roadmap item:", error);
+    res.status(500).json({ message: "Failed to delete roadmap item" });
+  }
+});
+
+// ========== STEP 9: EXPORTS ==========
+
+router.get("/projects/:projectId/export/keywords", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const format = req.query.format || "json";
+    
+    const keywords = await storage.getSeoKeywords(projectId);
+    
+    const keywordsWithDetails = await Promise.all(
+      keywords.map(async (kw) => {
+        const metrics = await storage.getKeywordMetrics(kw.id);
+        const intent = await storage.getKeywordIntent(kw.id);
+        return { ...kw, metrics, intent };
+      })
+    );
+    
+    if (format === "csv") {
+      const csvLines = [
+        ["Phrase", "Volume", "Difficulty", "CPC", "Intent", "Source", "Language", "Geo"].join(","),
+        ...keywordsWithDetails.map((kw) => [
+          `"${kw.phrase}"`,
+          kw.metrics?.volume || "",
+          kw.metrics?.difficulty || "",
+          kw.metrics?.cpc || "",
+          kw.intent?.intent || "",
+          kw.source || "",
+          kw.language || "",
+          kw.geo || ""
+        ].join(","))
+      ];
+      
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", `attachment; filename="keywords-${projectId}.csv"`);
+      res.send(csvLines.join("\n"));
+    } else {
+      res.json(keywordsWithDetails);
+    }
+  } catch (error) {
+    console.error("Error exporting keywords:", error);
+    res.status(500).json({ message: "Failed to export keywords" });
+  }
+});
+
+router.get("/projects/:projectId/export/clusters", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const format = req.query.format || "json";
+    
+    const clusters = await storage.getKeywordClusters(projectId);
+    
+    const clustersWithDetails = await Promise.all(
+      clusters.map(async (cluster) => {
+        const clusterKeywords = await storage.getClusterKeywords(cluster.id);
+        const brief = await storage.getContentBrief(cluster.id);
+        
+        const keywords = await Promise.all(
+          clusterKeywords.map(async (ck) => {
+            const keyword = await storage.getSeoKeyword(ck.keywordId);
+            return { ...ck, keyword };
+          })
+        );
+        
+        return { ...cluster, keywords, brief };
+      })
+    );
+    
+    if (format === "markdown") {
+      const mdLines = clustersWithDetails.map((cluster) => {
+        const keywordList = cluster.keywords.map((k) => `  - ${k.keyword?.phrase} (${k.role})`).join("\n");
+        
+        return `## ${cluster.name}
+
+**Page Type:** ${cluster.pageType || "N/A"}
+**Primary Intent:** ${cluster.primaryIntent || "N/A"}
+**Canonical URL:** ${cluster.canonicalUrl || "TBD"}
+
+### Keywords
+${keywordList}
+
+${cluster.brief ? `### Content Brief
+- **H1:** ${cluster.brief.h1 || "TBD"}
+- **Meta Title:** ${cluster.brief.metaTitle || "TBD"}
+- **Meta Description:** ${cluster.brief.metaDescription || "TBD"}
+` : ""}
+---
+`;
+      });
+      
+      res.setHeader("Content-Type", "text/markdown");
+      res.setHeader("Content-Disposition", `attachment; filename="clusters-${projectId}.md"`);
+      res.send(`# Keyword Clusters\n\n${mdLines.join("\n")}`);
+    } else {
+      res.json(clustersWithDetails);
+    }
+  } catch (error) {
+    console.error("Error exporting clusters:", error);
+    res.status(500).json({ message: "Failed to export clusters" });
+  }
+});
+
+router.get("/projects/:projectId/export/roadmap", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const format = req.query.format || "json";
+    
+    const items = await storage.getRoadmapItems(projectId);
+    
+    const itemsWithClusters = await Promise.all(
+      items.map(async (item) => {
+        if (item.clusterId) {
+          const cluster = await storage.getKeywordCluster(item.clusterId);
+          return { ...item, cluster };
+        }
+        return item;
+      })
+    );
+    
+    if (format === "csv") {
+      const csvLines = [
+        ["Title", "Description", "Status", "Effort", "Impact", "Priority", "Cluster", "Assignee", "Start Date", "Due Date"].join(","),
+        ...itemsWithClusters.map((item: any) => [
+          `"${item.title}"`,
+          `"${(item.description || "").replace(/"/g, '""')}"`,
+          item.status || "",
+          item.effort || "",
+          item.impact || "",
+          item.priority || "",
+          item.cluster?.name || "",
+          item.assigneeId || "",
+          item.startDate ? new Date(item.startDate).toISOString().split("T")[0] : "",
+          item.dueDate ? new Date(item.dueDate).toISOString().split("T")[0] : ""
+        ].join(","))
+      ];
+      
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", `attachment; filename="roadmap-${projectId}.csv"`);
+      res.send(csvLines.join("\n"));
+    } else if (format === "markdown") {
+      const grouped = {
+        backlog: itemsWithClusters.filter((i) => i.status === "backlog"),
+        planned: itemsWithClusters.filter((i) => i.status === "planned"),
+        in_progress: itemsWithClusters.filter((i) => i.status === "in_progress"),
+        completed: itemsWithClusters.filter((i) => i.status === "completed"),
+      };
+      
+      const formatItems = (items: any[]) =>
+        items.map((i) => `- [ ] **${i.title}** (${i.effort} effort, ${i.impact} impact)${i.cluster ? ` — Cluster: ${i.cluster.name}` : ""}`).join("\n") || "_Empty_";
+      
+      const md = `# Content Roadmap
+
+## Backlog
+${formatItems(grouped.backlog)}
+
+## Planned
+${formatItems(grouped.planned)}
+
+## In Progress
+${formatItems(grouped.in_progress)}
+
+## Completed
+${formatItems(grouped.completed)}
+`;
+      
+      res.setHeader("Content-Type", "text/markdown");
+      res.setHeader("Content-Disposition", `attachment; filename="roadmap-${projectId}.md"`);
+      res.send(md);
+    } else {
+      res.json(itemsWithClusters);
+    }
+  } catch (error) {
+    console.error("Error exporting roadmap:", error);
+    res.status(500).json({ message: "Failed to export roadmap" });
+  }
+});
+
+export default router;
