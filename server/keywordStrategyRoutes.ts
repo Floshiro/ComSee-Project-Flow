@@ -14,6 +14,7 @@ import {
   insertRoadmapItemSchema,
   insertKeywordPipelineStateSchema,
 } from "@shared/schema";
+import keywordStrategyService from "./services/keywordStrategyService";
 
 const router = Router();
 
@@ -787,6 +788,114 @@ ${formatItems(grouped.completed)}
   } catch (error) {
     console.error("Error exporting roadmap:", error);
     res.status(500).json({ message: "Failed to export roadmap" });
+  }
+});
+
+// ========== ALGORITHM SERVICES ==========
+
+// Deduplicate keywords before import
+router.post("/projects/:projectId/keywords/deduplicate", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { keywords } = req.body;
+    
+    if (!Array.isArray(keywords)) {
+      return res.status(400).json({ message: "Keywords must be an array" });
+    }
+    
+    const result = await keywordStrategyService.deduplicateKeywords(
+      projectId,
+      keywords.map((kw: any) => ({ ...kw, projectId }))
+    );
+    
+    res.json(result);
+  } catch (error) {
+    console.error("Error deduplicating keywords:", error);
+    res.status(500).json({ message: "Failed to deduplicate keywords" });
+  }
+});
+
+// Classify intents for all keywords
+router.post("/projects/:projectId/classify-intents", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const result = await keywordStrategyService.classifyKeywordIntents(projectId);
+    res.json(result);
+  } catch (error) {
+    console.error("Error classifying intents:", error);
+    res.status(500).json({ message: "Failed to classify intents" });
+  }
+});
+
+// Auto-cluster keywords using LLM
+router.post("/projects/:projectId/auto-cluster", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const maxClusters = parseInt(req.query.maxClusters as string) || 10;
+    const clusters = await keywordStrategyService.clusterKeywordsWithLLM(projectId, maxClusters);
+    res.json({ count: clusters.length, clusters });
+  } catch (error) {
+    console.error("Error auto-clustering keywords:", error);
+    res.status(500).json({ message: "Failed to auto-cluster keywords" });
+  }
+});
+
+// Score all keywords
+router.post("/projects/:projectId/score-keywords", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const configId = req.body.configId ? parseInt(req.body.configId) : undefined;
+    const result = await keywordStrategyService.scoreAllKeywords(projectId, configId);
+    res.json(result);
+  } catch (error) {
+    console.error("Error scoring keywords:", error);
+    res.status(500).json({ message: "Failed to score keywords" });
+  }
+});
+
+// Detect cannibalization issues
+router.get("/projects/:projectId/cannibalization", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const issues = await keywordStrategyService.detectCannibalization(projectId);
+    res.json(issues);
+  } catch (error) {
+    console.error("Error detecting cannibalization:", error);
+    res.status(500).json({ message: "Failed to detect cannibalization" });
+  }
+});
+
+// Generate content brief for a cluster
+router.post("/clusters/:clusterId/generate-brief", async (req, res) => {
+  try {
+    const clusterId = parseInt(req.params.clusterId);
+    const briefData = await keywordStrategyService.generateContentBrief(clusterId);
+    
+    // Save the generated brief
+    const existingBrief = await storage.getContentBrief(clusterId);
+    if (existingBrief) {
+      const updated = await storage.updateContentBrief(existingBrief.id, {
+        h1: briefData.h1,
+        metaTitle: briefData.metaTitle,
+        metaDescription: briefData.metaDescription,
+        outlineJson: briefData.outline,
+        faqJson: briefData.faqs,
+      });
+      res.json(updated);
+    } else {
+      const created = await storage.createContentBrief({
+        clusterId,
+        h1: briefData.h1,
+        metaTitle: briefData.metaTitle,
+        metaDescription: briefData.metaDescription,
+        outlineJson: briefData.outline,
+        faqJson: briefData.faqs,
+      });
+      res.json(created);
+    }
+  } catch (error) {
+    console.error("Error generating content brief:", error);
+    res.status(500).json({ message: "Failed to generate content brief" });
   }
 });
 
