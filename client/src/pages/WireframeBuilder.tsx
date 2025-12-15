@@ -82,6 +82,7 @@ export default function WireframeBuilder() {
   const [zoom, setZoom] = useState(100);
   const [history, setHistory] = useState<CanvasElement[][]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [wireframeName, setWireframeName] = useState("");
 
   const { data: wireframes } = useQuery<Wireframe[]>({
     queryKey: ["/api/wireframes"],
@@ -108,6 +109,10 @@ export default function WireframeBuilder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/wireframes/${wireframeId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/wireframes"] });
+      toast({ title: "Wireframe sauvegardé" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur", description: error.message || "Impossible de sauvegarder", variant: "destructive" });
     },
   });
 
@@ -116,6 +121,9 @@ export default function WireframeBuilder() {
       const page = wireframe.pages[0];
       setCurrentPageId(page.id);
       setElements(page.elements || []);
+    }
+    if (wireframe?.name) {
+      setWireframeName(wireframe.name);
     }
   }, [wireframe]);
 
@@ -496,7 +504,8 @@ export default function WireframeBuilder() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <Input
-            defaultValue={wireframe?.name || ""}
+            value={wireframeName}
+            onChange={(e) => setWireframeName(e.target.value)}
             className="w-48 h-8"
             placeholder="Nom du wireframe"
             data-testid="input-wireframe-name"
@@ -515,9 +524,18 @@ export default function WireframeBuilder() {
             <Download className="h-4 w-4 mr-2" />
             Exporter
           </Button>
-          <Button size="sm" data-testid="button-save-wireframe">
+          <Button 
+            size="sm" 
+            data-testid="button-save-wireframe"
+            onClick={() => {
+              if (wireframeId && wireframeName.trim()) {
+                updateWireframeMutation.mutate({ name: wireframeName.trim() });
+              }
+            }}
+            disabled={updateWireframeMutation.isPending || !wireframeName.trim()}
+          >
             <Save className="h-4 w-4 mr-2" />
-            Sauvegarder
+            {updateWireframeMutation.isPending ? "Sauvegarde..." : "Sauvegarder"}
           </Button>
         </div>
       </div>
