@@ -167,8 +167,8 @@ export default function AuditSeo() {
   });
 
   const updateAuditMutation = useMutation({
-    mutationFn: async ({ auditId, clientId, projectId }: { auditId: number; clientId?: number | null; projectId?: number | null }) => {
-      await apiRequest("PATCH", `/api/audit/${auditId}`, { clientId, projectId });
+    mutationFn: async ({ auditId, clientId, projectId, comments }: { auditId: number; clientId?: number | null; projectId?: number | null; comments?: string }) => {
+      await apiRequest("PATCH", `/api/audit/${auditId}`, { clientId, projectId, comments });
     },
     onSuccess: () => {
       toast({ title: "Audit mis à jour" });
@@ -566,13 +566,30 @@ export default function AuditSeo() {
                       id="audit-comments"
                       placeholder="Ajoutez vos notes et observations sur cet audit..."
                       value={localComments}
-                      onChange={(e) => handleCommentsChange(e.target.value)}
+                      onChange={(e) => setLocalComments(e.target.value)}
                       rows={4}
                       data-testid="textarea-audit-comments"
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Les commentaires sont sauvegardés automatiquement
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-muted-foreground">
+                        N'oubliez pas de sauvegarder vos commentaires
+                      </p>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          if (selectedAudit) {
+                            updateAuditMutation.mutate({ auditId: selectedAudit.id, comments: localComments });
+                          }
+                        }}
+                        disabled={updateAuditMutation.isPending}
+                        data-testid="button-save-comments"
+                      >
+                        {updateAuditMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : null}
+                        Sauvegarder
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
