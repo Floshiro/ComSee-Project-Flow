@@ -493,6 +493,125 @@ JSON uniquement.`
       throw new Error("Impossible d'analyser le site web");
     }
   }
+
+  // Generate wireframe elements from page construction recommendations
+  async generateWireframeFromRecommendations(
+    keyword: string,
+    recommendations: PageConstructionRecommendations
+  ): Promise<WireframeGenerationResult> {
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un expert en conception de pages web et UX/UI. Tu génères des structures de wireframe basées sur des recommandations SEO.
+
+Tu dois créer des éléments de wireframe positionnés de manière logique sur une page de 1200px de large.
+
+TYPES D'ÉLÉMENTS DISPONIBLES:
+- header: En-tête de page (largeur: 1200, hauteur: 80)
+- section: Section de contenu (largeur variable: 1100-1200, hauteur: 200-400)
+- heading: Titre H1/H2/H3 (largeur: 600-1000, hauteur: 40-60)
+- paragraph: Paragraphe de texte (largeur: 800-1100, hauteur: 80-150)
+- button: Bouton CTA (largeur: 150-250, hauteur: 45)
+- image: Image/Illustration (largeur: 400-600, hauteur: 250-400)
+- list: Liste à puces (largeur: 600-900, hauteur: 100-200)
+- card: Carte de contenu (largeur: 350, hauteur: 250)
+- footer: Pied de page (largeur: 1200, hauteur: 80)
+- menu: Menu navigation (largeur: 800, hauteur: 50)
+- video: Vidéo intégrée (largeur: 800, hauteur: 450)
+- form: Formulaire (largeur: 500, hauteur: 300)
+- icon: Icône (largeur: 48, hauteur: 48)
+
+RÈGLES DE POSITIONNEMENT:
+1. Les éléments commencent à y=0 et s'empilent verticalement
+2. Centrer les éléments horizontalement (x = (1200 - width) / 2)
+3. Espacer les sections de 40-60px verticalement
+4. Les sections doivent contenir visuellement leurs sous-éléments
+5. Créer une structure de page complète et cohérente
+
+Format de sortie JSON:
+{
+  "elements": [
+    {
+      "type": "header",
+      "label": "Header avec navigation",
+      "x": 0,
+      "y": 0,
+      "width": 1200,
+      "height": 80,
+      "backgroundColor": "#f8f9fa",
+      "borderColor": "#e9ecef",
+      "notes": "Description de l'élément"
+    }
+  ],
+  "pageName": "Nom suggéré pour la page",
+  "totalHeight": hauteur_totale_estimée
+}`
+          },
+          {
+            role: "user",
+            content: `Génère un wireframe complet pour une page ciblant le mot-clé "${keyword}".
+
+RECOMMANDATIONS DE CONSTRUCTION DE PAGE:
+${recommendations.suggestedStructure?.length ? `Structure H1/H2/H3 suggérée:\n${recommendations.suggestedStructure.map(s => `- ${s}`).join('\n')}` : ''}
+
+${recommendations.suggestedSections?.length ? `Sections à inclure:\n${recommendations.suggestedSections.map(s => `- ${s}`).join('\n')}` : ''}
+
+${recommendations.suggestedContentTypes?.length ? `Types de contenu à mixer:\n${recommendations.suggestedContentTypes.map(s => `- ${s}`).join('\n')}` : ''}
+
+${recommendations.keyDifferentiators?.length ? `Éléments différenciateurs:\n${recommendations.keyDifferentiators.map(s => `- ${s}`).join('\n')}` : ''}
+
+${recommendations.seoTips?.length ? `Conseils SEO:\n${recommendations.seoTips.map(s => `- ${s}`).join('\n')}` : ''}
+
+Crée un wireframe avec 15-25 éléments qui représente une page optimisée selon ces recommandations.
+Inclus: header, navigation, sections de contenu avec titres, paragraphes, images, CTAs, et footer.
+
+JSON uniquement.`
+          },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      return {
+        elements: result.elements || [],
+        pageName: result.pageName || `Wireframe - ${keyword}`,
+        totalHeight: result.totalHeight || 2000,
+      };
+    } catch (error) {
+      console.error("Error generating wireframe from recommendations:", error);
+      throw new Error("Impossible de générer le wireframe");
+    }
+  }
+}
+
+// Type for page construction recommendations from SEO audit
+export interface PageConstructionRecommendations {
+  suggestedStructure?: string[];
+  suggestedSections?: string[];
+  suggestedContentTypes?: string[];
+  keyDifferentiators?: string[];
+  seoTips?: string[];
+}
+
+// Type for wireframe generation result
+export interface WireframeGenerationResult {
+  elements: Array<{
+    type: string;
+    label: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    backgroundColor?: string;
+    borderColor?: string;
+    notes?: string;
+  }>;
+  pageName: string;
+  totalHeight: number;
 }
 
 // Type for website analysis result

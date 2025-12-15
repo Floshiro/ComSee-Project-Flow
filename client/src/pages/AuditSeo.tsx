@@ -27,10 +27,12 @@ import {
   Tags,
   Target,
   Sparkles,
-  Lightbulb
+  Lightbulb,
+  Wand2
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import type { SeoAudit, SerpResult } from "@shared/schema";
 
 interface AuditWithResults extends SeoAudit {
@@ -69,6 +71,7 @@ const contentTagOptions: Record<string, { label: string; color: string }> = {
 
 export default function AuditSeo() {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [keyword, setKeyword] = useState("");
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -174,6 +177,20 @@ export default function AuditSeo() {
       toast({ title: "Audit mis à jour" });
       queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
       queryClient.invalidateQueries({ queryKey: ["/api/audit/list"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const generateWireframeMutation = useMutation({
+    mutationFn: async (auditId: number) => {
+      const response = await apiRequest("POST", "/api/wireframes/generate-from-audit", { auditId });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Wireframe généré", description: "Ouverture de l'éditeur..." });
+      navigate(`/wireframe/${data.id}`);
     },
     onError: (error: Error) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -739,6 +756,30 @@ export default function AuditSeo() {
                             </ul>
                           </div>
                         )}
+
+                        <div className="pt-4 border-t mt-4">
+                          <Button
+                            onClick={() => selectedAudit && generateWireframeMutation.mutate(selectedAudit.id)}
+                            disabled={generateWireframeMutation.isPending}
+                            className="w-full"
+                            data-testid="button-generate-wireframe"
+                          >
+                            {generateWireframeMutation.isPending ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Génération en cours...
+                              </>
+                            ) : (
+                              <>
+                                <Wand2 className="h-4 w-4 mr-2" />
+                                Générer un Wireframe avec l'IA
+                              </>
+                            )}
+                          </Button>
+                          <p className="text-xs text-muted-foreground mt-2 text-center">
+                            L'IA va créer un wireframe modifiable basé sur ces recommandations
+                          </p>
+                        </div>
                       </AccordionContent>
                     </AccordionItem>
                   )}

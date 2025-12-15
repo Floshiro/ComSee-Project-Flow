@@ -4,12 +4,14 @@ import {
   wireframes, 
   wireframePages, 
   wireframeElements,
+  seoAudits,
   insertWireframeSchema,
   insertWireframePageSchema,
   insertWireframeElementSchema
 } from "@shared/schema";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod";
+import { openaiService, PageConstructionRecommendations } from "./openaiService";
 
 const router = Router();
 
@@ -233,6 +235,161 @@ router.post("/wireframe-elements/batch", async (req, res) => {
   } catch (error) {
     console.error("Error batch creating elements:", error);
     res.status(500).json({ error: "Failed to batch create elements" });
+  }
+});
+
+// Valid wireframe element types (must match WireframeBuilder.tsx ELEMENT_TYPES)
+const VALID_ELEMENT_TYPES = new Set([
+  // Containers
+  "section", "header", "footer", "sidebar", "card",
+  // Text
+  "heading", "paragraph", "list",
+  // Interactive
+  "button", "link", "input", "select", "checkbox", "textarea",
+  // Media
+  "image", "icon", "video",
+  // Navigation
+  "menu", "breadcrumb", "tabs", "pagination"
+]);
+
+// Normalize AI-generated element type to a valid type
+function normalizeElementType(aiType: string): string {
+  const normalized = aiType.toLowerCase().trim();
+  if (VALID_ELEMENT_TYPES.has(normalized)) {
+    return normalized;
+  }
+  // Map common AI variations to valid types
+  const typeMapping: Record<string, string> = {
+    "hero": "section",
+    "banner": "section",
+    "container": "section",
+    "div": "section",
+    "nav": "menu",
+    "navigation": "menu",
+    "navbar": "menu",
+    "title": "heading",
+    "h1": "heading",
+    "h2": "heading",
+    "h3": "heading",
+    "text": "paragraph",
+    "p": "paragraph",
+    "content": "paragraph",
+    "cta": "button",
+    "btn": "button",
+    "form": "section",
+    "img": "image",
+    "photo": "image",
+    "gallery": "section",
+    "carousel": "section",
+    "slider": "section",
+    "testimonial": "card",
+    "feature": "card",
+    "pricing": "card",
+    "faq": "section",
+    "accordion": "section",
+  };
+  return typeMapping[normalized] || "section"; // Default to section
+}
+
+// Generate wireframe from SEO audit recommendations using AI
+router.post("/wireframes/generate-from-audit", async (req, res) => {
+  try {
+    const { auditId } = req.body;
+    
+    if (!auditId) {
+      return res.status(400).json({ error: "L'identifiant de l'audit est requis" });
+    }
+
+    // Fetch the audit with its recommendations
+    const [audit] = await db.select().from(seoAudits).where(eq(seoAudits.id, auditId));
+    
+    if (!audit) {
+      return res.status(404).json({ error: "Audit non trouvé" });
+    }
+
+    // Extract page construction recommendations from summaryInsights
+    const insights = audit.summaryInsights as {
+      pageConstructionRecommendations?: PageConstructionRecommendations;
+    } | null;
+
+    if (!insights?.pageConstructionRecommendations) {
+      return res.status(400).json({ error: "Aucune recommandation de construction de page trouvée dans cet audit" });
+    }
+
+    // Generate wireframe structure using AI
+    let generatedWireframe;
+    try {
+      generatedWireframe = await openaiService.generateWireframeFromRecommendations(
+        audit.keyword,
+        insights.pageConstructionRecommendations
+      );
+    } catch (aiError) {
+      console.error("AI generation error:", aiError);
+      return res.status(500).json({ error: "Échec de la génération IA du wireframe" });
+    }
+
+    const userId = (req as any).user?.id || (req as any).session?.userId || "demo";
+
+    // Use transaction for atomicity
+    const result = await db.transaction(async (tx) => {
+      // Create the wireframe
+      const [newWireframe] = await tx.insert(wireframes).values({
+        name: generatedWireframe.pageName || `Wireframe - ${audit.keyword}`,
+        description: `Généré à partir de l'audit SEO: ${audit.keyword}`,
+        projectId: audit.projectId,
+        clientId: audit.clientId,
+        seoAuditId: auditId,
+        width: 1200,
+        height: Math.max(800, generatedWireframe.totalHeight || 800),
+        backgroundColor: "#ffffff",
+        createdBy: userId,
+      }).returning();
+
+      // Create the default page
+      const [defaultPage] = await tx.insert(wireframePages).values({
+        wireframeId: newWireframe.id,
+        name: "Page principale",
+        position: 0,
+      }).returning();
+
+      // Insert all generated elements with type validation
+      const createdElements = [];
+      const elements = generatedWireframe.elements || [];
+      
+      for (let i = 0; i < elements.length; i++) {
+        const el = elements[i];
+        const validType = normalizeElementType(el.type || "section");
+        
+        const [createdElement] = await tx.insert(wireframeElements).values({
+          pageId: defaultPage.id,
+          type: validType,
+          label: el.label || "",
+          x: typeof el.x === "number" ? el.x : 0,
+          y: typeof el.y === "number" ? el.y : 0,
+          width: typeof el.width === "number" ? el.width : 100,
+          height: typeof el.height === "number" ? el.height : 50,
+          backgroundColor: el.backgroundColor || "#e5e7eb",
+          borderColor: el.borderColor || "#9ca3af",
+          borderWidth: 1,
+          borderRadius: 4,
+          textColor: "#1f2937",
+          fontSize: 14,
+          fontWeight: "normal",
+          zIndex: i + 1,
+        }).returning();
+        createdElements.push(createdElement);
+      }
+
+      return { 
+        ...newWireframe, 
+        pages: [{ ...defaultPage, elements: createdElements }] 
+      };
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error generating wireframe from audit:", error);
+    res.status(500).json({ error: "Échec de la génération du wireframe" });
   }
 });
 
