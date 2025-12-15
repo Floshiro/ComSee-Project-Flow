@@ -116,6 +116,8 @@ function Router() {
         <Route path="/wireframe/:id" component={WireframeBuilder} />
         <Route path="/keyword-strategy" component={KeywordStrategy} />
         <Route path="/keyword-strategy/:projectId" component={KeywordStrategy} />
+        <Route path="/strategie-mots-cles" component={KeywordStrategy} />
+        <Route path="/strategie-mots-cles/:projectId" component={KeywordStrategy} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
