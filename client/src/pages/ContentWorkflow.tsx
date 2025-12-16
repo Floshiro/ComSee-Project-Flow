@@ -4,7 +4,7 @@ import { useLocation, useRoute } from "wouter";
 import { 
   Search, FileText, Layout, ChevronRight, ChevronLeft, 
   Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
-  Save, Eye, Wand2
+  Save, Eye, Wand2, Download
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,6 +215,48 @@ export default function ContentWorkflow() {
   const handleGenerateWireframe = () => {
     if (selectedAuditId) {
       generateWireframeMutation.mutate(selectedAuditId);
+    }
+  };
+
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportPdf = async () => {
+    if (!selectedAuditId) return;
+    
+    setIsExporting(true);
+    try {
+      const response = await fetch("/api/seo/export-workflow-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          auditId: selectedAuditId,
+          contentDraft: {
+            title: contentDraft.title,
+            metaTitle: contentDraft.metaTitle,
+            metaDescription: contentDraft.metaDescription,
+            content: contentDraft.content,
+          },
+          wireframeId: generatedWireframeId,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Erreur lors de l'export");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rapport-seo-${selectedAudit?.keyword?.replace(/[^a-z0-9]/gi, '-') || 'export'}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast({ title: "PDF exporté", description: "Le rapport a été téléchargé avec succès" });
+    } catch (error) {
+      toast({ title: "Erreur", description: "Impossible d'exporter le PDF", variant: "destructive" });
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -669,13 +711,29 @@ export default function ContentWorkflow() {
             </Button>
           )}
           {currentStep === 3 && generatedWireframeId && (
-            <Button
-              onClick={() => navigate(`/wireframe/${generatedWireframeId}`)}
-              data-testid="button-finish"
-            >
-              <Check className="h-4 w-4 mr-2" />
-              Terminer et Ouvrir le Wireframe
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                onClick={handleExportPdf}
+                disabled={isExporting}
+                data-testid="button-export-pdf"
+                className="bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 border-0"
+              >
+                {isExporting ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4 mr-2" />
+                )}
+                Exporter en PDF
+              </Button>
+              <Button
+                onClick={() => navigate(`/wireframe/${generatedWireframeId}`)}
+                data-testid="button-finish"
+              >
+                <Check className="h-4 w-4 mr-2" />
+                Terminer et Ouvrir le Wireframe
+              </Button>
+            </>
           )}
         </div>
       </div>

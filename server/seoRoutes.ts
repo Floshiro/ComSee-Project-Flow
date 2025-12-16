@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
+import PDFDocument from "pdfkit";
 import {
   keywords,
   articleIdeas,
@@ -13,6 +14,10 @@ import {
   clientProducts,
   products,
   contentWorkflows,
+  seoAudits,
+  wireframes,
+  wireframePages,
+  wireframeElements,
   insertKeywordSchema,
   insertArticleIdeaSchema,
   insertSeoArticleSchema,
@@ -1366,6 +1371,512 @@ router.delete("/workflows/:id", async (req, res) => {
   } catch (error) {
     console.error("Error deleting workflow:", error);
     res.status(500).json({ error: "Erreur lors de la suppression du workflow" });
+  }
+});
+
+// ========== PDF EXPORT ==========
+
+// Helper to strip HTML tags
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+// Export workflow as PDF
+router.get("/workflows/:id/export-pdf", async (req, res) => {
+  try {
+    const workflowId = parseInt(req.params.id);
+    
+    // Get workflow
+    const [workflow] = await db
+      .select()
+      .from(contentWorkflows)
+      .where(eq(contentWorkflows.id, workflowId));
+    
+    if (!workflow) {
+      return res.status(404).json({ error: "Workflow non trouvé" });
+    }
+
+    // Get audit data
+    const [audit] = await db
+      .select()
+      .from(seoAudits)
+      .where(eq(seoAudits.id, workflow.seoAuditId));
+
+    // Get wireframe if exists
+    let wireframe = null;
+    let pages: any[] = [];
+    let elements: any[] = [];
+    
+    if (workflow.wireframeId) {
+      const [wf] = await db
+        .select()
+        .from(wireframes)
+        .where(eq(wireframes.id, workflow.wireframeId));
+      wireframe = wf;
+      
+      if (wireframe) {
+        pages = await db
+          .select()
+          .from(wireframePages)
+          .where(eq(wireframePages.wireframeId, wireframe.id));
+        
+        for (const page of pages) {
+          const pageElements = await db
+            .select()
+            .from(wireframeElements)
+            .where(eq(wireframeElements.pageId, page.id));
+          elements.push(...pageElements);
+        }
+      }
+    }
+
+    // Get client name
+    let clientName = "Non assigné";
+    if (workflow.clientId) {
+      const [client] = await db
+        .select()
+        .from(clients)
+        .where(eq(clients.id, workflow.clientId));
+      if (client) clientName = client.name;
+    }
+
+    // Parse insights from audit
+    const insights = audit?.summaryInsights as any || {};
+    const recommendations = insights.recommendations || [];
+    const pageConstruction = insights.pageConstructionRecommendations || {};
+
+    // Create PDF
+    const doc = new PDFDocument({ 
+      margin: 50,
+      size: 'A4',
+      info: {
+        Title: `Workflow SEO - ${workflow.name}`,
+        Author: 'ProjectFlow SEO',
+      }
+    });
+
+    // Set response headers
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="workflow-${workflowId}-${workflow.name.replace(/[^a-z0-9]/gi, '-')}.pdf"`);
+    
+    doc.pipe(res);
+
+    // Title page
+    doc.fontSize(28).font('Helvetica-Bold').text('Rapport SEO Complet', { align: 'center' });
+    doc.moveDown(0.5);
+    doc.fontSize(20).font('Helvetica').text(workflow.name, { align: 'center' });
+    doc.moveDown(1);
+    
+    doc.fontSize(12).font('Helvetica');
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Mot-clé: ${audit?.keyword || 'N/A'}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    
+    doc.moveDown(3);
+
+    // Section 1: Recommandations SEO
+    doc.addPage();
+    doc.fontSize(22).font('Helvetica-Bold').fillColor('#2563eb').text('1. Recommandations SEO', { underline: true });
+    doc.fillColor('#000000');
+    doc.moveDown(1);
+
+    if (recommendations.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      recommendations.forEach((rec: string, i: number) => {
+        doc.text(`• ${rec}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.suggestedStructure?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.suggestedStructure.forEach((item: string) => {
+        doc.text(`→ ${item}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.suggestedContentTypes?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20 });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.keyDifferentiators?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.keyDifferentiators.forEach((item: string) => {
+        doc.text(`★ ${item}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.seoTips?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.seoTips.forEach((tip: string) => {
+        doc.text(`✓ ${tip}`, { indent: 20 });
+      });
+    }
+
+    // Section 2: Contenu Rédactionnel
+    doc.addPage();
+    doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true });
+    doc.fillColor('#000000');
+    doc.moveDown(1);
+
+    if (workflow.contentTitle) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
+      doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20 });
+      doc.moveDown(1);
+    }
+
+    if (workflow.contentMetaTitle) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
+      doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20 });
+      doc.moveDown(1);
+    }
+
+    if (workflow.contentMetaDescription) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
+      doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20 });
+      doc.moveDown(1);
+    }
+
+    if (workflow.contentBody) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      
+      // Strip HTML and format content
+      const plainContent = stripHtml(workflow.contentBody);
+      const lines = plainContent.split('\n').filter(l => l.trim());
+      
+      lines.forEach(line => {
+        const trimmedLine = line.trim();
+        if (trimmedLine.startsWith('##')) {
+          doc.moveDown(0.5);
+          doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''));
+          doc.fontSize(11).font('Helvetica');
+        } else if (trimmedLine) {
+          doc.text(trimmedLine, { indent: 20, align: 'justify' });
+        }
+      });
+    }
+
+    // Section 3: Wireframe
+    if (wireframe) {
+      doc.addPage();
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Structure Wireframe', { underline: true });
+      doc.fillColor('#000000');
+      doc.moveDown(1);
+
+      doc.fontSize(14).font('Helvetica-Bold').text('Informations:');
+      doc.fontSize(12).font('Helvetica');
+      doc.text(`Nom: ${wireframe.name}`, { indent: 20 });
+      doc.text(`Dimensions: ${wireframe.width}x${wireframe.height}px`, { indent: 20 });
+      doc.text(`Nombre de pages: ${pages.length}`, { indent: 20 });
+      doc.text(`Nombre d'éléments: ${elements.length}`, { indent: 20 });
+      doc.moveDown(1);
+
+      if (pages.length > 0) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Pages du wireframe:');
+        doc.moveDown(0.5);
+        
+        pages.forEach((page, i) => {
+          const pageEls = elements.filter((el: any) => el.pageId === page.id);
+          doc.fontSize(12).font('Helvetica-Bold').text(`Page ${i + 1}: ${page.name}`);
+          
+          if (pageEls.length > 0) {
+            doc.fontSize(10).font('Helvetica');
+            const groupedEls = pageEls.reduce((acc: any, el: any) => {
+              acc[el.type] = (acc[el.type] || 0) + 1;
+              return acc;
+            }, {});
+            
+            Object.entries(groupedEls).forEach(([type, count]) => {
+              doc.text(`  • ${type}: ${count} élément(s)`, { indent: 30 });
+            });
+          }
+          doc.moveDown(0.5);
+        });
+      }
+    }
+
+    // Footer on each page
+    const pageCount = doc.bufferedPageRange().count;
+    for (let i = 0; i < pageCount; i++) {
+      doc.switchToPage(i);
+      doc.fontSize(9).font('Helvetica').fillColor('#666666');
+      doc.text(
+        `Page ${i + 1} / ${pageCount} - Généré par ProjectFlow SEO`,
+        50,
+        doc.page.height - 50,
+        { align: 'center' }
+      );
+    }
+
+    doc.end();
+  } catch (error) {
+    console.error("Error generating PDF:", error);
+    res.status(500).json({ error: "Erreur lors de la génération du PDF" });
+  }
+});
+
+// Direct export from audit (without saved workflow)
+router.post("/export-workflow-pdf", async (req, res) => {
+  try {
+    const { auditId, contentDraft, wireframeId } = req.body;
+    
+    if (!auditId) {
+      return res.status(400).json({ error: "Audit ID requis" });
+    }
+
+    // Get audit data
+    const [audit] = await db
+      .select()
+      .from(seoAudits)
+      .where(eq(seoAudits.id, auditId));
+
+    if (!audit) {
+      return res.status(404).json({ error: "Audit non trouvé" });
+    }
+
+    // Get wireframe if exists
+    let wireframe = null;
+    let pages: any[] = [];
+    let elements: any[] = [];
+    
+    if (wireframeId) {
+      const [wf] = await db
+        .select()
+        .from(wireframes)
+        .where(eq(wireframes.id, wireframeId));
+      wireframe = wf;
+      
+      if (wireframe) {
+        pages = await db
+          .select()
+          .from(wireframePages)
+          .where(eq(wireframePages.wireframeId, wireframe.id));
+        
+        for (const page of pages) {
+          const pageElements = await db
+            .select()
+            .from(wireframeElements)
+            .where(eq(wireframeElements.pageId, page.id));
+          elements.push(...pageElements);
+        }
+      }
+    }
+
+    // Get client name
+    let clientName = "Non assigné";
+    if (audit.clientId) {
+      const [client] = await db
+        .select()
+        .from(clients)
+        .where(eq(clients.id, audit.clientId));
+      if (client) clientName = client.name;
+    }
+
+    // Parse insights from audit
+    const insights = audit?.summaryInsights as any || {};
+    const recommendations = insights.recommendations || [];
+    const pageConstruction = insights.pageConstructionRecommendations || {};
+
+    // Create PDF
+    const doc = new PDFDocument({ 
+      margin: 50,
+      size: 'A4',
+      info: {
+        Title: `Workflow SEO - ${audit.keyword}`,
+        Author: 'ProjectFlow SEO',
+      }
+    });
+
+    // Set response headers
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="workflow-seo-${audit.keyword.replace(/[^a-z0-9]/gi, '-')}.pdf"`);
+    
+    doc.pipe(res);
+
+    // Title page
+    doc.fontSize(28).font('Helvetica-Bold').text('Rapport SEO Complet', { align: 'center' });
+    doc.moveDown(0.5);
+    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
+    doc.moveDown(1);
+    
+    doc.fontSize(12).font('Helvetica');
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    
+    doc.moveDown(3);
+
+    // Section 1: Recommandations SEO
+    doc.addPage();
+    doc.fontSize(22).font('Helvetica-Bold').fillColor('#2563eb').text('1. Recommandations SEO', { underline: true });
+    doc.fillColor('#000000');
+    doc.moveDown(1);
+
+    if (recommendations.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      recommendations.forEach((rec: string) => {
+        doc.text(`• ${rec}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.suggestedStructure?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.suggestedStructure.forEach((item: string) => {
+        doc.text(`→ ${item}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.suggestedContentTypes?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20 });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.keyDifferentiators?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.keyDifferentiators.forEach((item: string) => {
+        doc.text(`★ ${item}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.seoTips?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.seoTips.forEach((tip: string) => {
+        doc.text(`✓ ${tip}`, { indent: 20 });
+      });
+    }
+
+    // Section 2: Contenu Rédactionnel
+    if (contentDraft) {
+      doc.addPage();
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true });
+      doc.fillColor('#000000');
+      doc.moveDown(1);
+
+      if (contentDraft.title) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
+        doc.moveDown(1);
+      }
+
+      if (contentDraft.metaTitle) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
+        doc.moveDown(1);
+      }
+
+      if (contentDraft.metaDescription) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
+        doc.moveDown(1);
+      }
+
+      if (contentDraft.content) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
+        doc.moveDown(0.5);
+        doc.fontSize(11).font('Helvetica');
+        
+        const plainContent = stripHtml(contentDraft.content);
+        const lines = plainContent.split('\n').filter((l: string) => l.trim());
+        
+        lines.forEach((line: string) => {
+          const trimmedLine = line.trim();
+          if (trimmedLine.startsWith('##')) {
+            doc.moveDown(0.5);
+            doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''));
+            doc.fontSize(11).font('Helvetica');
+          } else if (trimmedLine) {
+            doc.text(trimmedLine, { indent: 20, align: 'justify' });
+          }
+        });
+      }
+    }
+
+    // Section 3: Wireframe
+    if (wireframe) {
+      doc.addPage();
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Structure Wireframe', { underline: true });
+      doc.fillColor('#000000');
+      doc.moveDown(1);
+
+      doc.fontSize(14).font('Helvetica-Bold').text('Informations:');
+      doc.fontSize(12).font('Helvetica');
+      doc.text(`Nom: ${wireframe.name}`, { indent: 20 });
+      doc.text(`Dimensions: ${wireframe.width}x${wireframe.height}px`, { indent: 20 });
+      doc.text(`Nombre de pages: ${pages.length}`, { indent: 20 });
+      doc.text(`Nombre d'éléments: ${elements.length}`, { indent: 20 });
+      doc.moveDown(1);
+
+      if (pages.length > 0) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Pages du wireframe:');
+        doc.moveDown(0.5);
+        
+        pages.forEach((page, i) => {
+          const pageEls = elements.filter((el: any) => el.pageId === page.id);
+          doc.fontSize(12).font('Helvetica-Bold').text(`Page ${i + 1}: ${page.name}`);
+          
+          if (pageEls.length > 0) {
+            doc.fontSize(10).font('Helvetica');
+            const groupedEls = pageEls.reduce((acc: any, el: any) => {
+              acc[el.type] = (acc[el.type] || 0) + 1;
+              return acc;
+            }, {});
+            
+            Object.entries(groupedEls).forEach(([type, count]) => {
+              doc.text(`  • ${type}: ${count} élément(s)`, { indent: 30 });
+            });
+          }
+          doc.moveDown(0.5);
+        });
+      }
+    }
+
+    // Footer on each page
+    const pageCount = doc.bufferedPageRange().count;
+    for (let i = 0; i < pageCount; i++) {
+      doc.switchToPage(i);
+      doc.fontSize(9).font('Helvetica').fillColor('#666666');
+      doc.text(
+        `Page ${i + 1} / ${pageCount} - Généré par ProjectFlow SEO`,
+        50,
+        doc.page.height - 50,
+        { align: 'center' }
+      );
+    }
+
+    doc.end();
+  } catch (error) {
+    console.error("Error generating PDF:", error);
+    res.status(500).json({ error: "Erreur lors de la génération du PDF" });
   }
 });
 
