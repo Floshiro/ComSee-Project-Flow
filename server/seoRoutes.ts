@@ -1900,15 +1900,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
     // Section 3: Wireframe (visual representation - use screenshots if available)
     const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
     if (wireframe || hasWireframeImages) {
-      doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
-      doc.fillColor('#000000');
-      doc.moveDown(0.5);
-      if (wireframe) {
-        doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
-      }
-      doc.moveDown(1);
-
       // If we have captured images from the frontend (slices), add each on its own LANDSCAPE page for better readability
       if (hasWireframeImages) {
         for (let i = 0; i < wireframeImages.length; i++) {
@@ -1921,9 +1912,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
           const pdfPageWidth = doc.page.width - (margin * 2);
           const pdfPageHeight = doc.page.height - (margin * 2);
           
-          // Small header
-          doc.fontSize(12).font('Helvetica-Bold').fillColor('#9333ea')
-             .text(`Wireframe ${i + 1}/${wireframeImages.length}`, margin, margin, { align: 'left' });
+          // Small header with wireframe name on first page
+          const headerText = i === 0 
+            ? `Wireframe${wireframe ? ': ' + wireframe.name : ''} (${i + 1}/${wireframeImages.length})`
+            : `Wireframe (${i + 1}/${wireframeImages.length})`;
+          doc.fontSize(11).font('Helvetica-Bold').fillColor('#9333ea')
+             .text(headerText, margin, margin, { align: 'left' });
           doc.fillColor('#000000');
           
           if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
