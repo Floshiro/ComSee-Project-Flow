@@ -1470,6 +1470,7 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     const doc = new PDFDocument({ 
       margin: 50,
       size: 'A4',
+      bufferPages: true,
       info: {
         Title: `Workflow SEO - ${workflow.name}`,
         Author: 'ProjectFlow SEO',
@@ -1718,6 +1719,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     const doc = new PDFDocument({ 
       margin: 50,
       size: 'A4',
+      bufferPages: true,
       info: {
         Title: `Workflow SEO - ${audit.keyword}`,
         Author: 'ProjectFlow SEO',
