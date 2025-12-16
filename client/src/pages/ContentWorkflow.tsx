@@ -33,27 +33,22 @@ interface WireframeWithPages extends Wireframe {
 function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithPages; previewRef: React.RefObject<HTMLDivElement> }) {
   const wfWidth = wireframe.width || 800;
   const wfHeight = wireframe.height || 600;
-  // Use full wireframe width for better text readability in PDF
-  // The preview will be larger but the PDF will have clear, readable text
-  const maxPreviewWidth = wfWidth; // No scaling down - full size for best text quality
-  const scale = 1; // No scale transformation
-  const scaledHeight = wfHeight;
+  const maxPreviewWidth = 700;
+  const scale = maxPreviewWidth / wfWidth;
+  const scaledHeight = wfHeight * scale;
   const elements = wireframe.pages?.[0]?.elements || [];
 
-  const getIcon = (type: string, size: number) => {
-    const iconSize = Math.max(16, Math.min(size * 0.3, 24));
-    const className = `flex-shrink-0`;
-    const style = { width: iconSize, height: iconSize };
+  const getIcon = (type: string) => {
     switch(type) {
-      case 'heading': return <Type className={className} style={style} />;
-      case 'paragraph': case 'text': return <FileText className={className} style={style} />;
-      case 'image': return <ImageIcon className={className} style={style} />;
-      case 'button': case 'cta': return <Square className={className} style={style} />;
-      case 'header': return <LayoutGrid className={className} style={style} />;
-      case 'footer': return <LayoutGrid className={className} style={style} />;
-      case 'list': return <ListIcon className={className} style={style} />;
-      case 'menu': return <Menu className={className} style={style} />;
-      default: return <Square className={className} style={style} />;
+      case 'heading': return <Type className="w-4 h-4" />;
+      case 'paragraph': case 'text': return <FileText className="w-4 h-4" />;
+      case 'image': return <ImageIcon className="w-4 h-4" />;
+      case 'button': case 'cta': return <Square className="w-4 h-4" />;
+      case 'header': return <LayoutGrid className="w-4 h-4" />;
+      case 'footer': return <LayoutGrid className="w-4 h-4" />;
+      case 'list': return <ListIcon className="w-4 h-4" />;
+      case 'menu': return <Menu className="w-4 h-4" />;
+      default: return <Square className="w-4 h-4" />;
     }
   };
 
@@ -85,66 +80,50 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
     }
   };
 
-  // Calculate font size based on element height for readable text
-  const getFontSize = (elHeight: number) => {
-    // Larger font sizes for better PDF readability
-    return Math.max(14, Math.min(elHeight * 0.25, 24));
-  };
-
   return (
     <div className="mt-4">
       <Label className="text-sm font-medium mb-2 block">Aperçu du Wireframe (utilisé pour le PDF)</Label>
       <div 
         ref={previewRef}
-        className="relative bg-white border rounded-lg"
+        className="relative bg-white border rounded-lg overflow-hidden"
         style={{
           width: maxPreviewWidth,
           height: scaledHeight,
-          overflow: 'visible',
         }}
       >
         <div 
           style={{
             width: wfWidth,
             height: wfHeight,
-            position: 'relative',
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+            position: 'absolute',
+            top: 0,
+            left: 0,
           }}
         >
-          {elements.map((el: any) => {
-            const fontSize = getFontSize(el.height || 50);
-            return (
-              <div
-                key={el.id}
-                className="absolute flex flex-col items-center justify-center text-center p-2"
-                style={{
-                  left: el.x,
-                  top: el.y,
-                  width: el.width,
-                  height: el.height,
-                  backgroundColor: el.backgroundColor || getBgColor(el.type),
-                  border: `3px solid ${el.borderColor || getBorderColor(el.type)}`,
-                  borderRadius: el.borderRadius || 6,
-                  overflow: 'hidden',
-                }}
-              >
-                {getIcon(el.type, el.height || 50)}
-                <span 
-                  className="w-full mt-1 font-medium leading-tight"
-                  style={{ 
-                    color: el.textColor || '#222',
-                    fontSize: fontSize,
-                    wordWrap: 'break-word',
-                    overflowWrap: 'break-word',
-                    hyphens: 'auto',
-                    maxHeight: '60%',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {el.label || el.type}
-                </span>
-              </div>
-            );
-          })}
+          {elements.map((el: any) => (
+            <div
+              key={el.id}
+              className="absolute flex flex-col items-center justify-center text-center p-1"
+              style={{
+                left: el.x,
+                top: el.y,
+                width: el.width,
+                height: el.height,
+                backgroundColor: el.backgroundColor || getBgColor(el.type),
+                border: `2px solid ${el.borderColor || getBorderColor(el.type)}`,
+                borderRadius: el.borderRadius || 4,
+                fontSize: Math.max(10, Math.min(el.fontSize || 12, 14)),
+                overflow: 'hidden',
+              }}
+            >
+              {getIcon(el.type)}
+              <span className="truncate w-full mt-1 text-xs" style={{ color: el.textColor || '#333' }}>
+                {el.label || el.type}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -418,9 +397,13 @@ export default function ContentWorkflow() {
           const fullWidth = fullCanvas.width;
           const fullHeight = fullCanvas.height;
           
-          // Get wireframe dimensions - preview is now full size (no scaling)
-          const canvasScale = 2; // html2canvas scale only
-          const combinedScale = canvasScale; // No preview scaling anymore
+          // Get wireframe dimensions and scale factor used in preview
+          const wfWidth = generatedWireframe.width || 800;
+          const wfHeight = generatedWireframe.height || 600;
+          const maxPreviewWidth = 700;
+          const previewScale = maxPreviewWidth / wfWidth;
+          const canvasScale = 2; // html2canvas scale
+          const combinedScale = previewScale * canvasScale;
           
           // Get element bottom positions in canvas coordinates, sorted
           const elements = generatedWireframe.pages[0].elements;
