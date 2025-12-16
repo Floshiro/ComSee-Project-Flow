@@ -69,6 +69,47 @@ export default function ContentWorkflow() {
     enabled: !!generatedWireframeId,
   });
 
+  // Load existing workflow when audit is selected
+  useEffect(() => {
+    if (selectedAuditId) {
+      fetch(`/api/seo/workflows/by-audit/${selectedAuditId}`)
+        .then(res => {
+          if (res.ok) return res.json();
+          return null;
+        })
+        .then((existingWorkflow: ContentWorkflowType | null) => {
+          if (existingWorkflow) {
+            setWorkflowId(existingWorkflow.id);
+            setWorkflowName(existingWorkflow.name || "");
+            setCurrentStep(existingWorkflow.currentStep || 1);
+            setContentDraft({
+              title: existingWorkflow.contentTitle || "",
+              metaTitle: existingWorkflow.contentMetaTitle || "",
+              metaDescription: existingWorkflow.contentMetaDescription || "",
+              content: existingWorkflow.contentBody || "",
+              h2Suggestions: [],
+            });
+            if (existingWorkflow.wireframeId) {
+              setGeneratedWireframeId(existingWorkflow.wireframeId);
+            }
+            toast({ 
+              title: "Workflow chargé", 
+              description: "Le workflow existant a été restauré" 
+            });
+          } else {
+            // Reset for new audit without existing workflow
+            setWorkflowId(null);
+            setWorkflowName("");
+          }
+        })
+        .catch(() => {
+          // No existing workflow, that's fine
+          setWorkflowId(null);
+          setWorkflowName("");
+        });
+    }
+  }, [selectedAuditId]);
+
   const generateWireframeMutation = useMutation({
     mutationFn: async (auditId: number) => {
       const response = await apiRequest("POST", "/api/wireframes/generate-from-audit", { auditId });

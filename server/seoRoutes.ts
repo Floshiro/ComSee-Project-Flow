@@ -1296,6 +1296,27 @@ router.get("/workflows", async (req, res) => {
   }
 });
 
+// Get workflow by audit ID (must be before :id route)
+router.get("/workflows/by-audit/:auditId", async (req, res) => {
+  try {
+    const auditId = parseInt(req.params.auditId);
+    const [workflow] = await db
+      .select()
+      .from(contentWorkflows)
+      .where(eq(contentWorkflows.seoAuditId, auditId))
+      .orderBy(desc(contentWorkflows.updatedAt))
+      .limit(1);
+    
+    if (!workflow) {
+      return res.status(404).json({ error: "Aucun workflow trouvé pour cet audit" });
+    }
+    res.json(workflow);
+  } catch (error) {
+    console.error("Error fetching workflow by audit:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération du workflow" });
+  }
+});
+
 // Get single content workflow
 router.get("/workflows/:id", async (req, res) => {
   try {
