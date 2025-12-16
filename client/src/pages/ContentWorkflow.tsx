@@ -681,6 +681,7 @@ export default function ContentWorkflow() {
                       </div>
                       {allWireframes && allWireframes.length > 0 ? (
                         <Select
+                          value={generatedWireframeId?.toString() || ""}
                           onValueChange={(value) => {
                             const wireframeId = parseInt(value);
                             setGeneratedWireframeId(wireframeId);
