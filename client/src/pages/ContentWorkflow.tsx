@@ -778,29 +778,33 @@ export default function ContentWorkflow() {
                     )}
 
                     {/* Wireframe Preview for PDF capture */}
-                    {generatedWireframe?.pages?.[0]?.elements && (
+                    {generatedWireframe?.pages?.[0]?.elements && (() => {
+                      const wfWidth = generatedWireframe.width || 800;
+                      const wfHeight = generatedWireframe.height || 600;
+                      const maxPreviewWidth = 700;
+                      const scale = maxPreviewWidth / wfWidth;
+                      const scaledHeight = wfHeight * scale;
+                      
+                      return (
                       <div className="mt-4">
                         <Label className="text-sm font-medium mb-2 block">Aperçu du Wireframe (utilisé pour le PDF)</Label>
                         <div 
                           ref={wireframePreviewRef}
-                          className="relative bg-white border rounded-lg overflow-hidden"
+                          className="relative bg-white border rounded-lg"
                           style={{
-                            width: Math.min(generatedWireframe.width || 800, 700),
-                            height: Math.min(
-                              (generatedWireframe.height || 600) * (Math.min(generatedWireframe.width || 800, 700) / (generatedWireframe.width || 800)),
-                              500
-                            ),
-                            transform: 'scale(1)',
-                            transformOrigin: 'top left',
+                            width: maxPreviewWidth,
+                            height: scaledHeight,
                           }}
                         >
                           <div 
                             style={{
-                              width: generatedWireframe.width || 800,
-                              height: generatedWireframe.height || 600,
-                              transform: `scale(${Math.min(700, generatedWireframe.width || 800) / (generatedWireframe.width || 800)})`,
+                              width: wfWidth,
+                              height: wfHeight,
+                              transform: `scale(${scale})`,
                               transformOrigin: 'top left',
-                              position: 'relative',
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
                             }}
                           >
                             {generatedWireframe.pages[0].elements.map((el: any) => {
@@ -869,7 +873,8 @@ export default function ContentWorkflow() {
                           </div>
                         </div>
                       </div>
-                    )}
+                    );
+                    })()}
                   </div>
                 )}
               </CardContent>
