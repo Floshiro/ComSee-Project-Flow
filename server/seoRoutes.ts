@@ -1470,7 +1470,6 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     const doc = new PDFDocument({ 
       margin: 50,
       size: 'A4',
-      bufferPages: true,
       info: {
         Title: `Workflow SEO - ${workflow.name}`,
         Author: 'ProjectFlow SEO',
@@ -1693,20 +1692,6 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
          });
     }
 
-    // Footer on each page - use flushPages to prevent empty pages
-    const range = doc.bufferedPageRange();
-    for (let i = 0; i < range.count; i++) {
-      doc.switchToPage(i);
-      doc.fontSize(9).font('Helvetica').fillColor('#666666');
-      doc.text(
-        `Page ${i + 1} / ${range.count} - Généré par ProjectFlow SEO`,
-        50,
-        doc.page.height - 50,
-        { width: doc.page.width - 100, align: 'center', lineBreak: false }
-      );
-    }
-
-    doc.flushPages();
     doc.end();
   } catch (error) {
     console.error("Error generating PDF:", error);
@@ -1780,7 +1765,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
     const doc = new PDFDocument({ 
       margin: 50,
       size: 'A4',
-      bufferPages: true,
       info: {
         Title: `Workflow SEO - ${audit.keyword}`,
         Author: 'ProjectFlow SEO',
@@ -2004,20 +1988,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
          });
     }
 
-    // Footer on each page - use flushPages to prevent empty pages
-    const range = doc.bufferedPageRange();
-    for (let i = 0; i < range.count; i++) {
-      doc.switchToPage(i);
-      doc.fontSize(9).font('Helvetica').fillColor('#666666');
-      doc.text(
-        `Page ${i + 1} / ${range.count} - Généré par ProjectFlow SEO`,
-        50,
-        doc.page.height - 50,
-        { width: doc.page.width - 100, align: 'center', lineBreak: false }
-      );
-    }
-
-    doc.flushPages();
     doc.end();
   } catch (error) {
     console.error("Error generating PDF:", error);
