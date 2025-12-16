@@ -475,42 +475,6 @@ export default function ContentWorkflow() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <List className="h-4 w-4" />
-                    Sections H2 suggérées
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Cliquez pour ajouter au contenu
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {contentDraft.h2Suggestions.length > 0 ? (
-                    <ul className="space-y-2">
-                      {contentDraft.h2Suggestions.map((h2, i) => (
-                        <li 
-                          key={i}
-                          className="p-2 bg-muted rounded text-sm cursor-pointer hover:bg-muted/80 transition-colors"
-                          onClick={() => {
-                            setContentDraft(prev => ({
-                              ...prev,
-                              content: prev.content + (prev.content ? "\n\n" : "") + `## ${h2}\n`
-                            }));
-                          }}
-                          data-testid={`h2-suggestion-${i}`}
-                        >
-                          {h2}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Aucune suggestion disponible
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
             </div>
           </div>
         )}
