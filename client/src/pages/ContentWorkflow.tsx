@@ -7,7 +7,7 @@ import {
   Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
   Save, Eye, Wand2, Download, Square, Type, Image as ImageIcon,
   LayoutGrid, Menu, ListIcon, CheckSquare, Link2, Circle,
-  Minus, FormInput, Film
+  Minus, FormInput, Film, Plus, RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,9 +16,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWorkflowType } from "@shared/schema";
+import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWorkflowType, Task } from "@shared/schema";
 
 const STEPS = [
   { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
@@ -157,6 +159,15 @@ export default function ContentWorkflow() {
   const [workflowId, setWorkflowId] = useState<number | null>(null);
   const [workflowName, setWorkflowName] = useState("");
   const wireframePreviewRef = useRef<HTMLDivElement>(null);
+  
+  // Task dialog states
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+  const [taskMode, setTaskMode] = useState<"create" | "update">("create");
+  const [selectedProjectForTask, setSelectedProjectForTask] = useState<number | null>(null);
+  const [selectedTaskForUpdate, setSelectedTaskForUpdate] = useState<number | null>(null);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
 
   const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
     queryKey: ["/api/audit/list"],
@@ -183,6 +194,16 @@ export default function ContentWorkflow() {
   const { data: allWireframes } = useQuery<Wireframe[]>({
     queryKey: ["/api/wireframes"],
   });
+
+  // Fetch tasks for update mode
+  const { data: allTasks } = useQuery<Task[]>({
+    queryKey: ["/api/tasks"],
+  });
+
+  // Filter tasks by selected project
+  const tasksForSelectedProject = allTasks?.filter(t => 
+    selectedProjectForTask ? t.projectId === selectedProjectForTask : true
+  ) || [];
 
   // Load existing workflow when audit is selected
   useEffect(() => {
@@ -549,6 +570,163 @@ export default function ContentWorkflow() {
       setIsExporting(false);
     }
   };
+
+  // Helper function to capture wireframe images
+  const captureWireframeImages = async (): Promise<string[]> => {
+    let wireframeImages: string[] = [];
+    
+    if (wireframePreviewRef.current && generatedWireframeId && generatedWireframe?.pages?.[0]?.elements) {
+      try {
+        const element = wireframePreviewRef.current;
+        const fullCanvas = await html2canvas(element, {
+          backgroundColor: '#ffffff',
+          scale: 3,
+          useCORS: true,
+          logging: false,
+        });
+        
+        const fullWidth = fullCanvas.width;
+        const fullHeight = fullCanvas.height;
+        
+        const wfWidth = generatedWireframe.width || 800;
+        const maxPreviewWidth = 700;
+        const previewScale = maxPreviewWidth / wfWidth;
+        const canvasScale = 3;
+        const combinedScale = previewScale * canvasScale;
+        
+        const elements = generatedWireframe.pages[0].elements;
+        const elementBottoms = elements
+          .map((el: any) => ((el.y || 0) + (el.height || 50)) * combinedScale)
+          .sort((a: number, b: number) => a - b);
+        
+        const sliceHeightTarget = 2100;
+        const cutPoints: number[] = [0];
+        let currentY = 0;
+        
+        while (currentY < fullHeight) {
+          const targetY = currentY + sliceHeightTarget;
+          if (targetY >= fullHeight) {
+            cutPoints.push(fullHeight);
+            break;
+          }
+          
+          let bestCut = targetY;
+          for (let i = elementBottoms.length - 1; i >= 0; i--) {
+            const bottom = elementBottoms[i];
+            if (bottom > currentY + 200 && bottom <= targetY) {
+              bestCut = bottom;
+              break;
+            }
+          }
+          
+          cutPoints.push(Math.min(bestCut, fullHeight));
+          currentY = bestCut;
+        }
+        
+        for (let i = 0; i < cutPoints.length - 1; i++) {
+          const yStart = cutPoints[i];
+          const yEnd = cutPoints[i + 1];
+          const sliceHeight = yEnd - yStart;
+          
+          if (sliceHeight <= 0) continue;
+          
+          const sliceCanvas = document.createElement('canvas');
+          sliceCanvas.width = fullWidth;
+          sliceCanvas.height = sliceHeight;
+          const ctx = sliceCanvas.getContext('2d');
+          
+          if (ctx) {
+            ctx.drawImage(fullCanvas, 0, yStart, fullWidth, sliceHeight, 0, 0, fullWidth, sliceHeight);
+            wireframeImages.push(sliceCanvas.toDataURL('image/jpeg', 0.9));
+          }
+        }
+      } catch (captureError) {
+        console.error('Wireframe capture failed:', captureError);
+      }
+    }
+    
+    return wireframeImages;
+  };
+
+  // Handle creating or updating task with PDF
+  const handleCreateOrUpdateTask = async () => {
+    if (!selectedAuditId) return;
+    
+    if (taskMode === "create" && !selectedProjectForTask) {
+      toast({ title: "Erreur", description: "Veuillez sélectionner un projet", variant: "destructive" });
+      return;
+    }
+    
+    if (taskMode === "update" && !selectedTaskForUpdate) {
+      toast({ title: "Erreur", description: "Veuillez sélectionner une tâche", variant: "destructive" });
+      return;
+    }
+    
+    setIsCreatingTask(true);
+    try {
+      const wireframeImages = await captureWireframeImages();
+      
+      const response = await fetch("/api/seo/create-task-with-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          auditId: selectedAuditId,
+          contentDraft: {
+            title: contentDraft.title,
+            metaTitle: contentDraft.metaTitle,
+            metaDescription: contentDraft.metaDescription,
+            content: contentDraft.content,
+          },
+          wireframeId: generatedWireframeId,
+          wireframeImages,
+          mode: taskMode,
+          taskId: taskMode === "update" ? selectedTaskForUpdate : undefined,
+          projectId: taskMode === "create" ? selectedProjectForTask : undefined,
+          taskTitle: taskTitle || `Contenu Page ${selectedAudit?.keyword}`,
+          taskDescription: taskDescription || `Contenu généré pour le mot-clé: ${selectedAudit?.keyword}`,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erreur lors de la création de la tâche");
+      }
+      
+      const result = await response.json();
+      
+      toast({ 
+        title: taskMode === "create" ? "Tâche créée" : "Tâche mise à jour", 
+        description: `${result.task.title} avec le PDF attaché` 
+      });
+      
+      // Invalidate tasks cache
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      
+      setTaskDialogOpen(false);
+      
+      // Navigate to the task
+      navigate(`/projects/${result.task.projectId}?task=${result.task.id}`);
+      
+    } catch (error: any) {
+      toast({ title: "Erreur", description: error.message || "Impossible de créer la tâche", variant: "destructive" });
+    } finally {
+      setIsCreatingTask(false);
+    }
+  };
+
+  // Initialize task dialog values when opening (only when dialog opens, not on every render)
+  const prevDialogOpenRef = useRef(false);
+  useEffect(() => {
+    // Only initialize when dialog opens (false -> true transition)
+    if (taskDialogOpen && !prevDialogOpenRef.current) {
+      setTaskMode("create");
+      setSelectedProjectForTask(selectedAudit?.projectId || null);
+      setSelectedTaskForUpdate(null);
+      setTaskTitle(`Contenu Page ${selectedAudit?.keyword || ""}`);
+      setTaskDescription(`Contenu généré pour le mot-clé: ${selectedAudit?.keyword || ""}`);
+    }
+    prevDialogOpenRef.current = taskDialogOpen;
+  }, [taskDialogOpen, selectedAudit?.projectId, selectedAudit?.keyword]);
 
   const clientName = clients?.find(c => c.id === selectedAudit?.clientId)?.name;
   const projectName = projects?.find(p => p.id === selectedAudit?.projectId)?.name;
@@ -1087,13 +1265,178 @@ export default function ContentWorkflow() {
                 )}
                 Exporter en PDF
               </Button>
-              <Button
-                onClick={() => navigate(`/wireframe/${generatedWireframeId}`)}
-                data-testid="button-finish"
-              >
-                <Check className="h-4 w-4 mr-2" />
-                Terminer et Ouvrir le Wireframe
-              </Button>
+              <Dialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    data-testid="button-finish"
+                    className="bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700"
+                  >
+                    <CheckSquare className="h-4 w-4 mr-2" />
+                    Créer / Mettre à jour une Tâche
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Intégrer à une Tâche</DialogTitle>
+                    <DialogDescription>
+                      Créez une nouvelle tâche ou mettez à jour une tâche existante avec le PDF du workflow attaché automatiquement.
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <Tabs value={taskMode} onValueChange={(v) => setTaskMode(v as "create" | "update")} className="mt-4">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="create" data-testid="tab-create-task">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Créer une Tâche
+                      </TabsTrigger>
+                      <TabsTrigger value="update" data-testid="tab-update-task">
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Mettre à jour
+                      </TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="create" className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label>Projet *</Label>
+                        <Select
+                          value={selectedProjectForTask?.toString() || ""}
+                          onValueChange={(v) => setSelectedProjectForTask(parseInt(v))}
+                        >
+                          <SelectTrigger data-testid="select-project-for-task">
+                            <SelectValue placeholder="Sélectionner un projet" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {projects?.map((project) => (
+                              <SelectItem key={project.id} value={project.id.toString()}>
+                                {project.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Titre de la tâche</Label>
+                        <Input
+                          value={taskTitle}
+                          onChange={(e) => setTaskTitle(e.target.value)}
+                          placeholder={`Contenu Page ${selectedAudit?.keyword || ""}`}
+                          data-testid="input-task-title"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Textarea
+                          value={taskDescription}
+                          onChange={(e) => setTaskDescription(e.target.value)}
+                          placeholder="Description de la tâche..."
+                          rows={3}
+                          data-testid="input-task-description"
+                        />
+                      </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="update" className="space-y-4 mt-4">
+                      <div className="space-y-2">
+                        <Label>Filtrer par projet</Label>
+                        <Select
+                          value={selectedProjectForTask?.toString() || "all"}
+                          onValueChange={(v) => setSelectedProjectForTask(v === "all" ? null : parseInt(v))}
+                        >
+                          <SelectTrigger data-testid="select-filter-project">
+                            <SelectValue placeholder="Tous les projets" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">Tous les projets</SelectItem>
+                            {projects?.map((project) => (
+                              <SelectItem key={project.id} value={project.id.toString()}>
+                                {project.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Tâche à mettre à jour *</Label>
+                        <Select
+                          value={selectedTaskForUpdate?.toString() || ""}
+                          onValueChange={(v) => {
+                            const task = allTasks?.find(t => t.id === parseInt(v));
+                            setSelectedTaskForUpdate(parseInt(v));
+                            if (task) {
+                              setTaskTitle(task.title);
+                              setTaskDescription(task.description || "");
+                            }
+                          }}
+                        >
+                          <SelectTrigger data-testid="select-task-to-update">
+                            <SelectValue placeholder="Sélectionner une tâche" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {tasksForSelectedProject.map((task) => (
+                              <SelectItem key={task.id} value={task.id.toString()}>
+                                {task.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      {selectedTaskForUpdate && (
+                        <>
+                          <div className="space-y-2">
+                            <Label>Nouveau titre</Label>
+                            <Input
+                              value={taskTitle}
+                              onChange={(e) => setTaskTitle(e.target.value)}
+                              data-testid="input-update-task-title"
+                            />
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <Label>Nouvelle description</Label>
+                            <Textarea
+                              value={taskDescription}
+                              onChange={(e) => setTaskDescription(e.target.value)}
+                              rows={3}
+                              data-testid="input-update-task-description"
+                            />
+                          </div>
+                        </>
+                      )}
+                    </TabsContent>
+                  </Tabs>
+                  
+                  <div className="bg-muted/50 p-3 rounded-lg mt-4">
+                    <p className="text-sm text-muted-foreground flex items-center gap-2">
+                      <FileText className="h-4 w-4" />
+                      Le PDF du workflow sera automatiquement attaché à la tâche.
+                    </p>
+                  </div>
+                  
+                  <DialogFooter className="mt-4">
+                    <Button variant="outline" onClick={() => setTaskDialogOpen(false)}>
+                      Annuler
+                    </Button>
+                    <Button
+                      onClick={handleCreateOrUpdateTask}
+                      disabled={isCreatingTask}
+                      data-testid="button-confirm-task"
+                    >
+                      {isCreatingTask ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : taskMode === "create" ? (
+                        <Plus className="h-4 w-4 mr-2" />
+                      ) : (
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                      )}
+                      {taskMode === "create" ? "Créer la Tâche" : "Mettre à jour"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </>
           )}
         </div>

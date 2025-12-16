@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import PDFDocument from "pdfkit";
+import { storage } from "./storage";
 import {
   keywords,
   articleIdeas,
@@ -2055,6 +2056,329 @@ router.post("/export-workflow-pdf", async (req, res) => {
   } catch (error) {
     console.error("Error generating PDF:", error);
     res.status(500).json({ error: "Erreur lors de la génération du PDF" });
+  }
+});
+
+// Create or update task with PDF attachment
+router.post("/create-task-with-pdf", async (req, res) => {
+  try {
+    const { 
+      auditId, 
+      contentDraft, 
+      wireframeId, 
+      wireframeImages,
+      mode, // "create" or "update"
+      taskId, // for update mode
+      projectId, // for create mode
+      taskTitle, // optional override
+      taskDescription,
+      taskStatus,
+      taskPriority,
+    } = req.body;
+
+    if (!auditId) {
+      return res.status(400).json({ error: "auditId is required" });
+    }
+
+    // Get audit info
+    const [audit] = await db.select().from(seoAudits).where(eq(seoAudits.id, auditId));
+    if (!audit) {
+      return res.status(404).json({ error: "Audit non trouvé" });
+    }
+
+    // Generate PDF to buffer
+    const fs = await import('fs');
+    const path = await import('path');
+    const crypto = await import('crypto');
+
+    // Get wireframe and content draft info
+    let wireframe: any = null;
+    let pages: any[] = [];
+    let elements: any[] = [];
+
+    if (wireframeId) {
+      const [wf] = await db.select().from(wireframes).where(eq(wireframes.id, wireframeId));
+      wireframe = wf;
+      if (wf) {
+        pages = await db.select().from(wireframePages).where(eq(wireframePages.wireframeId, wf.id));
+        for (const page of pages) {
+          const pageElements = await db.select().from(wireframeElements).where(eq(wireframeElements.pageId, page.id));
+          elements.push(...pageElements);
+        }
+      }
+    }
+
+    // Get client name
+    let clientName = "Non assigné";
+    if (audit.clientId) {
+      const [client] = await db.select().from(clients).where(eq(clients.id, audit.clientId));
+      if (client) clientName = client.name;
+    }
+
+    const insights = audit?.summaryInsights as any || {};
+    const recommendations = insights.recommendations || [];
+    const pageConstruction = insights.pageConstructionRecommendations || {};
+
+    // Create PDF
+    const doc = new PDFDocument({ 
+      margin: 50,
+      size: 'A4',
+      info: {
+        Title: `Workflow SEO - ${audit.keyword}`,
+        Author: 'ProjectFlow SEO',
+      }
+    });
+
+    // Collect PDF data into buffer
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+
+    const pdfPromise = new Promise<Buffer>((resolve, reject) => {
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+    });
+
+    // Add logo header
+    const logoPath = './attached_assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1765899993956.png';
+    try {
+      if (fs.existsSync(logoPath)) {
+        doc.image(logoPath, (doc.page.width - 80) / 2, 30, { width: 80 });
+        doc.moveDown(5);
+      }
+    } catch (e) {
+      console.log("Logo not found, continuing without it");
+    }
+
+    // Title page
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
+    doc.moveDown(0.5);
+    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
+    doc.moveDown(1);
+    
+    doc.fontSize(12).font('Helvetica');
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    
+    doc.moveDown(1.5);
+
+    // Section 1: Recommandations SEO
+    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true });
+    doc.moveDown(0.5);
+
+    if (recommendations.length > 0) {
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      recommendations.forEach((rec: string) => {
+        doc.text(`• ${rec}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    if (pageConstruction.suggestedStructure?.length > 0) {
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
+      doc.moveDown(0.5);
+      doc.fontSize(11).font('Helvetica');
+      pageConstruction.suggestedStructure.forEach((item: string) => {
+        doc.text(`→ ${item}`, { indent: 20 });
+      });
+      doc.moveDown(1);
+    }
+
+    // Section 2: Contenu Rédactionnel
+    if (contentDraft) {
+      doc.addPage();
+      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
+      doc.moveDown(1);
+
+      if (contentDraft.title) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
+        doc.moveDown(1.5);
+      }
+
+      if (contentDraft.metaTitle) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
+        doc.moveDown(1.5);
+      }
+
+      if (contentDraft.metaDescription) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
+        doc.moveDown(1.5);
+      }
+
+      if (contentDraft.content) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
+        doc.moveDown(1);
+        doc.fontSize(11).font('Helvetica');
+        
+        const plainContent = stripHtml(contentDraft.content);
+        const lines = plainContent.split('\n').filter((l: string) => l.trim());
+        
+        lines.forEach((line: string) => {
+          const trimmedLine = line.trim();
+          if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) {
+            doc.moveDown(1.5);
+            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
+            doc.moveDown(0.5);
+            doc.fontSize(11).font('Helvetica');
+          } else if (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) {
+            doc.moveDown(1.5);
+            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
+            doc.moveDown(0.5);
+            doc.fontSize(11).font('Helvetica');
+          } else if (trimmedLine.startsWith('###')) {
+            doc.moveDown(1);
+            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
+            doc.moveDown(0.3);
+            doc.fontSize(11).font('Helvetica');
+          } else if (trimmedLine) {
+            doc.text(trimmedLine, { indent: 20, align: 'justify' });
+          }
+        });
+      }
+    }
+
+    // Section 3: Wireframe images
+    const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
+    if (hasWireframeImages) {
+      for (let i = 0; i < wireframeImages.length; i++) {
+        const imgDataUrl = wireframeImages[i];
+        doc.addPage({ layout: 'landscape', size: 'A4' });
+        
+        const margin = 20;
+        const pdfPageWidth = doc.page.width - (margin * 2);
+        const pdfPageHeight = doc.page.height - (margin * 2);
+        
+        const headerText = i === 0 
+          ? `Wireframe${wireframe ? ': ' + wireframe.name : ''} (${i + 1}/${wireframeImages.length})`
+          : `Wireframe (${i + 1}/${wireframeImages.length})`;
+        doc.fontSize(11).font('Helvetica-Bold').text(headerText, margin, margin, { align: 'left' });
+        
+        if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
+          try {
+            const base64Data = imgDataUrl.split(',')[1];
+            const imgBuffer = Buffer.from(base64Data, 'base64');
+            doc.image(imgBuffer, margin, margin + 20, { 
+              fit: [pdfPageWidth, pdfPageHeight - 30],
+              align: 'center',
+              valign: 'center'
+            });
+          } catch (imgError) {
+            console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
+          }
+        }
+      }
+    }
+
+    doc.end();
+
+    // Wait for PDF to be generated
+    const pdfBuffer = await pdfPromise;
+
+    // Save PDF to uploads folder
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    try {
+      await fs.promises.mkdir(uploadsDir, { recursive: true });
+    } catch (error) {
+      // Directory might already exist
+    }
+
+    const filename = `contenu-page-${audit.keyword.replace(/[^a-z0-9]/gi, '-')}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.pdf`;
+    const filePath = path.join(uploadsDir, filename);
+    await fs.promises.writeFile(filePath, pdfBuffer);
+
+    let task: any;
+    
+    if (mode === "create") {
+      // Create new task
+      if (!projectId) {
+        return res.status(400).json({ error: "projectId is required for creating a task" });
+      }
+
+      const newTask = await storage.createTask({
+        title: taskTitle || `Contenu Page ${audit.keyword}`,
+        description: taskDescription || `Contenu généré pour le mot-clé: ${audit.keyword}\nClient: ${clientName}`,
+        status: taskStatus || "todo",
+        priority: taskPriority || "medium",
+        projectId: projectId,
+        clientId: audit.clientId || null,
+        position: 0,
+      });
+
+      task = newTask;
+
+      // Create activity
+      await storage.createActivity({
+        action: "created",
+        description: `Tâche créée depuis le workflow SEO: "${newTask.title}"`,
+        userId: "demo-user",
+        taskId: newTask.id,
+        projectId: projectId,
+      });
+    } else if (mode === "update") {
+      // Update existing task
+      if (!taskId) {
+        return res.status(400).json({ error: "taskId is required for updating a task" });
+      }
+
+      const existingTask = await storage.getTask(taskId);
+      if (!existingTask) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+
+      const updatedTask = await storage.updateTask(taskId, {
+        title: taskTitle || existingTask.title,
+        description: taskDescription !== undefined ? taskDescription : existingTask.description,
+        status: taskStatus || existingTask.status,
+        priority: taskPriority || existingTask.priority,
+      });
+
+      task = updatedTask;
+
+      // Create activity
+      await storage.createActivity({
+        action: "updated",
+        description: `Tâche mise à jour depuis le workflow SEO: "${task.title}"`,
+        userId: "demo-user",
+        taskId: task.id,
+        projectId: task.projectId,
+      });
+    } else {
+      return res.status(400).json({ error: "mode must be 'create' or 'update'" });
+    }
+
+    // Attach PDF file to task
+    await storage.createFile({
+      filename: filename,
+      originalName: `Contenu Page ${audit.keyword}.pdf`,
+      size: pdfBuffer.length,
+      mimeType: 'application/pdf',
+      taskId: task.id,
+      uploadedBy: 'demo-user',
+    });
+
+    // Create activity for file attachment
+    await storage.createActivity({
+      action: "uploaded",
+      description: `PDF du workflow SEO attaché à la tâche "${task.title}"`,
+      userId: "demo-user",
+      taskId: task.id,
+      projectId: task.projectId,
+    });
+
+    res.json({ 
+      success: true, 
+      task,
+      message: mode === "create" ? "Tâche créée avec le PDF attaché" : "Tâche mise à jour avec le PDF attaché"
+    });
+
+  } catch (error) {
+    console.error("Error creating task with PDF:", error);
+    res.status(500).json({ error: "Erreur lors de la création de la tâche" });
   }
 });
 
