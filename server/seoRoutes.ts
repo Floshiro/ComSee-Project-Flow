@@ -1649,9 +1649,10 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
               fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
             case 'heading':
               fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
-              label = el.content?.substring(0, 25) || 'H2'; break;
-            case 'text':
-              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; label = 'Texte'; break;
+              label = el.label?.substring(0, 30) || 'H2'; break;
+            case 'text': case 'paragraph':
+              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; 
+              label = el.label?.substring(0, 30) || 'Texte'; break;
             case 'image':
               fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
             case 'cta': case 'button':
@@ -1953,9 +1954,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
               fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
             case 'heading':
               fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
-              label = el.content?.substring(0, 25) || 'H2'; break;
-            case 'text':
-              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; label = 'Texte'; break;
+              label = el.label?.substring(0, 30) || 'H2'; break;
+            case 'text': case 'paragraph':
+              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; 
+              label = el.label?.substring(0, 30) || 'Texte'; break;
             case 'image':
               fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
             case 'cta': case 'button':
