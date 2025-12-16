@@ -12,12 +12,14 @@ import {
   seoCalendar,
   clientProducts,
   products,
+  contentWorkflows,
   insertKeywordSchema,
   insertArticleIdeaSchema,
   insertSeoArticleSchema,
   insertWordpressCredentialSchema,
   insertSeoCalendarSchema,
   insertAcfFieldMappingSchema,
+  insertContentWorkflowSchema,
 } from "@shared/schema";
 import { openaiService, NormalizedAcfField } from "./openaiService";
 import { brevoService } from "./brevoService";
@@ -1270,6 +1272,100 @@ router.post("/generate-content-from-audit", async (req, res) => {
   } catch (error) {
     console.error("Error generating content from audit:", error);
     res.status(500).json({ error: "Erreur lors de la génération du contenu" });
+  }
+});
+
+// ========== CONTENT WORKFLOWS ==========
+
+// Get all content workflows
+router.get("/workflows", async (req, res) => {
+  try {
+    const workflows = await db
+      .select()
+      .from(contentWorkflows)
+      .orderBy(desc(contentWorkflows.updatedAt));
+    res.json(workflows);
+  } catch (error) {
+    console.error("Error fetching workflows:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des workflows" });
+  }
+});
+
+// Get single content workflow
+router.get("/workflows/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [workflow] = await db
+      .select()
+      .from(contentWorkflows)
+      .where(eq(contentWorkflows.id, id));
+    
+    if (!workflow) {
+      return res.status(404).json({ error: "Workflow non trouvé" });
+    }
+    res.json(workflow);
+  } catch (error) {
+    console.error("Error fetching workflow:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération du workflow" });
+  }
+});
+
+// Create new content workflow
+router.post("/workflows", async (req, res) => {
+  try {
+    const validatedData = insertContentWorkflowSchema.parse(req.body);
+    const [newWorkflow] = await db
+      .insert(contentWorkflows)
+      .values(validatedData)
+      .returning();
+    res.json(newWorkflow);
+  } catch (error) {
+    console.error("Error creating workflow:", error);
+    res.status(500).json({ error: "Erreur lors de la création du workflow" });
+  }
+});
+
+// Update content workflow
+router.patch("/workflows/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const updateData = {
+      ...req.body,
+      updatedAt: new Date(),
+    };
+    
+    const [updated] = await db
+      .update(contentWorkflows)
+      .set(updateData)
+      .where(eq(contentWorkflows.id, id))
+      .returning();
+    
+    if (!updated) {
+      return res.status(404).json({ error: "Workflow non trouvé" });
+    }
+    res.json(updated);
+  } catch (error) {
+    console.error("Error updating workflow:", error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour du workflow" });
+  }
+});
+
+// Delete content workflow
+router.delete("/workflows/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [deleted] = await db
+      .delete(contentWorkflows)
+      .where(eq(contentWorkflows.id, id))
+      .returning();
+    
+    if (!deleted) {
+      return res.status(404).json({ error: "Workflow non trouvé" });
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting workflow:", error);
+    res.status(500).json({ error: "Erreur lors de la suppression du workflow" });
   }
 });
 

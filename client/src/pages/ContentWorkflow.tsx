@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { SeoAudit, Client, Project, Wireframe } from "@shared/schema";
+import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWorkflowType } from "@shared/schema";
 
 const STEPS = [
   { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
@@ -44,6 +44,8 @@ export default function ContentWorkflow() {
     h2Suggestions: [] as string[],
   });
   const [generatedWireframeId, setGeneratedWireframeId] = useState<number | null>(null);
+  const [workflowId, setWorkflowId] = useState<number | null>(null);
+  const [workflowName, setWorkflowName] = useState("");
 
   const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
     queryKey: ["/api/audit/list"],
@@ -113,6 +115,53 @@ export default function ContentWorkflow() {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
     },
   });
+
+  // Save workflow mutation
+  const saveWorkflowMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedAuditId) throw new Error("Aucun audit sélectionné");
+      
+      const workflowData = {
+        name: workflowName || selectedAudit?.keyword || "Nouveau workflow",
+        seoAuditId: selectedAuditId,
+        clientId: selectedAudit?.clientId || null,
+        projectId: selectedAudit?.projectId || null,
+        currentStep,
+        contentTitle: contentDraft.title || null,
+        contentMetaTitle: contentDraft.metaTitle || null,
+        contentMetaDescription: contentDraft.metaDescription || null,
+        contentBody: contentDraft.content || null,
+        wireframeId: generatedWireframeId || null,
+        status: currentStep === 3 && generatedWireframeId ? "completed" : "in_progress",
+      };
+
+      if (workflowId) {
+        // Update existing workflow
+        const response = await apiRequest("PATCH", `/api/seo/workflows/${workflowId}`, workflowData);
+        return response.json();
+      } else {
+        // Create new workflow
+        const response = await apiRequest("POST", "/api/seo/workflows", workflowData);
+        return response.json();
+      }
+    },
+    onSuccess: (data) => {
+      setWorkflowId(data.id);
+      setWorkflowName(data.name);
+      toast({ 
+        title: "Sauvegardé", 
+        description: `Étape ${currentStep} sauvegardée avec succès` 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/seo/workflows"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur de sauvegarde", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleSaveWorkflow = () => {
+    saveWorkflowMutation.mutate();
+  };
 
   const insights = selectedAudit?.summaryInsights as {
     dominantContentTypes?: { type: string; count: number }[];
@@ -593,6 +642,22 @@ export default function ContentWorkflow() {
         </Button>
 
         <div className="flex items-center gap-2">
+          {selectedAuditId && (
+            <Button
+              variant="secondary"
+              onClick={handleSaveWorkflow}
+              disabled={saveWorkflowMutation.isPending}
+              data-testid="button-save-workflow"
+            >
+              {saveWorkflowMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              Sauvegarder
+              {workflowId && <Badge variant="outline" className="ml-2 text-xs">Étape {currentStep}</Badge>}
+            </Button>
+          )}
           {currentStep < 3 && (
             <Button
               onClick={handleNext}

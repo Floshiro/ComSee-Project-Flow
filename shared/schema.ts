@@ -1409,6 +1409,41 @@ export type SeoAuditWithResults = SeoAudit & {
   results: SerpResult[];
 };
 
+// ========== CONTENT WORKFLOWS ==========
+
+// Content workflow to track progress through the 3-step content creation process
+export const contentWorkflows = pgTable("content_workflows", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  seoAuditId: integer("seo_audit_id").notNull(), // Link to the source audit
+  clientId: integer("client_id"), // Optional client association
+  projectId: integer("project_id"), // Optional project association
+  currentStep: integer("current_step").notNull().default(1), // 1, 2, or 3
+  
+  // Step 2: Rédaction content
+  contentTitle: varchar("content_title"),
+  contentMetaTitle: varchar("content_meta_title"),
+  contentMetaDescription: text("content_meta_description"),
+  contentBody: text("content_body"),
+  
+  // Step 3: Wireframe reference
+  wireframeId: integer("wireframe_id"),
+  
+  status: varchar("status").notNull().default("draft"), // draft, in_progress, completed
+  createdBy: varchar("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertContentWorkflowSchema = createInsertSchema(contentWorkflows).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertContentWorkflow = z.infer<typeof insertContentWorkflowSchema>;
+export type ContentWorkflow = typeof contentWorkflows.$inferSelect;
+
 // ========== WIREFRAMES ==========
 
 // Wireframe element types
