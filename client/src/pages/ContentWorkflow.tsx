@@ -1,0 +1,582 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation, useRoute } from "wouter";
+import { 
+  Search, FileText, Layout, ChevronRight, ChevronLeft, 
+  Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
+  Save, Eye
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { SeoAudit, Client, Project, Wireframe } from "@shared/schema";
+
+const STEPS = [
+  { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
+  { id: 2, title: "Rédaction", icon: FileText, description: "Rédiger le contenu" },
+  { id: 3, title: "Wireframe", icon: Layout, description: "Créer la structure" },
+];
+
+interface WireframeWithPages extends Wireframe {
+  pages?: Array<{ id: number; name: string; elements?: any[] }>;
+}
+
+export default function ContentWorkflow() {
+  const [, params] = useRoute("/content-workflow/:auditId?");
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  
+  const [currentStep, setCurrentStep] = useState(1);
+  const [selectedAuditId, setSelectedAuditId] = useState<number | null>(
+    params?.auditId ? parseInt(params.auditId) : null
+  );
+  const [contentDraft, setContentDraft] = useState({
+    title: "",
+    metaTitle: "",
+    metaDescription: "",
+    content: "",
+    h2Suggestions: [] as string[],
+  });
+  const [generatedWireframeId, setGeneratedWireframeId] = useState<number | null>(null);
+
+  const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
+    queryKey: ["/api/audit/list"],
+  });
+
+  const { data: selectedAudit, isLoading: auditLoading } = useQuery<SeoAudit & { results?: any[] }>({
+    queryKey: [`/api/audit/${selectedAuditId}`],
+    enabled: !!selectedAuditId,
+  });
+
+  const { data: clients } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+
+  const { data: projects } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  const { data: generatedWireframe } = useQuery<WireframeWithPages>({
+    queryKey: [`/api/wireframes/${generatedWireframeId}`],
+    enabled: !!generatedWireframeId,
+  });
+
+  const generateWireframeMutation = useMutation({
+    mutationFn: async (auditId: number) => {
+      const response = await apiRequest("POST", "/api/wireframes/generate-from-audit", { auditId });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Wireframe généré", description: "Structure créée avec succès" });
+      setGeneratedWireframeId(data.id);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const insights = selectedAudit?.summaryInsights as {
+    dominantContentTypes?: { type: string; count: number }[];
+    averageWordCount?: number;
+    averageH2Count?: number;
+    recommendations?: string[];
+    pageConstructionRecommendations?: {
+      suggestedStructure?: string[];
+      suggestedSections?: string[];
+      suggestedContentTypes?: string[];
+      keyDifferentiators?: string[];
+      seoTips?: string[];
+    };
+  } | null;
+
+  useEffect(() => {
+    if (insights?.pageConstructionRecommendations?.suggestedSections) {
+      setContentDraft(prev => ({
+        ...prev,
+        h2Suggestions: insights.pageConstructionRecommendations?.suggestedSections || [],
+      }));
+    }
+  }, [insights]);
+
+  const completedAudits = audits?.filter(a => a.status === "completed") || [];
+
+  const canGoNext = () => {
+    if (currentStep === 1) return !!selectedAuditId && selectedAudit?.status === "completed";
+    if (currentStep === 2) return contentDraft.title.trim().length > 0;
+    return false;
+  };
+
+  const goToStep = (step: number) => {
+    if (step < currentStep || canGoNext()) {
+      setCurrentStep(step);
+    }
+  };
+
+  const handleNext = () => {
+    if (currentStep < 3 && canGoNext()) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleGenerateWireframe = () => {
+    if (selectedAuditId) {
+      generateWireframeMutation.mutate(selectedAuditId);
+    }
+  };
+
+  const clientName = clients?.find(c => c.id === selectedAudit?.clientId)?.name;
+  const projectName = projects?.find(p => p.id === selectedAudit?.projectId)?.name;
+
+  return (
+    <div className="container mx-auto py-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Workflow de Contenu</h1>
+          <p className="text-muted-foreground mt-1">
+            Processus guidé : Audit → Rédaction → Wireframe
+          </p>
+        </div>
+      </div>
+
+      {/* Stepper */}
+      <div className="flex items-center justify-center gap-0 px-8">
+        {STEPS.map((step, index) => {
+          const StepIcon = step.icon;
+          const isCompleted = currentStep > step.id;
+          const isCurrent = currentStep === step.id;
+          
+          return (
+            <div key={step.id} className="flex items-center">
+              <button
+                onClick={() => goToStep(step.id)}
+                className={`flex flex-col items-center gap-2 px-6 py-3 rounded-lg transition-all ${
+                  isCurrent 
+                    ? "bg-primary text-primary-foreground" 
+                    : isCompleted 
+                      ? "bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 cursor-pointer hover:bg-green-200 dark:hover:bg-green-800" 
+                      : "bg-muted text-muted-foreground"
+                }`}
+                disabled={!isCompleted && !isCurrent}
+                data-testid={`step-${step.id}`}
+              >
+                <div className="flex items-center gap-2">
+                  {isCompleted ? (
+                    <Check className="h-5 w-5" />
+                  ) : (
+                    <StepIcon className="h-5 w-5" />
+                  )}
+                  <span className="font-medium">{step.title}</span>
+                </div>
+                <span className="text-xs opacity-80">{step.description}</span>
+              </button>
+              
+              {index < STEPS.length - 1 && (
+                <ChevronRight className={`h-6 w-6 mx-2 ${
+                  currentStep > step.id ? "text-green-500" : "text-muted-foreground"
+                }`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Step Content */}
+      <div className="min-h-[500px]">
+        {/* Step 1: Audit Selection */}
+        {currentStep === 1 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Search className="h-5 w-5" />
+                  Sélectionner un Audit
+                </CardTitle>
+                <CardDescription>
+                  Choisissez un audit de contenu existant pour démarrer le processus
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {auditsLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                ) : completedAudits.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>Aucun audit disponible</p>
+                    <Button 
+                      variant="link" 
+                      onClick={() => navigate("/audit-seo")}
+                      className="mt-2"
+                    >
+                      Créer un nouvel audit
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                    {completedAudits.map((audit) => {
+                      const auditClient = clients?.find(c => c.id === audit.clientId);
+                      return (
+                        <div
+                          key={audit.id}
+                          onClick={() => setSelectedAuditId(audit.id)}
+                          className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                            selectedAuditId === audit.id
+                              ? "border-primary bg-primary/5"
+                              : "border-border hover:border-primary/50"
+                          }`}
+                          data-testid={`audit-item-${audit.id}`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="font-medium">{audit.keyword}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {auditClient?.name || "Sans client"} • {audit.totalResults} résultats
+                              </p>
+                            </div>
+                            <Badge variant={selectedAuditId === audit.id ? "default" : "outline"}>
+                              {selectedAuditId === audit.id ? "Sélectionné" : "Choisir"}
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {selectedAudit && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Lightbulb className="h-5 w-5 text-yellow-500" />
+                    Résumé de l'Audit
+                  </CardTitle>
+                  <CardDescription>
+                    Mot-clé : <strong>{selectedAudit.keyword}</strong>
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-3 bg-muted rounded-lg text-center">
+                      <p className="text-2xl font-bold">{insights?.averageWordCount || 0}</p>
+                      <p className="text-xs text-muted-foreground">Mots moyens</p>
+                    </div>
+                    <div className="p-3 bg-muted rounded-lg text-center">
+                      <p className="text-2xl font-bold">{insights?.averageH2Count || 0}</p>
+                      <p className="text-xs text-muted-foreground">H2 moyens</p>
+                    </div>
+                  </div>
+
+                  {insights?.recommendations && insights.recommendations.length > 0 && (
+                    <div>
+                      <Label className="text-sm font-medium">Recommandations</Label>
+                      <ul className="mt-2 space-y-1">
+                        {insights.recommendations.slice(0, 3).map((rec, i) => (
+                          <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                            <ArrowRight className="h-4 w-4 mt-0.5 flex-shrink-0 text-primary" />
+                            {rec}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {clientName && (
+                    <div className="pt-2 border-t">
+                      <p className="text-sm">
+                        <strong>Client :</strong> {clientName}
+                        {projectName && <> • <strong>Projet :</strong> {projectName}</>}
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* Step 2: Content Writing */}
+        {currentStep === 2 && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Rédaction du Contenu
+                  </CardTitle>
+                  <CardDescription>
+                    Rédigez votre contenu en suivant les recommandations de l'audit
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">Titre (H1)</Label>
+                      <Input
+                        id="title"
+                        placeholder="Titre principal de la page"
+                        value={contentDraft.title}
+                        onChange={(e) => setContentDraft(prev => ({ ...prev, title: e.target.value }))}
+                        data-testid="input-content-title"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="metaTitle">Meta Title</Label>
+                      <Input
+                        id="metaTitle"
+                        placeholder="Titre pour les moteurs de recherche"
+                        value={contentDraft.metaTitle}
+                        onChange={(e) => setContentDraft(prev => ({ ...prev, metaTitle: e.target.value }))}
+                        data-testid="input-meta-title"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="metaDescription">Meta Description</Label>
+                    <Textarea
+                      id="metaDescription"
+                      placeholder="Description pour les résultats de recherche (150-160 caractères)"
+                      value={contentDraft.metaDescription}
+                      onChange={(e) => setContentDraft(prev => ({ ...prev, metaDescription: e.target.value }))}
+                      rows={2}
+                      data-testid="textarea-meta-description"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {contentDraft.metaDescription.length}/160 caractères
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="content">Contenu</Label>
+                    <Textarea
+                      id="content"
+                      placeholder="Rédigez votre contenu ici... Utilisez les suggestions de H2 comme structure."
+                      value={contentDraft.content}
+                      onChange={(e) => setContentDraft(prev => ({ ...prev, content: e.target.value }))}
+                      rows={12}
+                      className="font-mono text-sm"
+                      data-testid="textarea-content"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {contentDraft.content.split(/\s+/).filter(w => w).length} mots 
+                      {insights?.averageWordCount && (
+                        <> • Objectif : ~{insights.averageWordCount} mots</>
+                      )}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <List className="h-4 w-4" />
+                    Suggestions de H2
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {contentDraft.h2Suggestions.length > 0 ? (
+                    <ul className="space-y-2">
+                      {contentDraft.h2Suggestions.map((h2, i) => (
+                        <li 
+                          key={i}
+                          className="p-2 bg-muted rounded text-sm cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => {
+                            setContentDraft(prev => ({
+                              ...prev,
+                              content: prev.content + (prev.content ? "\n\n" : "") + `## ${h2}\n`
+                            }));
+                          }}
+                          data-testid={`h2-suggestion-${i}`}
+                        >
+                          {h2}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Aucune suggestion disponible
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {insights?.pageConstructionRecommendations?.seoTips && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-yellow-500" />
+                      Conseils SEO
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-2 text-sm">
+                      {insights.pageConstructionRecommendations.seoTips.slice(0, 5).map((tip, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <Check className="h-4 w-4 mt-0.5 text-green-500 flex-shrink-0" />
+                          <span className="text-muted-foreground">{tip}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: Wireframe */}
+        {currentStep === 3 && (
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Layout className="h-5 w-5" />
+                  Génération du Wireframe
+                </CardTitle>
+                <CardDescription>
+                  Créez automatiquement une structure de page basée sur l'audit
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {!generatedWireframeId ? (
+                  <div className="text-center py-8">
+                    <Layout className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground mb-4">
+                      Générez un wireframe basé sur les recommandations de l'audit "{selectedAudit?.keyword}"
+                    </p>
+                    <Button
+                      size="lg"
+                      onClick={handleGenerateWireframe}
+                      disabled={generateWireframeMutation.isPending}
+                      data-testid="button-generate-wireframe"
+                    >
+                      {generateWireframeMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                          Génération en cours...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-5 w-5 mr-2" />
+                          Générer le Wireframe avec l'IA
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                      <div className="flex items-center gap-3">
+                        <Check className="h-6 w-6 text-green-500" />
+                        <div>
+                          <p className="font-medium">Wireframe créé avec succès</p>
+                          <p className="text-sm text-muted-foreground">
+                            {generatedWireframe?.name || "Wireframe"}
+                            {generatedWireframe?.pages && ` • ${generatedWireframe.pages.length} page(s)`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => navigate(`/wireframe/${generatedWireframeId}`)}
+                          data-testid="button-view-wireframe"
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          Voir le Wireframe
+                        </Button>
+                      </div>
+                    </div>
+
+                    {generatedWireframe?.pages?.[0]?.elements && (
+                      <div>
+                        <Label className="text-sm font-medium">Éléments générés</Label>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {generatedWireframe.pages[0].elements.map((el: any, i: number) => (
+                            <Badge key={i} variant="secondary">
+                              {el.type}: {el.label || el.content?.substring(0, 20)}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Content Summary */}
+            {contentDraft.title && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Résumé du Contenu Rédigé</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 text-sm">
+                    <p><strong>Titre :</strong> {contentDraft.title}</p>
+                    {contentDraft.metaTitle && <p><strong>Meta Title :</strong> {contentDraft.metaTitle}</p>}
+                    {contentDraft.metaDescription && <p><strong>Meta Description :</strong> {contentDraft.metaDescription}</p>}
+                    <p><strong>Contenu :</strong> {contentDraft.content.split(/\s+/).filter(w => w).length} mots</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Navigation Buttons */}
+      <div className="flex items-center justify-between pt-6 border-t">
+        <Button
+          variant="outline"
+          onClick={handlePrevious}
+          disabled={currentStep === 1}
+          data-testid="button-previous"
+        >
+          <ChevronLeft className="h-4 w-4 mr-2" />
+          Précédent
+        </Button>
+
+        <div className="flex items-center gap-2">
+          {currentStep < 3 && (
+            <Button
+              onClick={handleNext}
+              disabled={!canGoNext()}
+              data-testid="button-next"
+            >
+              Suivant
+              <ChevronRight className="h-4 w-4 ml-2" />
+            </Button>
+          )}
+          {currentStep === 3 && generatedWireframeId && (
+            <Button
+              onClick={() => navigate(`/wireframe/${generatedWireframeId}`)}
+              data-testid="button-finish"
+            >
+              <Check className="h-4 w-4 mr-2" />
+              Terminer et Ouvrir le Wireframe
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

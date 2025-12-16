@@ -28,7 +28,8 @@ import {
   Target,
   Sparkles,
   Lightbulb,
-  Wand2
+  Wand2,
+  ArrowRight
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -273,6 +274,13 @@ export default function AuditSeo() {
             Analysez les 5 premiers résultats Google pour identifier les récurrences de contenu
           </p>
         </div>
+        <Button
+          onClick={() => navigate(selectedAudit ? `/content-workflow/${selectedAudit.id}` : "/content-workflow")}
+          data-testid="button-start-workflow"
+        >
+          <ArrowRight className="h-4 w-4 mr-2" />
+          Démarrer le Workflow
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
