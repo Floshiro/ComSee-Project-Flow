@@ -195,6 +195,92 @@ JSON uniquement.`
     }
   }
 
+  // Generate content from audit recommendations
+  async generateContentFromAudit(
+    keyword: string,
+    recommendations: string[],
+    suggestedStructure: string[],
+    suggestedSections: string[],
+    seoTips: string[],
+    averageWordCount: number
+  ): Promise<SeoArticleContent> {
+    try {
+      const targetWordCount = Math.max(averageWordCount || 800, 600);
+      
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un EXPERT SEO reconnu avec 15 ans d'expérience en rédaction web. Tu maîtrises parfaitement:
+- L'optimisation on-page et la sémantique SEO
+- La rédaction orientée conversion et engagement utilisateur
+- Les techniques de content marketing avancées
+- L'architecture de l'information pour le référencement
+
+Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant.
+
+FORMAT DE SORTIE JSON:
+{
+  "title": "Titre H1 optimisé SEO (60-70 caractères)",
+  "metaTitle": "Meta title optimisé (max 60 caractères)",
+  "metaDescription": "Meta description incitative (150-160 caractères)",
+  "content": "Contenu HTML complet avec balises <h2>, <h3>, <p>",
+  "imagePrompt": "Description d'image pertinente pour illustrer l'article"
+}
+
+RÈGLES DE RÉDACTION:
+1. Minimum ${targetWordCount} mots de contenu riche et développé
+2. Intégrer naturellement le mot-clé principal et variations sémantiques
+3. Utiliser des paragraphes développés (pas de phrases courtes)
+4. Structure claire avec H2 et H3
+5. Ton professionnel mais accessible
+6. Inclure des conseils pratiques et valeur ajoutée`
+          },
+          {
+            role: "user",
+            content: `Rédige un article SEO COMPLET et OPTIMISÉ.
+
+=== MOT-CLÉ PRINCIPAL ===
+${keyword}
+
+=== STRUCTURE RECOMMANDÉE (basée sur analyse SERP) ===
+${suggestedStructure.length > 0 ? suggestedStructure.join('\n') : 'Structure libre'}
+
+=== SECTIONS H2 SUGGÉRÉES ===
+${suggestedSections.length > 0 ? suggestedSections.map(s => `- ${s}`).join('\n') : 'À déterminer selon le sujet'}
+
+=== RECOMMANDATIONS SEO ===
+${recommendations.length > 0 ? recommendations.map(r => `• ${r}`).join('\n') : 'Optimisation standard'}
+
+=== CONSEILS TECHNIQUES SEO ===
+${seoTips.length > 0 ? seoTips.map(t => `✓ ${t}`).join('\n') : 'Best practices SEO'}
+
+=== OBJECTIF ===
+Rédige un contenu d'au moins ${targetWordCount} mots, engageant et optimisé pour le mot-clé "${keyword}".
+
+JSON uniquement.`
+          },
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 4096,
+        temperature: 0.7,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      return {
+        title: result.title || `Guide complet : ${keyword}`,
+        metaTitle: result.metaTitle || result.title || keyword,
+        metaDescription: result.metaDescription || "",
+        content: result.content || "",
+        imagePrompt: result.imagePrompt || "",
+      };
+    } catch (error) {
+      console.error("Error generating content from audit:", error);
+      throw new Error("Impossible de générer le contenu depuis l'audit");
+    }
+  }
+
   // Generate SEO article with ACF-specific content
   async generateSeoArticleWithAcf(
     title: string,

@@ -4,7 +4,7 @@ import { useLocation, useRoute } from "wouter";
 import { 
   Search, FileText, Layout, ChevronRight, ChevronLeft, 
   Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
-  Save, Eye
+  Save, Eye, Wand2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +75,37 @@ export default function ContentWorkflow() {
     onSuccess: (data) => {
       toast({ title: "Wireframe généré", description: "Structure créée avec succès" });
       setGeneratedWireframeId(data.id);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const generateContentMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedAudit || !insights) throw new Error("Audit non sélectionné");
+      const response = await apiRequest("POST", "/api/seo/generate-content-from-audit", {
+        keyword: selectedAudit.keyword,
+        recommendations: insights.recommendations || [],
+        suggestedStructure: insights.pageConstructionRecommendations?.suggestedStructure || [],
+        suggestedSections: insights.pageConstructionRecommendations?.suggestedSections || [],
+        seoTips: insights.pageConstructionRecommendations?.seoTips || [],
+        averageWordCount: insights.averageWordCount || 800,
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setContentDraft({
+        title: data.title || "",
+        metaTitle: data.metaTitle || "",
+        metaDescription: data.metaDescription || "",
+        content: data.content || "",
+        h2Suggestions: insights?.pageConstructionRecommendations?.suggestedSections || [],
+      });
+      toast({ 
+        title: "Contenu généré", 
+        description: "Le contenu SEO a été généré par notre expert IA" 
+      });
     },
     onError: (error: Error) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -266,12 +297,33 @@ export default function ContentWorkflow() {
             <div className="lg:col-span-2 space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Rédaction du Contenu
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <FileText className="h-5 w-5" />
+                      Rédaction du Contenu
+                    </span>
+                    <Button
+                      onClick={() => generateContentMutation.mutate()}
+                      disabled={generateContentMutation.isPending || !selectedAudit}
+                      size="sm"
+                      className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                      data-testid="button-generate-content-ai"
+                    >
+                      {generateContentMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Génération...
+                        </>
+                      ) : (
+                        <>
+                          <Wand2 className="h-4 w-4 mr-2" />
+                          Générer avec l'IA Expert SEO
+                        </>
+                      )}
+                    </Button>
                   </CardTitle>
                   <CardDescription>
-                    Rédigez votre contenu en suivant les recommandations de l'audit
+                    Rédigez votre contenu ou générez-le automatiquement avec notre expert IA SEO
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">

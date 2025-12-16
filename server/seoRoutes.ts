@@ -1235,4 +1235,31 @@ router.delete("/articles/:id", async (req, res) => {
   }
 });
 
+// ========== CONTENT GENERATION FROM AUDIT ==========
+
+// Generate SEO content from audit recommendations
+router.post("/generate-content-from-audit", async (req, res) => {
+  try {
+    const { keyword, recommendations, suggestedStructure, suggestedSections, seoTips, averageWordCount } = req.body;
+
+    if (!keyword) {
+      return res.status(400).json({ error: "Mot-clé requis" });
+    }
+
+    const content = await openaiService.generateContentFromAudit(
+      keyword,
+      recommendations || [],
+      suggestedStructure || [],
+      suggestedSections || [],
+      seoTips || [],
+      averageWordCount || 800
+    );
+
+    res.json(content);
+  } catch (error) {
+    console.error("Error generating content from audit:", error);
+    res.status(500).json({ error: "Erreur lors de la génération du contenu" });
+  }
+});
+
 export default router;
