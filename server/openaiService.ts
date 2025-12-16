@@ -201,6 +201,8 @@ JSON uniquement.`
     recommendations: string[],
     suggestedStructure: string[],
     suggestedSections: string[],
+    suggestedContentTypes: string[],
+    keyDifferentiators: string[],
     seoTips: string[],
     averageWordCount: number
   ): Promise<SeoArticleContent> {
@@ -218,7 +220,7 @@ JSON uniquement.`
 - Les techniques de content marketing avancées
 - L'architecture de l'information pour le référencement
 
-Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant.
+Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant basé sur une ANALYSE SERP RÉELLE.
 
 FORMAT DE SORTIE JSON:
 {
@@ -233,31 +235,40 @@ RÈGLES DE RÉDACTION:
 1. Minimum ${targetWordCount} mots de contenu riche et développé
 2. Intégrer naturellement le mot-clé principal et variations sémantiques
 3. Utiliser des paragraphes développés (pas de phrases courtes)
-4. Structure claire avec H2 et H3
+4. Structure claire avec H2 et H3 - SUIVRE LA STRUCTURE SUGGÉRÉE
 5. Ton professionnel mais accessible
-6. Inclure des conseils pratiques et valeur ajoutée`
+6. Inclure des conseils pratiques et valeur ajoutée
+7. Se DIFFÉRENCIER de la concurrence avec les points de différenciation fournis
+8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`
           },
           {
             role: "user",
-            content: `Rédige un article SEO COMPLET et OPTIMISÉ.
+            content: `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP.
 
 === MOT-CLÉ PRINCIPAL ===
 ${keyword}
 
-=== STRUCTURE RECOMMANDÉE (basée sur analyse SERP) ===
-${suggestedStructure.length > 0 ? suggestedStructure.join('\n') : 'Structure libre'}
+=== STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats) ===
+${suggestedStructure.length > 0 ? suggestedStructure.join('\n') : 'Structure libre basée sur le sujet'}
 
-=== SECTIONS H2 SUGGÉRÉES ===
-${suggestedSections.length > 0 ? suggestedSections.map(s => `- ${s}`).join('\n') : 'À déterminer selon le sujet'}
+=== SECTIONS H2 À INCLURE ===
+${suggestedSections.length > 0 ? suggestedSections.map(s => `• ${s}`).join('\n') : 'Sections à déterminer selon le sujet'}
+
+=== TYPES DE CONTENU À INTÉGRER ===
+${suggestedContentTypes.length > 0 ? suggestedContentTypes.join(', ') : 'Articles informatifs standard'}
+
+=== POINTS DE DIFFÉRENCIATION (pour se démarquer de la concurrence) ===
+${keyDifferentiators.length > 0 ? keyDifferentiators.map(d => `★ ${d}`).join('\n') : 'Apporter une valeur ajoutée unique'}
 
 === RECOMMANDATIONS SEO ===
-${recommendations.length > 0 ? recommendations.map(r => `• ${r}`).join('\n') : 'Optimisation standard'}
+${recommendations.length > 0 ? recommendations.map(r => `→ ${r}`).join('\n') : 'Optimisation standard'}
 
 === CONSEILS TECHNIQUES SEO ===
 ${seoTips.length > 0 ? seoTips.map(t => `✓ ${t}`).join('\n') : 'Best practices SEO'}
 
 === OBJECTIF ===
 Rédige un contenu d'au moins ${targetWordCount} mots, engageant et optimisé pour le mot-clé "${keyword}".
+Utilise OBLIGATOIREMENT les sections H2 suggérées et intègre les points de différenciation pour créer un contenu unique.
 
 JSON uniquement.`
           },

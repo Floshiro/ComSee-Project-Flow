@@ -89,6 +89,8 @@ export default function ContentWorkflow() {
         recommendations: insights.recommendations || [],
         suggestedStructure: insights.pageConstructionRecommendations?.suggestedStructure || [],
         suggestedSections: insights.pageConstructionRecommendations?.suggestedSections || [],
+        suggestedContentTypes: insights.pageConstructionRecommendations?.suggestedContentTypes || [],
+        keyDifferentiators: insights.pageConstructionRecommendations?.keyDifferentiators || [],
         seoTips: insights.pageConstructionRecommendations?.seoTips || [],
         averageWordCount: insights.averageWordCount || 800,
       });
@@ -388,12 +390,100 @@ export default function ContentWorkflow() {
             </div>
 
             <div className="space-y-4">
+              <Card className="border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/10">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2 text-blue-700 dark:text-blue-400">
+                    <Layout className="h-4 w-4" />
+                    Construction de Page Recommandée
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Recommandations IA basées sur l'analyse SERP
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {insights?.pageConstructionRecommendations?.suggestedStructure && 
+                   insights.pageConstructionRecommendations.suggestedStructure.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold mb-1 text-blue-600 dark:text-blue-400">Structure suggérée :</p>
+                      <ul className="space-y-1">
+                        {insights.pageConstructionRecommendations.suggestedStructure.map((item, i) => (
+                          <li key={i} className="text-xs text-muted-foreground pl-2 border-l-2 border-blue-300">
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {insights?.pageConstructionRecommendations?.suggestedContentTypes && 
+                   insights.pageConstructionRecommendations.suggestedContentTypes.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold mb-1 text-blue-600 dark:text-blue-400">Types de contenu :</p>
+                      <div className="flex flex-wrap gap-1">
+                        {insights.pageConstructionRecommendations.suggestedContentTypes.map((type, i) => (
+                          <Badge key={i} variant="secondary" className="text-xs">
+                            {type}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {insights?.pageConstructionRecommendations?.keyDifferentiators && 
+                   insights.pageConstructionRecommendations.keyDifferentiators.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold mb-1 text-blue-600 dark:text-blue-400">Points de différenciation :</p>
+                      <ul className="space-y-1">
+                        {insights.pageConstructionRecommendations.keyDifferentiators.map((item, i) => (
+                          <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
+                            <Sparkles className="h-3 w-3 mt-0.5 text-amber-500 flex-shrink-0" />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {insights?.pageConstructionRecommendations?.seoTips && 
+                   insights.pageConstructionRecommendations.seoTips.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold mb-1 text-blue-600 dark:text-blue-400">Conseils SEO :</p>
+                      <ul className="space-y-1">
+                        {insights.pageConstructionRecommendations.seoTips.slice(0, 4).map((tip, i) => (
+                          <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
+                            <Check className="h-3 w-3 mt-0.5 text-green-500 flex-shrink-0" />
+                            {tip}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {insights?.recommendations && insights.recommendations.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold mb-1 text-blue-600 dark:text-blue-400">Recommandations générales :</p>
+                      <ul className="space-y-1">
+                        {insights.recommendations.slice(0, 3).map((rec, i) => (
+                          <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
+                            <ArrowRight className="h-3 w-3 mt-0.5 text-primary flex-shrink-0" />
+                            {rec}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
                     <List className="h-4 w-4" />
-                    Suggestions de H2
+                    Sections H2 suggérées
                   </CardTitle>
+                  <CardDescription className="text-xs">
+                    Cliquez pour ajouter au contenu
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {contentDraft.h2Suggestions.length > 0 ? (
@@ -421,27 +511,6 @@ export default function ContentWorkflow() {
                   )}
                 </CardContent>
               </Card>
-
-              {insights?.pageConstructionRecommendations?.seoTips && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-yellow-500" />
-                      Conseils SEO
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-2 text-sm">
-                      {insights.pageConstructionRecommendations.seoTips.slice(0, 5).map((tip, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <Check className="h-4 w-4 mt-0.5 text-green-500 flex-shrink-0" />
-                          <span className="text-muted-foreground">{tip}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
             </div>
           </div>
         )}

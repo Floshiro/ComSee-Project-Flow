@@ -1240,7 +1240,16 @@ router.delete("/articles/:id", async (req, res) => {
 // Generate SEO content from audit recommendations
 router.post("/generate-content-from-audit", async (req, res) => {
   try {
-    const { keyword, recommendations, suggestedStructure, suggestedSections, seoTips, averageWordCount } = req.body;
+    const { 
+      keyword, 
+      recommendations, 
+      suggestedStructure, 
+      suggestedSections, 
+      suggestedContentTypes,
+      keyDifferentiators,
+      seoTips, 
+      averageWordCount 
+    } = req.body;
 
     if (!keyword) {
       return res.status(400).json({ error: "Mot-clé requis" });
@@ -1251,6 +1260,8 @@ router.post("/generate-content-from-audit", async (req, res) => {
       recommendations || [],
       suggestedStructure || [],
       suggestedSections || [],
+      suggestedContentTypes || [],
+      keyDifferentiators || [],
       seoTips || [],
       averageWordCount || 800
     );
