@@ -378,27 +378,61 @@ export default function ContentWorkflow() {
     
     setIsExporting(true);
     try {
-      let wireframeImage: string | null = null;
+      let wireframeImages: string[] = [];
       
-      // Capture wireframe preview if available
+      // Capture wireframe preview in slices for multi-page PDF
       console.log("wireframePreviewRef.current:", wireframePreviewRef.current);
       if (wireframePreviewRef.current && generatedWireframeId) {
         try {
           console.log("Capturing wireframe with html2canvas...");
-          const canvas = await html2canvas(wireframePreviewRef.current, {
+          const element = wireframePreviewRef.current;
+          const fullCanvas = await html2canvas(element, {
             backgroundColor: '#ffffff',
-            scale: 2, // Higher quality
+            scale: 2,
             useCORS: true,
-            logging: true,
+            logging: false,
           });
-          wireframeImage = canvas.toDataURL('image/jpeg', 0.85);
-          console.log("Wireframe captured, image length:", wireframeImage?.length);
+          
+          // PDF A4 dimensions: 595x842 pts, with margins ~50pts each side
+          // Available width: ~495pts, height per page: ~700pts
+          // Capture at scale 2, so we have 2x resolution
+          const fullWidth = fullCanvas.width;
+          const fullHeight = fullCanvas.height;
+          
+          // Calculate slice height to fit nicely on a PDF page
+          // Target: each slice should be ~700px tall at 1x scale (1400px at 2x scale)
+          const sliceHeightTarget = 1400; // pixels at 2x scale
+          const numSlices = Math.ceil(fullHeight / sliceHeightTarget);
+          
+          console.log(`Wireframe dimensions: ${fullWidth}x${fullHeight}, splitting into ${numSlices} slices`);
+          
+          for (let i = 0; i < numSlices; i++) {
+            const yStart = i * sliceHeightTarget;
+            const sliceHeight = Math.min(sliceHeightTarget, fullHeight - yStart);
+            
+            // Create a new canvas for this slice
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = fullWidth;
+            sliceCanvas.height = sliceHeight;
+            const ctx = sliceCanvas.getContext('2d');
+            
+            if (ctx) {
+              ctx.drawImage(
+                fullCanvas,
+                0, yStart, fullWidth, sliceHeight, // Source rectangle
+                0, 0, fullWidth, sliceHeight // Destination rectangle
+              );
+              const sliceDataUrl = sliceCanvas.toDataURL('image/jpeg', 0.9);
+              wireframeImages.push(sliceDataUrl);
+              console.log(`Slice ${i + 1}/${numSlices} captured, size: ${sliceDataUrl.length}`);
+            }
+          }
         } catch (captureError) {
           console.error('Wireframe capture failed:', captureError);
         }
       }
 
-      console.log("Sending PDF export request...");
+      console.log("Sending PDF export request with", wireframeImages.length, "wireframe slices...");
       const response = await fetch("/api/seo/export-workflow-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -411,7 +445,7 @@ export default function ContentWorkflow() {
             content: contentDraft.content,
           },
           wireframeId: generatedWireframeId,
-          wireframeImage: wireframeImage, // Send captured image
+          wireframeImages: wireframeImages, // Send array of sliced images
         }),
       });
 

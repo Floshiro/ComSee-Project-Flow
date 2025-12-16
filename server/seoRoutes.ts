@@ -1703,9 +1703,9 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
 // Direct export from audit (without saved workflow)
 router.post("/export-workflow-pdf", async (req, res) => {
   try {
-    const { auditId, contentDraft, wireframeId, wireframeImage } = req.body;
+    const { auditId, contentDraft, wireframeId, wireframeImages } = req.body;
     
-    console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId, "wireframeImage:", wireframeImage ? "YES (base64)" : "NO");
+    console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId, "wireframeImages:", wireframeImages?.length || 0, "slices");
     
     if (!auditId) {
       return res.status(400).json({ error: "Audit ID requis" });
@@ -1897,8 +1897,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
     }
 
-    // Section 3: Wireframe (visual representation - use screenshot if available)
-    if (wireframe || wireframeImage) {
+    // Section 3: Wireframe (visual representation - use screenshots if available)
+    const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
+    if (wireframe || hasWireframeImages) {
       doc.addPage();
       doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
       doc.fillColor('#000000');
@@ -1908,32 +1909,44 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
       doc.moveDown(1);
 
-      // If we have a captured image from the frontend, use it for best fidelity
-      if (wireframeImage && wireframeImage.startsWith('data:image/')) {
-        try {
-          // Extract base64 data from data URL
-          const base64Data = wireframeImage.split(',')[1];
-          const imageBuffer = Buffer.from(base64Data, 'base64');
+      // If we have captured images from the frontend (slices), add each on its own page
+      if (hasWireframeImages) {
+        const margin = 30;
+        const pdfPageWidth = doc.page.width - (margin * 2);
+        
+        for (let i = 0; i < wireframeImages.length; i++) {
+          const imgDataUrl = wireframeImages[i];
           
-          // Calculate image dimensions to fit on page
-          const margin = 30;
-          const pdfPageWidth = doc.page.width - (margin * 2);
-          const availableHeight = doc.page.height - doc.y - 80;
+          if (i > 0) {
+            doc.addPage();
+            doc.fontSize(14).font('Helvetica-Bold').fillColor('#9333ea')
+               .text(`Wireframe (suite ${i + 1}/${wireframeImages.length})`, { align: 'center' });
+            doc.fillColor('#000000');
+            doc.moveDown(0.5);
+          }
           
-          // Add the image centered and scaled to fit
-          const startX = margin;
-          const startY = doc.y;
-          
-          doc.image(imageBuffer, startX, startY, {
-            fit: [pdfPageWidth, availableHeight],
-            align: 'center',
-            valign: 'center'
-          });
-          
-          console.log("PDF Export - Used captured wireframe screenshot for best fidelity");
-        } catch (imgError) {
-          console.error("Error adding wireframe image to PDF:", imgError);
+          if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
+            try {
+              const base64Data = imgDataUrl.split(',')[1];
+              const imageBuffer = Buffer.from(base64Data, 'base64');
+              
+              const availableHeight = doc.page.height - doc.y - 50;
+              const startX = margin;
+              const startY = doc.y;
+              
+              doc.image(imageBuffer, startX, startY, {
+                fit: [pdfPageWidth, availableHeight],
+                align: 'center'
+              });
+              
+              console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length}`);
+            } catch (imgError) {
+              console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
+            }
+          }
         }
+        
+        console.log("PDF Export - Used", wireframeImages.length, "wireframe slices for multi-page rendering");
       } else if (wireframe) {
         // Fallback to vector rendering if no screenshot available
         const margin = 30;
