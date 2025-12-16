@@ -219,12 +219,15 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
 
   return (
     <div 
-      className="task-card p-4" 
+      className={`task-card p-4 ${level > 0 ? 'border-l-4 border-l-blue-400 bg-muted/30' : ''}`}
       onClick={handleEdit}
-      style={{ marginLeft: level * 32 }}
+      style={{ marginLeft: level * 40 }}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3 flex-1">
+          {level > 0 && (
+            <span className="text-xs text-muted-foreground mr-1">↳</span>
+          )}
           <Checkbox
             checked={isChecked ?? false}
             onCheckedChange={handleCheckboxChange}
