@@ -1286,7 +1286,7 @@ export default function ProjectDetail() {
                   onDragEnd={handleDragEnd}
                 >
                   <TaskTree 
-                    tasks={Array.isArray(tasks) ? flattenTaskTree(tasks) : []}
+                    tasks={Array.isArray(tasks) ? organizeTasksAsTree(tasks) : []}
                     onEdit={handleTaskEdit}
                     onDelete={deleteTask}
                     onStatusChange={updateTaskStatus}
