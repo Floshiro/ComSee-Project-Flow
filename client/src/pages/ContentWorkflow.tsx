@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
+import html2canvas from "html2canvas";
 import { 
   Search, FileText, Layout, ChevronRight, ChevronLeft, 
   Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
-  Save, Eye, Wand2, Download
+  Save, Eye, Wand2, Download, Square, Type, Image as ImageIcon,
+  LayoutGrid, Menu, ListIcon, CheckSquare, Link2, Circle,
+  Minus, FormInput, Film
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,6 +49,7 @@ export default function ContentWorkflow() {
   const [generatedWireframeId, setGeneratedWireframeId] = useState<number | null>(null);
   const [workflowId, setWorkflowId] = useState<number | null>(null);
   const [workflowName, setWorkflowName] = useState("");
+  const wireframePreviewRef = useRef<HTMLDivElement>(null);
 
   const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
     queryKey: ["/api/audit/list"],
@@ -270,6 +274,23 @@ export default function ContentWorkflow() {
     
     setIsExporting(true);
     try {
+      let wireframeImage: string | null = null;
+      
+      // Capture wireframe preview if available
+      if (wireframePreviewRef.current && generatedWireframeId) {
+        try {
+          const canvas = await html2canvas(wireframePreviewRef.current, {
+            backgroundColor: '#ffffff',
+            scale: 2, // Higher quality
+            useCORS: true,
+            logging: false,
+          });
+          wireframeImage = canvas.toDataURL('image/jpeg', 0.85);
+        } catch (captureError) {
+          console.warn('Wireframe capture failed, using fallback rendering:', captureError);
+        }
+      }
+
       const response = await fetch("/api/seo/export-workflow-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -282,6 +303,7 @@ export default function ContentWorkflow() {
             content: contentDraft.content,
           },
           wireframeId: generatedWireframeId,
+          wireframeImage: wireframeImage, // Send captured image
         }),
       });
 
@@ -751,6 +773,100 @@ export default function ContentWorkflow() {
                               {el.type}: {el.label || el.content?.substring(0, 20)}
                             </Badge>
                           ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Wireframe Preview for PDF capture */}
+                    {generatedWireframe?.pages?.[0]?.elements && (
+                      <div className="mt-4">
+                        <Label className="text-sm font-medium mb-2 block">Aperçu du Wireframe (utilisé pour le PDF)</Label>
+                        <div 
+                          ref={wireframePreviewRef}
+                          className="relative bg-white border rounded-lg overflow-hidden"
+                          style={{
+                            width: Math.min(generatedWireframe.width || 800, 700),
+                            height: Math.min(
+                              (generatedWireframe.height || 600) * (Math.min(generatedWireframe.width || 800, 700) / (generatedWireframe.width || 800)),
+                              500
+                            ),
+                            transform: 'scale(1)',
+                            transformOrigin: 'top left',
+                          }}
+                        >
+                          <div 
+                            style={{
+                              width: generatedWireframe.width || 800,
+                              height: generatedWireframe.height || 600,
+                              transform: `scale(${Math.min(700, generatedWireframe.width || 800) / (generatedWireframe.width || 800)})`,
+                              transformOrigin: 'top left',
+                              position: 'relative',
+                            }}
+                          >
+                            {generatedWireframe.pages[0].elements.map((el: any) => {
+                              const getIcon = (type: string) => {
+                                switch(type) {
+                                  case 'heading': return <Type className="w-4 h-4" />;
+                                  case 'paragraph': case 'text': return <FileText className="w-4 h-4" />;
+                                  case 'image': return <ImageIcon className="w-4 h-4" />;
+                                  case 'button': case 'cta': return <Square className="w-4 h-4" />;
+                                  case 'header': return <LayoutGrid className="w-4 h-4" />;
+                                  case 'footer': return <LayoutGrid className="w-4 h-4" />;
+                                  case 'list': return <ListIcon className="w-4 h-4" />;
+                                  case 'menu': return <Menu className="w-4 h-4" />;
+                                  default: return <Square className="w-4 h-4" />;
+                                }
+                              };
+                              const getBgColor = (type: string) => {
+                                switch(type) {
+                                  case 'heading': return '#e8f5e9';
+                                  case 'paragraph': case 'text': return '#fafafa';
+                                  case 'image': return '#fce4ec';
+                                  case 'button': case 'cta': return '#ede7f6';
+                                  case 'header': return '#e3f2fd';
+                                  case 'footer': return '#f5f5f5';
+                                  case 'hero': return '#fff3e0';
+                                  case 'section': return '#e8eaf6';
+                                  default: return '#f5f5f5';
+                                }
+                              };
+                              const getBorderColor = (type: string) => {
+                                switch(type) {
+                                  case 'heading': return '#4caf50';
+                                  case 'paragraph': case 'text': return '#bdbdbd';
+                                  case 'image': return '#e91e63';
+                                  case 'button': case 'cta': return '#673ab7';
+                                  case 'header': return '#2196f3';
+                                  case 'footer': return '#9e9e9e';
+                                  case 'hero': return '#ff9800';
+                                  case 'section': return '#3f51b5';
+                                  default: return '#9e9e9e';
+                                }
+                              };
+                              return (
+                                <div
+                                  key={el.id}
+                                  className="absolute flex flex-col items-center justify-center text-center p-1"
+                                  style={{
+                                    left: el.x,
+                                    top: el.y,
+                                    width: el.width,
+                                    height: el.height,
+                                    backgroundColor: el.backgroundColor || getBgColor(el.type),
+                                    border: `2px solid ${el.borderColor || getBorderColor(el.type)}`,
+                                    borderRadius: el.borderRadius || 4,
+                                    fontSize: Math.max(10, Math.min(el.fontSize || 12, 14)),
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  {getIcon(el.type)}
+                                  <span className="truncate w-full mt-1 text-xs" style={{ color: el.textColor || '#333' }}>
+                                    {el.label || el.type}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     )}

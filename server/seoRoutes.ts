@@ -1703,9 +1703,9 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
 // Direct export from audit (without saved workflow)
 router.post("/export-workflow-pdf", async (req, res) => {
   try {
-    const { auditId, contentDraft, wireframeId } = req.body;
+    const { auditId, contentDraft, wireframeId, wireframeImage } = req.body;
     
-    console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId);
+    console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId, "wireframeImage:", wireframeImage ? "YES (base64)" : "NO");
     
     if (!auditId) {
       return res.status(400).json({ error: "Audit ID requis" });
@@ -1897,105 +1897,124 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
     }
 
-    // Section 3: Wireframe (visual representation)
-    if (wireframe) {
+    // Section 3: Wireframe (visual representation - use screenshot if available)
+    if (wireframe || wireframeImage) {
       doc.addPage();
       doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
       doc.fillColor('#000000');
       doc.moveDown(0.5);
-      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
+      if (wireframe) {
+        doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
+      }
       doc.moveDown(1);
 
-      // Draw wireframe representation - CENTERED, FIT ON ONE PAGE
-      const margin = 30;
-      const pdfPageWidth = doc.page.width - (margin * 2);
-      const availableHeight = doc.page.height - doc.y - 80;
-      
-      // Scale factor to fit wireframe in PDF (fit both width and height)
-      const wireframeWidth = wireframe.width || 1200;
-      const wireframeHeight = wireframe.height || 800;
-      const scaleX = pdfPageWidth / wireframeWidth;
-      const scaleY = availableHeight / wireframeHeight;
-      const scale = Math.min(scaleX, scaleY);
-      
-      // Calculate centered position
-      const scaledWidth = wireframeWidth * scale;
-      const scaledHeight = wireframeHeight * scale;
-      const startX = (doc.page.width - scaledWidth) / 2;
-      const startY = doc.y;
-      
-      // Draw wireframe border
-      doc.rect(startX, startY, scaledWidth, scaledHeight)
-         .stroke('#cccccc');
+      // If we have a captured image from the frontend, use it for best fidelity
+      if (wireframeImage && wireframeImage.startsWith('data:image/')) {
+        try {
+          // Extract base64 data from data URL
+          const base64Data = wireframeImage.split(',')[1];
+          const imageBuffer = Buffer.from(base64Data, 'base64');
+          
+          // Calculate image dimensions to fit on page
+          const margin = 30;
+          const pdfPageWidth = doc.page.width - (margin * 2);
+          const availableHeight = doc.page.height - doc.y - 80;
+          
+          // Add the image centered and scaled to fit
+          const startX = margin;
+          const startY = doc.y;
+          
+          doc.image(imageBuffer, startX, startY, {
+            fit: [pdfPageWidth, availableHeight],
+            align: 'center',
+            valign: 'center'
+          });
+          
+          console.log("PDF Export - Used captured wireframe screenshot for best fidelity");
+        } catch (imgError) {
+          console.error("Error adding wireframe image to PDF:", imgError);
+        }
+      } else if (wireframe) {
+        // Fallback to vector rendering if no screenshot available
+        const margin = 30;
+        const pdfPageWidth = doc.page.width - (margin * 2);
+        const availableHeight = doc.page.height - doc.y - 80;
+        
+        const wireframeWidth = wireframe.width || 1200;
+        const wireframeHeight = wireframe.height || 800;
+        const scaleX = pdfPageWidth / wireframeWidth;
+        const scaleY = availableHeight / wireframeHeight;
+        const scale = Math.min(scaleX, scaleY);
+        
+        const scaledWidth = wireframeWidth * scale;
+        const scaledHeight = wireframeHeight * scale;
+        const startX = (doc.page.width - scaledWidth) / 2;
+        const startY = doc.y;
+        
+        doc.rect(startX, startY, scaledWidth, scaledHeight).stroke('#cccccc');
 
-      // Draw elements for first page
-      if (pages.length > 0) {
-        const firstPage = pages[0];
-        const pageEls = elements.filter((el: any) => el.pageId === firstPage.id);
+        if (pages.length > 0) {
+          const firstPage = pages[0];
+          const pageEls = elements.filter((el: any) => el.pageId === firstPage.id);
+          pageEls.sort((a: any, b: any) => (a.y || 0) - (b.y || 0));
+          
+          pageEls.forEach((el: any) => {
+            const x = startX + (el.x || 0) * scale;
+            const y = startY + (el.y || 0) * scale;
+            const w = Math.max((el.width || 100) * scale, 20);
+            const h = Math.max((el.height || 50) * scale, 15);
+            
+            let fillColor = '#f0f0f0';
+            let strokeColor = '#999999';
+            let label = el.type;
+            
+            switch (el.type) {
+              case 'header':
+                fillColor = '#e3f2fd'; strokeColor = '#2196f3'; label = 'HEADER'; break;
+              case 'hero':
+                fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
+              case 'heading':
+                fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
+                label = el.label?.substring(0, 30) || 'H2'; break;
+              case 'text': case 'paragraph':
+                fillColor = '#fafafa'; strokeColor = '#bdbdbd'; 
+                label = el.label?.substring(0, 30) || 'Texte'; break;
+              case 'image':
+                fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
+              case 'cta': case 'button':
+                fillColor = '#ede7f6'; strokeColor = '#673ab7'; 
+                label = el.label || 'CTA'; break;
+              case 'list':
+                fillColor = '#e0f7fa'; strokeColor = '#00bcd4'; label = 'Liste'; break;
+              case 'footer':
+                fillColor = '#eceff1'; strokeColor = '#607d8b'; label = 'FOOTER'; break;
+              case 'section':
+                fillColor = '#f3e5f5'; strokeColor = '#9c27b0'; 
+                label = el.label || 'Section'; break;
+              default:
+                label = el.type.toUpperCase();
+            }
+            
+            doc.rect(x, y, w, h).fillAndStroke(fillColor, strokeColor);
+            
+            const fontSize = Math.max(6, Math.min(8, h * 0.25));
+            doc.fontSize(fontSize).fillColor('#333333')
+               .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
+                 width: w - 4, 
+                 height: h,
+                 align: 'center',
+                 lineBreak: false
+               });
+          });
+        }
         
-        // Sort by y position for proper layering
-        pageEls.sort((a: any, b: any) => (a.y || 0) - (b.y || 0));
-        
-        pageEls.forEach((el: any) => {
-          const x = startX + (el.x || 0) * scale;
-          const y = startY + (el.y || 0) * scale;
-          const w = Math.max((el.width || 100) * scale, 20);
-          const h = Math.max((el.height || 50) * scale, 15);
-          
-          // Different colors for different element types
-          let fillColor = '#f0f0f0';
-          let strokeColor = '#999999';
-          let label = el.type;
-          
-          switch (el.type) {
-            case 'header':
-              fillColor = '#e3f2fd'; strokeColor = '#2196f3'; label = 'HEADER'; break;
-            case 'hero':
-              fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
-            case 'heading':
-              fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
-              label = el.label?.substring(0, 30) || 'H2'; break;
-            case 'text': case 'paragraph':
-              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; 
-              label = el.label?.substring(0, 30) || 'Texte'; break;
-            case 'image':
-              fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
-            case 'cta': case 'button':
-              fillColor = '#ede7f6'; strokeColor = '#673ab7'; 
-              label = el.label || 'CTA'; break;
-            case 'list':
-              fillColor = '#e0f7fa'; strokeColor = '#00bcd4'; label = 'Liste'; break;
-            case 'footer':
-              fillColor = '#eceff1'; strokeColor = '#607d8b'; label = 'FOOTER'; break;
-            case 'section':
-              fillColor = '#f3e5f5'; strokeColor = '#9c27b0'; 
-              label = el.label || 'Section'; break;
-            default:
-              label = el.type.toUpperCase();
-          }
-          
-          // Draw element box
-          doc.rect(x, y, w, h).fillAndStroke(fillColor, strokeColor);
-          
-          // Add label
-          const fontSize = Math.max(6, Math.min(8, h * 0.25));
-          doc.fontSize(fontSize).fillColor('#333333')
-             .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
-               width: w - 4, 
-               height: h,
-               align: 'center',
-               lineBreak: false
-             });
-        });
+        doc.y = startY + scaledHeight + 10;
+        doc.fontSize(9).font('Helvetica').fillColor('#666666')
+           .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
+             width: doc.page.width, 
+             align: 'center' 
+           });
       }
-      
-      // Legend
-      doc.y = startY + scaledHeight + 10;
-      doc.fontSize(9).font('Helvetica').fillColor('#666666')
-         .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
-           width: doc.page.width, 
-           align: 'center' 
-         });
     }
 
     doc.end();
