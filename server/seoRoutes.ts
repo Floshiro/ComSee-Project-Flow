@@ -2434,31 +2434,31 @@ router.post("/export-wireframe-pdf", async (req, res) => {
       doc.on('error', reject);
     });
 
-    // Add company logo header on first page
+    // First page: Title page with logo and info
     const logoPath = path.join(process.cwd(), 'attached_assets', 'logo.png');
     if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, 30, 20, { width: 100 });
-      doc.moveDown(2);
+      doc.image(logoPath, 30, 30, { width: 120 });
     }
 
-    // Title
-    doc.fontSize(24).font('Helvetica-Bold').fillColor('#000000')
+    // Title - positioned below logo
+    doc.y = 80;
+    doc.fontSize(28).font('Helvetica-Bold').fillColor('#000000')
        .text(`Wireframe: ${wireframeName || wireframe.name}`, { align: 'center' });
-    doc.moveDown(0.5);
+    doc.moveDown(1);
     
-    doc.fontSize(12).font('Helvetica').fillColor('#666666');
+    doc.fontSize(14).font('Helvetica').fillColor('#666666');
     doc.text(`Client: ${clientName}`, { align: 'center' });
     doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
-    doc.moveDown(2);
+    doc.moveDown(3);
 
-    // Add wireframe slices as images
-    const pageWidth = doc.page.width - 60; // Account for margins
-    const pageHeight = doc.page.height - 100; // Leave room for header
+    // Page dimensions for images
+    const pageWidth = doc.page.width - 60;
+    const pageHeight = doc.page.height - 60;
 
+    // Add wireframe slices as images on separate pages
     for (let i = 0; i < wireframeSlices.length; i++) {
-      if (i > 0) {
-        doc.addPage({ layout: 'landscape' });
-      }
+      // Always add a new page for each wireframe slice
+      doc.addPage({ layout: 'landscape' });
 
       const slice = wireframeSlices[i];
       const base64Data = slice.replace(/^data:image\/\w+;base64,/, '');
