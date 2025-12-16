@@ -69,6 +69,10 @@ export default function ContentWorkflow() {
     enabled: !!generatedWireframeId,
   });
 
+  const { data: allWireframes } = useQuery<Wireframe[]>({
+    queryKey: ["/api/wireframes"],
+  });
+
   // Load existing workflow when audit is selected
   useEffect(() => {
     if (selectedAuditId) {
@@ -618,37 +622,91 @@ export default function ContentWorkflow() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Layout className="h-5 w-5" />
-                  Génération du Wireframe
+                  Wireframe
                 </CardTitle>
                 <CardDescription>
-                  Créez automatiquement une structure de page basée sur l'audit
+                  Générez un nouveau wireframe ou liez-en un existant
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {!generatedWireframeId ? (
-                  <div className="text-center py-8">
-                    <Layout className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground mb-4">
-                      Générez un wireframe basé sur les recommandations de l'audit "{selectedAudit?.keyword}"
-                    </p>
-                    <Button
-                      size="lg"
-                      onClick={handleGenerateWireframe}
-                      disabled={generateWireframeMutation.isPending}
-                      data-testid="button-generate-wireframe"
-                    >
-                      {generateWireframeMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                          Génération en cours...
-                        </>
+                  <div className="space-y-6">
+                    {/* Option 1: Generate new wireframe */}
+                    <div className="p-6 border rounded-lg bg-gradient-to-br from-primary/5 to-primary/10">
+                      <div className="text-center">
+                        <Sparkles className="h-12 w-12 mx-auto text-primary mb-3" />
+                        <h3 className="font-semibold text-lg mb-2">Générer un nouveau wireframe</h3>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Créez automatiquement une structure basée sur l'audit "{selectedAudit?.keyword}"
+                        </p>
+                        <Button
+                          size="lg"
+                          onClick={handleGenerateWireframe}
+                          disabled={generateWireframeMutation.isPending}
+                          data-testid="button-generate-wireframe"
+                        >
+                          {generateWireframeMutation.isPending ? (
+                            <>
+                              <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                              Génération en cours...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-5 w-5 mr-2" />
+                              Générer avec l'IA
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Separator */}
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">ou</span>
+                      </div>
+                    </div>
+
+                    {/* Option 2: Link existing wireframe */}
+                    <div className="p-6 border rounded-lg">
+                      <div className="text-center mb-4">
+                        <Layout className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                        <h3 className="font-semibold text-lg mb-2">Lier un wireframe existant</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Sélectionnez un wireframe déjà créé pour ce workflow
+                        </p>
+                      </div>
+                      {allWireframes && allWireframes.length > 0 ? (
+                        <Select
+                          onValueChange={(value) => {
+                            const wireframeId = parseInt(value);
+                            setGeneratedWireframeId(wireframeId);
+                            toast({ 
+                              title: "Wireframe lié", 
+                              description: "Le wireframe a été associé au workflow" 
+                            });
+                          }}
+                        >
+                          <SelectTrigger data-testid="select-existing-wireframe">
+                            <SelectValue placeholder="Choisir un wireframe existant..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {allWireframes.map((wf) => (
+                              <SelectItem key={wf.id} value={wf.id.toString()}>
+                                {wf.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       ) : (
-                        <>
-                          <Sparkles className="h-5 w-5 mr-2" />
-                          Générer le Wireframe avec l'IA
-                        </>
+                        <p className="text-center text-sm text-muted-foreground">
+                          Aucun wireframe existant disponible
+                        </p>
                       )}
-                    </Button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -664,6 +722,14 @@ export default function ContentWorkflow() {
                         </div>
                       </div>
                       <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setGeneratedWireframeId(null)}
+                          data-testid="button-change-wireframe"
+                        >
+                          Changer
+                        </Button>
                         <Button
                           variant="outline"
                           onClick={() => navigate(`/wireframe/${generatedWireframeId}`)}
