@@ -30,6 +30,106 @@ interface WireframeWithPages extends Wireframe {
   pages?: Array<{ id: number; name: string; elements?: any[] }>;
 }
 
+function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithPages; previewRef: React.RefObject<HTMLDivElement> }) {
+  const wfWidth = wireframe.width || 800;
+  const wfHeight = wireframe.height || 600;
+  const maxPreviewWidth = 700;
+  const scale = maxPreviewWidth / wfWidth;
+  const scaledHeight = wfHeight * scale;
+  const elements = wireframe.pages?.[0]?.elements || [];
+
+  const getIcon = (type: string) => {
+    switch(type) {
+      case 'heading': return <Type className="w-4 h-4" />;
+      case 'paragraph': case 'text': return <FileText className="w-4 h-4" />;
+      case 'image': return <ImageIcon className="w-4 h-4" />;
+      case 'button': case 'cta': return <Square className="w-4 h-4" />;
+      case 'header': return <LayoutGrid className="w-4 h-4" />;
+      case 'footer': return <LayoutGrid className="w-4 h-4" />;
+      case 'list': return <ListIcon className="w-4 h-4" />;
+      case 'menu': return <Menu className="w-4 h-4" />;
+      default: return <Square className="w-4 h-4" />;
+    }
+  };
+
+  const getBgColor = (type: string) => {
+    switch(type) {
+      case 'heading': return '#e8f5e9';
+      case 'paragraph': case 'text': return '#fafafa';
+      case 'image': return '#fce4ec';
+      case 'button': case 'cta': return '#ede7f6';
+      case 'header': return '#e3f2fd';
+      case 'footer': return '#f5f5f5';
+      case 'hero': return '#fff3e0';
+      case 'section': return '#e8eaf6';
+      default: return '#f5f5f5';
+    }
+  };
+
+  const getBorderColor = (type: string) => {
+    switch(type) {
+      case 'heading': return '#4caf50';
+      case 'paragraph': case 'text': return '#bdbdbd';
+      case 'image': return '#e91e63';
+      case 'button': case 'cta': return '#673ab7';
+      case 'header': return '#2196f3';
+      case 'footer': return '#9e9e9e';
+      case 'hero': return '#ff9800';
+      case 'section': return '#3f51b5';
+      default: return '#9e9e9e';
+    }
+  };
+
+  return (
+    <div className="mt-4">
+      <Label className="text-sm font-medium mb-2 block">Aperçu du Wireframe (utilisé pour le PDF)</Label>
+      <div 
+        ref={previewRef}
+        className="relative bg-white border rounded-lg overflow-hidden"
+        style={{
+          width: maxPreviewWidth,
+          height: scaledHeight,
+        }}
+      >
+        <div 
+          style={{
+            width: wfWidth,
+            height: wfHeight,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+          }}
+        >
+          {elements.map((el: any) => (
+            <div
+              key={el.id}
+              className="absolute flex flex-col items-center justify-center text-center p-1"
+              style={{
+                left: el.x,
+                top: el.y,
+                width: el.width,
+                height: el.height,
+                backgroundColor: el.backgroundColor || getBgColor(el.type),
+                border: `2px solid ${el.borderColor || getBorderColor(el.type)}`,
+                borderRadius: el.borderRadius || 4,
+                fontSize: Math.max(10, Math.min(el.fontSize || 12, 14)),
+                overflow: 'hidden',
+              }}
+            >
+              {getIcon(el.type)}
+              <span className="truncate w-full mt-1 text-xs" style={{ color: el.textColor || '#333' }}>
+                {el.label || el.type}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ContentWorkflow() {
   const [, params] = useRoute("/content-workflow/:auditId?");
   const [, navigate] = useLocation();
@@ -778,103 +878,12 @@ export default function ContentWorkflow() {
                     )}
 
                     {/* Wireframe Preview for PDF capture */}
-                    {generatedWireframe?.pages?.[0]?.elements && (() => {
-                      const wfWidth = generatedWireframe.width || 800;
-                      const wfHeight = generatedWireframe.height || 600;
-                      const maxPreviewWidth = 700;
-                      const scale = maxPreviewWidth / wfWidth;
-                      const scaledHeight = wfHeight * scale;
-                      
-                      return (
-                      <div className="mt-4">
-                        <Label className="text-sm font-medium mb-2 block">Aperçu du Wireframe (utilisé pour le PDF)</Label>
-                        <div 
-                          ref={wireframePreviewRef}
-                          className="relative bg-white border rounded-lg"
-                          style={{
-                            width: maxPreviewWidth,
-                            height: scaledHeight,
-                          }}
-                        >
-                          <div 
-                            style={{
-                              width: wfWidth,
-                              height: wfHeight,
-                              transform: `scale(${scale})`,
-                              transformOrigin: 'top left',
-                              position: 'absolute',
-                              top: 0,
-                              left: 0,
-                            }}
-                          >
-                            {generatedWireframe.pages[0].elements.map((el: any) => {
-                              const getIcon = (type: string) => {
-                                switch(type) {
-                                  case 'heading': return <Type className="w-4 h-4" />;
-                                  case 'paragraph': case 'text': return <FileText className="w-4 h-4" />;
-                                  case 'image': return <ImageIcon className="w-4 h-4" />;
-                                  case 'button': case 'cta': return <Square className="w-4 h-4" />;
-                                  case 'header': return <LayoutGrid className="w-4 h-4" />;
-                                  case 'footer': return <LayoutGrid className="w-4 h-4" />;
-                                  case 'list': return <ListIcon className="w-4 h-4" />;
-                                  case 'menu': return <Menu className="w-4 h-4" />;
-                                  default: return <Square className="w-4 h-4" />;
-                                }
-                              };
-                              const getBgColor = (type: string) => {
-                                switch(type) {
-                                  case 'heading': return '#e8f5e9';
-                                  case 'paragraph': case 'text': return '#fafafa';
-                                  case 'image': return '#fce4ec';
-                                  case 'button': case 'cta': return '#ede7f6';
-                                  case 'header': return '#e3f2fd';
-                                  case 'footer': return '#f5f5f5';
-                                  case 'hero': return '#fff3e0';
-                                  case 'section': return '#e8eaf6';
-                                  default: return '#f5f5f5';
-                                }
-                              };
-                              const getBorderColor = (type: string) => {
-                                switch(type) {
-                                  case 'heading': return '#4caf50';
-                                  case 'paragraph': case 'text': return '#bdbdbd';
-                                  case 'image': return '#e91e63';
-                                  case 'button': case 'cta': return '#673ab7';
-                                  case 'header': return '#2196f3';
-                                  case 'footer': return '#9e9e9e';
-                                  case 'hero': return '#ff9800';
-                                  case 'section': return '#3f51b5';
-                                  default: return '#9e9e9e';
-                                }
-                              };
-                              return (
-                                <div
-                                  key={el.id}
-                                  className="absolute flex flex-col items-center justify-center text-center p-1"
-                                  style={{
-                                    left: el.x,
-                                    top: el.y,
-                                    width: el.width,
-                                    height: el.height,
-                                    backgroundColor: el.backgroundColor || getBgColor(el.type),
-                                    border: `2px solid ${el.borderColor || getBorderColor(el.type)}`,
-                                    borderRadius: el.borderRadius || 4,
-                                    fontSize: Math.max(10, Math.min(el.fontSize || 12, 14)),
-                                    overflow: 'hidden',
-                                  }}
-                                >
-                                  {getIcon(el.type)}
-                                  <span className="truncate w-full mt-1 text-xs" style={{ color: el.textColor || '#333' }}>
-                                    {el.label || el.type}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                    })()}
+                    {generatedWireframe?.pages?.[0]?.elements && (
+                      <WireframePreview 
+                        wireframe={generatedWireframe} 
+                        previewRef={wireframePreviewRef} 
+                      />
+                    )}
                   </div>
                 )}
               </CardContent>
