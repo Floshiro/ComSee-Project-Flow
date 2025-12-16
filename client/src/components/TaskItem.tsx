@@ -218,7 +218,11 @@ export function TaskItem({ task, onUpdate, onEdit, onDelete, onCreateSubtask, le
   const statusConfig = getStatusConfig(task.status);
 
   return (
-    <div className="task-card p-4" onClick={handleEdit}>
+    <div 
+      className="task-card p-4" 
+      onClick={handleEdit}
+      style={{ marginLeft: level * 32 }}
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3 flex-1">
           <Checkbox

@@ -1,6 +1,7 @@
 import { TaskItem } from "./TaskItem";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TaskWithDetails } from "@shared/schema";
+import { useMemo } from "react";
 
 interface TaskListProps {
   tasks: TaskWithDetails[];
@@ -11,7 +12,35 @@ interface TaskListProps {
   onCreateSubtask?: (parentTaskId: number) => void;
 }
 
+// Organiser les tâches en hiérarchie (parents puis enfants)
+function organizeTasksHierarchically(tasks: TaskWithDetails[]): { task: TaskWithDetails; level: number }[] {
+  const result: { task: TaskWithDetails; level: number }[] = [];
+  const parentTasks = tasks.filter(t => !t.parentTaskId);
+  const childTasksMap = new Map<number, TaskWithDetails[]>();
+  
+  // Grouper les sous-tâches par parent
+  tasks.forEach(t => {
+    if (t.parentTaskId) {
+      const children = childTasksMap.get(t.parentTaskId) || [];
+      children.push(t);
+      childTasksMap.set(t.parentTaskId, children);
+    }
+  });
+  
+  // Ajouter les parents puis leurs enfants
+  parentTasks.forEach(parent => {
+    result.push({ task: parent, level: 0 });
+    const children = childTasksMap.get(parent.id) || [];
+    children.forEach(child => {
+      result.push({ task: child, level: 1 });
+    });
+  });
+  
+  return result;
+}
+
 export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDelete, onCreateSubtask }: TaskListProps) {
+  const organizedTasks = useMemo(() => organizeTasksHierarchically(tasks), [tasks]);
   if (isLoading) {
     return (
       <div className="p-6">
@@ -56,7 +85,7 @@ export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDel
   return (
     <div className="p-6">
       <div className="space-y-4">
-        {tasks.map((task) => (
+        {organizedTasks.map(({ task, level }) => (
           <TaskItem
             key={task.id}
             task={task}
@@ -64,6 +93,7 @@ export function TaskList({ tasks, isLoading, onTaskUpdate, onTaskEdit, onTaskDel
             onEdit={onTaskEdit}
             onDelete={onTaskDelete}
             onCreateSubtask={onCreateSubtask}
+            level={level}
           />
         ))}
       </div>
