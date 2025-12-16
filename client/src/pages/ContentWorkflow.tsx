@@ -257,54 +257,6 @@ export default function ContentWorkflow() {
               </CardContent>
             </Card>
 
-            {selectedAudit && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5 text-yellow-500" />
-                    Résumé de l'Audit
-                  </CardTitle>
-                  <CardDescription>
-                    Mot-clé : <strong>{selectedAudit.keyword}</strong>
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 bg-muted rounded-lg text-center">
-                      <p className="text-2xl font-bold">{insights?.averageWordCount || 0}</p>
-                      <p className="text-xs text-muted-foreground">Mots moyens</p>
-                    </div>
-                    <div className="p-3 bg-muted rounded-lg text-center">
-                      <p className="text-2xl font-bold">{insights?.averageH2Count || 0}</p>
-                      <p className="text-xs text-muted-foreground">H2 moyens</p>
-                    </div>
-                  </div>
-
-                  {insights?.recommendations && insights.recommendations.length > 0 && (
-                    <div>
-                      <Label className="text-sm font-medium">Recommandations</Label>
-                      <ul className="mt-2 space-y-1">
-                        {insights.recommendations.slice(0, 3).map((rec, i) => (
-                          <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                            <ArrowRight className="h-4 w-4 mt-0.5 flex-shrink-0 text-primary" />
-                            {rec}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {clientName && (
-                    <div className="pt-2 border-t">
-                      <p className="text-sm">
-                        <strong>Client :</strong> {clientName}
-                        {projectName && <> • <strong>Projet :</strong> {projectName}</>}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
           </div>
         )}
 
