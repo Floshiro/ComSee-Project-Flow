@@ -381,8 +381,9 @@ export default function ContentWorkflow() {
       let wireframeImages: string[] = [];
       
       // Capture wireframe preview in slices for multi-page PDF
+      // Use element boundaries to avoid cutting text in the middle
       console.log("wireframePreviewRef.current:", wireframePreviewRef.current);
-      if (wireframePreviewRef.current && generatedWireframeId) {
+      if (wireframePreviewRef.current && generatedWireframeId && generatedWireframe?.pages?.[0]?.elements) {
         try {
           console.log("Capturing wireframe with html2canvas...");
           const element = wireframePreviewRef.current;
@@ -393,24 +394,64 @@ export default function ContentWorkflow() {
             logging: false,
           });
           
-          // PDF A4 dimensions: 595x842 pts, with margins ~50pts each side
-          // Available width: ~495pts, height per page: ~700pts
-          // Capture at scale 2, so we have 2x resolution
           const fullWidth = fullCanvas.width;
           const fullHeight = fullCanvas.height;
           
-          // Calculate slice height to fit nicely on a PDF page
-          // Target: each slice should be ~700px tall at 1x scale (1400px at 2x scale)
-          const sliceHeightTarget = 1400; // pixels at 2x scale
-          const numSlices = Math.ceil(fullHeight / sliceHeightTarget);
+          // Get wireframe dimensions and scale factor used in preview
+          const wfWidth = generatedWireframe.width || 800;
+          const wfHeight = generatedWireframe.height || 600;
+          const maxPreviewWidth = 700;
+          const previewScale = maxPreviewWidth / wfWidth;
+          const canvasScale = 2; // html2canvas scale
+          const combinedScale = previewScale * canvasScale;
           
-          console.log(`Wireframe dimensions: ${fullWidth}x${fullHeight}, splitting into ${numSlices} slices`);
+          // Get element bottom positions in canvas coordinates, sorted
+          const elements = generatedWireframe.pages[0].elements;
+          const elementBottoms = elements
+            .map((el: any) => ((el.y || 0) + (el.height || 50)) * combinedScale)
+            .sort((a: number, b: number) => a - b);
           
-          for (let i = 0; i < numSlices; i++) {
-            const yStart = i * sliceHeightTarget;
-            const sliceHeight = Math.min(sliceHeightTarget, fullHeight - yStart);
+          // Target slice height (~700px at 1x = 1400px at 2x scale)
+          const sliceHeightTarget = 1400;
+          
+          // Find smart cut points that don't cut through elements
+          const cutPoints: number[] = [0];
+          let currentY = 0;
+          
+          while (currentY < fullHeight) {
+            const targetY = currentY + sliceHeightTarget;
             
-            // Create a new canvas for this slice
+            if (targetY >= fullHeight) {
+              cutPoints.push(fullHeight);
+              break;
+            }
+            
+            // Find the best cut point: the largest element bottom that's <= targetY
+            // This ensures we cut AFTER an element ends, not in the middle
+            let bestCut = targetY;
+            for (let i = elementBottoms.length - 1; i >= 0; i--) {
+              const bottom = elementBottoms[i];
+              if (bottom > currentY + 200 && bottom <= targetY) {
+                bestCut = bottom;
+                break;
+              }
+            }
+            
+            // If no good cut found, just use target (fallback)
+            cutPoints.push(Math.min(bestCut, fullHeight));
+            currentY = bestCut;
+          }
+          
+          console.log(`Wireframe dimensions: ${fullWidth}x${fullHeight}, cut points:`, cutPoints);
+          
+          // Create slices based on smart cut points
+          for (let i = 0; i < cutPoints.length - 1; i++) {
+            const yStart = cutPoints[i];
+            const yEnd = cutPoints[i + 1];
+            const sliceHeight = yEnd - yStart;
+            
+            if (sliceHeight <= 0) continue;
+            
             const sliceCanvas = document.createElement('canvas');
             sliceCanvas.width = fullWidth;
             sliceCanvas.height = sliceHeight;
@@ -419,12 +460,45 @@ export default function ContentWorkflow() {
             if (ctx) {
               ctx.drawImage(
                 fullCanvas,
-                0, yStart, fullWidth, sliceHeight, // Source rectangle
-                0, 0, fullWidth, sliceHeight // Destination rectangle
+                0, yStart, fullWidth, sliceHeight,
+                0, 0, fullWidth, sliceHeight
               );
               const sliceDataUrl = sliceCanvas.toDataURL('image/jpeg', 0.9);
               wireframeImages.push(sliceDataUrl);
-              console.log(`Slice ${i + 1}/${numSlices} captured, size: ${sliceDataUrl.length}`);
+              console.log(`Slice ${i + 1}/${cutPoints.length - 1} captured (y: ${yStart}-${yEnd}), size: ${sliceDataUrl.length}`);
+            }
+          }
+        } catch (captureError) {
+          console.error('Wireframe capture failed:', captureError);
+        }
+      } else if (wireframePreviewRef.current && generatedWireframeId) {
+        // Fallback: simple slicing without element awareness
+        try {
+          const element = wireframePreviewRef.current;
+          const fullCanvas = await html2canvas(element, {
+            backgroundColor: '#ffffff',
+            scale: 2,
+            useCORS: true,
+            logging: false,
+          });
+          
+          const fullWidth = fullCanvas.width;
+          const fullHeight = fullCanvas.height;
+          const sliceHeightTarget = 1400;
+          const numSlices = Math.ceil(fullHeight / sliceHeightTarget);
+          
+          for (let i = 0; i < numSlices; i++) {
+            const yStart = i * sliceHeightTarget;
+            const sliceHeight = Math.min(sliceHeightTarget, fullHeight - yStart);
+            
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = fullWidth;
+            sliceCanvas.height = sliceHeight;
+            const ctx = sliceCanvas.getContext('2d');
+            
+            if (ctx) {
+              ctx.drawImage(fullCanvas, 0, yStart, fullWidth, sliceHeight, 0, 0, fullWidth, sliceHeight);
+              wireframeImages.push(sliceCanvas.toDataURL('image/jpeg', 0.9));
             }
           }
         } catch (captureError) {
