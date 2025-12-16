@@ -1704,6 +1704,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
   try {
     const { auditId, contentDraft, wireframeId } = req.body;
     
+    console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId);
+    
     if (!auditId) {
       return res.status(400).json({ error: "Audit ID requis" });
     }
@@ -1730,11 +1732,15 @@ router.post("/export-workflow-pdf", async (req, res) => {
         .where(eq(wireframes.id, wireframeId));
       wireframe = wf;
       
+      console.log("PDF Export - Found wireframe:", wireframe?.id, wireframe?.name);
+      
       if (wireframe) {
         pages = await db
           .select()
           .from(wireframePages)
           .where(eq(wireframePages.wireframeId, wireframe.id));
+        
+        console.log("PDF Export - Found pages:", pages.length, "for wireframe", wireframe.id);
         
         for (const page of pages) {
           const pageElements = await db
@@ -1743,6 +1749,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
             .where(eq(wireframeElements.pageId, page.id));
           elements.push(...pageElements);
         }
+        
+        console.log("PDF Export - Total elements:", elements.length);
       }
     }
 
