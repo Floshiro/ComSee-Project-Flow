@@ -105,7 +105,7 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
           {elements.map((el: any) => (
             <div
               key={el.id}
-              className="absolute flex flex-col items-center justify-center text-center p-1"
+              className="absolute flex flex-col items-center justify-center text-center p-2"
               style={{
                 left: el.x,
                 top: el.y,
@@ -114,12 +114,19 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
                 backgroundColor: el.backgroundColor || getBgColor(el.type),
                 border: `2px solid ${el.borderColor || getBorderColor(el.type)}`,
                 borderRadius: el.borderRadius || 4,
-                fontSize: Math.max(10, Math.min(el.fontSize || 12, 14)),
-                overflow: 'hidden',
+                fontSize: Math.max(12, Math.min(el.fontSize || 14, 16)),
               }}
             >
               {getIcon(el.type)}
-              <span className="truncate w-full mt-1 text-xs" style={{ color: el.textColor || '#333' }}>
+              <span 
+                className="w-full mt-1 text-center leading-tight"
+                style={{ 
+                  color: el.textColor || '#333',
+                  fontSize: 'inherit',
+                  wordBreak: 'break-word',
+                  hyphens: 'auto',
+                }}
+              >
                 {el.label || el.type}
               </span>
             </div>
