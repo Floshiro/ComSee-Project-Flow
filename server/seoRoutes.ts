@@ -1909,44 +1909,45 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
       doc.moveDown(1);
 
-      // If we have captured images from the frontend (slices), add each on its own page
+      // If we have captured images from the frontend (slices), add each on its own LANDSCAPE page for better readability
       if (hasWireframeImages) {
-        const margin = 30;
-        const pdfPageWidth = doc.page.width - (margin * 2);
-        
         for (let i = 0; i < wireframeImages.length; i++) {
           const imgDataUrl = wireframeImages[i];
           
-          if (i > 0) {
-            doc.addPage();
-            doc.fontSize(14).font('Helvetica-Bold').fillColor('#9333ea')
-               .text(`Wireframe (suite ${i + 1}/${wireframeImages.length})`, { align: 'center' });
-            doc.fillColor('#000000');
-            doc.moveDown(0.5);
-          }
+          // Add a new landscape page for each wireframe slice
+          doc.addPage({ layout: 'landscape', size: 'A4' });
+          
+          const margin = 20;
+          const pdfPageWidth = doc.page.width - (margin * 2);
+          const pdfPageHeight = doc.page.height - (margin * 2);
+          
+          // Small header
+          doc.fontSize(12).font('Helvetica-Bold').fillColor('#9333ea')
+             .text(`Wireframe ${i + 1}/${wireframeImages.length}`, margin, margin, { align: 'left' });
+          doc.fillColor('#000000');
           
           if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
             try {
               const base64Data = imgDataUrl.split(',')[1];
               const imageBuffer = Buffer.from(base64Data, 'base64');
               
-              const availableHeight = doc.page.height - doc.y - 50;
-              const startX = margin;
-              const startY = doc.y;
+              // Use almost full page for the image
+              const imageY = margin + 20;
+              const availableHeight = pdfPageHeight - 30;
               
-              doc.image(imageBuffer, startX, startY, {
+              doc.image(imageBuffer, margin, imageY, {
                 fit: [pdfPageWidth, availableHeight],
                 align: 'center'
               });
               
-              console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length}`);
+              console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length} (landscape)`);
             } catch (imgError) {
               console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
             }
           }
         }
         
-        console.log("PDF Export - Used", wireframeImages.length, "wireframe slices for multi-page rendering");
+        console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
       } else if (wireframe) {
         // Fallback to vector rendering if no screenshot available
         const margin = 30;

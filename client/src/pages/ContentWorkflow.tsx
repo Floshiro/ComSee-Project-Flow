@@ -389,7 +389,7 @@ export default function ContentWorkflow() {
           const element = wireframePreviewRef.current;
           const fullCanvas = await html2canvas(element, {
             backgroundColor: '#ffffff',
-            scale: 2,
+            scale: 3, // Higher quality for better PDF readability
             useCORS: true,
             logging: false,
           });
@@ -402,7 +402,7 @@ export default function ContentWorkflow() {
           const wfHeight = generatedWireframe.height || 600;
           const maxPreviewWidth = 700;
           const previewScale = maxPreviewWidth / wfWidth;
-          const canvasScale = 2; // html2canvas scale
+          const canvasScale = 3; // html2canvas scale (matches scale setting above)
           const combinedScale = previewScale * canvasScale;
           
           // Get element bottom positions in canvas coordinates, sorted
@@ -411,8 +411,8 @@ export default function ContentWorkflow() {
             .map((el: any) => ((el.y || 0) + (el.height || 50)) * combinedScale)
             .sort((a: number, b: number) => a - b);
           
-          // Target slice height (~700px at 1x = 1400px at 2x scale)
-          const sliceHeightTarget = 1400;
+          // Target slice height (~700px at 1x = 2100px at 3x scale)
+          const sliceHeightTarget = 2100;
           
           // Find smart cut points that don't cut through elements
           const cutPoints: number[] = [0];
