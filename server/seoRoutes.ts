@@ -1594,43 +1594,94 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       });
     }
 
-    // Section 3: Wireframe
+    // Section 3: Wireframe (visual representation)
     if (wireframe) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Structure Wireframe', { underline: true });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
       doc.fillColor('#000000');
+      doc.moveDown(0.5);
+      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
-      doc.fontSize(14).font('Helvetica-Bold').text('Informations:');
-      doc.fontSize(12).font('Helvetica');
-      doc.text(`Nom: ${wireframe.name}`, { indent: 20 });
-      doc.text(`Dimensions: ${wireframe.width}x${wireframe.height}px`, { indent: 20 });
-      doc.text(`Nombre de pages: ${pages.length}`, { indent: 20 });
-      doc.text(`Nombre d'éléments: ${elements.length}`, { indent: 20 });
-      doc.moveDown(1);
+      // Draw wireframe representation
+      const pdfPageWidth = doc.page.width - 100;
+      const pdfPageHeight = doc.page.height - 220;
+      const startX = 50;
+      const startY = doc.y;
+      
+      // Scale factor to fit wireframe in PDF
+      const wireframeWidth = wireframe.width || 1200;
+      const wireframeHeight = wireframe.height || 800;
+      const scale = Math.min(pdfPageWidth / wireframeWidth, pdfPageHeight / wireframeHeight);
+      
+      // Draw wireframe border
+      doc.rect(startX, startY, wireframeWidth * scale, wireframeHeight * scale)
+         .stroke('#cccccc');
 
+      // Draw elements for first page
       if (pages.length > 0) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Pages du wireframe:');
-        doc.moveDown(0.5);
+        const firstPage = pages[0];
+        const pageEls = elements.filter((el: any) => el.pageId === firstPage.id);
         
-        pages.forEach((page, i) => {
-          const pageEls = elements.filter((el: any) => el.pageId === page.id);
-          doc.fontSize(12).font('Helvetica-Bold').text(`Page ${i + 1}: ${page.name}`);
+        // Sort by y position for proper layering
+        pageEls.sort((a: any, b: any) => (a.y || 0) - (b.y || 0));
+        
+        pageEls.forEach((el: any) => {
+          const x = startX + (el.x || 0) * scale;
+          const y = startY + (el.y || 0) * scale;
+          const w = Math.max((el.width || 100) * scale, 20);
+          const h = Math.max((el.height || 50) * scale, 15);
           
-          if (pageEls.length > 0) {
-            doc.fontSize(10).font('Helvetica');
-            const groupedEls = pageEls.reduce((acc: any, el: any) => {
-              acc[el.type] = (acc[el.type] || 0) + 1;
-              return acc;
-            }, {});
-            
-            Object.entries(groupedEls).forEach(([type, count]) => {
-              doc.text(`  • ${type}: ${count} élément(s)`, { indent: 30 });
-            });
+          // Different colors for different element types
+          let fillColor = '#f0f0f0';
+          let strokeColor = '#999999';
+          let label = el.type;
+          
+          switch (el.type) {
+            case 'header':
+              fillColor = '#e3f2fd'; strokeColor = '#2196f3'; label = 'HEADER'; break;
+            case 'hero':
+              fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
+            case 'heading':
+              fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
+              label = el.content?.substring(0, 25) || 'H2'; break;
+            case 'text':
+              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; label = 'Texte'; break;
+            case 'image':
+              fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
+            case 'cta': case 'button':
+              fillColor = '#ede7f6'; strokeColor = '#673ab7'; 
+              label = el.label || 'CTA'; break;
+            case 'list':
+              fillColor = '#e0f7fa'; strokeColor = '#00bcd4'; label = 'Liste'; break;
+            case 'footer':
+              fillColor = '#eceff1'; strokeColor = '#607d8b'; label = 'FOOTER'; break;
+            case 'section':
+              fillColor = '#f3e5f5'; strokeColor = '#9c27b0'; 
+              label = el.label || 'Section'; break;
+            default:
+              label = el.type.toUpperCase();
           }
-          doc.moveDown(0.5);
+          
+          // Draw element box
+          doc.rect(x, y, w, h).fillAndStroke(fillColor, strokeColor);
+          
+          // Add label
+          const fontSize = Math.max(6, Math.min(8, h * 0.25));
+          doc.fontSize(fontSize).fillColor('#333333')
+             .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
+               width: w - 4, 
+               height: h,
+               align: 'center',
+               lineBreak: false
+             });
         });
       }
+      
+      // Legend
+      doc.y = startY + wireframeHeight * scale + 15;
+      doc.fontSize(9).font('Helvetica').fillColor('#666666')
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, startX, doc.y, { align: 'center' });
     }
 
     // Footer on each page
@@ -1844,43 +1895,94 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
     }
 
-    // Section 3: Wireframe
+    // Section 3: Wireframe (visual representation)
     if (wireframe) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Structure Wireframe', { underline: true });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
       doc.fillColor('#000000');
+      doc.moveDown(0.5);
+      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
-      doc.fontSize(14).font('Helvetica-Bold').text('Informations:');
-      doc.fontSize(12).font('Helvetica');
-      doc.text(`Nom: ${wireframe.name}`, { indent: 20 });
-      doc.text(`Dimensions: ${wireframe.width}x${wireframe.height}px`, { indent: 20 });
-      doc.text(`Nombre de pages: ${pages.length}`, { indent: 20 });
-      doc.text(`Nombre d'éléments: ${elements.length}`, { indent: 20 });
-      doc.moveDown(1);
+      // Draw wireframe representation
+      const pdfPageWidth = doc.page.width - 100;
+      const pdfPageHeight = doc.page.height - 220;
+      const startX = 50;
+      const startY = doc.y;
+      
+      // Scale factor to fit wireframe in PDF
+      const wireframeWidth = wireframe.width || 1200;
+      const wireframeHeight = wireframe.height || 800;
+      const scale = Math.min(pdfPageWidth / wireframeWidth, pdfPageHeight / wireframeHeight);
+      
+      // Draw wireframe border
+      doc.rect(startX, startY, wireframeWidth * scale, wireframeHeight * scale)
+         .stroke('#cccccc');
 
+      // Draw elements for first page
       if (pages.length > 0) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Pages du wireframe:');
-        doc.moveDown(0.5);
+        const firstPage = pages[0];
+        const pageEls = elements.filter((el: any) => el.pageId === firstPage.id);
         
-        pages.forEach((page, i) => {
-          const pageEls = elements.filter((el: any) => el.pageId === page.id);
-          doc.fontSize(12).font('Helvetica-Bold').text(`Page ${i + 1}: ${page.name}`);
+        // Sort by y position for proper layering
+        pageEls.sort((a: any, b: any) => (a.y || 0) - (b.y || 0));
+        
+        pageEls.forEach((el: any) => {
+          const x = startX + (el.x || 0) * scale;
+          const y = startY + (el.y || 0) * scale;
+          const w = Math.max((el.width || 100) * scale, 20);
+          const h = Math.max((el.height || 50) * scale, 15);
           
-          if (pageEls.length > 0) {
-            doc.fontSize(10).font('Helvetica');
-            const groupedEls = pageEls.reduce((acc: any, el: any) => {
-              acc[el.type] = (acc[el.type] || 0) + 1;
-              return acc;
-            }, {});
-            
-            Object.entries(groupedEls).forEach(([type, count]) => {
-              doc.text(`  • ${type}: ${count} élément(s)`, { indent: 30 });
-            });
+          // Different colors for different element types
+          let fillColor = '#f0f0f0';
+          let strokeColor = '#999999';
+          let label = el.type;
+          
+          switch (el.type) {
+            case 'header':
+              fillColor = '#e3f2fd'; strokeColor = '#2196f3'; label = 'HEADER'; break;
+            case 'hero':
+              fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
+            case 'heading':
+              fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
+              label = el.content?.substring(0, 25) || 'H2'; break;
+            case 'text':
+              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; label = 'Texte'; break;
+            case 'image':
+              fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
+            case 'cta': case 'button':
+              fillColor = '#ede7f6'; strokeColor = '#673ab7'; 
+              label = el.label || 'CTA'; break;
+            case 'list':
+              fillColor = '#e0f7fa'; strokeColor = '#00bcd4'; label = 'Liste'; break;
+            case 'footer':
+              fillColor = '#eceff1'; strokeColor = '#607d8b'; label = 'FOOTER'; break;
+            case 'section':
+              fillColor = '#f3e5f5'; strokeColor = '#9c27b0'; 
+              label = el.label || 'Section'; break;
+            default:
+              label = el.type.toUpperCase();
           }
-          doc.moveDown(0.5);
+          
+          // Draw element box
+          doc.rect(x, y, w, h).fillAndStroke(fillColor, strokeColor);
+          
+          // Add label
+          const fontSize = Math.max(6, Math.min(8, h * 0.25));
+          doc.fontSize(fontSize).fillColor('#333333')
+             .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
+               width: w - 4, 
+               height: h,
+               align: 'center',
+               lineBreak: false
+             });
         });
       }
+      
+      // Legend
+      doc.y = startY + wireframeHeight * scale + 15;
+      doc.fontSize(9).font('Helvetica').fillColor('#666666')
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, startX, doc.y, { align: 'center' });
     }
 
     // Footer on each page
