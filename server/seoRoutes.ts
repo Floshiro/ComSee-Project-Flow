@@ -3,6 +3,8 @@ import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import PDFDocument from "pdfkit";
 import { storage } from "./storage";
+import fs from "fs";
+import path from "path";
 import {
   keywords,
   articleIdeas,
@@ -2379,6 +2381,113 @@ router.post("/create-task-with-pdf", async (req, res) => {
   } catch (error) {
     console.error("Error creating task with PDF:", error);
     res.status(500).json({ error: "Erreur lors de la création de la tâche" });
+  }
+});
+
+// ========== WIREFRAME PDF EXPORT ==========
+
+router.post("/export-wireframe-pdf", async (req, res) => {
+  try {
+    const { wireframeId, wireframeName, wireframeSlices } = req.body;
+
+    if (!wireframeId || !wireframeSlices || !Array.isArray(wireframeSlices)) {
+      return res.status(400).json({ error: "wireframeId et wireframeSlices sont requis" });
+    }
+
+    // Get wireframe details
+    const [wireframe] = await db
+      .select()
+      .from(wireframes)
+      .where(eq(wireframes.id, wireframeId));
+
+    if (!wireframe) {
+      return res.status(404).json({ error: "Wireframe non trouvé" });
+    }
+
+    // Get client name if available
+    let clientName = "Non assigné";
+    if (wireframe.clientId) {
+      const [client] = await db
+        .select()
+        .from(clients)
+        .where(eq(clients.id, wireframe.clientId));
+      if (client) clientName = client.name;
+    }
+
+    // Create PDF document in landscape mode for wireframes
+    const doc = new PDFDocument({
+      size: 'A4',
+      layout: 'landscape',
+      margin: 30,
+      info: {
+        Title: `Wireframe - ${wireframeName || wireframe.name}`,
+        Author: 'ProjectFlow',
+      }
+    });
+
+    // Collect PDF chunks
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    
+    const pdfReady = new Promise<Buffer>((resolve, reject) => {
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+    });
+
+    // Add company logo header on first page
+    const logoPath = path.join(process.cwd(), 'attached_assets', 'logo.png');
+    if (fs.existsSync(logoPath)) {
+      doc.image(logoPath, 30, 20, { width: 100 });
+      doc.moveDown(2);
+    }
+
+    // Title
+    doc.fontSize(24).font('Helvetica-Bold').fillColor('#000000')
+       .text(`Wireframe: ${wireframeName || wireframe.name}`, { align: 'center' });
+    doc.moveDown(0.5);
+    
+    doc.fontSize(12).font('Helvetica').fillColor('#666666');
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    doc.moveDown(2);
+
+    // Add wireframe slices as images
+    const pageWidth = doc.page.width - 60; // Account for margins
+    const pageHeight = doc.page.height - 100; // Leave room for header
+
+    for (let i = 0; i < wireframeSlices.length; i++) {
+      if (i > 0) {
+        doc.addPage({ layout: 'landscape' });
+      }
+
+      const slice = wireframeSlices[i];
+      const base64Data = slice.replace(/^data:image\/\w+;base64,/, '');
+      const imgBuffer = Buffer.from(base64Data, 'base64');
+
+      try {
+        doc.image(imgBuffer, 30, 30, {
+          fit: [pageWidth, pageHeight],
+          align: 'center',
+          valign: 'center'
+        });
+      } catch (imgError) {
+        console.error(`Error adding slice ${i}:`, imgError);
+        doc.fontSize(12).text(`Erreur lors du chargement de la page ${i + 1}`, { align: 'center' });
+      }
+    }
+
+    doc.end();
+
+    const pdfBuffer = await pdfReady;
+
+    // Send PDF response
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="wireframe-${(wireframeName || 'export').replace(/[^a-z0-9]/gi, '-')}.pdf"`);
+    res.send(pdfBuffer);
+
+  } catch (error) {
+    console.error("Error exporting wireframe PDF:", error);
+    res.status(500).json({ error: "Erreur lors de l'export du wireframe" });
   }
 });
 

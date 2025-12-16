@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute, useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import html2canvas from "html2canvas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +20,7 @@ import {
   LayoutGrid, Menu, List, CheckSquare, 
   Link2, Circle, Minus, ArrowLeft, FileText,
   Layers, Settings, ChevronLeft, ChevronRight,
-  ToggleLeft, FormInput, Film
+  ToggleLeft, FormInput, Film, Loader2
 } from "lucide-react";
 import type { Wireframe, WireframeWithPages, WireframeElement, WireframePage } from "@shared/schema";
 
@@ -83,6 +84,7 @@ export default function WireframeBuilder() {
   const [history, setHistory] = useState<CanvasElement[][]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [wireframeName, setWireframeName] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
 
   const { data: wireframes } = useQuery<Wireframe[]>({
     queryKey: ["/api/wireframes"],
@@ -356,9 +358,80 @@ export default function WireframeBuilder() {
     updateElementMutation.mutate({ id: selectedElementId, [property]: value });
   };
 
-  const handleExport = () => {
-    if (!canvasRef.current) return;
-    toast({ title: "Export en cours...", description: "Fonctionnalité bientôt disponible" });
+  const handleExport = async () => {
+    if (!canvasRef.current || !wireframeId) return;
+    
+    setIsExporting(true);
+    toast({ title: "Export en cours...", description: "Capture du wireframe..." });
+    
+    try {
+      // Deselect any element before capture
+      setSelectedElementId(null);
+      
+      // Wait for render
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // Capture canvas with html2canvas
+      const canvas = await html2canvas(canvasRef.current, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+      });
+      
+      // Get dimensions
+      const totalHeight = canvas.height;
+      const totalWidth = canvas.width;
+      const pageHeight = Math.floor(totalHeight / 3) || totalHeight;
+      
+      // Slice into pages
+      const slices: string[] = [];
+      const numSlices = Math.ceil(totalHeight / pageHeight);
+      
+      for (let i = 0; i < numSlices; i++) {
+        const startY = i * pageHeight;
+        const sliceHeight = Math.min(pageHeight, totalHeight - startY);
+        
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = totalWidth;
+        sliceCanvas.height = sliceHeight;
+        const ctx = sliceCanvas.getContext('2d');
+        
+        if (ctx) {
+          ctx.drawImage(canvas, 0, startY, totalWidth, sliceHeight, 0, 0, totalWidth, sliceHeight);
+          slices.push(sliceCanvas.toDataURL('image/png', 0.9));
+        }
+      }
+      
+      // Send to API for PDF generation
+      const response = await apiRequest("POST", "/api/seo/export-wireframe-pdf", {
+        wireframeId,
+        wireframeName: wireframeName || wireframe?.name || "Wireframe",
+        wireframeSlices: slices,
+      });
+      
+      if (!response.ok) {
+        throw new Error("Erreur lors de la génération du PDF");
+      }
+      
+      // Get PDF blob and download
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wireframe-${wireframeName || 'export'}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast({ title: "Export réussi", description: "Le PDF a été téléchargé" });
+    } catch (error: any) {
+      console.error("Export error:", error);
+      toast({ title: "Erreur", description: error.message || "Impossible d'exporter", variant: "destructive" });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const renderElement = (element: CanvasElement) => {
@@ -520,9 +593,13 @@ export default function WireframeBuilder() {
             <Redo className="h-4 w-4" />
           </Button>
           <Separator orientation="vertical" className="h-6" />
-          <Button variant="outline" size="sm" onClick={handleExport}>
-            <Download className="h-4 w-4 mr-2" />
-            Exporter
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting}>
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            {isExporting ? "Export..." : "Exporter PDF"}
           </Button>
           <Button 
             size="sm" 
