@@ -370,27 +370,35 @@ export default function ContentWorkflow() {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExportPdf = async () => {
-    if (!selectedAuditId) return;
+    console.log("handleExportPdf called - selectedAuditId:", selectedAuditId, "generatedWireframeId:", generatedWireframeId);
+    if (!selectedAuditId) {
+      console.log("No selectedAuditId, aborting export");
+      return;
+    }
     
     setIsExporting(true);
     try {
       let wireframeImage: string | null = null;
       
       // Capture wireframe preview if available
+      console.log("wireframePreviewRef.current:", wireframePreviewRef.current);
       if (wireframePreviewRef.current && generatedWireframeId) {
         try {
+          console.log("Capturing wireframe with html2canvas...");
           const canvas = await html2canvas(wireframePreviewRef.current, {
             backgroundColor: '#ffffff',
             scale: 2, // Higher quality
             useCORS: true,
-            logging: false,
+            logging: true,
           });
           wireframeImage = canvas.toDataURL('image/jpeg', 0.85);
+          console.log("Wireframe captured, image length:", wireframeImage?.length);
         } catch (captureError) {
-          console.warn('Wireframe capture failed, using fallback rendering:', captureError);
+          console.error('Wireframe capture failed:', captureError);
         }
       }
 
+      console.log("Sending PDF export request...");
       const response = await fetch("/api/seo/export-workflow-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
