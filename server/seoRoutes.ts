@@ -1484,7 +1484,7 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     doc.pipe(res);
 
     // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Rapport SEO Complet', { align: 'center' });
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
     doc.moveDown(0.5);
     doc.fontSize(20).font('Helvetica').text(workflow.name, { align: 'center' });
     doc.moveDown(1);
@@ -1693,19 +1693,20 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
          });
     }
 
-    // Footer on each page
-    const pageCount = doc.bufferedPageRange().count;
-    for (let i = 0; i < pageCount; i++) {
+    // Footer on each page - use flushPages to prevent empty pages
+    const range = doc.bufferedPageRange();
+    for (let i = 0; i < range.count; i++) {
       doc.switchToPage(i);
       doc.fontSize(9).font('Helvetica').fillColor('#666666');
       doc.text(
-        `Page ${i + 1} / ${pageCount} - Généré par ProjectFlow SEO`,
+        `Page ${i + 1} / ${range.count} - Généré par ProjectFlow SEO`,
         50,
         doc.page.height - 50,
-        { align: 'center' }
+        { width: doc.page.width - 100, align: 'center', lineBreak: false }
       );
     }
 
+    doc.flushPages();
     doc.end();
   } catch (error) {
     console.error("Error generating PDF:", error);
@@ -1793,7 +1794,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.pipe(res);
 
     // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Rapport SEO Complet', { align: 'center' });
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
     doc.moveDown(0.5);
     doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
     doc.moveDown(1);
@@ -2003,19 +2004,20 @@ router.post("/export-workflow-pdf", async (req, res) => {
          });
     }
 
-    // Footer on each page
-    const pageCount = doc.bufferedPageRange().count;
-    for (let i = 0; i < pageCount; i++) {
+    // Footer on each page - use flushPages to prevent empty pages
+    const range = doc.bufferedPageRange();
+    for (let i = 0; i < range.count; i++) {
       doc.switchToPage(i);
       doc.fontSize(9).font('Helvetica').fillColor('#666666');
       doc.text(
-        `Page ${i + 1} / ${pageCount} - Généré par ProjectFlow SEO`,
+        `Page ${i + 1} / ${range.count} - Généré par ProjectFlow SEO`,
         50,
         doc.page.height - 50,
-        { align: 'center' }
+        { width: doc.page.width - 100, align: 'center', lineBreak: false }
       );
     }
 
+    doc.flushPages();
     doc.end();
   } catch (error) {
     console.error("Error generating PDF:", error);
