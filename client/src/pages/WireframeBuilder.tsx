@@ -369,14 +369,34 @@ export default function WireframeBuilder() {
       setSelectedElementId(null);
       
       // Wait for render
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      // Temporarily remove truncate and overflow styles for better capture
+      const elementsToFix = canvasRef.current.querySelectorAll('.truncate');
+      elementsToFix.forEach(el => {
+        (el as HTMLElement).style.overflow = 'visible';
+        (el as HTMLElement).style.textOverflow = 'clip';
+        (el as HTMLElement).style.whiteSpace = 'normal';
+      });
+      
+      // Wait for style changes
       await new Promise(resolve => setTimeout(resolve, 100));
       
-      // Capture canvas with html2canvas
+      // Capture canvas with html2canvas - higher quality settings
       const canvas = await html2canvas(canvasRef.current, {
         backgroundColor: '#ffffff',
-        scale: 2,
+        scale: 3,
         useCORS: true,
         logging: false,
+        allowTaint: true,
+        removeContainer: false,
+      });
+      
+      // Restore truncate styles
+      elementsToFix.forEach(el => {
+        (el as HTMLElement).style.overflow = '';
+        (el as HTMLElement).style.textOverflow = '';
+        (el as HTMLElement).style.whiteSpace = '';
       });
       
       // Get dimensions
