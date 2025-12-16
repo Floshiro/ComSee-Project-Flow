@@ -1603,16 +1603,16 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
-      // Draw wireframe representation
-      const pdfPageWidth = doc.page.width - 100;
-      const pdfPageHeight = doc.page.height - 220;
-      const startX = 50;
+      // Draw wireframe representation - FULL WIDTH
+      const pdfPageWidth = doc.page.width - 40;
+      const pdfPageHeight = doc.page.height - 180;
+      const startX = 20;
       const startY = doc.y;
       
-      // Scale factor to fit wireframe in PDF
+      // Scale factor to fit wireframe in PDF (full width)
       const wireframeWidth = wireframe.width || 1200;
       const wireframeHeight = wireframe.height || 800;
-      const scale = Math.min(pdfPageWidth / wireframeWidth, pdfPageHeight / wireframeHeight);
+      const scale = pdfPageWidth / wireframeWidth;
       
       // Draw wireframe border
       doc.rect(startX, startY, wireframeWidth * scale, wireframeHeight * scale)
@@ -1679,9 +1679,12 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       }
       
       // Legend
-      doc.y = startY + wireframeHeight * scale + 15;
+      doc.y = startY + wireframeHeight * scale + 10;
       doc.fontSize(9).font('Helvetica').fillColor('#666666')
-         .text(`${pages.length} page(s) - ${elements.length} éléments`, startX, doc.y, { align: 'center' });
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, 20, doc.y, { 
+           width: doc.page.width - 40, 
+           align: 'center' 
+         });
     }
 
     // Footer on each page
@@ -1904,16 +1907,16 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
-      // Draw wireframe representation
-      const pdfPageWidth = doc.page.width - 100;
-      const pdfPageHeight = doc.page.height - 220;
-      const startX = 50;
+      // Draw wireframe representation - FULL WIDTH
+      const pdfPageWidth = doc.page.width - 40;
+      const pdfPageHeight = doc.page.height - 180;
+      const startX = 20;
       const startY = doc.y;
       
-      // Scale factor to fit wireframe in PDF
+      // Scale factor to fit wireframe in PDF (full width)
       const wireframeWidth = wireframe.width || 1200;
       const wireframeHeight = wireframe.height || 800;
-      const scale = Math.min(pdfPageWidth / wireframeWidth, pdfPageHeight / wireframeHeight);
+      const scale = pdfPageWidth / wireframeWidth;
       
       // Draw wireframe border
       doc.rect(startX, startY, wireframeWidth * scale, wireframeHeight * scale)
@@ -1980,9 +1983,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
       
       // Legend
-      doc.y = startY + wireframeHeight * scale + 15;
+      doc.y = startY + wireframeHeight * scale + 10;
       doc.fontSize(9).font('Helvetica').fillColor('#666666')
-         .text(`${pages.length} page(s) - ${elements.length} éléments`, startX, doc.y, { align: 'center' });
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, 20, doc.y, { 
+           width: doc.page.width - 40, 
+           align: 'center' 
+         });
     }
 
     // Footer on each page
