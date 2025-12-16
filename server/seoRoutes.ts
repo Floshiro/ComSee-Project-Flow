@@ -1494,16 +1494,15 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     doc.text(`Mot-clé: ${audit?.keyword || 'N/A'}`, { align: 'center' });
     doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
     
-    doc.moveDown(3);
+    doc.moveDown(1.5);
 
-    // Section 1: Recommandations SEO
-    doc.addPage();
-    doc.fontSize(22).font('Helvetica-Bold').fillColor('#2563eb').text('1. Recommandations SEO', { underline: true });
+    // Section 1: Recommandations SEO (sur la première page)
+    doc.fontSize(18).font('Helvetica-Bold').fillColor('#2563eb').text('Recommandations SEO', { underline: true });
     doc.fillColor('#000000');
-    doc.moveDown(1);
+    doc.moveDown(0.5);
 
     if (recommendations.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string, i: number) => {
@@ -1804,16 +1803,15 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
     doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
     
-    doc.moveDown(3);
+    doc.moveDown(1.5);
 
-    // Section 1: Recommandations SEO
-    doc.addPage();
-    doc.fontSize(22).font('Helvetica-Bold').fillColor('#2563eb').text('1. Recommandations SEO', { underline: true });
+    // Section 1: Recommandations SEO (sur la première page)
+    doc.fontSize(18).font('Helvetica-Bold').fillColor('#2563eb').text('Recommandations SEO', { underline: true });
     doc.fillColor('#000000');
-    doc.moveDown(1);
+    doc.moveDown(0.5);
 
     if (recommendations.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string) => {
