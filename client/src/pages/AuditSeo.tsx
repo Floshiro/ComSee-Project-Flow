@@ -619,53 +619,9 @@ export default function AuditSeo() {
                 </CardContent>
               </Card>
 
-              {insights && (
+              {insights?.pageConstructionRecommendations && (
                 <Accordion type="multiple" className="space-y-2">
-                  <AccordionItem value="insights" className="border rounded-lg px-4">
-                    <AccordionTrigger className="hover:no-underline">
-                      <div className="flex items-center gap-2 text-base font-semibold">
-                        <BarChart3 className="h-5 w-5" />
-                        Insights pour "{selectedAudit.keyword}"
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="space-y-4 pt-2">
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="p-3 bg-muted rounded-lg text-center">
-                          <p className="text-2xl font-bold">{insights.averageWordCount || 0}</p>
-                          <p className="text-xs text-muted-foreground">Mots en moyenne</p>
-                        </div>
-                        <div className="p-3 bg-muted rounded-lg text-center">
-                          <p className="text-2xl font-bold">{insights.averageH2Count || 0}</p>
-                          <p className="text-xs text-muted-foreground">H2 en moyenne</p>
-                        </div>
-                        <div className="p-3 bg-muted rounded-lg text-center">
-                          <p className="text-2xl font-bold">{selectedAudit.totalResults}</p>
-                          <p className="text-xs text-muted-foreground">Pages analysées</p>
-                        </div>
-                        <div className="p-3 bg-muted rounded-lg text-center">
-                          <p className="text-2xl font-bold">{insights.dominantContentTypes?.[0]?.type || "-"}</p>
-                          <p className="text-xs text-muted-foreground">Type dominant</p>
-                        </div>
-                      </div>
-
-                      {insights.recommendations && insights.recommendations.length > 0 && (
-                        <div>
-                          <p className="text-sm font-medium mb-2">Recommandations:</p>
-                          <ul className="space-y-1">
-                            {insights.recommendations.map((rec, i) => (
-                              <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                                <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                                {rec}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </AccordionContent>
-                  </AccordionItem>
-
-                  {insights?.pageConstructionRecommendations && (
-                    <AccordionItem value="page-construction" className="border border-blue-200 dark:border-blue-800 rounded-lg px-4">
+                  <AccordionItem value="page-construction" className="border border-blue-200 dark:border-blue-800 rounded-lg px-4">
                       <AccordionTrigger className="hover:no-underline">
                         <div className="flex flex-col items-start gap-1">
                           <div className="flex items-center gap-2 text-base font-semibold">
@@ -790,7 +746,6 @@ export default function AuditSeo() {
                         </div>
                       </AccordionContent>
                     </AccordionItem>
-                  )}
                 </Accordion>
               )}
 
