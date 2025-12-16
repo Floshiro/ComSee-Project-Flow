@@ -1603,19 +1603,26 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
-      // Draw wireframe representation - FULL WIDTH
-      const pdfPageWidth = doc.page.width - 40;
-      const pdfPageHeight = doc.page.height - 180;
-      const startX = 20;
-      const startY = doc.y;
+      // Draw wireframe representation - CENTERED, FIT ON ONE PAGE
+      const margin = 30;
+      const pdfPageWidth = doc.page.width - (margin * 2);
+      const availableHeight = doc.page.height - doc.y - 80;
       
-      // Scale factor to fit wireframe in PDF (full width)
+      // Scale factor to fit wireframe in PDF (fit both width and height)
       const wireframeWidth = wireframe.width || 1200;
       const wireframeHeight = wireframe.height || 800;
-      const scale = pdfPageWidth / wireframeWidth;
+      const scaleX = pdfPageWidth / wireframeWidth;
+      const scaleY = availableHeight / wireframeHeight;
+      const scale = Math.min(scaleX, scaleY);
+      
+      // Calculate centered position
+      const scaledWidth = wireframeWidth * scale;
+      const scaledHeight = wireframeHeight * scale;
+      const startX = (doc.page.width - scaledWidth) / 2;
+      const startY = doc.y;
       
       // Draw wireframe border
-      doc.rect(startX, startY, wireframeWidth * scale, wireframeHeight * scale)
+      doc.rect(startX, startY, scaledWidth, scaledHeight)
          .stroke('#cccccc');
 
       // Draw elements for first page
@@ -1679,10 +1686,10 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       }
       
       // Legend
-      doc.y = startY + wireframeHeight * scale + 10;
+      doc.y = startY + scaledHeight + 10;
       doc.fontSize(9).font('Helvetica').fillColor('#666666')
-         .text(`${pages.length} page(s) - ${elements.length} éléments`, 20, doc.y, { 
-           width: doc.page.width - 40, 
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
+           width: doc.page.width, 
            align: 'center' 
          });
     }
@@ -1907,19 +1914,26 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
-      // Draw wireframe representation - FULL WIDTH
-      const pdfPageWidth = doc.page.width - 40;
-      const pdfPageHeight = doc.page.height - 180;
-      const startX = 20;
-      const startY = doc.y;
+      // Draw wireframe representation - CENTERED, FIT ON ONE PAGE
+      const margin = 30;
+      const pdfPageWidth = doc.page.width - (margin * 2);
+      const availableHeight = doc.page.height - doc.y - 80;
       
-      // Scale factor to fit wireframe in PDF (full width)
+      // Scale factor to fit wireframe in PDF (fit both width and height)
       const wireframeWidth = wireframe.width || 1200;
       const wireframeHeight = wireframe.height || 800;
-      const scale = pdfPageWidth / wireframeWidth;
+      const scaleX = pdfPageWidth / wireframeWidth;
+      const scaleY = availableHeight / wireframeHeight;
+      const scale = Math.min(scaleX, scaleY);
+      
+      // Calculate centered position
+      const scaledWidth = wireframeWidth * scale;
+      const scaledHeight = wireframeHeight * scale;
+      const startX = (doc.page.width - scaledWidth) / 2;
+      const startY = doc.y;
       
       // Draw wireframe border
-      doc.rect(startX, startY, wireframeWidth * scale, wireframeHeight * scale)
+      doc.rect(startX, startY, scaledWidth, scaledHeight)
          .stroke('#cccccc');
 
       // Draw elements for first page
@@ -1983,10 +1997,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
       
       // Legend
-      doc.y = startY + wireframeHeight * scale + 10;
+      doc.y = startY + scaledHeight + 10;
       doc.fontSize(9).font('Helvetica').fillColor('#666666')
-         .text(`${pages.length} page(s) - ${elements.length} éléments`, 20, doc.y, { 
-           width: doc.page.width - 40, 
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
+           width: doc.page.width, 
            align: 'center' 
          });
     }
