@@ -7,7 +7,7 @@ import {
   Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
   Save, Eye, Wand2, Download, Square, Type, Image as ImageIcon,
   LayoutGrid, Menu, ListIcon, CheckSquare, Link2, Circle,
-  Minus, FormInput, Film, Plus, RefreshCw
+  Minus, FormInput, Film, Plus, RefreshCw, Settings
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1395,6 +1395,18 @@ export default function ContentWorkflow() {
           )}
           {currentStep === 3 && generatedWireframeId && (
             <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowAcfMapping(true);
+                  document.querySelector('[data-testid="button-toggle-acf-mapping"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }}
+                data-testid="button-map-acf-bottom"
+                className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:from-purple-600 hover:to-indigo-700 border-0"
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Mapper champs ACF
+              </Button>
               <Button
                 variant="outline"
                 onClick={handleExportPdf}
