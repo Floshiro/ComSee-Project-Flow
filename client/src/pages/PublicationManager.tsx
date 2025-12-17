@@ -653,9 +653,13 @@ export default function PublicationManager() {
                     <th className="text-left py-3 px-2 font-medium">Client</th>
                     <th className="text-left py-3 px-2 font-medium">Canal</th>
                     <th className="text-left py-3 px-2 font-medium">Statut</th>
-                    <th className="text-left py-3 px-2 font-medium">Volumes</th>
+                    <th className="text-center py-3 px-2 font-medium">Nb</th>
+                    <th className="text-center py-3 px-2 font-medium">Boost</th>
+                    <th className="text-center py-3 px-1 font-medium">I</th>
+                    <th className="text-center py-3 px-1 font-medium">F</th>
+                    <th className="text-center py-3 px-1 font-medium">G</th>
+                    <th className="text-center py-3 px-1 font-medium">L</th>
                     <th className="text-left py-3 px-2 font-medium">Échéance</th>
-                    <th className="text-left py-3 px-2 font-medium">Bloqué</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
                     <th className="text-right py-3 px-2 font-medium">Actions</th>
                   </tr>
@@ -682,14 +686,23 @@ export default function PublicationManager() {
                           {getStatusBadge(pub.statut)}
                         </button>
                       </td>
-                      <td className="py-3 px-2">
-                        <div className="flex gap-1 text-xs">
-                          <span title="Prévu">{pub.volumePrevu}</span>
-                          <span>/</span>
-                          <span title="Validé" className="text-blue-600">{pub.volumeValide}</span>
-                          <span>/</span>
-                          <span title="Publié" className="text-green-600">{pub.volumePublie}</span>
-                        </div>
+                      <td className="py-3 px-2 text-center">
+                        <span className="font-medium">{pub.nb || 0}</span>
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        <span className="font-medium">{pub.boost || 0}</span>
+                      </td>
+                      <td className="py-3 px-1 text-center">
+                        {pub.checkI && <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />}
+                      </td>
+                      <td className="py-3 px-1 text-center">
+                        {pub.checkF && <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />}
+                      </td>
+                      <td className="py-3 px-1 text-center">
+                        {pub.checkG && <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />}
+                      </td>
+                      <td className="py-3 px-1 text-center">
+                        {pub.checkL && <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />}
                       </td>
                       <td className="py-3 px-2">
                         {pub.dateEcheance ? (
@@ -699,9 +712,6 @@ export default function PublicationManager() {
                         ) : (
                           <span className="text-muted-foreground">-</span>
                         )}
-                      </td>
-                      <td className="py-3 px-2">
-                        {getBlockerBadge(pub.bloquePar)}
                       </td>
                       <td className="py-3 px-2">
                         {pub.retard && (
