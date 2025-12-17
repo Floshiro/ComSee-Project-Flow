@@ -201,6 +201,7 @@ export default function ContentWorkflow() {
   
   // ACF Generator states
   const [acfMappings, setAcfMappings] = useState<Record<string, { label?: string; name?: string; type?: string }>>({});
+  const [excludedElements, setExcludedElements] = useState<Set<string>>(new Set());
   const [showAcfMapping, setShowAcfMapping] = useState(false);
   const acfMappingSectionRef = useRef<HTMLDivElement>(null);
 
@@ -241,7 +242,7 @@ export default function ContentWorkflow() {
 
   // Export ACF JSON file
   const handleExportAcfJson = () => {
-    const elements = getFilteredWireframeElements();
+    const elements = getAcfExportElements();
     const fields: any[] = [];
     
     elements.forEach((el: any, index: number) => {
@@ -332,11 +333,19 @@ export default function ContentWorkflow() {
     });
   };
 
-  // Get wireframe elements filtered (exclude header, section, footer)
+  // Get wireframe elements filtered (exclude header, section, footer and user-excluded elements)
   const getFilteredWireframeElements = () => {
     const elements = generatedWireframe?.pages?.[0]?.elements || [];
     const excludedTypes = ['header', 'section', 'footer'];
     return elements.filter((el: any) => !excludedTypes.includes(el.type));
+  };
+  
+  // Get elements for ACF export (excluding user-removed elements)
+  const getAcfExportElements = () => {
+    return getFilteredWireframeElements().filter((el: any, index: number) => {
+      const elementId = el.id || `el_${index}`;
+      return !excludedElements.has(elementId);
+    });
   };
 
   // Get display label for wireframe element type
@@ -1383,8 +1392,40 @@ export default function ContentWorkflow() {
                             <div className="space-y-3">
                               {getFilteredWireframeElements().map((el: any, index: number) => {
                                 const elementId = el.id || `el_${index}`;
+                                const isExcluded = excludedElements.has(elementId);
                                 const mapping = acfMappings[elementId] || {};
                                 const suggestedType = getDefaultAcfType(el.type);
+                                
+                                if (isExcluded) {
+                                  return (
+                                    <div key={elementId} className="bg-muted/30 p-3 rounded border border-dashed opacity-60 flex items-center justify-between">
+                                      <div className="flex items-center gap-2">
+                                        <Badge variant="outline" className="text-xs">
+                                          {getElementLabel(el.type)}
+                                        </Badge>
+                                        <span className="text-sm text-muted-foreground line-through">
+                                          {el.label || el.content?.substring(0, 30) || `Élément ${index + 1}`}
+                                        </span>
+                                        <Badge variant="destructive" className="text-xs">Exclu</Badge>
+                                      </div>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          setExcludedElements(prev => {
+                                            const newSet = new Set(prev);
+                                            newSet.delete(elementId);
+                                            return newSet;
+                                          });
+                                        }}
+                                        data-testid={`acf-restore-${elementId}`}
+                                      >
+                                        <RefreshCw className="h-4 w-4 mr-1" />
+                                        Restaurer
+                                      </Button>
+                                    </div>
+                                  );
+                                }
                                 
                                 return (
                                   <div key={elementId} className="bg-background p-4 rounded border space-y-3">
@@ -1397,9 +1438,22 @@ export default function ContentWorkflow() {
                                           {el.label || el.content?.substring(0, 30) || `Élément ${index + 1}`}
                                         </span>
                                       </div>
-                                      <Badge variant="secondary" className="text-xs">
-                                        #{index + 1}
-                                      </Badge>
+                                      <div className="flex items-center gap-2">
+                                        <Badge variant="secondary" className="text-xs">
+                                          #{index + 1}
+                                        </Badge>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                          onClick={() => {
+                                            setExcludedElements(prev => new Set(Array.from(prev).concat(elementId)));
+                                          }}
+                                          data-testid={`acf-delete-${elementId}`}
+                                        >
+                                          <Minus className="h-4 w-4" />
+                                        </Button>
+                                      </div>
                                     </div>
                                     
                                     <div className="grid grid-cols-3 gap-3">
@@ -1471,7 +1525,10 @@ export default function ContentWorkflow() {
                             
                             <div className="flex items-center justify-between pt-4 border-t">
                               <p className="text-sm text-muted-foreground">
-                                {getFilteredWireframeElements().length} élément(s) à exporter
+                                {getAcfExportElements().length} élément(s) à exporter
+                                {excludedElements.size > 0 && (
+                                  <span className="text-destructive ml-2">({excludedElements.size} exclu{excludedElements.size > 1 ? 's' : ''})</span>
+                                )}
                               </p>
                               <Button
                                 onClick={handleExportAcfJson}
