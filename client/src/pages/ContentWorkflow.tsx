@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWorkflowType, Task } from "@shared/schema";
@@ -1355,12 +1356,27 @@ export default function ContentWorkflow() {
                       </div>
                     )}
 
-                    {/* Wireframe Preview for PDF capture */}
+                    {/* Wireframe Preview for PDF capture - in accordion */}
                     {generatedWireframe?.pages?.[0]?.elements && (
-                      <WireframePreview 
-                        wireframe={generatedWireframe} 
-                        previewRef={wireframePreviewRef} 
-                      />
+                      <Accordion type="single" collapsible className="mt-4">
+                        <AccordionItem value="wireframe-preview" className="border rounded-lg">
+                          <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                            <div className="flex items-center gap-2">
+                              <Eye className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium">Aperçu du Wireframe</span>
+                              <Badge variant="outline" className="ml-2 text-xs">
+                                {generatedWireframe.pages[0].elements.length} éléments
+                              </Badge>
+                            </div>
+                          </AccordionTrigger>
+                          <AccordionContent className="px-4 pb-4">
+                            <WireframePreview 
+                              wireframe={generatedWireframe} 
+                              previewRef={wireframePreviewRef} 
+                            />
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
                     )}
 
                     {/* ACF Generator Section - Generate ACF JSON from wireframe */}
