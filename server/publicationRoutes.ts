@@ -199,14 +199,6 @@ router.patch("/:id/status", async (req, res) => {
       return res.status(404).json({ message: "Publication non trouvée" });
     }
     
-    // Validate transition
-    if (!isValidTransition(existing.statut, newStatus)) {
-      return res.status(400).json({ 
-        message: `Transition invalide: ${existing.statut} → ${newStatus}`,
-        allowedTransitions: PUBLICATION_STATUS_TRANSITIONS[existing.statut] || []
-      });
-    }
-    
     // Build new history entry
     const currentHistory = (existing.historiqueStatuts as PublicationStatusHistory[]) || [];
     const newHistoryEntry: PublicationStatusHistory = {
