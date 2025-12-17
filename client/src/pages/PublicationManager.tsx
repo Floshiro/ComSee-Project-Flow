@@ -374,7 +374,7 @@ export default function PublicationManager() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Mois</Label>
                     <Select value={formData.periodMonth.toString()} onValueChange={(v) => setFormData({ ...formData, periodMonth: parseInt(v) })}>
@@ -397,19 +397,6 @@ export default function PublicationManager() {
                       <SelectContent>
                         {years.map(y => (
                           <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Canal</Label>
-                    <Select value={formData.canal} onValueChange={(v) => setFormData({ ...formData, canal: v })}>
-                      <SelectTrigger data-testid="select-canal">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PUBLICATION_CHANNELS.map(c => (
-                          <SelectItem key={c} value={c}>{c}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -715,7 +702,6 @@ export default function PublicationManager() {
                   <tr className="border-b">
                     <th className="text-left py-3 px-2 font-medium">Période</th>
                     <th className="text-left py-3 px-2 font-medium">Client</th>
-                    <th className="text-left py-3 px-2 font-medium">Canal</th>
                     <th className="text-left py-3 px-2 font-medium">Statut</th>
                     <th className="text-center py-3 px-2 font-medium">Nb</th>
                     <th className="text-center py-3 px-2 font-medium">Boost</th>
@@ -741,9 +727,6 @@ export default function PublicationManager() {
                           <Building2 className="h-4 w-4 text-muted-foreground" />
                           <span>{pub.client?.name || `Client #${pub.clientId}`}</span>
                         </div>
-                      </td>
-                      <td className="py-3 px-2">
-                        <Badge variant="outline">{pub.canal}</Badge>
                       </td>
                       <td className="py-3 px-2">
                         <button onClick={() => handleStatusChange(pub)} className="hover:opacity-80">
@@ -909,7 +892,7 @@ export default function PublicationManager() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Mois</Label>
                 <Select value={formData.periodMonth.toString()} onValueChange={(v) => setFormData({ ...formData, periodMonth: parseInt(v) })}>
@@ -932,19 +915,6 @@ export default function PublicationManager() {
                   <SelectContent>
                     {[2024, 2025, 2026, 2027].map(y => (
                       <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Canal</Label>
-                <Select value={formData.canal} onValueChange={(v) => setFormData({ ...formData, canal: v })}>
-                  <SelectTrigger data-testid="edit-select-canal">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PUBLICATION_CHANNELS.map(c => (
-                      <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
