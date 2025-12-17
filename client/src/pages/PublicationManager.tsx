@@ -360,7 +360,7 @@ export default function PublicationManager() {
                   </div>
                 </div>
                 <div>
-                  <Label>Responsable agence</Label>
+                  <Label>Assignée à</Label>
                   <Select value={formData.responsableAgenceId} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v })}>
                     <SelectTrigger data-testid="select-responsable">
                       <SelectValue placeholder="Sélectionner" />
