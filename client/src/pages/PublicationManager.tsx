@@ -757,7 +757,7 @@ export default function PublicationManager() {
                   <SelectValue placeholder="Sélectionner le nouveau statut" />
                 </SelectTrigger>
                 <SelectContent>
-                  {selectedPublication && PUBLICATION_STATUS_TRANSITIONS[selectedPublication.statut]?.map(s => (
+                  {PUBLICATION_STATUSES.filter(s => s !== selectedPublication?.statut).map(s => (
                     <SelectItem key={s} value={s}>{PUBLICATION_STATUS_LABELS[s]}</SelectItem>
                   ))}
                 </SelectContent>
