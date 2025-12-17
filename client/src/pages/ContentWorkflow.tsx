@@ -198,6 +198,68 @@ export default function ContentWorkflow() {
 
   // Get client ID for ACF mapping navigation
   const clientId = selectedAudit?.clientId;
+  
+  // ACF Mapping states
+  const [acfMappings, setAcfMappings] = useState<Record<string, string>>({});
+  const [showAcfMapping, setShowAcfMapping] = useState(false);
+  const acfMappingSectionRef = useRef<HTMLDivElement>(null);
+
+  // Fetch ACF configuration for the client
+  const { data: acfConfig } = useQuery<{ fields: any }>({
+    queryKey: [`/api/seo/acf-config/${clientId}`],
+    enabled: !!clientId,
+  });
+
+  // Extract ACF fields from config
+  const acfFields: Array<{ key: string; label: string; name: string; type: string }> = [];
+  if (acfConfig?.fields) {
+    const fieldsArray = Array.isArray(acfConfig.fields) ? acfConfig.fields : [acfConfig.fields];
+    fieldsArray.forEach((group: any) => {
+      if (group.fields && Array.isArray(group.fields)) {
+        group.fields.forEach((field: any) => {
+          if (field.type !== 'tab') {
+            acfFields.push({ 
+              key: field.key, 
+              label: field.label,
+              name: field.name,
+              type: field.type,
+            });
+          }
+        });
+      }
+    });
+  }
+
+  // Get wireframe elements filtered (exclude header, section, footer)
+  const getFilteredWireframeElements = () => {
+    const elements = generatedWireframe?.pages?.[0]?.elements || [];
+    const excludedTypes = ['header', 'section', 'footer'];
+    return elements.filter((el: any) => !excludedTypes.includes(el.type));
+  };
+
+  // Get display label for wireframe element type
+  const getElementLabel = (type: string) => {
+    const labels: Record<string, string> = {
+      heading: 'Titre',
+      card: 'Carte',
+      paragraph: 'Paragraphe',
+      list: 'Liste',
+      button: 'Bouton',
+      link: 'Lien',
+      image: 'Image',
+      icon: 'Icône',
+      video: 'Vidéo',
+      sidebar: 'Barre latérale',
+      menu: 'Menu',
+      breadcrumb: 'Fil d\'Ariane',
+      tabs: 'Onglets',
+      input: 'Champ de saisie',
+      select: 'Menu déroulant',
+      checkbox: 'Case à cocher',
+      textarea: 'Zone de texte',
+    };
+    return labels[type] || type;
+  };
 
   // Fetch tasks for update mode
   const { data: allTasks } = useQuery<Task[]>({
@@ -1190,6 +1252,101 @@ export default function ContentWorkflow() {
                       />
                     )}
 
+                    {/* ACF Wireframe Mapping Section */}
+                    {generatedWireframe?.pages?.[0]?.elements && (
+                      <div ref={acfMappingSectionRef} className="mt-6 pt-6 border-t">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-2">
+                            <Settings className="h-5 w-5 text-purple-600" />
+                            <Label className="text-base font-semibold">Mapping Wireframe → ACF</Label>
+                          </div>
+                          <Button
+                            variant={showAcfMapping ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setShowAcfMapping(!showAcfMapping)}
+                            data-testid="button-toggle-acf-mapping"
+                          >
+                            {showAcfMapping ? "Masquer" : "Configurer le mapping"}
+                          </Button>
+                        </div>
+                        
+                        {showAcfMapping && (
+                          <div className="space-y-3 bg-muted/50 p-4 rounded-lg border">
+                            {!clientId ? (
+                              <div className="text-center py-6">
+                                <FileText className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                                <p className="text-sm text-muted-foreground">
+                                  Sélectionnez un audit associé à un client pour configurer le mapping ACF
+                                </p>
+                              </div>
+                            ) : acfFields.length === 0 ? (
+                              <div className="text-center py-6">
+                                <FileText className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                                <p className="text-sm text-muted-foreground mb-2">
+                                  Aucune configuration ACF trouvée pour ce client.
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  Importez d'abord un fichier JSON ACF dans l'onglet WordPress de la page SEO Content.
+                                </p>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg mb-4">
+                                  <p className="text-xs text-blue-800 dark:text-blue-200">
+                                    Associez chaque élément du wireframe à un champ ACF WordPress. Ces mappings seront utilisés lors de la publication.
+                                  </p>
+                                </div>
+                                {getFilteredWireframeElements().map((el: any, index: number) => (
+                                  <div key={el.id || index} className="flex items-center gap-3 bg-background p-3 rounded border">
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <Badge variant="outline" className="text-xs shrink-0">
+                                          {getElementLabel(el.type)}
+                                        </Badge>
+                                        <span className="text-sm font-medium truncate">
+                                          {el.label || el.content?.substring(0, 30) || el.type}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <ArrowRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                                    <Select
+                                      value={acfMappings[`${el.id}`] || ""}
+                                      onValueChange={(value) => {
+                                        setAcfMappings(prev => ({
+                                          ...prev,
+                                          [`${el.id}`]: value
+                                        }));
+                                      }}
+                                    >
+                                      <SelectTrigger className="w-[200px]" data-testid={`acf-mapping-${el.id}`}>
+                                        <SelectValue placeholder="Champ ACF..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="__none__">Aucun</SelectItem>
+                                        {acfFields.map((field) => (
+                                          <SelectItem key={field.key} value={field.name}>
+                                            {field.label} ({field.type})
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                ))}
+                                
+                                {Object.keys(acfMappings).filter(k => acfMappings[k] && acfMappings[k] !== '__none__').length > 0 && (
+                                  <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded border border-green-200 dark:border-green-800">
+                                    <p className="text-sm text-green-700 dark:text-green-300 flex items-center gap-2">
+                                      <Check className="h-4 w-4" />
+                                      {Object.keys(acfMappings).filter(k => acfMappings[k] && acfMappings[k] !== '__none__').length} mapping(s) configuré(s)
+                                    </p>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>
@@ -1259,15 +1416,10 @@ export default function ContentWorkflow() {
               <Button
                 variant="outline"
                 onClick={() => {
-                  if (clientId) {
-                    navigate(`/seo-content?clientId=${clientId}&tab=wordpress`);
-                  } else {
-                    toast({
-                      title: "Client non trouvé",
-                      description: "Sélectionnez un audit associé à un client pour configurer le mapping ACF",
-                      variant: "destructive"
-                    });
-                  }
+                  setShowAcfMapping(true);
+                  setTimeout(() => {
+                    acfMappingSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }, 100);
                 }}
                 data-testid="button-map-acf-bottom"
                 className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:from-purple-600 hover:to-indigo-700 border-0"
