@@ -84,9 +84,9 @@ export default function PublicationManager() {
     queryKey: ["/api/clients"]
   });
 
-  // Fetch users for assignment
+  // Fetch users for assignment (team members)
   const { data: users = [] } = useQuery<User[]>({
-    queryKey: ["/api/users"]
+    queryKey: ["/api/team/users"]
   });
 
   // Fetch projects
