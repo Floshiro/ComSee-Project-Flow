@@ -879,12 +879,12 @@ export default function PublicationManager() {
               </div>
               <div>
                 <Label>Projet (optionnel)</Label>
-                <Select value={formData.projectId} onValueChange={(v) => setFormData({ ...formData, projectId: v })}>
+                <Select value={formData.projectId || "none"} onValueChange={(v) => setFormData({ ...formData, projectId: v === "none" ? "" : v })}>
                   <SelectTrigger data-testid="edit-select-project">
                     <SelectValue placeholder="Sélectionner un projet" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Aucun</SelectItem>
+                    <SelectItem value="none">Aucun</SelectItem>
                     {projects.filter(p => !formData.clientId || p.clientId === parseInt(formData.clientId)).map(p => (
                       <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
                     ))}
@@ -943,12 +943,12 @@ export default function PublicationManager() {
             </div>
             <div>
               <Label>Assignée à</Label>
-              <Select value={formData.responsableAgenceId} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v })}>
+              <Select value={formData.responsableAgenceId || "none"} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v === "none" ? "" : v })}>
                 <SelectTrigger data-testid="edit-select-responsable">
                   <SelectValue placeholder="Sélectionner" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Aucun</SelectItem>
+                  <SelectItem value="none">Aucun</SelectItem>
                   {users.filter(u => u.role !== "client").map(u => (
                     <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
                   ))}
