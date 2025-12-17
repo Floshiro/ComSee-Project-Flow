@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -71,7 +72,13 @@ export default function PublicationManager() {
     volumePrevu: 1,
     dateEcheance: "",
     responsableAgenceId: "",
-    notes: ""
+    notes: "",
+    nb: 0,
+    boost: 0,
+    checkI: false,
+    checkF: false,
+    checkG: false,
+    checkL: false
   });
 
   // Fetch publications
@@ -175,7 +182,13 @@ export default function PublicationManager() {
       volumePrevu: 1,
       dateEcheance: "",
       responsableAgenceId: "",
-      notes: ""
+      notes: "",
+      nb: 0,
+      boost: 0,
+      checkI: false,
+      checkF: false,
+      checkG: false,
+      checkL: false
     });
   };
 
@@ -371,6 +384,66 @@ export default function PublicationManager() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Nb</Label>
+                    <Input 
+                      type="number" 
+                      min={0}
+                      value={formData.nb}
+                      onChange={(e) => setFormData({ ...formData, nb: parseInt(e.target.value) || 0 })}
+                      data-testid="input-nb"
+                    />
+                  </div>
+                  <div>
+                    <Label>Boost</Label>
+                    <Input 
+                      type="number" 
+                      min={0}
+                      value={formData.boost}
+                      onChange={(e) => setFormData({ ...formData, boost: parseInt(e.target.value) || 0 })}
+                      data-testid="input-boost"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <Checkbox 
+                      id="checkI" 
+                      checked={formData.checkI} 
+                      onCheckedChange={(checked) => setFormData({ ...formData, checkI: checked === true })}
+                      data-testid="checkbox-i"
+                    />
+                    <Label htmlFor="checkI" className="cursor-pointer">I</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox 
+                      id="checkF" 
+                      checked={formData.checkF} 
+                      onCheckedChange={(checked) => setFormData({ ...formData, checkF: checked === true })}
+                      data-testid="checkbox-f"
+                    />
+                    <Label htmlFor="checkF" className="cursor-pointer">F</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox 
+                      id="checkG" 
+                      checked={formData.checkG} 
+                      onCheckedChange={(checked) => setFormData({ ...formData, checkG: checked === true })}
+                      data-testid="checkbox-g"
+                    />
+                    <Label htmlFor="checkG" className="cursor-pointer">G</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox 
+                      id="checkL" 
+                      checked={formData.checkL} 
+                      onCheckedChange={(checked) => setFormData({ ...formData, checkL: checked === true })}
+                      data-testid="checkbox-l"
+                    />
+                    <Label htmlFor="checkL" className="cursor-pointer">L</Label>
+                  </div>
                 </div>
                 <div>
                   <Label>Notes</Label>

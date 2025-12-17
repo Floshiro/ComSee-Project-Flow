@@ -1932,6 +1932,13 @@ export const publications = pgTable("publications", {
   retard: boolean("retard").default(false),
   historiqueStatuts: jsonb("historique_statuts").default([]), // Array of {status, changedBy, changedAt, note}
   notes: text("notes"),
+  // Champs supplémentaires
+  nb: integer("nb").default(0),
+  boost: integer("boost").default(0),
+  checkI: boolean("check_i").default(false),
+  checkF: boolean("check_f").default(false),
+  checkG: boolean("check_g").default(false),
+  checkL: boolean("check_l").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
