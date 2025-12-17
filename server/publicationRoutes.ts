@@ -1,0 +1,460 @@
+import { Router } from "express";
+import { db } from "./db";
+import { eq, and, desc, sql, gte, lte, isNull, not } from "drizzle-orm";
+import * as schema from "@shared/schema";
+import { 
+  publications, 
+  publicationAlerts,
+  clients,
+  projects,
+  users,
+  insertPublicationSchema,
+  PUBLICATION_STATUS_TRANSITIONS,
+  PUBLICATION_STATUSES,
+  type Publication,
+  type PublicationStatusHistory,
+  type PublicationWithDetails
+} from "@shared/schema";
+import { z } from "zod";
+
+const router = Router();
+
+// Helper: Check if status transition is valid
+function isValidTransition(currentStatus: string, newStatus: string): boolean {
+  const allowed = PUBLICATION_STATUS_TRANSITIONS[currentStatus] || [];
+  return allowed.includes(newStatus);
+}
+
+// Helper: Calculate if publication is late
+function calculateRetard(dateEcheance: Date | null, statut: string): boolean {
+  if (!dateEcheance) return false;
+  if (statut === "PUBLIE_INFO") return false;
+  return new Date() > new Date(dateEcheance);
+}
+
+// Helper: Determine blocker based on status
+function determineBlocker(statut: string): "agence" | "client" | "none" {
+  const clientBlockedStatuses = ["IDEES_A_FOURNIR_CLIENT", "PLANIFICATION_A_VALIDER_CLIENT"];
+  const agencyBlockedStatuses = ["A_PLANIFIER", "VALIDE_PRET_PRODUCTION"];
+  
+  if (clientBlockedStatuses.includes(statut)) return "client";
+  if (agencyBlockedStatuses.includes(statut)) return "agence";
+  return "none";
+}
+
+// GET /api/publications - List all publications with filters
+router.get("/", async (req, res) => {
+  try {
+    const { clientId, projectId, month, year, statut, responsableAgenceId, retard, bloquePar } = req.query;
+    
+    let query = db.select().from(publications);
+    const conditions: any[] = [];
+    
+    if (clientId) conditions.push(eq(publications.clientId, parseInt(clientId as string)));
+    if (projectId) conditions.push(eq(publications.projectId, parseInt(projectId as string)));
+    if (month) conditions.push(eq(publications.periodMonth, parseInt(month as string)));
+    if (year) conditions.push(eq(publications.periodYear, parseInt(year as string)));
+    if (statut) conditions.push(eq(publications.statut, statut as string));
+    if (responsableAgenceId) conditions.push(eq(publications.responsableAgenceId, responsableAgenceId as string));
+    if (retard === "true") conditions.push(eq(publications.retard, true));
+    if (bloquePar && bloquePar !== "all") conditions.push(eq(publications.bloquePar, bloquePar as string));
+    
+    const result = conditions.length > 0
+      ? await db.select().from(publications).where(and(...conditions)).orderBy(desc(publications.createdAt))
+      : await db.select().from(publications).orderBy(desc(publications.createdAt));
+    
+    // Enrich with client and project info
+    const enrichedResults: PublicationWithDetails[] = await Promise.all(
+      result.map(async (pub) => {
+        const [client] = pub.clientId ? await db.select().from(clients).where(eq(clients.id, pub.clientId)) : [null];
+        const [project] = pub.projectId ? await db.select().from(projects).where(eq(projects.id, pub.projectId)) : [null];
+        const [respAgence] = pub.responsableAgenceId ? await db.select().from(users).where(eq(users.id, pub.responsableAgenceId)) : [null];
+        const [respClient] = pub.responsableClientId ? await db.select().from(users).where(eq(users.id, pub.responsableClientId)) : [null];
+        const alerts = await db.select().from(publicationAlerts).where(eq(publicationAlerts.publicationId, pub.id));
+        
+        return {
+          ...pub,
+          client: client || undefined,
+          project: project || undefined,
+          responsableAgence: respAgence || undefined,
+          responsableClient: respClient || undefined,
+          alerts: alerts || []
+        };
+      })
+    );
+    
+    res.json(enrichedResults);
+  } catch (error: any) {
+    console.error("Error fetching publications:", error);
+    res.status(500).json({ message: "Erreur lors de la récupération des publications", error: error.message });
+  }
+});
+
+// GET /api/publications/:id - Get single publication
+router.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [pub] = await db.select().from(publications).where(eq(publications.id, parseInt(id)));
+    
+    if (!pub) {
+      return res.status(404).json({ message: "Publication non trouvée" });
+    }
+    
+    const [client] = pub.clientId ? await db.select().from(clients).where(eq(clients.id, pub.clientId)) : [null];
+    const [project] = pub.projectId ? await db.select().from(projects).where(eq(projects.id, pub.projectId)) : [null];
+    const alerts = await db.select().from(publicationAlerts).where(eq(publicationAlerts.publicationId, pub.id));
+    
+    res.json({
+      ...pub,
+      client: client || undefined,
+      project: project || undefined,
+      alerts
+    });
+  } catch (error: any) {
+    console.error("Error fetching publication:", error);
+    res.status(500).json({ message: "Erreur lors de la récupération de la publication", error: error.message });
+  }
+});
+
+// POST /api/publications - Create new publication
+router.post("/", async (req, res) => {
+  try {
+    const validatedData = insertPublicationSchema.parse(req.body);
+    const userId = (req as any).session?.userId || "system";
+    
+    const initialHistory: PublicationStatusHistory[] = [{
+      status: validatedData.statut || "IDEES_A_FOURNIR_CLIENT",
+      changedBy: userId,
+      changedAt: new Date().toISOString(),
+      note: "Création de la publication"
+    }];
+    
+    const bloquePar = determineBlocker(validatedData.statut || "IDEES_A_FOURNIR_CLIENT");
+    const retard = calculateRetard(validatedData.dateEcheance || null, validatedData.statut || "IDEES_A_FOURNIR_CLIENT");
+    
+    const [newPub] = await db.insert(publications).values({
+      ...validatedData,
+      historiqueStatuts: initialHistory,
+      bloquePar,
+      retard,
+      dateDerniereAction: new Date()
+    }).returning();
+    
+    res.status(201).json(newPub);
+  } catch (error: any) {
+    console.error("Error creating publication:", error);
+    if (error.name === "ZodError") {
+      return res.status(400).json({ message: "Données invalides", errors: error.errors });
+    }
+    res.status(500).json({ message: "Erreur lors de la création de la publication", error: error.message });
+  }
+});
+
+// PATCH /api/publications/:id - Update publication
+router.patch("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [existing] = await db.select().from(publications).where(eq(publications.id, parseInt(id)));
+    
+    if (!existing) {
+      return res.status(404).json({ message: "Publication non trouvée" });
+    }
+    
+    const updateData = { ...req.body, updatedAt: new Date() };
+    
+    // Recalculate retard if dateEcheance or statut changed
+    if (updateData.dateEcheance || updateData.statut) {
+      updateData.retard = calculateRetard(
+        updateData.dateEcheance || existing.dateEcheance,
+        updateData.statut || existing.statut
+      );
+    }
+    
+    const [updated] = await db.update(publications)
+      .set(updateData)
+      .where(eq(publications.id, parseInt(id)))
+      .returning();
+    
+    res.json(updated);
+  } catch (error: any) {
+    console.error("Error updating publication:", error);
+    res.status(500).json({ message: "Erreur lors de la mise à jour de la publication", error: error.message });
+  }
+});
+
+// PATCH /api/publications/:id/status - Update publication status (with workflow validation)
+router.patch("/:id/status", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { newStatus, note } = req.body;
+    const userId = (req as any).session?.userId || "system";
+    
+    if (!newStatus || !PUBLICATION_STATUSES.includes(newStatus)) {
+      return res.status(400).json({ message: "Statut invalide" });
+    }
+    
+    const [existing] = await db.select().from(publications).where(eq(publications.id, parseInt(id)));
+    
+    if (!existing) {
+      return res.status(404).json({ message: "Publication non trouvée" });
+    }
+    
+    // Validate transition
+    if (!isValidTransition(existing.statut, newStatus)) {
+      return res.status(400).json({ 
+        message: `Transition invalide: ${existing.statut} → ${newStatus}`,
+        allowedTransitions: PUBLICATION_STATUS_TRANSITIONS[existing.statut] || []
+      });
+    }
+    
+    // Build new history entry
+    const currentHistory = (existing.historiqueStatuts as PublicationStatusHistory[]) || [];
+    const newHistoryEntry: PublicationStatusHistory = {
+      status: newStatus,
+      changedBy: userId,
+      changedAt: new Date().toISOString(),
+      note: note || undefined
+    };
+    
+    const bloquePar = determineBlocker(newStatus);
+    const retard = calculateRetard(existing.dateEcheance, newStatus);
+    
+    const [updated] = await db.update(publications)
+      .set({
+        statut: newStatus,
+        historiqueStatuts: [...currentHistory, newHistoryEntry],
+        bloquePar,
+        retard,
+        dateDerniereAction: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(publications.id, parseInt(id)))
+      .returning();
+    
+    res.json(updated);
+  } catch (error: any) {
+    console.error("Error updating publication status:", error);
+    res.status(500).json({ message: "Erreur lors du changement de statut", error: error.message });
+  }
+});
+
+// DELETE /api/publications/:id - Delete publication
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Delete related alerts first
+    await db.delete(publicationAlerts).where(eq(publicationAlerts.publicationId, parseInt(id)));
+    
+    const [deleted] = await db.delete(publications)
+      .where(eq(publications.id, parseInt(id)))
+      .returning();
+    
+    if (!deleted) {
+      return res.status(404).json({ message: "Publication non trouvée" });
+    }
+    
+    res.json({ message: "Publication supprimée", id: deleted.id });
+  } catch (error: any) {
+    console.error("Error deleting publication:", error);
+    res.status(500).json({ message: "Erreur lors de la suppression", error: error.message });
+  }
+});
+
+// GET /api/publications/alerts/all - Get all unread alerts
+router.get("/alerts/all", async (req, res) => {
+  try {
+    const alerts = await db.select().from(publicationAlerts)
+      .where(eq(publicationAlerts.isRead, false))
+      .orderBy(desc(publicationAlerts.createdAt));
+    
+    res.json(alerts);
+  } catch (error: any) {
+    console.error("Error fetching alerts:", error);
+    res.status(500).json({ message: "Erreur lors de la récupération des alertes", error: error.message });
+  }
+});
+
+// POST /api/publications/alerts/generate - Generate/refresh alerts
+router.post("/alerts/generate", async (req, res) => {
+  try {
+    const now = new Date();
+    const allPubs = await db.select().from(publications)
+      .where(not(eq(publications.statut, "PUBLIE_INFO")));
+    
+    const generatedAlerts: any[] = [];
+    
+    for (const pub of allPubs) {
+      // Check for late publications
+      if (pub.dateEcheance && new Date(pub.dateEcheance) < now && !pub.retard) {
+        // Update retard flag
+        await db.update(publications).set({ retard: true }).where(eq(publications.id, pub.id));
+        
+        // Create alert
+        const [alert] = await db.insert(publicationAlerts).values({
+          publicationId: pub.id,
+          type: "en_retard",
+          message: `Publication #${pub.id} en retard (échéance: ${new Date(pub.dateEcheance).toLocaleDateString("fr-FR")})`
+        }).returning();
+        generatedAlerts.push(alert);
+      }
+      
+      // Check for ideas not received (J-10)
+      if (pub.statut === "IDEES_A_FOURNIR_CLIENT" && pub.dateEcheance) {
+        const daysUntilDue = Math.ceil((new Date(pub.dateEcheance).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysUntilDue <= 10 && daysUntilDue > 0) {
+          const existingAlert = await db.select().from(publicationAlerts)
+            .where(and(
+              eq(publicationAlerts.publicationId, pub.id),
+              eq(publicationAlerts.type, "idees_non_recues")
+            ));
+          
+          if (existingAlert.length === 0) {
+            const [alert] = await db.insert(publicationAlerts).values({
+              publicationId: pub.id,
+              type: "idees_non_recues",
+              message: `Idées non reçues pour publication #${pub.id} - échéance dans ${daysUntilDue} jours`
+            }).returning();
+            generatedAlerts.push(alert);
+          }
+        }
+      }
+      
+      // Check for client validation > 48h
+      if (pub.statut === "PLANIFICATION_A_VALIDER_CLIENT") {
+        const lastAction = pub.dateDerniereAction ? new Date(pub.dateDerniereAction) : null;
+        if (lastAction) {
+          const hoursSinceLastAction = (now.getTime() - lastAction.getTime()) / (1000 * 60 * 60);
+          if (hoursSinceLastAction > 48) {
+            const existingAlert = await db.select().from(publicationAlerts)
+              .where(and(
+                eq(publicationAlerts.publicationId, pub.id),
+                eq(publicationAlerts.type, "validation_client_48h")
+              ));
+            
+            if (existingAlert.length === 0) {
+              const [alert] = await db.insert(publicationAlerts).values({
+                publicationId: pub.id,
+                type: "validation_client_48h",
+                message: `Validation client en attente depuis plus de 48h pour publication #${pub.id}`
+              }).returning();
+              generatedAlerts.push(alert);
+            }
+          }
+        }
+      }
+      
+      // Check for not planned (J-3)
+      if (pub.statut === "IDEES_RECUES" && pub.dateEcheance) {
+        const daysUntilDue = Math.ceil((new Date(pub.dateEcheance).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysUntilDue <= 3 && daysUntilDue > 0) {
+          const existingAlert = await db.select().from(publicationAlerts)
+            .where(and(
+              eq(publicationAlerts.publicationId, pub.id),
+              eq(publicationAlerts.type, "non_planifie_j3")
+            ));
+          
+          if (existingAlert.length === 0) {
+            const [alert] = await db.insert(publicationAlerts).values({
+              publicationId: pub.id,
+              type: "non_planifie_j3",
+              message: `Publication #${pub.id} non planifiée à J-3 de l'échéance`
+            }).returning();
+            generatedAlerts.push(alert);
+          }
+        }
+      }
+    }
+    
+    res.json({ message: "Alertes générées", count: generatedAlerts.length, alerts: generatedAlerts });
+  } catch (error: any) {
+    console.error("Error generating alerts:", error);
+    res.status(500).json({ message: "Erreur lors de la génération des alertes", error: error.message });
+  }
+});
+
+// PATCH /api/publications/alerts/:id/read - Mark alert as read
+router.patch("/alerts/:id/read", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [updated] = await db.update(publicationAlerts)
+      .set({ isRead: true })
+      .where(eq(publicationAlerts.id, parseInt(id)))
+      .returning();
+    
+    if (!updated) {
+      return res.status(404).json({ message: "Alerte non trouvée" });
+    }
+    
+    res.json(updated);
+  } catch (error: any) {
+    console.error("Error marking alert as read:", error);
+    res.status(500).json({ message: "Erreur", error: error.message });
+  }
+});
+
+// GET /api/publications/kpis - Get KPIs
+router.get("/kpis/stats", async (req, res) => {
+  try {
+    const { year, month } = req.query;
+    
+    let conditions: any[] = [];
+    if (year) conditions.push(eq(publications.periodYear, parseInt(year as string)));
+    if (month) conditions.push(eq(publications.periodMonth, parseInt(month as string)));
+    
+    const allPubs = conditions.length > 0
+      ? await db.select().from(publications).where(and(...conditions))
+      : await db.select().from(publications);
+    
+    // Calculate KPIs
+    const totalPublications = allPubs.length;
+    const publishedOnTime = allPubs.filter(p => p.statut === "PUBLIE_INFO" && !p.retard).length;
+    const blockedByClient = allPubs.filter(p => p.bloquePar === "client").length;
+    const blockedByAgency = allPubs.filter(p => p.bloquePar === "agence").length;
+    const inRetard = allPubs.filter(p => p.retard).length;
+    
+    // Average validation time (from PLANIFICATION_A_VALIDER_CLIENT to VALIDE_PRET_PRODUCTION)
+    let totalValidationTime = 0;
+    let validationCount = 0;
+    
+    for (const pub of allPubs) {
+      const history = (pub.historiqueStatuts as PublicationStatusHistory[]) || [];
+      const pendingValidation = history.find(h => h.status === "PLANIFICATION_A_VALIDER_CLIENT");
+      const validated = history.find(h => h.status === "VALIDE_PRET_PRODUCTION");
+      
+      if (pendingValidation && validated) {
+        const timeDiff = new Date(validated.changedAt).getTime() - new Date(pendingValidation.changedAt).getTime();
+        totalValidationTime += timeDiff / (1000 * 60 * 60); // hours
+        validationCount++;
+      }
+    }
+    
+    const avgValidationTimeHours = validationCount > 0 ? Math.round(totalValidationTime / validationCount) : 0;
+    
+    // Per-client stats
+    const clientStats: Record<number, { count: number; retard: number; blockedBy: string }> = {};
+    for (const pub of allPubs) {
+      if (!clientStats[pub.clientId]) {
+        clientStats[pub.clientId] = { count: 0, retard: 0, blockedBy: "none" };
+      }
+      clientStats[pub.clientId].count++;
+      if (pub.retard) clientStats[pub.clientId].retard++;
+    }
+    
+    res.json({
+      totalPublications,
+      publishedOnTime,
+      onTimePercentage: totalPublications > 0 ? Math.round((publishedOnTime / totalPublications) * 100) : 0,
+      blockedByClient,
+      blockedByAgency,
+      inRetard,
+      avgValidationTimeHours,
+      clientStats
+    });
+  } catch (error: any) {
+    console.error("Error fetching KPIs:", error);
+    res.status(500).json({ message: "Erreur lors du calcul des KPIs", error: error.message });
+  }
+});
+
+export default router;

@@ -1,0 +1,717 @@
+import { useState, useMemo } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { 
+  Calendar, Filter, Plus, AlertTriangle, Clock, CheckCircle2, 
+  XCircle, User as UserIcon, Building2, MoreHorizontal, RefreshCw, BarChart3,
+  Eye, Edit, Trash2, ChevronDown, ArrowUpDown, Bell
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { 
+  PUBLICATION_STATUSES,
+  PUBLICATION_STATUS_LABELS,
+  PUBLICATION_STATUS_COLORS,
+  PUBLICATION_CHANNELS,
+  PUBLICATION_STATUS_TRANSITIONS,
+  type Publication,
+  type PublicationWithDetails,
+  type Client,
+  type Project,
+  type User
+} from "@shared/schema";
+
+const MONTHS = [
+  { value: 1, label: "Janvier" },
+  { value: 2, label: "Février" },
+  { value: 3, label: "Mars" },
+  { value: 4, label: "Avril" },
+  { value: 5, label: "Mai" },
+  { value: 6, label: "Juin" },
+  { value: 7, label: "Juillet" },
+  { value: 8, label: "Août" },
+  { value: 9, label: "Septembre" },
+  { value: 10, label: "Octobre" },
+  { value: 11, label: "Novembre" },
+  { value: 12, label: "Décembre" },
+];
+
+export default function PublicationManager() {
+  const { toast } = useToast();
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showStatusDialog, setShowStatusDialog] = useState(false);
+  const [selectedPublication, setSelectedPublication] = useState<PublicationWithDetails | null>(null);
+  const [statusNote, setStatusNote] = useState("");
+  const [newStatus, setNewStatus] = useState("");
+  
+  // Filters
+  const [filterClient, setFilterClient] = useState<string>("all");
+  const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterRetard, setFilterRetard] = useState<string>("all");
+  const [filterBloquePar, setFilterBloquePar] = useState<string>("all");
+  
+  // Form state for new publication
+  const [formData, setFormData] = useState({
+    clientId: "",
+    projectId: "",
+    periodMonth: new Date().getMonth() + 1,
+    periodYear: new Date().getFullYear(),
+    canal: "Meta",
+    volumePrevu: 1,
+    dateEcheance: "",
+    responsableAgenceId: "",
+    notes: ""
+  });
+
+  // Fetch publications
+  const { data: publications = [], isLoading: loadingPubs } = useQuery<PublicationWithDetails[]>({
+    queryKey: ["/api/publications"]
+  });
+
+  // Fetch clients for filter
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"]
+  });
+
+  // Fetch users for assignment
+  const { data: users = [] } = useQuery<User[]>({
+    queryKey: ["/api/users"]
+  });
+
+  // Fetch projects
+  const { data: projects = [] } = useQuery<Project[]>({
+    queryKey: ["/api/projects"]
+  });
+
+  // KPI type
+  type PublicationKPIs = {
+    totalPublications: number;
+    publishedOnTime: number;
+    onTimePercentage: number;
+    blockedByClient: number;
+    blockedByAgency: number;
+    inRetard: number;
+    avgValidationTimeHours: number;
+    clientStats: Record<number, { count: number; retard: number; blockedBy: string }>;
+  };
+
+  // Fetch KPIs
+  const { data: kpis } = useQuery<PublicationKPIs>({
+    queryKey: ["/api/publications/kpis/stats", filterYear]
+  });
+
+  // Fetch alerts
+  const { data: alerts = [] } = useQuery<any[]>({
+    queryKey: ["/api/publications/alerts/all"]
+  });
+
+  // Create mutation
+  const createMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/publications", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
+      setShowCreateDialog(false);
+      toast({ title: "Publication créée", description: "La publication a été créée avec succès." });
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Update status mutation
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, newStatus, note }: { id: number; newStatus: string; note: string }) =>
+      apiRequest("PATCH", `/api/publications/${id}/status`, { newStatus, note }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
+      setShowStatusDialog(false);
+      setSelectedPublication(null);
+      setStatusNote("");
+      toast({ title: "Statut mis à jour", description: "Le statut a été modifié avec succès." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/publications/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
+      toast({ title: "Publication supprimée" });
+    }
+  });
+
+  // Generate alerts mutation
+  const generateAlertsMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/publications/alerts/generate"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/publications/alerts/all"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
+      toast({ title: "Alertes générées", description: "Vérification des alertes terminée" });
+    }
+  });
+
+  const resetForm = () => {
+    setFormData({
+      clientId: "",
+      projectId: "",
+      periodMonth: new Date().getMonth() + 1,
+      periodYear: new Date().getFullYear(),
+      canal: "Meta",
+      volumePrevu: 1,
+      dateEcheance: "",
+      responsableAgenceId: "",
+      notes: ""
+    });
+  };
+
+  // Filter publications
+  const filteredPublications = useMemo(() => {
+    return publications.filter(pub => {
+      if (filterClient !== "all" && pub.clientId !== parseInt(filterClient)) return false;
+      if (filterMonth !== "all" && pub.periodMonth !== parseInt(filterMonth)) return false;
+      if (filterYear !== "all" && pub.periodYear !== parseInt(filterYear)) return false;
+      if (filterStatus !== "all" && pub.statut !== filterStatus) return false;
+      if (filterRetard === "true" && !pub.retard) return false;
+      if (filterRetard === "false" && pub.retard) return false;
+      if (filterBloquePar !== "all" && pub.bloquePar !== filterBloquePar) return false;
+      return true;
+    });
+  }, [publications, filterClient, filterMonth, filterYear, filterStatus, filterRetard, filterBloquePar]);
+
+  const handleCreate = () => {
+    createMutation.mutate({
+      ...formData,
+      clientId: parseInt(formData.clientId),
+      projectId: formData.projectId ? parseInt(formData.projectId) : null,
+      dateEcheance: formData.dateEcheance ? new Date(formData.dateEcheance).toISOString() : null
+    });
+  };
+
+  const handleStatusChange = (pub: PublicationWithDetails) => {
+    setSelectedPublication(pub);
+    setNewStatus("");
+    setStatusNote("");
+    setShowStatusDialog(true);
+  };
+
+  const confirmStatusChange = () => {
+    if (selectedPublication && newStatus) {
+      updateStatusMutation.mutate({
+        id: selectedPublication.id,
+        newStatus,
+        note: statusNote
+      });
+    }
+  };
+
+  const getStatusBadge = (statut: string) => {
+    const colorClass = PUBLICATION_STATUS_COLORS[statut] || "bg-gray-100 text-gray-800";
+    return (
+      <Badge className={`${colorClass} text-xs font-medium`}>
+        {PUBLICATION_STATUS_LABELS[statut] || statut}
+      </Badge>
+    );
+  };
+
+  const getBlockerBadge = (bloquePar: string | null) => {
+    if (!bloquePar || bloquePar === "none") return null;
+    return (
+      <Badge variant={bloquePar === "client" ? "destructive" : "secondary"} className="text-xs">
+        {bloquePar === "client" ? "Client" : "Agence"}
+      </Badge>
+    );
+  };
+
+  const years = [2024, 2025, 2026];
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">Publication Manager</h1>
+          <p className="text-muted-foreground">Pilotage et suivi des publications clients</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => generateAlertsMutation.mutate()}
+            disabled={generateAlertsMutation.isPending}
+            data-testid="button-generate-alerts"
+          >
+            <Bell className="h-4 w-4 mr-2" />
+            {generateAlertsMutation.isPending ? "Analyse..." : "Vérifier alertes"}
+          </Button>
+          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-create-publication">
+                <Plus className="h-4 w-4 mr-2" />
+                Nouvelle publication
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Créer une publication</DialogTitle>
+                <DialogDescription>Définissez les paramètres de la nouvelle publication</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Client *</Label>
+                    <Select value={formData.clientId} onValueChange={(v) => setFormData({ ...formData, clientId: v })}>
+                      <SelectTrigger data-testid="select-client">
+                        <SelectValue placeholder="Sélectionner" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {clients.map(c => (
+                          <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Projet</Label>
+                    <Select value={formData.projectId} onValueChange={(v) => setFormData({ ...formData, projectId: v })}>
+                      <SelectTrigger data-testid="select-project">
+                        <SelectValue placeholder="Optionnel" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {projects.map(p => (
+                          <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label>Mois</Label>
+                    <Select value={formData.periodMonth.toString()} onValueChange={(v) => setFormData({ ...formData, periodMonth: parseInt(v) })}>
+                      <SelectTrigger data-testid="select-month">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MONTHS.map(m => (
+                          <SelectItem key={m.value} value={m.value.toString()}>{m.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Année</Label>
+                    <Select value={formData.periodYear.toString()} onValueChange={(v) => setFormData({ ...formData, periodYear: parseInt(v) })}>
+                      <SelectTrigger data-testid="select-year">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {years.map(y => (
+                          <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Canal</Label>
+                    <Select value={formData.canal} onValueChange={(v) => setFormData({ ...formData, canal: v })}>
+                      <SelectTrigger data-testid="select-canal">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PUBLICATION_CHANNELS.map(c => (
+                          <SelectItem key={c} value={c}>{c}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Volume prévu</Label>
+                    <Input 
+                      type="number" 
+                      min={1}
+                      value={formData.volumePrevu}
+                      onChange={(e) => setFormData({ ...formData, volumePrevu: parseInt(e.target.value) || 1 })}
+                      data-testid="input-volume"
+                    />
+                  </div>
+                  <div>
+                    <Label>Date d'échéance</Label>
+                    <Input 
+                      type="date"
+                      value={formData.dateEcheance}
+                      onChange={(e) => setFormData({ ...formData, dateEcheance: e.target.value })}
+                      data-testid="input-echeance"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label>Responsable agence</Label>
+                  <Select value={formData.responsableAgenceId} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v })}>
+                    <SelectTrigger data-testid="select-responsable">
+                      <SelectValue placeholder="Sélectionner" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {users.filter(u => u.role !== "client").map(u => (
+                        <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Notes</Label>
+                  <Textarea 
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Notes optionnelles..."
+                    data-testid="input-notes"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Annuler</Button>
+                <Button 
+                  onClick={handleCreate} 
+                  disabled={!formData.clientId || createMutation.isPending}
+                  data-testid="button-confirm-create"
+                >
+                  {createMutation.isPending ? "Création..." : "Créer"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">Total</span>
+            </div>
+            <p className="text-2xl font-bold" data-testid="text-kpi-total">{kpis?.totalPublications || 0}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <span className="text-sm text-muted-foreground">À l'heure</span>
+            </div>
+            <p className="text-2xl font-bold text-green-600" data-testid="text-kpi-ontime">{kpis?.onTimePercentage || 0}%</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <span className="text-sm text-muted-foreground">En retard</span>
+            </div>
+            <p className="text-2xl font-bold text-red-600" data-testid="text-kpi-retard">{kpis?.inRetard || 0}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2">
+              <UserIcon className="h-4 w-4 text-orange-600" />
+              <span className="text-sm text-muted-foreground">Bloqué Client</span>
+            </div>
+            <p className="text-2xl font-bold text-orange-600" data-testid="text-kpi-blocked-client">{kpis?.blockedByClient || 0}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-blue-600" />
+              <span className="text-sm text-muted-foreground">Délai validation</span>
+            </div>
+            <p className="text-2xl font-bold" data-testid="text-kpi-validation-time">{kpis?.avgValidationTimeHours || 0}h</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Alerts Banner */}
+      {alerts.length > 0 && (
+        <Card className="border-orange-200 bg-orange-50 dark:bg-orange-950/30 dark:border-orange-800">
+          <CardContent className="py-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-orange-600" />
+              <span className="font-medium text-orange-800 dark:text-orange-200">
+                {alerts.length} alerte(s) non lue(s)
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Filters */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4" />
+            <CardTitle className="text-base">Filtres</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+            <div>
+              <Label className="text-xs">Client</Label>
+              <Select value={filterClient} onValueChange={setFilterClient}>
+                <SelectTrigger className="h-9" data-testid="filter-client">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  {clients.map(c => (
+                    <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Mois</Label>
+              <Select value={filterMonth} onValueChange={setFilterMonth}>
+                <SelectTrigger className="h-9" data-testid="filter-month">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  {MONTHS.map(m => (
+                    <SelectItem key={m.value} value={m.value.toString()}>{m.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Année</Label>
+              <Select value={filterYear} onValueChange={setFilterYear}>
+                <SelectTrigger className="h-9" data-testid="filter-year">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes</SelectItem>
+                  {years.map(y => (
+                    <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Statut</Label>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="h-9" data-testid="filter-status">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  {PUBLICATION_STATUSES.map(s => (
+                    <SelectItem key={s} value={s}>{PUBLICATION_STATUS_LABELS[s]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Retard</Label>
+              <Select value={filterRetard} onValueChange={setFilterRetard}>
+                <SelectTrigger className="h-9" data-testid="filter-retard">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  <SelectItem value="true">En retard</SelectItem>
+                  <SelectItem value="false">À l'heure</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Bloqué par</Label>
+              <Select value={filterBloquePar} onValueChange={setFilterBloquePar}>
+                <SelectTrigger className="h-9" data-testid="filter-bloque">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  <SelectItem value="client">Client</SelectItem>
+                  <SelectItem value="agence">Agence</SelectItem>
+                  <SelectItem value="none">Aucun</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Publications Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Publications ({filteredPublications.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loadingPubs ? (
+            <div className="flex items-center justify-center py-8">
+              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredPublications.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Aucune publication trouvée
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left py-3 px-2 font-medium">Période</th>
+                    <th className="text-left py-3 px-2 font-medium">Client</th>
+                    <th className="text-left py-3 px-2 font-medium">Canal</th>
+                    <th className="text-left py-3 px-2 font-medium">Statut</th>
+                    <th className="text-left py-3 px-2 font-medium">Volumes</th>
+                    <th className="text-left py-3 px-2 font-medium">Échéance</th>
+                    <th className="text-left py-3 px-2 font-medium">Bloqué</th>
+                    <th className="text-left py-3 px-2 font-medium">Retard</th>
+                    <th className="text-right py-3 px-2 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPublications.map(pub => (
+                    <tr key={pub.id} className="border-b hover:bg-muted/50" data-testid={`row-publication-${pub.id}`}>
+                      <td className="py-3 px-2">
+                        <span className="font-medium">
+                          {MONTHS.find(m => m.value === pub.periodMonth)?.label} {pub.periodYear}
+                        </span>
+                      </td>
+                      <td className="py-3 px-2">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
+                          <span>{pub.client?.name || `Client #${pub.clientId}`}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2">
+                        <Badge variant="outline">{pub.canal}</Badge>
+                      </td>
+                      <td className="py-3 px-2">
+                        <button onClick={() => handleStatusChange(pub)} className="hover:opacity-80">
+                          {getStatusBadge(pub.statut)}
+                        </button>
+                      </td>
+                      <td className="py-3 px-2">
+                        <div className="flex gap-1 text-xs">
+                          <span title="Prévu">{pub.volumePrevu}</span>
+                          <span>/</span>
+                          <span title="Validé" className="text-blue-600">{pub.volumeValide}</span>
+                          <span>/</span>
+                          <span title="Publié" className="text-green-600">{pub.volumePublie}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2">
+                        {pub.dateEcheance ? (
+                          <span className={pub.retard ? "text-red-600 font-medium" : ""}>
+                            {new Date(pub.dateEcheance).toLocaleDateString("fr-FR")}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-2">
+                        {getBlockerBadge(pub.bloquePar)}
+                      </td>
+                      <td className="py-3 px-2">
+                        {pub.retard && (
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
+                        )}
+                      </td>
+                      <td className="py-3 px-2 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" data-testid={`button-actions-${pub.id}`}>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleStatusChange(pub)}>
+                              <ArrowUpDown className="h-4 w-4 mr-2" />
+                              Changer statut
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem 
+                              onClick={() => deleteMutation.mutate(pub.id)}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Supprimer
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Status Change Dialog */}
+      <Dialog open={showStatusDialog} onOpenChange={setShowStatusDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Changer le statut</DialogTitle>
+            <DialogDescription>
+              Statut actuel: {selectedPublication && PUBLICATION_STATUS_LABELS[selectedPublication.statut]}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label>Nouveau statut</Label>
+              <Select value={newStatus} onValueChange={setNewStatus}>
+                <SelectTrigger data-testid="select-new-status">
+                  <SelectValue placeholder="Sélectionner le nouveau statut" />
+                </SelectTrigger>
+                <SelectContent>
+                  {selectedPublication && PUBLICATION_STATUS_TRANSITIONS[selectedPublication.statut]?.map(s => (
+                    <SelectItem key={s} value={s}>{PUBLICATION_STATUS_LABELS[s]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Note (optionnelle)</Label>
+              <Textarea 
+                value={statusNote}
+                onChange={(e) => setStatusNote(e.target.value)}
+                placeholder="Ajouter une note sur ce changement..."
+                data-testid="input-status-note"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowStatusDialog(false)}>Annuler</Button>
+            <Button 
+              onClick={confirmStatusChange}
+              disabled={!newStatus || updateStatusMutation.isPending}
+              data-testid="button-confirm-status"
+            >
+              {updateStatusMutation.isPending ? "Mise à jour..." : "Confirmer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

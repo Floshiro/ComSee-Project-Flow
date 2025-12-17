@@ -49,6 +49,7 @@ import AuditSeo from "@/pages/AuditSeo";
 import WireframeBuilder from "@/pages/WireframeBuilder";
 import ContentWorkflow from "@/pages/ContentWorkflow";
 import KeywordStrategy from "@/pages/KeywordStrategy";
+import PublicationManager from "@/pages/PublicationManager";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -121,6 +122,7 @@ function Router() {
         <Route path="/keyword-strategy/:projectId" component={KeywordStrategy} />
         <Route path="/strategie-mots-cles" component={KeywordStrategy} />
         <Route path="/strategie-mots-cles/:projectId" component={KeywordStrategy} />
+        <Route path="/publication-manager" component={PublicationManager} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

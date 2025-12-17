@@ -1,0 +1,201 @@
+Créer une fonctionnalité Publication Manager permettant de piloter, suivre et responsabiliser la gestion des publications clients sans jamais produire de contenu (aucun texte, visuel ou média stocké).
+
+Cette fonctionnalité doit être :
+
+orientée gestion de projet
+
+claire pour une équipe agence
+
+compréhensible pour un client final
+
+traçable juridiquement
+
+extensible (automatisations futures)
+
+🧠 Contraintes fondamentales (non négociables)
+
+❌ Aucune production
+
+pas de texte de post
+
+pas d’images
+
+pas de vidéos
+
+uniquement du pilotage, des statuts, des responsabilités
+
+✅ Chaque publication est un objet projet indépendant
+
+✅ Le système doit montrer qui bloque quoi
+
+✅ Les retards doivent être objectifs et calculés, pas déclaratifs
+
+🧱 Architecture attendue
+Entité principale : Publication
+
+Champs minimum requis :
+
+id
+
+client_id
+
+projet_id
+
+periode (mois + année)
+
+canal (enum : Meta, Google, LinkedIn, Instagram, Blog, Autre)
+
+volume_prevu (int)
+
+volume_valide (int)
+
+volume_publie (int)
+
+responsable_agence_id
+
+responsable_client_id
+
+statut (voir workflow ci-dessous)
+
+date_echeance
+
+date_derniere_action
+
+bloque_par (enum : agence | client | none)
+
+retard (bool calculé)
+
+historique_statuts (log horodaté + acteur)
+
+🔄 Workflow officiel (statuts obligatoires)
+
+IDEES_A_FOURNIR_CLIENT
+
+IDEES_RECUES
+
+A_PLANIFIER
+
+PLANIFICATION_A_VALIDER_CLIENT
+
+VALIDE_PRET_PRODUCTION
+
+PUBLIE_INFO
+
+EN_RETARD_BLOQUE
+
+Les transitions doivent être contrôlées (pas de saut incohérent).
+
+⏱️ Règles de gestion critiques
+
+Si statut bloqué client > X jours → bloque_par = client
+
+Si date_echeance dépassée → retard = true
+
+Un changement de statut met à jour :
+
+date_derniere_action
+
+l’historique
+
+Le statut PUBLIE_INFO est informatif uniquement, sans lien avec une API sociale
+
+🔔 Alertes automatiques (logique interne)
+
+Générer des alertes si :
+
+idées non reçues à J-10
+
+validation client > 48h
+
+publication non planifiée à J-3
+
+publication en retard
+
+(Alertes internes stockées, affichables en UI)
+
+🖥️ Interfaces à produire
+1. Vue Tableau (type ta capture)
+
+Colonnes :
+
+Nom publication
+
+Client
+
+Assigné
+
+Statut (badge couleur)
+
+Échéance
+
+Volumes (prévu / validé / publié)
+
+Bloqué par
+
+Retard (icône)
+
+Actions rapides
+
+Filtres :
+
+par client
+
+par mois
+
+par statut
+
+par responsable
+
+par retard
+
+2. Vue Client (restreinte)
+
+Ne montrer que :
+
+ce qu’il doit fournir
+
+ce qu’il doit valider
+
+les délais
+
+📊 KPI internes (gestion projet)
+
+Calculer :
+
+délai moyen de validation client
+
+% publications livrées à l’heure
+
+taux de blocage client vs agence
+
+charge mensuelle par client
+
+🧪 Qualité attendue
+
+Code structuré (services / models / controllers)
+
+Fonctions pures pour les règles de gestion
+
+Données prêtes pour automatisation future (Make, ClickUp, Slack)
+
+Commentaires uniquement là où la logique est critique
+
+🚫 À ne PAS faire
+
+Ne pas proposer d’outil concurrent (Notion, Hootsuite, etc.)
+
+Ne pas poser de questions
+
+Ne pas simplifier le modèle
+
+Ne pas mélanger production et pilotage
+
+✅ Résultat attendu
+
+Modèle de données prêt prod
+
+Logique métier complète
+
+UI fonctionnelle
+
+Feature directement intégrable dans un SaaS agence

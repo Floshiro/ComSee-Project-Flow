@@ -1907,3 +1907,141 @@ export type KeywordClusterWithKeywords = KeywordCluster & {
 export type RoadmapItemWithCluster = RoadmapItem & {
   cluster?: KeywordCluster;
 };
+
+// ============================================
+// Publication Manager - Gestion des Publications
+// ============================================
+
+// Table des publications
+export const publications = pgTable("publications", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  projectId: integer("project_id"),
+  periodMonth: integer("period_month").notNull(), // 1-12
+  periodYear: integer("period_year").notNull(),
+  canal: varchar("canal").notNull(), // Meta, Google, LinkedIn, Instagram, Blog, Autre
+  volumePrevu: integer("volume_prevu").notNull().default(1),
+  volumeValide: integer("volume_valide").notNull().default(0),
+  volumePublie: integer("volume_publie").notNull().default(0),
+  responsableAgenceId: varchar("responsable_agence_id"),
+  responsableClientId: varchar("responsable_client_id"),
+  statut: varchar("statut").notNull().default("IDEES_A_FOURNIR_CLIENT"),
+  dateEcheance: timestamp("date_echeance"),
+  dateDerniereAction: timestamp("date_derniere_action").defaultNow(),
+  bloquePar: varchar("bloque_par").default("none"), // agence, client, none
+  retard: boolean("retard").default(false),
+  historiqueStatuts: jsonb("historique_statuts").default([]), // Array of {status, changedBy, changedAt, note}
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Table des alertes de publication
+export const publicationAlerts = pgTable("publication_alerts", {
+  id: serial("id").primaryKey(),
+  publicationId: integer("publication_id").notNull(),
+  type: varchar("type").notNull(), // idees_non_recues, validation_client_48h, non_planifie_j3, en_retard
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertPublicationSchema = createInsertSchema(publications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  dateDerniereAction: true,
+  retard: true,
+  historiqueStatuts: true,
+});
+
+export const insertPublicationAlertSchema = createInsertSchema(publicationAlerts).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type InsertPublication = z.infer<typeof insertPublicationSchema>;
+export type Publication = typeof publications.$inferSelect;
+export type InsertPublicationAlert = z.infer<typeof insertPublicationAlertSchema>;
+export type PublicationAlert = typeof publicationAlerts.$inferSelect;
+
+// Status history entry type
+export type PublicationStatusHistory = {
+  status: string;
+  changedBy: string;
+  changedAt: string;
+  note?: string;
+};
+
+// Extended type with relations
+export type PublicationWithDetails = Publication & {
+  client?: Client;
+  project?: Project;
+  responsableAgence?: User;
+  responsableClient?: User;
+  alerts?: PublicationAlert[];
+};
+
+// Publication statuses (workflow order)
+export const PUBLICATION_STATUSES = [
+  "IDEES_A_FOURNIR_CLIENT",
+  "IDEES_RECUES",
+  "A_PLANIFIER",
+  "PLANIFICATION_A_VALIDER_CLIENT",
+  "VALIDE_PRET_PRODUCTION",
+  "PUBLIE_INFO",
+  "EN_RETARD_BLOQUE",
+] as const;
+
+export type PublicationStatus = typeof PUBLICATION_STATUSES[number];
+
+// Publication channels
+export const PUBLICATION_CHANNELS = [
+  "Meta",
+  "Google",
+  "LinkedIn",
+  "Instagram",
+  "Blog",
+  "Autre",
+] as const;
+
+export type PublicationChannel = typeof PUBLICATION_CHANNELS[number];
+
+// Blocker origin
+export const BLOCKER_ORIGINS = ["agence", "client", "none"] as const;
+export type BlockerOrigin = typeof BLOCKER_ORIGINS[number];
+
+// Status transition rules (allowed next statuses from each status)
+export const PUBLICATION_STATUS_TRANSITIONS: Record<string, string[]> = {
+  "IDEES_A_FOURNIR_CLIENT": ["IDEES_RECUES", "EN_RETARD_BLOQUE"],
+  "IDEES_RECUES": ["A_PLANIFIER", "IDEES_A_FOURNIR_CLIENT", "EN_RETARD_BLOQUE"],
+  "A_PLANIFIER": ["PLANIFICATION_A_VALIDER_CLIENT", "IDEES_RECUES", "EN_RETARD_BLOQUE"],
+  "PLANIFICATION_A_VALIDER_CLIENT": ["VALIDE_PRET_PRODUCTION", "A_PLANIFIER", "EN_RETARD_BLOQUE"],
+  "VALIDE_PRET_PRODUCTION": ["PUBLIE_INFO", "A_PLANIFIER", "EN_RETARD_BLOQUE"],
+  "PUBLIE_INFO": [],
+  "EN_RETARD_BLOQUE": ["IDEES_A_FOURNIR_CLIENT", "IDEES_RECUES", "A_PLANIFIER", "PLANIFICATION_A_VALIDER_CLIENT"],
+};
+
+// Status labels in French
+export const PUBLICATION_STATUS_LABELS: Record<string, string> = {
+  "IDEES_A_FOURNIR_CLIENT": "Idées à fournir (Client)",
+  "IDEES_RECUES": "Idées reçues",
+  "A_PLANIFIER": "À planifier",
+  "PLANIFICATION_A_VALIDER_CLIENT": "Planification à valider (Client)",
+  "VALIDE_PRET_PRODUCTION": "Validé - Prêt production",
+  "PUBLIE_INFO": "Publié (Info)",
+  "EN_RETARD_BLOQUE": "En retard / Bloqué",
+};
+
+// Status colors for UI
+export const PUBLICATION_STATUS_COLORS: Record<string, string> = {
+  "IDEES_A_FOURNIR_CLIENT": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+  "IDEES_RECUES": "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+  "A_PLANIFIER": "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+  "PLANIFICATION_A_VALIDER_CLIENT": "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+  "VALIDE_PRET_PRODUCTION": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+  "PUBLIE_INFO": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
+  "EN_RETARD_BLOQUE": "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+};
