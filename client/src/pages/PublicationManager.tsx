@@ -49,6 +49,7 @@ const MONTHS = [
 export default function PublicationManager() {
   const { toast } = useToast();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const [showStatusDialog, setShowStatusDialog] = useState(false);
   const [selectedPublication, setSelectedPublication] = useState<PublicationWithDetails | null>(null);
   const [statusNote, setStatusNote] = useState("");
@@ -162,6 +163,22 @@ export default function PublicationManager() {
     }
   });
 
+  // Edit mutation
+  const editMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => 
+      apiRequest("PUT", `/api/publications/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
+      setShowEditDialog(false);
+      setSelectedPublication(null);
+      toast({ title: "Publication modifiée", description: "Les modifications ont été enregistrées." });
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    }
+  });
+
   // Generate alerts mutation
   const generateAlertsMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/publications/alerts/generate"),
@@ -220,6 +237,53 @@ export default function PublicationManager() {
     setNewStatus("");
     setStatusNote("");
     setShowStatusDialog(true);
+  };
+
+  const handleEdit = (pub: PublicationWithDetails) => {
+    setSelectedPublication(pub);
+    setFormData({
+      clientId: pub.clientId.toString(),
+      projectId: pub.projectId?.toString() || "",
+      periodMonth: pub.periodMonth,
+      periodYear: pub.periodYear,
+      canal: pub.canal,
+      volumePrevu: pub.volumePrevu,
+      dateEcheance: pub.dateEcheance ? new Date(pub.dateEcheance).toISOString().split('T')[0] : "",
+      responsableAgenceId: pub.responsableAgenceId || "",
+      notes: pub.notes || "",
+      nb: pub.nb || 0,
+      boost: pub.boost || 0,
+      checkI: pub.checkI || false,
+      checkF: pub.checkF || false,
+      checkG: pub.checkG || false,
+      checkL: pub.checkL || false
+    });
+    setShowEditDialog(true);
+  };
+
+  const handleEditSubmit = () => {
+    if (selectedPublication) {
+      editMutation.mutate({
+        id: selectedPublication.id,
+        data: {
+          clientId: parseInt(formData.clientId),
+          projectId: formData.projectId ? parseInt(formData.projectId) : null,
+          periodMonth: formData.periodMonth,
+          periodYear: formData.periodYear,
+          canal: formData.canal,
+          volumePrevu: formData.volumePrevu,
+          dateEcheance: formData.dateEcheance ? new Date(formData.dateEcheance).toISOString() : null,
+          responsableAgenceId: formData.responsableAgenceId || null,
+          notes: formData.notes,
+          nb: formData.nb,
+          boost: formData.boost,
+          checkI: formData.checkI,
+          checkF: formData.checkF,
+          checkG: formData.checkG,
+          checkL: formData.checkL
+        }
+      });
+    }
   };
 
   const confirmStatusChange = () => {
@@ -726,6 +790,10 @@ export default function PublicationManager() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEdit(pub)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Modifier
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleStatusChange(pub)}>
                               <ArrowUpDown className="h-4 w-4 mr-2" />
                               Changer statut
@@ -791,6 +859,210 @@ export default function PublicationManager() {
               data-testid="button-confirm-status"
             >
               {updateStatusMutation.isPending ? "Mise à jour..." : "Confirmer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={(open) => {
+        setShowEditDialog(open);
+        if (!open) {
+          setSelectedPublication(null);
+          resetForm();
+        }
+      }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Modifier la publication</DialogTitle>
+            <DialogDescription>
+              Modifiez les détails de la publication
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Client</Label>
+                <Select value={formData.clientId} onValueChange={(v) => setFormData({ ...formData, clientId: v })}>
+                  <SelectTrigger data-testid="edit-select-client">
+                    <SelectValue placeholder="Sélectionner un client" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clients.map(c => (
+                      <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Projet (optionnel)</Label>
+                <Select value={formData.projectId} onValueChange={(v) => setFormData({ ...formData, projectId: v })}>
+                  <SelectTrigger data-testid="edit-select-project">
+                    <SelectValue placeholder="Sélectionner un projet" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Aucun</SelectItem>
+                    {projects.filter(p => !formData.clientId || p.clientId === parseInt(formData.clientId)).map(p => (
+                      <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label>Mois</Label>
+                <Select value={formData.periodMonth.toString()} onValueChange={(v) => setFormData({ ...formData, periodMonth: parseInt(v) })}>
+                  <SelectTrigger data-testid="edit-select-month">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MONTHS.map(m => (
+                      <SelectItem key={m.value} value={m.value.toString()}>{m.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Année</Label>
+                <Select value={formData.periodYear.toString()} onValueChange={(v) => setFormData({ ...formData, periodYear: parseInt(v) })}>
+                  <SelectTrigger data-testid="edit-select-year">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[2024, 2025, 2026, 2027].map(y => (
+                      <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Canal</Label>
+                <Select value={formData.canal} onValueChange={(v) => setFormData({ ...formData, canal: v })}>
+                  <SelectTrigger data-testid="edit-select-canal">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PUBLICATION_CHANNELS.map(c => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Volume prévu</Label>
+                <Input 
+                  type="number" 
+                  min={1}
+                  value={formData.volumePrevu}
+                  onChange={(e) => setFormData({ ...formData, volumePrevu: parseInt(e.target.value) || 1 })}
+                  data-testid="edit-input-volume"
+                />
+              </div>
+              <div>
+                <Label>Date d'échéance</Label>
+                <Input 
+                  type="date"
+                  value={formData.dateEcheance}
+                  onChange={(e) => setFormData({ ...formData, dateEcheance: e.target.value })}
+                  data-testid="edit-input-echeance"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Assignée à</Label>
+              <Select value={formData.responsableAgenceId} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v })}>
+                <SelectTrigger data-testid="edit-select-responsable">
+                  <SelectValue placeholder="Sélectionner" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Aucun</SelectItem>
+                  {users.filter(u => u.role !== "client").map(u => (
+                    <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Nb</Label>
+                <Input 
+                  type="number" 
+                  min={0}
+                  value={formData.nb}
+                  onChange={(e) => setFormData({ ...formData, nb: parseInt(e.target.value) || 0 })}
+                  data-testid="edit-input-nb"
+                />
+              </div>
+              <div>
+                <Label>Boost</Label>
+                <Input 
+                  type="number" 
+                  min={0}
+                  value={formData.boost}
+                  onChange={(e) => setFormData({ ...formData, boost: parseInt(e.target.value) || 0 })}
+                  data-testid="edit-input-boost"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="editCheckI" 
+                  checked={formData.checkI} 
+                  onCheckedChange={(checked) => setFormData({ ...formData, checkI: checked === true })}
+                  data-testid="edit-checkbox-i"
+                />
+                <Label htmlFor="editCheckI" className="cursor-pointer">I</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="editCheckF" 
+                  checked={formData.checkF} 
+                  onCheckedChange={(checked) => setFormData({ ...formData, checkF: checked === true })}
+                  data-testid="edit-checkbox-f"
+                />
+                <Label htmlFor="editCheckF" className="cursor-pointer">F</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="editCheckG" 
+                  checked={formData.checkG} 
+                  onCheckedChange={(checked) => setFormData({ ...formData, checkG: checked === true })}
+                  data-testid="edit-checkbox-g"
+                />
+                <Label htmlFor="editCheckG" className="cursor-pointer">G</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="editCheckL" 
+                  checked={formData.checkL} 
+                  onCheckedChange={(checked) => setFormData({ ...formData, checkL: checked === true })}
+                  data-testid="edit-checkbox-l"
+                />
+                <Label htmlFor="editCheckL" className="cursor-pointer">L</Label>
+              </div>
+            </div>
+            <div>
+              <Label>Notes</Label>
+              <Textarea 
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                placeholder="Notes optionnelles..."
+                data-testid="edit-input-notes"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>Annuler</Button>
+            <Button 
+              onClick={handleEditSubmit} 
+              disabled={!formData.clientId || editMutation.isPending}
+              data-testid="button-confirm-edit"
+            >
+              {editMutation.isPending ? "Enregistrement..." : "Enregistrer"}
             </Button>
           </DialogFooter>
         </DialogContent>
