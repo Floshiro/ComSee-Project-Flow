@@ -223,7 +223,47 @@ router.patch("/:id/status", async (req, res) => {
       .where(eq(publications.id, parseInt(id)))
       .returning();
     
-    res.json(updated);
+    // Si le statut passe à VALIDER, dupliquer pour le mois suivant
+    let duplicated = null;
+    if (newStatus === "VALIDER") {
+      // Calculer le mois suivant
+      let nextMonth = existing.periodMonth + 1;
+      let nextYear = existing.periodYear;
+      if (nextMonth > 12) {
+        nextMonth = 1;
+        nextYear += 1;
+      }
+      
+      // Créer la copie pour le mois suivant avec statut initial
+      const [newPub] = await db.insert(publications).values({
+        clientId: existing.clientId,
+        projectId: existing.projectId,
+        periodMonth: nextMonth,
+        periodYear: nextYear,
+        canal: existing.canal,
+        volumePrevu: existing.volumePrevu,
+        volumeValide: 0,
+        volumePublie: 0,
+        responsableAgenceId: existing.responsableAgenceId,
+        responsableClientId: existing.responsableClientId,
+        statut: "IDEES_A_FAIRE",
+        dateEcheance: null,
+        bloquePar: "none",
+        retard: false,
+        historiqueStatuts: [],
+        notes: existing.notes,
+        nb: existing.nb,
+        boost: existing.boost,
+        checkI: existing.checkI,
+        checkF: existing.checkF,
+        checkG: existing.checkG,
+        checkL: existing.checkL
+      }).returning();
+      
+      duplicated = newPub;
+    }
+    
+    res.json({ updated, duplicated });
   } catch (error: any) {
     console.error("Error updating publication status:", error);
     res.status(500).json({ message: "Erreur lors du changement de statut", error: error.message });
