@@ -1,0 +1,289 @@
+[
+  {
+    "key": "group_wireframe_content",
+    "title": "Contenu Wireframe",
+    "fields": [
+      {
+        "key": "field_titre",
+        "label": "Titre",
+        "name": "titre",
+        "type": "text",
+        "wireframe_element": "heading",
+        "instructions": "Titre principal de la section",
+        "required": 0,
+        "default_value": ""
+      },
+      {
+        "key": "field_carte",
+        "label": "Carte",
+        "name": "carte",
+        "type": "group",
+        "wireframe_element": "card",
+        "instructions": "Contenu d'une carte",
+        "sub_fields": [
+          {
+            "key": "field_carte_titre",
+            "label": "Titre de la carte",
+            "name": "carte_titre",
+            "type": "text"
+          },
+          {
+            "key": "field_carte_contenu",
+            "label": "Contenu de la carte",
+            "name": "carte_contenu",
+            "type": "textarea"
+          },
+          {
+            "key": "field_carte_image",
+            "label": "Image de la carte",
+            "name": "carte_image",
+            "type": "image",
+            "return_format": "url"
+          }
+        ]
+      },
+      {
+        "key": "field_paragraphe",
+        "label": "Paragraphe",
+        "name": "paragraphe",
+        "type": "wysiwyg",
+        "wireframe_element": "paragraph",
+        "instructions": "Contenu texte principal",
+        "required": 0,
+        "tabs": "all",
+        "toolbar": "full"
+      },
+      {
+        "key": "field_liste",
+        "label": "Liste",
+        "name": "liste",
+        "type": "repeater",
+        "wireframe_element": "list",
+        "instructions": "Liste d'éléments",
+        "sub_fields": [
+          {
+            "key": "field_liste_item",
+            "label": "Élément",
+            "name": "item",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "key": "field_bouton",
+        "label": "Bouton",
+        "name": "bouton",
+        "type": "group",
+        "wireframe_element": "button",
+        "instructions": "Configuration du bouton CTA",
+        "sub_fields": [
+          {
+            "key": "field_bouton_texte",
+            "label": "Texte du bouton",
+            "name": "texte",
+            "type": "text"
+          },
+          {
+            "key": "field_bouton_url",
+            "label": "URL du bouton",
+            "name": "url",
+            "type": "url"
+          }
+        ]
+      },
+      {
+        "key": "field_lien",
+        "label": "Lien",
+        "name": "lien",
+        "type": "link",
+        "wireframe_element": "link",
+        "instructions": "Lien hypertexte",
+        "return_format": "array"
+      },
+      {
+        "key": "field_image",
+        "label": "Image",
+        "name": "image",
+        "type": "image",
+        "wireframe_element": "image",
+        "instructions": "Image principale",
+        "return_format": "url",
+        "preview_size": "medium"
+      },
+      {
+        "key": "field_icone",
+        "label": "Icône",
+        "name": "icone",
+        "type": "text",
+        "wireframe_element": "icon",
+        "instructions": "Classe ou nom de l'icône (ex: fa-star)"
+      },
+      {
+        "key": "field_video",
+        "label": "Vidéo",
+        "name": "video",
+        "type": "oembed",
+        "wireframe_element": "video",
+        "instructions": "URL de la vidéo (YouTube, Vimeo)"
+      },
+      {
+        "key": "field_barre_laterale",
+        "label": "Barre latérale",
+        "name": "barre_laterale",
+        "type": "wysiwyg",
+        "wireframe_element": "sidebar",
+        "instructions": "Contenu de la barre latérale"
+      },
+      {
+        "key": "field_menu",
+        "label": "Menu",
+        "name": "menu",
+        "type": "repeater",
+        "wireframe_element": "menu",
+        "instructions": "Éléments du menu",
+        "sub_fields": [
+          {
+            "key": "field_menu_label",
+            "label": "Label",
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "key": "field_menu_url",
+            "label": "URL",
+            "name": "url",
+            "type": "url"
+          }
+        ]
+      },
+      {
+        "key": "field_fil_ariane",
+        "label": "Fil d'Ariane",
+        "name": "fil_ariane",
+        "type": "repeater",
+        "wireframe_element": "breadcrumb",
+        "instructions": "Éléments du fil d'Ariane",
+        "sub_fields": [
+          {
+            "key": "field_fil_ariane_label",
+            "label": "Label",
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "key": "field_fil_ariane_url",
+            "label": "URL",
+            "name": "url",
+            "type": "url"
+          }
+        ]
+      },
+      {
+        "key": "field_onglets",
+        "label": "Onglets",
+        "name": "onglets",
+        "type": "repeater",
+        "wireframe_element": "tabs",
+        "instructions": "Contenu des onglets",
+        "sub_fields": [
+          {
+            "key": "field_onglet_titre",
+            "label": "Titre de l'onglet",
+            "name": "titre",
+            "type": "text"
+          },
+          {
+            "key": "field_onglet_contenu",
+            "label": "Contenu",
+            "name": "contenu",
+            "type": "wysiwyg"
+          }
+        ]
+      },
+      {
+        "key": "field_champ_saisie",
+        "label": "Champ de saisie",
+        "name": "champ_saisie",
+        "type": "group",
+        "wireframe_element": "input",
+        "instructions": "Configuration d'un champ de formulaire",
+        "sub_fields": [
+          {
+            "key": "field_input_label",
+            "label": "Label",
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "key": "field_input_placeholder",
+            "label": "Placeholder",
+            "name": "placeholder",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "key": "field_menu_deroulant",
+        "label": "Menu déroulant",
+        "name": "menu_deroulant",
+        "type": "group",
+        "wireframe_element": "select",
+        "instructions": "Configuration d'un menu déroulant",
+        "sub_fields": [
+          {
+            "key": "field_select_label",
+            "label": "Label",
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "key": "field_select_options",
+            "label": "Options",
+            "name": "options",
+            "type": "textarea",
+            "instructions": "Une option par ligne"
+          }
+        ]
+      },
+      {
+        "key": "field_case_cocher",
+        "label": "Case à cocher",
+        "name": "case_cocher",
+        "type": "group",
+        "wireframe_element": "checkbox",
+        "sub_fields": [
+          {
+            "key": "field_checkbox_label",
+            "label": "Label",
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "key": "field_checkbox_checked",
+            "label": "Coché par défaut",
+            "name": "checked",
+            "type": "true_false"
+          }
+        ]
+      },
+      {
+        "key": "field_zone_texte",
+        "label": "Zone de texte",
+        "name": "zone_texte",
+        "type": "textarea",
+        "wireframe_element": "textarea",
+        "instructions": "Zone de texte multiligne"
+      }
+    ],
+    "location": [
+      [
+        {
+          "param": "post_type",
+          "operator": "==",
+          "value": "page"
+        }
+      ]
+    ],
+    "active": true
+  }
+]
