@@ -1925,7 +1925,7 @@ export const publications = pgTable("publications", {
   volumePublie: integer("volume_publie").notNull().default(0),
   responsableAgenceId: varchar("responsable_agence_id"),
   responsableClientId: varchar("responsable_client_id"),
-  statut: varchar("statut").notNull().default("IDEES_A_FOURNIR_CLIENT"),
+  statut: varchar("statut").notNull().default("IDEES_A_FAIRE"),
   dateEcheance: timestamp("date_echeance"),
   dateDerniereAction: timestamp("date_derniere_action").defaultNow(),
   bloquePar: varchar("bloque_par").default("none"), // agence, client, none
@@ -1993,13 +1993,17 @@ export type PublicationWithDetails = Publication & {
 
 // Publication statuses (workflow order)
 export const PUBLICATION_STATUSES = [
-  "IDEES_A_FOURNIR_CLIENT",
-  "IDEES_RECUES",
-  "A_PLANIFIER",
-  "PLANIFICATION_A_VALIDER_CLIENT",
-  "VALIDE_PRET_PRODUCTION",
-  "PUBLIE_INFO",
-  "EN_RETARD_BLOQUE",
+  "IDEES_A_FAIRE",
+  "IDEES_ENVOYEES",
+  "PLANNING_A_FAIRE",
+  "VERIFICATION_IDEES",
+  "IDEES_A_REVOIR",
+  "PLANNING_A_ENVOYER",
+  "VERIFICATIONS_PUBLICATIONS",
+  "PLANNING_ENVOYE",
+  "PLANNING_A_REVOIR",
+  "A_PROGRAMMER",
+  "VALIDER",
 ] as const;
 
 export type PublicationStatus = typeof PUBLICATION_STATUSES[number];
@@ -2022,33 +2026,45 @@ export type BlockerOrigin = typeof BLOCKER_ORIGINS[number];
 
 // Status transition rules (allowed next statuses from each status)
 export const PUBLICATION_STATUS_TRANSITIONS: Record<string, string[]> = {
-  "IDEES_A_FOURNIR_CLIENT": ["IDEES_RECUES", "EN_RETARD_BLOQUE"],
-  "IDEES_RECUES": ["A_PLANIFIER", "IDEES_A_FOURNIR_CLIENT", "EN_RETARD_BLOQUE"],
-  "A_PLANIFIER": ["PLANIFICATION_A_VALIDER_CLIENT", "IDEES_RECUES", "EN_RETARD_BLOQUE"],
-  "PLANIFICATION_A_VALIDER_CLIENT": ["VALIDE_PRET_PRODUCTION", "A_PLANIFIER", "EN_RETARD_BLOQUE"],
-  "VALIDE_PRET_PRODUCTION": ["PUBLIE_INFO", "A_PLANIFIER", "EN_RETARD_BLOQUE"],
-  "PUBLIE_INFO": [],
-  "EN_RETARD_BLOQUE": ["IDEES_A_FOURNIR_CLIENT", "IDEES_RECUES", "A_PLANIFIER", "PLANIFICATION_A_VALIDER_CLIENT"],
+  "IDEES_A_FAIRE": ["IDEES_ENVOYEES", "IDEES_A_REVOIR"],
+  "IDEES_ENVOYEES": ["VERIFICATION_IDEES", "IDEES_A_REVOIR"],
+  "PLANNING_A_FAIRE": ["PLANNING_A_ENVOYER", "PLANNING_A_REVOIR"],
+  "VERIFICATION_IDEES": ["PLANNING_A_FAIRE", "IDEES_A_REVOIR"],
+  "IDEES_A_REVOIR": ["IDEES_A_FAIRE", "IDEES_ENVOYEES"],
+  "PLANNING_A_ENVOYER": ["PLANNING_ENVOYE", "PLANNING_A_REVOIR"],
+  "VERIFICATIONS_PUBLICATIONS": ["A_PROGRAMMER", "PLANNING_A_REVOIR"],
+  "PLANNING_ENVOYE": ["VERIFICATIONS_PUBLICATIONS", "PLANNING_A_REVOIR"],
+  "PLANNING_A_REVOIR": ["PLANNING_A_FAIRE", "PLANNING_A_ENVOYER"],
+  "A_PROGRAMMER": ["VALIDER"],
+  "VALIDER": [],
 };
 
 // Status labels in French
 export const PUBLICATION_STATUS_LABELS: Record<string, string> = {
-  "IDEES_A_FOURNIR_CLIENT": "Idées à fournir (Client)",
-  "IDEES_RECUES": "Idées reçues",
-  "A_PLANIFIER": "À planifier",
-  "PLANIFICATION_A_VALIDER_CLIENT": "Planification à valider (Client)",
-  "VALIDE_PRET_PRODUCTION": "Validé - Prêt production",
-  "PUBLIE_INFO": "Publié (Info)",
-  "EN_RETARD_BLOQUE": "En retard / Bloqué",
+  "IDEES_A_FAIRE": "Idées à faire",
+  "IDEES_ENVOYEES": "Idées envoyées",
+  "PLANNING_A_FAIRE": "Planning à faire",
+  "VERIFICATION_IDEES": "Vérification idées",
+  "IDEES_A_REVOIR": "Idées à revoir",
+  "PLANNING_A_ENVOYER": "Planning à envoyer",
+  "VERIFICATIONS_PUBLICATIONS": "Vérifications publications",
+  "PLANNING_ENVOYE": "Planning envoyé",
+  "PLANNING_A_REVOIR": "Planning à revoir",
+  "A_PROGRAMMER": "À programmer",
+  "VALIDER": "Validé",
 };
 
 // Status colors for UI
 export const PUBLICATION_STATUS_COLORS: Record<string, string> = {
-  "IDEES_A_FOURNIR_CLIENT": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  "IDEES_RECUES": "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  "A_PLANIFIER": "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
-  "PLANIFICATION_A_VALIDER_CLIENT": "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
-  "VALIDE_PRET_PRODUCTION": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  "PUBLIE_INFO": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
-  "EN_RETARD_BLOQUE": "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+  "IDEES_A_FAIRE": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+  "IDEES_ENVOYEES": "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+  "PLANNING_A_FAIRE": "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+  "VERIFICATION_IDEES": "bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200",
+  "IDEES_A_REVOIR": "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+  "PLANNING_A_ENVOYER": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200",
+  "VERIFICATIONS_PUBLICATIONS": "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200",
+  "PLANNING_ENVOYE": "bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200",
+  "PLANNING_A_REVOIR": "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
+  "A_PROGRAMMER": "bg-lime-100 text-lime-800 dark:bg-lime-900 dark:text-lime-200",
+  "VALIDER": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
 };
