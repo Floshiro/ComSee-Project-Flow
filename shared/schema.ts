@@ -1927,6 +1927,8 @@ export const publications = pgTable("publications", {
   responsableClientId: varchar("responsable_client_id"),
   statut: varchar("statut").notNull().default("IDEES_A_FAIRE"),
   dateEcheance: timestamp("date_echeance"),
+  heureDebut: varchar("heure_debut", { length: 5 }), // Format HH:MM
+  duree: integer("duree"), // Durée en minutes
   dateDerniereAction: timestamp("date_derniere_action").defaultNow(),
   bloquePar: varchar("bloque_par").default("none"), // agence, client, none
   retard: boolean("retard").default(false),

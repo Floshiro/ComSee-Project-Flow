@@ -72,6 +72,8 @@ export default function PublicationManager() {
     canal: "Meta",
     volumePrevu: 1,
     dateEcheance: "",
+    heureDebut: "",
+    duree: 60,
     responsableAgenceId: "",
     notes: "",
     nb: 0,
@@ -167,7 +169,7 @@ export default function PublicationManager() {
   // Edit mutation
   const editMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => 
-      apiRequest("PUT", `/api/publications/${id}`, data),
+      apiRequest("PATCH", `/api/publications/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
       setShowEditDialog(false);
@@ -199,6 +201,8 @@ export default function PublicationManager() {
       canal: "Meta",
       volumePrevu: 1,
       dateEcheance: "",
+      heureDebut: "",
+      duree: 60,
       responsableAgenceId: "",
       notes: "",
       nb: 0,
@@ -230,7 +234,9 @@ export default function PublicationManager() {
       ...formData,
       clientId: parseInt(formData.clientId),
       projectId: formData.projectId ? parseInt(formData.projectId) : null,
-      dateEcheance: formData.dateEcheance ? new Date(formData.dateEcheance).toISOString() : null
+      dateEcheance: formData.dateEcheance ? new Date(formData.dateEcheance).toISOString() : null,
+      heureDebut: formData.heureDebut || null,
+      duree: formData.duree || null
     });
   };
 
@@ -251,6 +257,8 @@ export default function PublicationManager() {
       canal: pub.canal,
       volumePrevu: pub.volumePrevu,
       dateEcheance: pub.dateEcheance ? new Date(pub.dateEcheance).toISOString().split('T')[0] : "",
+      heureDebut: (pub as any).heureDebut || "",
+      duree: (pub as any).duree || 60,
       responsableAgenceId: pub.responsableAgenceId || "",
       notes: pub.notes || "",
       nb: pub.nb || 0,
@@ -276,6 +284,8 @@ export default function PublicationManager() {
           canal: formData.canal,
           volumePrevu: formData.volumePrevu,
           dateEcheance: formData.dateEcheance ? new Date(formData.dateEcheance).toISOString() : null,
+          heureDebut: formData.heureDebut || null,
+          duree: formData.duree || null,
           responsableAgenceId: formData.responsableAgenceId || null,
           notes: formData.notes,
           nb: formData.nb,
@@ -418,12 +428,33 @@ export default function PublicationManager() {
                     />
                   </div>
                   <div>
-                    <Label>Date d'échéance</Label>
+                    <Label>A faire le</Label>
                     <Input 
                       type="date"
                       value={formData.dateEcheance}
                       onChange={(e) => setFormData({ ...formData, dateEcheance: e.target.value })}
                       data-testid="input-echeance"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Heure de début</Label>
+                    <Input 
+                      type="time"
+                      value={formData.heureDebut}
+                      onChange={(e) => setFormData({ ...formData, heureDebut: e.target.value })}
+                      data-testid="input-heure-debut"
+                    />
+                  </div>
+                  <div>
+                    <Label>Durée (minutes)</Label>
+                    <Input 
+                      type="number" 
+                      min={0}
+                      value={formData.duree}
+                      onChange={(e) => setFormData({ ...formData, duree: parseInt(e.target.value) || 0 })}
+                      data-testid="input-duree"
                     />
                   </div>
                 </div>
@@ -713,7 +744,7 @@ export default function PublicationManager() {
                     <th className="text-center py-3 px-1 font-medium">F</th>
                     <th className="text-center py-3 px-1 font-medium">G</th>
                     <th className="text-center py-3 px-1 font-medium">L</th>
-                    <th className="text-left py-3 px-2 font-medium">Échéance</th>
+                    <th className="text-left py-3 px-2 font-medium">A faire le</th>
                     <th className="text-left py-3 px-2 font-medium">Assigné à</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
                     <th className="text-left py-3 px-2 font-medium">Bloqué par</th>
@@ -950,12 +981,33 @@ export default function PublicationManager() {
                 />
               </div>
               <div>
-                <Label>Date d'échéance</Label>
+                <Label>A faire le</Label>
                 <Input 
                   type="date"
                   value={formData.dateEcheance}
                   onChange={(e) => setFormData({ ...formData, dateEcheance: e.target.value })}
                   data-testid="edit-input-echeance"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Heure de début</Label>
+                <Input 
+                  type="time"
+                  value={formData.heureDebut}
+                  onChange={(e) => setFormData({ ...formData, heureDebut: e.target.value })}
+                  data-testid="edit-input-heure-debut"
+                />
+              </div>
+              <div>
+                <Label>Durée (minutes)</Label>
+                <Input 
+                  type="number" 
+                  min={0}
+                  value={formData.duree}
+                  onChange={(e) => setFormData({ ...formData, duree: parseInt(e.target.value) || 0 })}
+                  data-testid="edit-input-duree"
                 />
               </div>
             </div>
