@@ -321,7 +321,7 @@ export default function PublicationManager() {
   const years = [2024, 2025, 2026];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold" data-testid="text-page-title">Publication Manager</h1>
@@ -714,6 +714,7 @@ export default function PublicationManager() {
                     <th className="text-center py-3 px-1 font-medium">G</th>
                     <th className="text-center py-3 px-1 font-medium">L</th>
                     <th className="text-left py-3 px-2 font-medium">Échéance</th>
+                    <th className="text-left py-3 px-2 font-medium">Assigné à</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
                     <th className="text-left py-3 px-2 font-medium">Bloqué par</th>
                     <th className="text-right py-3 px-2 font-medium">Actions</th>
@@ -760,6 +761,15 @@ export default function PublicationManager() {
                         {pub.dateEcheance ? (
                           <span className={pub.retard ? "text-red-600 font-medium" : ""}>
                             {new Date(pub.dateEcheance).toLocaleDateString("fr-FR")}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-2">
+                        {pub.responsableAgenceId ? (
+                          <span className="text-sm">
+                            {users.find(u => u.id === pub.responsableAgenceId)?.firstName || "-"}
                           </span>
                         ) : (
                           <span className="text-muted-foreground">-</span>
