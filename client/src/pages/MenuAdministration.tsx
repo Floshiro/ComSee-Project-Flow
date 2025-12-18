@@ -153,8 +153,8 @@ export default function MenuAdministration() {
     }
   };
 
-  const getIconComponent = (iconName: string) => {
-    const Icon = Icons[iconName as keyof typeof Icons];
+  const getIconComponent = (iconName: string): React.ComponentType<{ className?: string }> => {
+    const Icon = Icons[iconName as keyof typeof Icons] as React.ComponentType<{ className?: string }>;
     return Icon || Icons.Menu;
   };
   
@@ -398,6 +398,22 @@ export default function MenuAdministration() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => moveItemMutation.mutate({ id: child.id, direction: "up" })}
+                              data-testid={`button-move-up-${child.id}`}
+                            >
+                              <MoveUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => moveItemMutation.mutate({ id: child.id, direction: "down" })}
+                              data-testid={`button-move-down-${child.id}`}
+                            >
+                              <MoveDown className="h-4 w-4" />
+                            </Button>
                             <Button
                               variant="ghost"
                               size="sm"
