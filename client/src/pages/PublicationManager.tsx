@@ -58,7 +58,7 @@ export default function PublicationManager() {
   // Filters
   const [filterClient, setFilterClient] = useState<string>("all");
   const [filterMonth, setFilterMonth] = useState<string>("all");
-  const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
+  const [filterYear, setFilterYear] = useState<string>("2026");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterRetard, setFilterRetard] = useState<string>("all");
   const [filterBloquePar, setFilterBloquePar] = useState<string>("all");
