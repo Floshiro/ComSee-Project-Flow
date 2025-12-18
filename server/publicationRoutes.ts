@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "./db";
-import { eq, and, desc, sql, gte, lte, isNull, not } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte, isNull, not, or, ilike } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import { 
   publications, 
@@ -8,6 +8,8 @@ import {
   clients,
   projects,
   users,
+  products,
+  clientProducts,
   insertPublicationSchema,
   PUBLICATION_STATUS_TRANSITIONS,
   PUBLICATION_STATUSES,
@@ -41,6 +43,46 @@ function determineBlocker(statut: string): "agence" | "client" | "none" {
   if (agencyBlockedStatuses.includes(statut)) return "agence";
   return "none";
 }
+
+// GET /api/publications/clients-with-cm-products - Get clients with CM or advertising products
+router.get("/clients-with-cm-products", async (req, res) => {
+  try {
+    // Find products that start with "CM/" or "publicité" (case insensitive)
+    const cmProducts = await db.select().from(products).where(
+      or(
+        ilike(products.name, 'CM/%'),
+        ilike(products.name, 'publicité%'),
+        ilike(products.name, 'publicite%')
+      )
+    );
+    
+    if (cmProducts.length === 0) {
+      return res.json([]);
+    }
+    
+    // Get client IDs that have these products
+    const productIds = cmProducts.map(p => p.id);
+    const clientProductLinks = await db.select().from(clientProducts).where(
+      sql`${clientProducts.productId} IN (${sql.join(productIds.map(id => sql`${id}`), sql`, `)})`
+    );
+    
+    const uniqueClientIds = Array.from(new Set(clientProductLinks.map(cp => cp.clientId)));
+    
+    if (uniqueClientIds.length === 0) {
+      return res.json([]);
+    }
+    
+    // Get the clients
+    const eligibleClients = await db.select().from(clients).where(
+      sql`${clients.id} IN (${sql.join(uniqueClientIds.map(id => sql`${id}`), sql`, `)})`
+    );
+    
+    res.json(eligibleClients);
+  } catch (error) {
+    console.error("Error fetching clients with CM products:", error);
+    res.status(500).json({ error: "Failed to fetch clients" });
+  }
+});
 
 // GET /api/publications - List all publications with filters
 router.get("/", async (req, res) => {

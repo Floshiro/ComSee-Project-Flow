@@ -87,9 +87,9 @@ export default function PublicationManager() {
     queryKey: ["/api/publications"]
   });
 
-  // Fetch clients for filter
+  // Fetch clients with CM/publicité products only
   const { data: clients = [] } = useQuery<Client[]>({
-    queryKey: ["/api/clients"]
+    queryKey: ["/api/publications/clients-with-cm-products"]
   });
 
   // Fetch users for assignment (team members)
