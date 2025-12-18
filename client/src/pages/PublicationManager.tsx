@@ -711,6 +711,7 @@ export default function PublicationManager() {
                     <th className="text-center py-3 px-1 font-medium">L</th>
                     <th className="text-left py-3 px-2 font-medium">Échéance</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
+                    <th className="text-left py-3 px-2 font-medium">Bloqué par</th>
                     <th className="text-right py-3 px-2 font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -764,6 +765,9 @@ export default function PublicationManager() {
                         {pub.retard && (
                           <AlertTriangle className="h-4 w-4 text-red-600" />
                         )}
+                      </td>
+                      <td className="py-3 px-2">
+                        {getBlockerBadge(pub.bloquePar)}
                       </td>
                       <td className="py-3 px-2 text-right">
                         <DropdownMenu>
