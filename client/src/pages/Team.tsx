@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
@@ -260,6 +260,7 @@ function EditMemberForm({ member, projects, spaces, onSave, onCancel }: EditMemb
 export default function Team() {
   const queryClient = useQueryClient();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isCreateUserModalOpen, setIsCreateUserModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
   const [memberToEdit, setMemberToEdit] = useState<TeamMember | null>(null);
@@ -268,6 +269,14 @@ export default function Team() {
     role: 'collaborator',
     allowedProjects: [],
     allowedSpaces: []
+  });
+  const [newUserData, setNewUserData] = useState({
+    username: '',
+    email: '',
+    password: '',
+    firstName: '',
+    lastName: '',
+    role: 'collaborator' as 'admin' | 'collaborator' | 'client'
   });
 
   // Récupération des utilisateurs depuis l'API
@@ -360,6 +369,44 @@ export default function Team() {
       toast({
         title: "Erreur",
         description: "Impossible de supprimer le membre",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: async (userData: typeof newUserData) => {
+      const response = await fetch('/api/team/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Échec de la création');
+      }
+      return response.json();
+    },
+    onSuccess: (newUser) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/team/users'] });
+      setIsCreateUserModalOpen(false);
+      setNewUserData({
+        username: '',
+        email: '',
+        password: '',
+        firstName: '',
+        lastName: '',
+        role: 'collaborator'
+      });
+      toast({
+        title: "Utilisateur créé",
+        description: `${newUser.firstName} ${newUser.lastName} a été ajouté à l'équipe`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Impossible de créer l'utilisateur",
         variant: "destructive",
       });
     }
@@ -625,11 +672,112 @@ export default function Team() {
           </p>
         </div>
         
+        <div className="flex gap-2">
+          <Button onClick={() => setIsCreateUserModalOpen(true)} className="flex items-center gap-2" data-testid="button-create-user">
+            <UserPlus className="w-4 h-4" />
+            Créer un utilisateur
+          </Button>
+        </div>
+
+        {/* Modal de création d'utilisateur */}
+        <Dialog open={isCreateUserModalOpen} onOpenChange={setIsCreateUserModalOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Créer un nouvel utilisateur</DialogTitle>
+              <DialogDescription>
+                Créez un compte avec login et mot de passe pour un nouveau membre.
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="new-firstname">Prénom *</Label>
+                  <Input
+                    id="new-firstname"
+                    value={newUserData.firstName}
+                    onChange={(e) => setNewUserData(prev => ({ ...prev, firstName: e.target.value }))}
+                    data-testid="input-new-firstname"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="new-lastname">Nom *</Label>
+                  <Input
+                    id="new-lastname"
+                    value={newUserData.lastName}
+                    onChange={(e) => setNewUserData(prev => ({ ...prev, lastName: e.target.value }))}
+                    data-testid="input-new-lastname"
+                  />
+                </div>
+              </div>
+              
+              <div>
+                <Label htmlFor="new-username">Nom d'utilisateur (login) *</Label>
+                <Input
+                  id="new-username"
+                  value={newUserData.username}
+                  onChange={(e) => setNewUserData(prev => ({ ...prev, username: e.target.value }))}
+                  data-testid="input-new-username"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="new-email">Email *</Label>
+                <Input
+                  id="new-email"
+                  type="email"
+                  value={newUserData.email}
+                  onChange={(e) => setNewUserData(prev => ({ ...prev, email: e.target.value }))}
+                  data-testid="input-new-email"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="new-password">Mot de passe *</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={newUserData.password}
+                  onChange={(e) => setNewUserData(prev => ({ ...prev, password: e.target.value }))}
+                  data-testid="input-new-password"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="new-role">Rôle *</Label>
+                <Select value={newUserData.role} onValueChange={(value: 'admin' | 'collaborator' | 'client') => setNewUserData(prev => ({ ...prev, role: value }))}>
+                  <SelectTrigger data-testid="select-new-role">
+                    <SelectValue placeholder="Sélectionner un rôle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Administrateur</SelectItem>
+                    <SelectItem value="collaborator">Collaborateur</SelectItem>
+                    <SelectItem value="client">Client</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsCreateUserModalOpen(false)}>
+                Annuler
+              </Button>
+              <Button 
+                onClick={() => createUserMutation.mutate(newUserData)}
+                disabled={!newUserData.username || !newUserData.email || !newUserData.password || createUserMutation.isPending}
+                data-testid="button-submit-create-user"
+              >
+                {createUserMutation.isPending ? "Création..." : "Créer l'utilisateur"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <Dialog open={isInviteModalOpen} onOpenChange={setIsInviteModalOpen}>
           <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
+            <Button variant="outline" className="flex items-center gap-2 hidden">
               <UserPlus className="w-4 h-4" />
-              Inviter un membre
+              Inviter par email
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">

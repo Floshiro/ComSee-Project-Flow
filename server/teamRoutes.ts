@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { teamStorage } from './teamStorage';
 import { testDBConnection } from './testDB';
+import { authService } from './auth';
 
 const router = Router();
 
@@ -26,14 +27,43 @@ router.get('/users', async (req, res) => {
   }
 });
 
-// Créer un nouvel utilisateur
+// Créer un nouvel utilisateur avec login et mot de passe
 router.post('/users', async (req, res) => {
   try {
-    const userData = req.body;
-    const newUser = await teamStorage.createUser(userData);
-    res.status(201).json(newUser);
-  } catch (error) {
+    const { username, email, password, firstName, lastName, role } = req.body;
+    
+    if (!username || !email || !password) {
+      return res.status(400).json({ message: 'Username, email et mot de passe sont obligatoires' });
+    }
+    
+    const newUser = await authService.createUser({
+      username,
+      email,
+      password,
+      firstName: firstName || '',
+      lastName: lastName || '',
+      role: role || 'collaborator'
+    });
+    
+    if (!newUser) {
+      return res.status(500).json({ message: 'Erreur lors de la création de l\'utilisateur' });
+    }
+    
+    res.status(201).json({
+      id: newUser.id,
+      firstName: newUser.firstName,
+      lastName: newUser.lastName,
+      email: newUser.email,
+      role: newUser.role,
+      projectPermissions: [],
+      spacePermissions: [],
+      joinedAt: new Date().toISOString().split('T')[0]
+    });
+  } catch (error: any) {
     console.error('Erreur lors de la création de l\'utilisateur:', error);
+    if (error.code === '23505') {
+      return res.status(400).json({ message: 'Un utilisateur avec cet email ou username existe déjà' });
+    }
     res.status(500).json({ message: 'Erreur lors de la création de l\'utilisateur' });
   }
 });
