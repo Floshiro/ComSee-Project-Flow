@@ -47,12 +47,13 @@ function determineBlocker(statut: string): "agence" | "client" | "none" {
 // GET /api/publications/clients-with-cm-products - Get clients with CM or advertising products
 router.get("/clients-with-cm-products", async (req, res) => {
   try {
-    // Find products that start with "CM/" or "publicité" (case insensitive)
+    // Find products that start with "CM" or "Publicité" or contain "publication" (case insensitive)
     const cmProducts = await db.select().from(products).where(
       or(
-        ilike(products.name, 'CM/%'),
-        ilike(products.name, 'publicité%'),
-        ilike(products.name, 'publicite%')
+        ilike(products.name, 'CM%'),
+        ilike(products.name, 'Publicité%'),
+        ilike(products.name, 'Publicite%'),
+        ilike(products.name, '%publication%')
       )
     );
     
