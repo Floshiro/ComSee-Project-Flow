@@ -36,8 +36,8 @@ function calculateRetard(dateEcheance: Date | null, statut: string): boolean {
 
 // Helper: Determine blocker based on status
 function determineBlocker(statut: string): "agence" | "client" | "none" {
-  const clientBlockedStatuses = ["IDEES_A_FOURNIR_CLIENT", "PLANIFICATION_A_VALIDER_CLIENT"];
-  const agencyBlockedStatuses = ["A_PLANIFIER", "VALIDE_PRET_PRODUCTION"];
+  const clientBlockedStatuses = ["IDEES_ENVOYEES", "PLANNING_ENVOYE"];
+  const agencyBlockedStatuses = ["VERIFICATION_IDEES", "VERIFICATIONS_PUBLICATIONS"];
   
   if (clientBlockedStatuses.includes(statut)) return "client";
   if (agencyBlockedStatuses.includes(statut)) return "agence";
