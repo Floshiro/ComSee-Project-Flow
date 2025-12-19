@@ -165,18 +165,21 @@ router.post("/", async (req, res) => {
     const validatedData = insertPublicationSchema.parse(req.body);
     const userId = (req as any).session?.userId || "system";
     
+    const initialStatus = "IDEES_A_FAIRE";
+    
     const initialHistory: PublicationStatusHistory[] = [{
-      status: validatedData.statut || "IDEES_A_FAIRE",
+      status: initialStatus,
       changedBy: userId,
       changedAt: new Date().toISOString(),
       note: "Création de la publication"
     }];
     
-    const bloquePar = determineBlocker(validatedData.statut || "IDEES_A_FAIRE");
-    const retard = calculateRetard(validatedData.dateEcheance || null, validatedData.statut || "IDEES_A_FAIRE");
+    const bloquePar = determineBlocker(initialStatus);
+    const retard = calculateRetard(validatedData.dateEcheance || null, initialStatus);
     
     const [newPub] = await db.insert(publications).values({
       ...validatedData,
+      statut: "IDEES_A_FAIRE",
       historiqueStatuts: initialHistory,
       bloquePar,
       retard,
