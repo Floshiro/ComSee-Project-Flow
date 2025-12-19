@@ -1,7 +1,9 @@
 import * as cheerio from "cheerio";
 import OpenAI from "openai";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = process.env.OPENAI_API_KEY 
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 export interface SerperResult {
   title: string;
@@ -199,6 +201,10 @@ class SerpAuditService {
       }
 
       try {
+        if (!openai) {
+          analyzedResults.push(result);
+          continue;
+        }
         const aiResponse = await openai.chat.completions.create({
           model: "gpt-4o",
           messages: [
@@ -329,6 +335,9 @@ Réponds en JSON avec ce format:
       const allAngles = results.flatMap(r => r.aiContentAnalysis?.uniqueAngles || []);
       const allStructures = results.flatMap(r => r.aiContentAnalysis?.contentStructure || []);
 
+      if (!openai) {
+        throw new Error("OpenAI API key not configured");
+      }
       const aiResponse = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [

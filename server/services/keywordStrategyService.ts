@@ -10,7 +10,9 @@ import type {
   InsertKeywordScore,
 } from "@shared/schema";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = process.env.OPENAI_API_KEY 
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 // ========== NORMALIZATION & DEDUPLICATION ==========
 
@@ -91,6 +93,10 @@ export async function classifyIntentWithLLM(
   const keywordTexts = keywords.map((k) => `${k.id}: "${k.phrase}"`).join("\n");
 
   try {
+    if (!openai) {
+      console.warn("OpenAI API key not configured - skipping LLM classification");
+      return results;
+    }
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
@@ -204,6 +210,10 @@ export async function clusterKeywordsWithLLM(
   const keywordTexts = keywords.map((k) => `${k.id}: "${k.phrase}"`).join("\n");
 
   try {
+    if (!openai) {
+      console.warn("OpenAI API key not configured - skipping clustering");
+      return [];
+    }
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -478,6 +488,9 @@ export async function generateContentBrief(
   const secondaryKeywords = keywords.slice(1, 5).map((k) => k.phrase);
 
   try {
+    if (!openai) {
+      throw new Error("OpenAI API key not configured");
+    }
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [

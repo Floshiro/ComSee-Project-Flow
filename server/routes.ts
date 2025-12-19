@@ -1469,8 +1469,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Validate entityType
-      if (!["project", "task", "subtask"].includes(entityType)) {
-        return res.status(400).json({ message: "Invalid entityType. Must be 'project', 'task', or 'subtask'" });
+      if (!["project", "task", "subtask", "publication"].includes(entityType)) {
+        return res.status(400).json({ message: "Invalid entityType. Must be 'project', 'task', 'subtask', or 'publication'" });
       }
 
       // Verify entity exists before fetching comments
@@ -1487,6 +1487,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else if (entityType === "subtask") {
           const subtask = await storage.getTask(entityIdNum); // subtasks are tasks with parentTaskId
           entityExists = !!subtask;
+        } else if (entityType === "publication") {
+          const publication = await storage.getPublication(entityIdNum);
+          entityExists = !!publication;
         }
       } catch {
         entityExists = false;
@@ -1536,6 +1539,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const subtask = await storage.getTask(commentData.entityId);
           entityExists = !!subtask;
           entityName = subtask?.title || "Unknown subtask";
+        } else if (commentData.entityType === "publication") {
+          const publication = await storage.getPublication(commentData.entityId);
+          entityExists = !!publication;
+          entityName = `Publication #${commentData.entityId}`;
         }
       } catch {
         entityExists = false;
@@ -1555,22 +1562,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const comment = await storage.createComment(commentWithUserId);
       
-      // Create activity based on entity type
-      let activityData: any = {
-        action: "commented",
-        userId,
-        description: `Ajouté un commentaire ${commentData.entityType === "project" ? "au projet" : commentData.entityType === "task" ? "à la tâche" : "à la sous-tâche"} "${entityName}"`,
-      };
-      
-      if (commentData.entityType === "task" || commentData.entityType === "subtask") {
-        const task = await storage.getTask(commentData.entityId);
-        activityData.taskId = commentData.entityId;
-        activityData.projectId = task?.projectId;
-      } else if (commentData.entityType === "project") {
-        activityData.projectId = commentData.entityId;
+      // Create activity based on entity type (skip for publications as they have their own tracking)
+      if (commentData.entityType !== "publication") {
+        let activityData: any = {
+          action: "commented",
+          userId,
+          description: `Ajouté un commentaire ${commentData.entityType === "project" ? "au projet" : commentData.entityType === "task" ? "à la tâche" : "à la sous-tâche"} "${entityName}"`,
+        };
+        
+        if (commentData.entityType === "task" || commentData.entityType === "subtask") {
+          const task = await storage.getTask(commentData.entityId);
+          activityData.taskId = commentData.entityId;
+          activityData.projectId = task?.projectId;
+        } else if (commentData.entityType === "project") {
+          activityData.projectId = commentData.entityId;
+        }
+        
+        await storage.createActivity(activityData);
       }
-      
-      await storage.createActivity(activityData);
       
       res.json(comment);
     } catch (error) {
