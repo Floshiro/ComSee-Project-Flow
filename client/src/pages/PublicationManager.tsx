@@ -5,6 +5,7 @@ import {
   XCircle, User as UserIcon, Building2, MoreHorizontal, RefreshCw, BarChart3,
   Eye, Edit, Trash2, ChevronDown, ArrowUpDown, Bell
 } from "lucide-react";
+import { SiInstagram, SiFacebook, SiGoogle, SiLinkedin } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -501,7 +502,7 @@ export default function PublicationManager() {
                       onCheckedChange={(checked) => setFormData({ ...formData, checkI: checked === true })}
                       data-testid="checkbox-i"
                     />
-                    <Label htmlFor="checkI" className="cursor-pointer">I</Label>
+                    <Label htmlFor="checkI" className="cursor-pointer"><SiInstagram className="h-4 w-4 text-pink-500" /></Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <Checkbox 
@@ -510,7 +511,7 @@ export default function PublicationManager() {
                       onCheckedChange={(checked) => setFormData({ ...formData, checkF: checked === true })}
                       data-testid="checkbox-f"
                     />
-                    <Label htmlFor="checkF" className="cursor-pointer">F</Label>
+                    <Label htmlFor="checkF" className="cursor-pointer"><SiFacebook className="h-4 w-4 text-blue-600" /></Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <Checkbox 
@@ -519,7 +520,7 @@ export default function PublicationManager() {
                       onCheckedChange={(checked) => setFormData({ ...formData, checkG: checked === true })}
                       data-testid="checkbox-g"
                     />
-                    <Label htmlFor="checkG" className="cursor-pointer">G</Label>
+                    <Label htmlFor="checkG" className="cursor-pointer"><SiGoogle className="h-4 w-4 text-red-500" /></Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <Checkbox 
@@ -528,7 +529,7 @@ export default function PublicationManager() {
                       onCheckedChange={(checked) => setFormData({ ...formData, checkL: checked === true })}
                       data-testid="checkbox-l"
                     />
-                    <Label htmlFor="checkL" className="cursor-pointer">L</Label>
+                    <Label htmlFor="checkL" className="cursor-pointer"><SiLinkedin className="h-4 w-4 text-blue-700" /></Label>
                   </div>
                 </div>
                 <div>
@@ -740,10 +741,10 @@ export default function PublicationManager() {
                     <th className="text-left py-3 px-2 font-medium">Statut</th>
                     <th className="text-center py-3 px-2 font-medium">Nb</th>
                     <th className="text-center py-3 px-2 font-medium">Boost</th>
-                    <th className="text-center py-3 px-1 font-medium">I</th>
-                    <th className="text-center py-3 px-1 font-medium">F</th>
-                    <th className="text-center py-3 px-1 font-medium">G</th>
-                    <th className="text-center py-3 px-1 font-medium">L</th>
+                    <th className="text-center py-3 px-1 font-medium"><SiInstagram className="h-4 w-4 mx-auto text-pink-500" /></th>
+                    <th className="text-center py-3 px-1 font-medium"><SiFacebook className="h-4 w-4 mx-auto text-blue-600" /></th>
+                    <th className="text-center py-3 px-1 font-medium"><SiGoogle className="h-4 w-4 mx-auto text-red-500" /></th>
+                    <th className="text-center py-3 px-1 font-medium"><SiLinkedin className="h-4 w-4 mx-auto text-blue-700" /></th>
                     <th className="text-left py-3 px-2 font-medium">A faire le</th>
                     <th className="text-left py-3 px-2 font-medium">Assigné à</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
@@ -1070,7 +1071,7 @@ export default function PublicationManager() {
                   onCheckedChange={(checked) => setFormData({ ...formData, checkI: checked === true })}
                   data-testid="edit-checkbox-i"
                 />
-                <Label htmlFor="editCheckI" className="cursor-pointer">I</Label>
+                <Label htmlFor="editCheckI" className="cursor-pointer"><SiInstagram className="h-4 w-4 text-pink-500" /></Label>
               </div>
               <div className="flex items-center gap-2">
                 <Checkbox 
@@ -1079,7 +1080,7 @@ export default function PublicationManager() {
                   onCheckedChange={(checked) => setFormData({ ...formData, checkF: checked === true })}
                   data-testid="edit-checkbox-f"
                 />
-                <Label htmlFor="editCheckF" className="cursor-pointer">F</Label>
+                <Label htmlFor="editCheckF" className="cursor-pointer"><SiFacebook className="h-4 w-4 text-blue-600" /></Label>
               </div>
               <div className="flex items-center gap-2">
                 <Checkbox 
@@ -1088,7 +1089,7 @@ export default function PublicationManager() {
                   onCheckedChange={(checked) => setFormData({ ...formData, checkG: checked === true })}
                   data-testid="edit-checkbox-g"
                 />
-                <Label htmlFor="editCheckG" className="cursor-pointer">G</Label>
+                <Label htmlFor="editCheckG" className="cursor-pointer"><SiGoogle className="h-4 w-4 text-red-500" /></Label>
               </div>
               <div className="flex items-center gap-2">
                 <Checkbox 
@@ -1097,7 +1098,7 @@ export default function PublicationManager() {
                   onCheckedChange={(checked) => setFormData({ ...formData, checkL: checked === true })}
                   data-testid="edit-checkbox-l"
                 />
-                <Label htmlFor="editCheckL" className="cursor-pointer">L</Label>
+                <Label htmlFor="editCheckL" className="cursor-pointer"><SiLinkedin className="h-4 w-4 text-blue-700" /></Label>
               </div>
             </div>
             <div>
