@@ -52,9 +52,11 @@ export default function PublicationManager() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showStatusDialog, setShowStatusDialog] = useState(false);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [selectedPublication, setSelectedPublication] = useState<PublicationWithDetails | null>(null);
   const [statusNote, setStatusNote] = useState("");
   const [newStatus, setNewStatus] = useState("");
+  const [newComment, setNewComment] = useState("");
   
   // Filters
   const [filterClient, setFilterClient] = useState<string>("all");
@@ -192,6 +194,39 @@ export default function PublicationManager() {
       toast({ title: "Alertes générées", description: "Vérification des alertes terminée" });
     }
   });
+
+  // Fetch comments for selected publication
+  const { data: comments = [], isLoading: loadingComments } = useQuery<any[]>({
+    queryKey: ["/api/comments", { entityType: "publication", entityId: selectedPublication?.id }],
+    queryFn: () => fetch(`/api/comments?entityType=publication&entityId=${selectedPublication?.id}`).then(r => r.json()),
+    enabled: !!selectedPublication && showDetailsDialog
+  });
+
+  // Create comment mutation
+  const createCommentMutation = useMutation({
+    mutationFn: (data: { content: string; entityType: string; entityId: number; userId: string }) => 
+      apiRequest("POST", "/api/comments", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/comments", { entityType: "publication", entityId: selectedPublication?.id }] });
+      setNewComment("");
+      toast({ title: "Commentaire ajouté" });
+    }
+  });
+
+  const handleAddComment = () => {
+    if (!newComment.trim() || !selectedPublication) return;
+    createCommentMutation.mutate({
+      content: newComment,
+      entityType: "publication",
+      entityId: selectedPublication.id,
+      userId: "admin-user"
+    });
+  };
+
+  const handleViewDetails = (pub: PublicationWithDetails) => {
+    setSelectedPublication(pub);
+    setShowDetailsDialog(true);
+  };
 
   const resetForm = () => {
     setFormData({
@@ -754,7 +789,12 @@ export default function PublicationManager() {
                 </thead>
                 <tbody>
                   {filteredPublications.map(pub => (
-                    <tr key={pub.id} className="border-b hover:bg-muted/50" data-testid={`row-publication-${pub.id}`}>
+                    <tr 
+                      key={pub.id} 
+                      className="border-b hover:bg-muted/50 cursor-pointer" 
+                      data-testid={`row-publication-${pub.id}`}
+                      onClick={() => handleViewDetails(pub)}
+                    >
                       <td className="py-3 px-2">
                         <span className="font-medium">
                           {MONTHS.find(m => m.value === pub.periodMonth)?.label} {pub.periodYear}
@@ -815,7 +855,7 @@ export default function PublicationManager() {
                       <td className="py-3 px-2">
                         {getBlockerBadge(pub.bloquePar)}
                       </td>
-                      <td className="py-3 px-2 text-right">
+                      <td className="py-3 px-2 text-right" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm" data-testid={`button-actions-${pub.id}`}>
@@ -1119,6 +1159,196 @@ export default function PublicationManager() {
               data-testid="button-confirm-edit"
             >
               {editMutation.isPending ? "Enregistrement..." : "Enregistrer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Details Dialog */}
+      <Dialog open={showDetailsDialog} onOpenChange={setShowDetailsDialog}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Détails de la publication
+            </DialogTitle>
+            <DialogDescription>
+              {selectedPublication && (
+                <span>
+                  {MONTHS.find(m => m.value === selectedPublication.periodMonth)?.label} {selectedPublication.periodYear} - {selectedPublication.client?.name}
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedPublication && (
+            <div className="space-y-6 py-4">
+              {/* Publication Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Client</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Building2 className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-medium">{selectedPublication.client?.name}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Période</Label>
+                    <p className="font-medium mt-1">
+                      {MONTHS.find(m => m.value === selectedPublication.periodMonth)?.label} {selectedPublication.periodYear}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Canal</Label>
+                    <p className="mt-1">{selectedPublication.canal}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Statut</Label>
+                    <div className="mt-1">{getStatusBadge(selectedPublication.statut)}</div>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-muted-foreground text-xs">A faire le</Label>
+                    <p className="mt-1">
+                      {selectedPublication.dateEcheance 
+                        ? new Date(selectedPublication.dateEcheance).toLocaleDateString("fr-FR")
+                        : "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Heure de début</Label>
+                    <p className="mt-1">{(selectedPublication as any).heureDebut || "-"}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Durée (min)</Label>
+                    <p className="mt-1">{(selectedPublication as any).duree || "-"}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Assigné à</Label>
+                    <p className="mt-1">
+                      {selectedPublication.responsableAgenceId 
+                        ? users.find(u => u.id === selectedPublication.responsableAgenceId)?.firstName || "-"
+                        : "-"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Counters and Checks */}
+              <div className="flex items-center gap-6 p-3 bg-muted/50 rounded-lg">
+                <div className="text-center">
+                  <Label className="text-muted-foreground text-xs">Nb</Label>
+                  <p className="font-medium text-lg">{selectedPublication.nb || 0}</p>
+                </div>
+                <div className="text-center">
+                  <Label className="text-muted-foreground text-xs">Boost</Label>
+                  <p className="font-medium text-lg">{selectedPublication.boost || 0}</p>
+                </div>
+                <div className="flex items-center gap-4 ml-auto">
+                  <div className="flex items-center gap-1">
+                    <SiInstagram className="h-4 w-4 text-pink-500" />
+                    {selectedPublication.checkI ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <SiFacebook className="h-4 w-4 text-blue-600" />
+                    {selectedPublication.checkF ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <SiGoogle className="h-4 w-4 text-red-500" />
+                    {selectedPublication.checkG ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <SiLinkedin className="h-4 w-4 text-blue-700" />
+                    {selectedPublication.checkL ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
+                  </div>
+                </div>
+              </div>
+
+              {/* Notes */}
+              {selectedPublication.notes && (
+                <div>
+                  <Label className="text-muted-foreground text-xs">Notes</Label>
+                  <p className="mt-1 p-3 bg-muted/50 rounded-lg whitespace-pre-wrap">{selectedPublication.notes}</p>
+                </div>
+              )}
+
+              {/* Alerts */}
+              {(selectedPublication.retard || selectedPublication.bloquePar !== "none") && (
+                <div className="flex items-center gap-4 p-3 bg-destructive/10 rounded-lg">
+                  {selectedPublication.retard && (
+                    <div className="flex items-center gap-2 text-destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <span className="font-medium">En retard</span>
+                    </div>
+                  )}
+                  {selectedPublication.bloquePar !== "none" && (
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">Bloqué par:</span>
+                      {getBlockerBadge(selectedPublication.bloquePar)}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Comments Section */}
+              <div className="border-t pt-4">
+                <Label className="text-muted-foreground text-xs mb-3 block">Commentaires</Label>
+                
+                {/* Comment List */}
+                <div className="space-y-3 max-h-[200px] overflow-y-auto mb-4">
+                  {loadingComments ? (
+                    <div className="flex items-center justify-center py-4">
+                      <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : comments.length === 0 ? (
+                    <p className="text-muted-foreground text-sm text-center py-4">Aucun commentaire</p>
+                  ) : (
+                    comments.map((comment: any) => (
+                      <div key={comment.id} className="p-3 bg-muted/50 rounded-lg">
+                        <div className="flex items-center gap-2 mb-1">
+                          <UserIcon className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground">
+                            {users.find(u => u.id === comment.userId)?.firstName || "Utilisateur"} - {new Date(comment.createdAt).toLocaleDateString("fr-FR")}
+                          </span>
+                        </div>
+                        <p className="text-sm whitespace-pre-wrap">{comment.content}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                
+                {/* Add Comment */}
+                <div className="flex gap-2">
+                  <Textarea 
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder="Ajouter un commentaire..."
+                    className="min-h-[60px]"
+                    data-testid="input-new-comment"
+                  />
+                  <Button 
+                    onClick={handleAddComment}
+                    disabled={!newComment.trim() || createCommentMutation.isPending}
+                    className="self-end"
+                    data-testid="button-add-comment"
+                  >
+                    {createCommentMutation.isPending ? "..." : "Envoyer"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDetailsDialog(false)}>Fermer</Button>
+            <Button onClick={() => {
+              setShowDetailsDialog(false);
+              if (selectedPublication) handleEdit(selectedPublication);
+            }}>
+              <Edit className="h-4 w-4 mr-2" />
+              Modifier
             </Button>
           </DialogFooter>
         </DialogContent>

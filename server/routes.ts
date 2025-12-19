@@ -1488,7 +1488,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const subtask = await storage.getTask(entityIdNum); // subtasks are tasks with parentTaskId
           entityExists = !!subtask;
         } else if (entityType === "publication") {
-          const publication = await storage.getPublication(entityIdNum);
+          const [publication] = await db.select().from(schema.publications).where(eq(schema.publications.id, entityIdNum));
           entityExists = !!publication;
         }
       } catch {
@@ -1540,7 +1540,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           entityExists = !!subtask;
           entityName = subtask?.title || "Unknown subtask";
         } else if (commentData.entityType === "publication") {
-          const publication = await storage.getPublication(commentData.entityId);
+          const [publication] = await db.select().from(schema.publications).where(eq(schema.publications.id, commentData.entityId));
           entityExists = !!publication;
           entityName = `Publication #${commentData.entityId}`;
         }

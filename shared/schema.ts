@@ -487,7 +487,7 @@ export const insertCommentSchema = createInsertSchema(comments).omit({
   createdAt: true, 
   userId: true // userId sera dérivé de la session côté serveur
 }).extend({
-  entityType: z.enum(["project", "task", "subtask"]),
+  entityType: z.enum(["project", "task", "subtask", "publication"]),
 });
 export const insertFileSchema = createInsertSchema(files).omit({ id: true, createdAt: true });
 export const insertCommentAttachmentSchema = createInsertSchema(commentAttachments).omit({ id: true, createdAt: true });
