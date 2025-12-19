@@ -1310,7 +1310,7 @@ export default function PublicationManager() {
                         <div className="flex items-center gap-2 mb-1">
                           <UserIcon className="h-3 w-3 text-muted-foreground" />
                           <span className="text-xs text-muted-foreground">
-                            {users.find(u => u.id === comment.userId)?.firstName || "Utilisateur"} - {new Date(comment.createdAt).toLocaleDateString("fr-FR")}
+                            {comment.user?.firstName || comment.user?.username || "Utilisateur"} - {new Date(comment.createdAt).toLocaleDateString("fr-FR")}
                           </span>
                         </div>
                         <p className="text-sm whitespace-pre-wrap">{comment.content}</p>

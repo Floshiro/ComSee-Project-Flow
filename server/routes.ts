@@ -1501,15 +1501,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const comments = await storage.getComments(entityType, entityIdNum);
       
-      // Enrichir les commentaires avec leurs pièces jointes
-      const commentsWithAttachments = await Promise.all(
+      // Enrichir les commentaires avec leurs pièces jointes et informations utilisateur
+      const commentsWithDetails = await Promise.all(
         comments.map(async (comment) => {
           const attachments = await storage.getCommentAttachments(comment.id);
-          return { ...comment, attachments };
+          const user = await storage.getUser(comment.userId);
+          return { 
+            ...comment, 
+            attachments,
+            user: user ? {
+              id: user.id,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              email: user.email,
+              profileImageUrl: user.profileImageUrl
+            } : null
+          };
         })
       );
       
-      res.json(commentsWithAttachments);
+      res.json(commentsWithDetails);
     } catch (error) {
       console.error("Error fetching comments:", error);
       res.status(500).json({ message: "Failed to fetch comments" });
