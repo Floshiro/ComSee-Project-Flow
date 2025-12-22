@@ -44,10 +44,13 @@ function determineBlocker(statut: string): "agence" | "client" | "none" {
   return "none";
 }
 
-// GET /api/publications/clients-with-cm-products - Get clients with CM or advertising products
+// GET /api/publications/clients-with-cm-products - Get clients with CM or advertising products OR Pack Wedoor publications
 router.get("/clients-with-cm-products", async (req, res) => {
   try {
-    // Find products that start with "CM" or "Publicité" or contain "publication" (case insensitive)
+    // Set to collect unique client IDs
+    const allClientIds = new Set<number>();
+    
+    // 1. Find products that start with "CM" or "Publicité" or contain "publication" (case insensitive)
     const cmProducts = await db.select().from(products).where(
       or(
         ilike(products.name, 'CM%'),
@@ -57,25 +60,33 @@ router.get("/clients-with-cm-products", async (req, res) => {
       )
     );
     
-    if (cmProducts.length === 0) {
+    if (cmProducts.length > 0) {
+      // Get client IDs that have these products
+      const productIds = cmProducts.map(p => p.id);
+      const clientProductLinks = await db.select().from(clientProducts).where(
+        sql`${clientProducts.productId} IN (${sql.join(productIds.map(id => sql`${id}`), sql`, `)})`
+      );
+      
+      clientProductLinks.forEach(cp => allClientIds.add(cp.clientId));
+    }
+    
+    // 2. Get client IDs from publications with Pack Wedoor
+    const packWedoorPubs = await db.select({ clientId: publications.clientId })
+      .from(publications)
+      .where(eq(publications.packWedoor, true));
+    
+    packWedoorPubs.forEach(pub => {
+      if (pub.clientId) allClientIds.add(pub.clientId);
+    });
+    
+    if (allClientIds.size === 0) {
       return res.json([]);
     }
     
-    // Get client IDs that have these products
-    const productIds = cmProducts.map(p => p.id);
-    const clientProductLinks = await db.select().from(clientProducts).where(
-      sql`${clientProducts.productId} IN (${sql.join(productIds.map(id => sql`${id}`), sql`, `)})`
-    );
-    
-    const uniqueClientIds = Array.from(new Set(clientProductLinks.map(cp => cp.clientId)));
-    
-    if (uniqueClientIds.length === 0) {
-      return res.json([]);
-    }
-    
-    // Get the clients
+    // Get the clients (no duplicates thanks to Set)
+    const uniqueClientIdsArray = Array.from(allClientIds);
     const eligibleClients = await db.select().from(clients).where(
-      sql`${clients.id} IN (${sql.join(uniqueClientIds.map(id => sql`${id}`), sql`, `)})`
+      sql`${clients.id} IN (${sql.join(uniqueClientIdsArray.map(id => sql`${id}`), sql`, `)})`
     );
     
     res.json(eligibleClients);
