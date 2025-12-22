@@ -786,6 +786,7 @@ export default function PublicationManager() {
                   <tr className="border-b">
                     <th className="text-left py-3 px-2 font-medium">Période</th>
                     <th className="text-left py-3 px-2 font-medium">Client</th>
+                    <th className="text-center py-3 px-2 font-medium">Pack Wedoor</th>
                     <th className="text-left py-3 px-2 font-medium">Statut</th>
                     <th className="text-center py-3 px-2 font-medium">Nb</th>
                     <th className="text-center py-3 px-2 font-medium">Boost</th>
@@ -793,7 +794,6 @@ export default function PublicationManager() {
                     <th className="text-center py-3 px-1 font-medium"><SiFacebook className="h-4 w-4 mx-auto text-blue-600" /></th>
                     <th className="text-center py-3 px-1 font-medium"><SiGoogle className="h-4 w-4 mx-auto text-red-500" /></th>
                     <th className="text-center py-3 px-1 font-medium"><SiLinkedin className="h-4 w-4 mx-auto text-blue-700" /></th>
-                    <th className="text-center py-3 px-2 font-medium">Pack Wedoor</th>
                     <th className="text-left py-3 px-2 font-medium">A faire le</th>
                     <th className="text-left py-3 px-2 font-medium">Assigné à</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
@@ -820,6 +820,13 @@ export default function PublicationManager() {
                           <span>{pub.client?.name || `Client #${pub.clientId}`}</span>
                         </div>
                       </td>
+                      <td className="py-3 px-2 text-center">
+                        {pub.packWedoor && (
+                          <Badge className="bg-gradient-to-r from-blue-500 to-yellow-400 text-white border-0 text-xs">
+                            Pack Wedoor
+                          </Badge>
+                        )}
+                      </td>
                       <td className="py-3 px-2">
                         <button onClick={() => handleStatusChange(pub)} className="hover:opacity-80">
                           {getStatusBadge(pub.statut)}
@@ -842,13 +849,6 @@ export default function PublicationManager() {
                       </td>
                       <td className="py-3 px-1 text-center">
                         {pub.checkL && <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />}
-                      </td>
-                      <td className="py-3 px-2 text-center">
-                        {pub.packWedoor && (
-                          <Badge className="bg-gradient-to-r from-blue-500 to-yellow-400 text-white border-0 text-xs">
-                            Pack Wedoor
-                          </Badge>
-                        )}
                       </td>
                       <td className="py-3 px-2">
                         {pub.dateEcheance ? (
