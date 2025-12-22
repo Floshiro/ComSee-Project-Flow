@@ -50,13 +50,14 @@ router.get("/clients-with-cm-products", async (req, res) => {
     // Set to collect unique client IDs
     const allClientIds = new Set<number>();
     
-    // 1. Find products that start with "CM" or "Publicité" or contain "publication" (case insensitive)
+    // 1. Find products that start with "CM" or "Publicité" or contain "publication" or "Pack Wedoor" (case insensitive)
     const cmProducts = await db.select().from(products).where(
       or(
         ilike(products.name, 'CM%'),
         ilike(products.name, 'Publicité%'),
         ilike(products.name, 'Publicite%'),
-        ilike(products.name, '%publication%')
+        ilike(products.name, '%publication%'),
+        ilike(products.name, '%wedoor%')
       )
     );
     
