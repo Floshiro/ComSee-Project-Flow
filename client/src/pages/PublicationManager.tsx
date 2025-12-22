@@ -267,6 +267,13 @@ export default function PublicationManager() {
     });
   }, [publications, filterClient, filterMonth, filterYear, filterStatus, filterRetard, filterBloquePar]);
 
+  // Calculate total volume of filtered publications excluding "VALIDER" status
+  const totalVolumeFiltered = useMemo(() => {
+    return filteredPublications
+      .filter(pub => pub.statut !== "VALIDER")
+      .reduce((sum, pub) => sum + (pub.volumePrevu || 0), 0);
+  }, [filteredPublications]);
+
   const handleCreate = () => {
     createMutation.mutate({
       ...formData,
@@ -611,9 +618,9 @@ export default function PublicationManager() {
           <CardContent className="pt-4">
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Total</span>
+              <span className="text-sm text-muted-foreground">Volume à faire</span>
             </div>
-            <p className="text-2xl font-bold" data-testid="text-kpi-total">{kpis?.totalPublications || 0}</p>
+            <p className="text-2xl font-bold" data-testid="text-kpi-total">{totalVolumeFiltered}</p>
           </CardContent>
         </Card>
         <Card>
