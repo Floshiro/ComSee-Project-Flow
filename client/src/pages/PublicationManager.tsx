@@ -85,6 +85,7 @@ export default function PublicationManager() {
     checkF: false,
     checkG: false,
     checkL: false,
+    packWedoor: false,
     bloquePar: "none" as string
   });
 
@@ -247,6 +248,7 @@ export default function PublicationManager() {
       checkF: false,
       checkG: false,
       checkL: false,
+      packWedoor: false,
       bloquePar: "none"
     });
   };
@@ -303,6 +305,7 @@ export default function PublicationManager() {
       checkF: pub.checkF || false,
       checkG: pub.checkG || false,
       checkL: pub.checkL || false,
+      packWedoor: pub.packWedoor || false,
       bloquePar: pub.bloquePar || "none"
     });
     setShowEditDialog(true);
@@ -330,6 +333,7 @@ export default function PublicationManager() {
           checkF: formData.checkF,
           checkG: formData.checkG,
           checkL: formData.checkL,
+          packWedoor: formData.packWedoor,
           bloquePar: formData.bloquePar
         }
       });
@@ -566,6 +570,15 @@ export default function PublicationManager() {
                     />
                     <Label htmlFor="checkL" className="cursor-pointer"><SiLinkedin className="h-4 w-4 text-blue-700" /></Label>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox 
+                      id="packWedoor" 
+                      checked={formData.packWedoor} 
+                      onCheckedChange={(checked) => setFormData({ ...formData, packWedoor: checked === true })}
+                      data-testid="checkbox-pack-wedoor"
+                    />
+                    <Label htmlFor="packWedoor" className="cursor-pointer text-xs font-medium bg-gradient-to-r from-blue-500 to-yellow-400 bg-clip-text text-transparent">Pack Wedoor</Label>
+                  </div>
                 </div>
                 <div>
                   <Label>Notes</Label>
@@ -780,6 +793,7 @@ export default function PublicationManager() {
                     <th className="text-center py-3 px-1 font-medium"><SiFacebook className="h-4 w-4 mx-auto text-blue-600" /></th>
                     <th className="text-center py-3 px-1 font-medium"><SiGoogle className="h-4 w-4 mx-auto text-red-500" /></th>
                     <th className="text-center py-3 px-1 font-medium"><SiLinkedin className="h-4 w-4 mx-auto text-blue-700" /></th>
+                    <th className="text-center py-3 px-2 font-medium">Pack Wedoor</th>
                     <th className="text-left py-3 px-2 font-medium">A faire le</th>
                     <th className="text-left py-3 px-2 font-medium">Assigné à</th>
                     <th className="text-left py-3 px-2 font-medium">Retard</th>
@@ -828,6 +842,13 @@ export default function PublicationManager() {
                       </td>
                       <td className="py-3 px-1 text-center">
                         {pub.checkL && <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />}
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        {pub.packWedoor && (
+                          <Badge className="bg-gradient-to-r from-blue-500 to-yellow-400 text-white border-0 text-xs">
+                            Pack Wedoor
+                          </Badge>
+                        )}
                       </td>
                       <td className="py-3 px-2">
                         {pub.dateEcheance ? (
@@ -1139,6 +1160,15 @@ export default function PublicationManager() {
                   data-testid="edit-checkbox-l"
                 />
                 <Label htmlFor="editCheckL" className="cursor-pointer"><SiLinkedin className="h-4 w-4 text-blue-700" /></Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="editPackWedoor" 
+                  checked={formData.packWedoor} 
+                  onCheckedChange={(checked) => setFormData({ ...formData, packWedoor: checked === true })}
+                  data-testid="edit-checkbox-pack-wedoor"
+                />
+                <Label htmlFor="editPackWedoor" className="cursor-pointer text-xs font-medium bg-gradient-to-r from-blue-500 to-yellow-400 bg-clip-text text-transparent">Pack Wedoor</Label>
               </div>
             </div>
             <div>

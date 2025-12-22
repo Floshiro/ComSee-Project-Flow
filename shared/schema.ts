@@ -1941,6 +1941,7 @@ export const publications = pgTable("publications", {
   checkF: boolean("check_f").default(false),
   checkG: boolean("check_g").default(false),
   checkL: boolean("check_l").default(false),
+  packWedoor: boolean("pack_wedoor").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
