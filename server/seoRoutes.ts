@@ -1936,19 +1936,19 @@ router.post("/export-workflow-pdf", async (req, res) => {
 
       if (contentDraft.title) {
         doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
-        doc.fontSize(12).font('Helvetica').text(cleanSpecialChars(contentDraft.title), { indent: 20 });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (contentDraft.metaTitle) {
         doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-        doc.fontSize(12).font('Helvetica').text(cleanSpecialChars(contentDraft.metaTitle), { indent: 20 });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (contentDraft.metaDescription) {
         doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-        doc.fontSize(12).font('Helvetica').text(cleanSpecialChars(contentDraft.metaDescription), { indent: 20 });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
         doc.moveDown(1.5);
       }
 
@@ -1957,7 +1957,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         doc.moveDown(1);
         doc.fontSize(11).font('Helvetica');
         
-        const plainContent = cleanSpecialChars(stripHtml(contentDraft.content));
+        const plainContent = stripHtml(contentDraft.content);
         const lines = plainContent.split('\n').filter((l: string) => l.trim());
         
         console.log("PDF Export - Processing", lines.length, "lines of content");
@@ -2299,19 +2299,19 @@ router.post("/create-task-with-pdf", async (req, res) => {
 
       if (contentDraft.title) {
         doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
-        doc.fontSize(12).font('Helvetica').text(cleanSpecialChars(contentDraft.title), { indent: 20 });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (contentDraft.metaTitle) {
         doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-        doc.fontSize(12).font('Helvetica').text(cleanSpecialChars(contentDraft.metaTitle), { indent: 20 });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (contentDraft.metaDescription) {
         doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-        doc.fontSize(12).font('Helvetica').text(cleanSpecialChars(contentDraft.metaDescription), { indent: 20 });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
         doc.moveDown(1.5);
       }
 
@@ -2320,7 +2320,7 @@ router.post("/create-task-with-pdf", async (req, res) => {
         doc.moveDown(1);
         doc.fontSize(11).font('Helvetica');
         
-        const plainContent = cleanSpecialChars(stripHtml(contentDraft.content));
+        const plainContent = stripHtml(contentDraft.content);
         const lines = plainContent.split('\n').filter((l: string) => l.trim());
         
         lines.forEach((line: string) => {
