@@ -1899,32 +1899,41 @@ router.post("/export-workflow-pdf", async (req, res) => {
         
         lines.forEach((line: string) => {
           const trimmedLine = line.trim();
-          // Check for H1 (single #)
-          if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) {
+          
+          // Check for H1 (markdown # or "H1 —" or "H1:" format)
+          if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##') || 
+              trimmedLine.match(/^H1\s*[—:\-]/i)) {
             doc.moveDown(1.5);
-            doc.fontSize(24).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
-            doc.moveDown(0.5);
-            doc.fontSize(11).font('Helvetica');
-          }
-          // Check for H2 (##)
-          else if (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) {
-            doc.moveDown(1.5);
-            doc.fontSize(20).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
-            doc.moveDown(0.5);
-            doc.fontSize(11).font('Helvetica');
-          }
-          // Check for H3 (###)
-          else if (trimmedLine.startsWith('###')) {
-            doc.moveDown(1);
-            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
-            doc.moveDown(0.3);
-            doc.fontSize(11).font('Helvetica');
-          }
-          // Check for H4 (####)
-          else if (trimmedLine.startsWith('####')) {
+            const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
+            doc.fontSize(26).font('Helvetica-Bold').text(cleanText);
             doc.moveDown(0.8);
-            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^####\s*/, ''));
-            doc.moveDown(0.3);
+            doc.fontSize(11).font('Helvetica');
+          }
+          // Check for H2 (markdown ## or "H2 —" format)
+          else if ((trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) ||
+                   trimmedLine.match(/^H2\s*[—:\-]/i)) {
+            doc.moveDown(1.5);
+            const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
+            doc.fontSize(22).font('Helvetica-Bold').text(cleanText);
+            doc.moveDown(0.6);
+            doc.fontSize(11).font('Helvetica');
+          }
+          // Check for H3 (markdown ### or "H3 —" format)
+          else if (trimmedLine.startsWith('###') && !trimmedLine.startsWith('####') ||
+                   trimmedLine.match(/^H3\s*[—:\-]/i)) {
+            doc.moveDown(1.2);
+            const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
+            doc.fontSize(18).font('Helvetica-Bold').text(cleanText);
+            doc.moveDown(0.5);
+            doc.fontSize(11).font('Helvetica');
+          }
+          // Check for H4 (markdown #### or "H4 —" format)
+          else if (trimmedLine.startsWith('####') ||
+                   trimmedLine.match(/^H4\s*[—:\-]/i)) {
+            doc.moveDown(1);
+            const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
+            doc.fontSize(15).font('Helvetica-Bold').text(cleanText);
+            doc.moveDown(0.4);
             doc.fontSize(11).font('Helvetica');
           }
           else if (trimmedLine) {
@@ -1979,7 +1988,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
         
         console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
       } else if (wireframe) {
-        // Fallback to vector rendering if no screenshot available
+        // Fallback to vector rendering if no screenshot available - use landscape
+        doc.addPage({ layout: 'landscape', size: 'A4' });
+        
+        doc.fontSize(18).font('Helvetica-Bold').text('Wireframe', { align: 'center' });
+        doc.moveDown(0.5);
+        
         const margin = 30;
         const pdfPageWidth = doc.page.width - (margin * 2);
         const availableHeight = doc.page.height - doc.y - 80;
