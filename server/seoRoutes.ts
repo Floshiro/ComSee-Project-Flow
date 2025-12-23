@@ -1962,28 +1962,36 @@ router.post("/export-workflow-pdf", async (req, res) => {
           if (isH1) {
             doc.moveDown(1.5);
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
-            doc.fontSize(26).font('Helvetica-Bold').text(cleanText);
+            // Show H1 label in blue then the title
+            doc.fontSize(12).font('Helvetica-Bold').fillColor('#2563eb').text('H1 — ', { continued: true });
+            doc.fontSize(26).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
             doc.moveDown(0.8);
             doc.fontSize(11).font('Helvetica');
           }
           else if (isH2) {
             doc.moveDown(1.5);
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
-            doc.fontSize(22).font('Helvetica-Bold').text(cleanText);
+            // Show H2 label in green then the title
+            doc.fontSize(11).font('Helvetica-Bold').fillColor('#16a34a').text('H2 — ', { continued: true });
+            doc.fontSize(22).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
             doc.moveDown(0.6);
             doc.fontSize(11).font('Helvetica');
           }
           else if (isH3) {
             doc.moveDown(1.2);
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
-            doc.fontSize(18).font('Helvetica-Bold').text(cleanText);
+            // Show H3 label in purple then the title
+            doc.fontSize(10).font('Helvetica-Bold').fillColor('#9333ea').text('H3 — ', { continued: true });
+            doc.fontSize(18).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           }
           else if (isH4) {
             doc.moveDown(1);
             const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
-            doc.fontSize(15).font('Helvetica-Bold').text(cleanText);
+            // Show H4 label in orange then the title
+            doc.fontSize(9).font('Helvetica-Bold').fillColor('#ea580c').text('H4 — ', { continued: true });
+            doc.fontSize(15).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
             doc.moveDown(0.4);
             doc.fontSize(11).font('Helvetica');
           }
