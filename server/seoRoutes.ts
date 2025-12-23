@@ -1444,6 +1444,14 @@ function stripHtml(html: string): string {
   return result;
 }
 
+// Helper to clean special characters from recommendations
+function cleanSpecialChars(text: string): string {
+  return text
+    .replace(/[!'&']/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 // Export workflow as PDF
 router.get("/workflows/:id/export-pdf", async (req, res) => {
   try {
@@ -1547,7 +1555,7 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string, i: number) => {
-        doc.text(`• ${rec}`, { indent: 20 });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -1863,7 +1871,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string) => {
-        doc.text(`• ${rec}`, { indent: 20 });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -1873,7 +1881,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${item}`, { indent: 20 });
+        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -1882,7 +1890,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
-      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20 });
+      doc.text(cleanSpecialChars(pageConstruction.suggestedContentTypes.join(', ')), { indent: 20 });
       doc.moveDown(1);
     }
 
@@ -1891,7 +1899,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.keyDifferentiators.forEach((item: string) => {
-        doc.text(`★ ${item}`, { indent: 20 });
+        doc.text(`★ ${cleanSpecialChars(item)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -2253,7 +2261,7 @@ router.post("/create-task-with-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string) => {
-        doc.text(`• ${rec}`, { indent: 20 });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -2263,7 +2271,7 @@ router.post("/create-task-with-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${item}`, { indent: 20 });
+        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
