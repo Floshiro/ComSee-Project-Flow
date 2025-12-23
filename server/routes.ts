@@ -2306,6 +2306,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Workflow Suggestions - Generate AI-powered optimization suggestions for a project
+  app.post("/api/projects/:id/ai-suggestions", simulateDemoSession, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.id);
+      
+      // Get project details
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      // Get project tasks
+      const tasks = await storage.getTasksByProject(projectId);
+      
+      // Get team members for assignee names
+      const teamMembers = await storage.getTeamMembers();
+      const memberMap = new Map(teamMembers.map(m => [m.userId, m.displayName || m.email]));
+
+      // Calculate statistics
+      const now = new Date();
+      const completedCount = tasks.filter(t => t.status === 'done' || t.completed).length;
+      const overdueCount = tasks.filter(t => t.deadline && new Date(t.deadline) < now && t.status !== 'done').length;
+      const unassignedCount = tasks.filter(t => !t.assigneeId).length;
+      const urgentCount = tasks.filter(t => t.priority === 'urgent').length;
+
+      // Prepare data for OpenAI
+      const { openaiService } = await import("./openaiService");
+      
+      const suggestions = await openaiService.generateWorkflowSuggestions({
+        projectName: project.name,
+        projectDescription: project.description || undefined,
+        projectStatus: project.status,
+        tasks: tasks.map(t => ({
+          id: t.id,
+          title: t.title,
+          status: t.status,
+          priority: t.priority,
+          dueDate: t.deadline ? new Date(t.deadline).toLocaleDateString('fr-FR') : undefined,
+          assignee: t.assigneeId ? memberMap.get(t.assigneeId) : undefined,
+        })),
+        completedCount,
+        overdueCount,
+        unassignedCount,
+        urgentCount,
+      });
+
+      res.json({ suggestions });
+    } catch (error) {
+      console.error("Error generating AI suggestions:", error);
+      res.status(500).json({ message: "Failed to generate AI suggestions" });
+    }
+  });
+
   // Client-Task routes
   app.get("/api/clients/:id/tasks", async (req, res) => {
     try {
