@@ -1874,6 +1874,24 @@ router.post("/export-workflow-pdf", async (req, res) => {
     
     doc.pipe(res);
 
+    // Track current section for auto-page handling
+    let currentSectionTitle = 'CONTENU';
+    let isManualPageAdd = false;
+    
+    // Handle auto-generated pages by PDFKit (when content overflows)
+    doc.on('pageAdded', () => {
+      if (!isManualPageAdd) {
+        // This is an auto-generated page by PDFKit due to content overflow
+        pageNumber++;
+        // Draw header for the new page
+        doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+           .text(`${currentSectionTitle} (suite)`, MARGIN, 18);
+        doc.y = 70;
+        console.log(`PDF Export - Auto page added, now on page ${pageNumber}`);
+      }
+    });
+
     // Helper function to draw a section header with colored bar
     const drawSectionHeader = (title: string, color: string = COLORS.primary) => {
       const y = doc.y;
@@ -1906,8 +1924,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
       
       if (requiredHeight > availableSpace) {
         addFooter(pageNumber, audit.keyword, clientName);
+        isManualPageAdd = true;
         doc.addPage();
+        isManualPageAdd = false;
         pageNumber++;
+        currentSectionTitle = headerTitle;
         drawMiniHeader(headerTitle);
       }
     };
@@ -2043,8 +2064,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
       pageConstruction.seoTips?.length > 0;
     
     if (hasRecommendations) {
+      isManualPageAdd = true;
       doc.addPage();
+      isManualPageAdd = false;
       pageNumber = 2;
+      currentSectionTitle = 'RECOMMANDATIONS SEO';
       
       // Mini header banner
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
@@ -2085,8 +2109,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
     );
     
     if (hasContentToShow) {
+      isManualPageAdd = true;
       doc.addPage();
-      pageNumber = 3;
+      isManualPageAdd = false;
+      pageNumber++;
+      currentSectionTitle = 'CONTENU REDACTIONNEL';
       
       // Mini header banner
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
@@ -2225,8 +2252,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
           const imgDataUrl = wireframeImages[i];
           
           // Add a new landscape page for each wireframe slice
+          isManualPageAdd = true;
           doc.addPage({ layout: 'landscape', size: 'A4' });
+          isManualPageAdd = false;
           pageNumber++;
+          currentSectionTitle = 'WIREFRAME';
           
           const wfMargin = 30;
           const pdfPageWidth = doc.page.width - (wfMargin * 2);
@@ -2277,8 +2307,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
         console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
       } else if (wireframe) {
         // Fallback to vector rendering if no screenshot available - use landscape
+        isManualPageAdd = true;
         doc.addPage({ layout: 'landscape', size: 'A4' });
+        isManualPageAdd = false;
         pageNumber++;
+        currentSectionTitle = 'WIREFRAME';
         
         // Header banner for vector wireframe
         doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
