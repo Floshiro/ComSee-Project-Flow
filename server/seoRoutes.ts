@@ -2002,15 +2002,18 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.moveDown(0.5);
     };
 
-    // Helper function to add footer
+    // Helper function to add footer - uses lineBreak: false to prevent auto-pagination
     const addFooter = (pageNum: number, keyword: string, client: string) => {
+      const savedY = doc.y;
       const footerY = doc.page.height - 35;
       // Footer line
       doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
-      // Footer text
+      // Footer text with lineBreak: false to prevent page creation
       doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { width: 200, align: 'left' });
-      doc.text(`Page ${pageNum}`, doc.page.width - MARGIN - 50, footerY + 8, { width: 50, align: 'right' });
+      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { width: 200, align: 'left', lineBreak: false });
+      doc.text(`Page ${pageNum}`, doc.page.width - MARGIN - 50, footerY + 8, { width: 50, align: 'right', lineBreak: false });
+      // Restore Y position to prevent side effects
+      doc.y = savedY;
     };
 
     // ============ PAGE 1: TITLE PAGE ============
@@ -2319,18 +2322,23 @@ router.post("/export-workflow-pdf", async (req, res) => {
                 align: 'center'
               });
               
+              // CRITICAL: Reset doc.y to a safe position after image to prevent auto-pagination
+              doc.y = imageY + 10;
+              
               console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length} (landscape)`);
             } catch (imgError) {
               console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
             }
           }
           
-          // Footer for wireframe pages
+          // Footer for wireframe pages - use absolute positioning and reset Y after
           const wfFooterY = doc.page.height - 25;
           doc.moveTo(wfMargin, wfFooterY).lineTo(doc.page.width - wfMargin, wfFooterY).stroke(COLORS.border);
           doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { width: 200, align: 'left' });
-          doc.text(`Page ${pageNumber}`, doc.page.width - wfMargin - 50, wfFooterY + 5, { width: 50, align: 'right' });
+          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { width: 200, align: 'left', lineBreak: false });
+          doc.text(`Page ${pageNumber}`, doc.page.width - wfMargin - 50, wfFooterY + 5, { width: 50, align: 'right', lineBreak: false });
+          // Reset Y to prevent auto-pagination on next iteration
+          doc.y = 100;
         }
         
         console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
