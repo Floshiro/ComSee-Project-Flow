@@ -1956,6 +1956,23 @@ export const publicationAlerts = pgTable("publication_alerts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Table des prompts IA (ChatGPT)
+export const aiPrompts = pgTable("ai_prompts", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull().unique(), // Identifiant unique du prompt (ex: "article_ideas", "seo_article")
+  label: varchar("label").notNull(), // Nom affiché (ex: "Génération d'idées d'articles")
+  description: text("description"), // Description de l'utilisation
+  category: varchar("category").notNull().default("general"), // Catégorie: seo, content, wireframe, etc.
+  systemPrompt: text("system_prompt").notNull(), // Prompt système
+  userPromptTemplate: text("user_prompt_template").notNull(), // Template du prompt utilisateur (avec variables {{keyword}}, {{context}}, etc.)
+  model: varchar("model").notNull().default("gpt-4o"), // Modèle utilisé
+  temperature: numeric("temperature").notNull().default("0.7"),
+  maxTokens: integer("max_tokens"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertPublicationSchema = createInsertSchema(publications).omit({
   id: true,
@@ -1971,9 +1988,17 @@ export const insertPublicationAlertSchema = createInsertSchema(publicationAlerts
   createdAt: true,
 });
 
+export const insertAiPromptSchema = createInsertSchema(aiPrompts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertPublication = z.infer<typeof insertPublicationSchema>;
 export type Publication = typeof publications.$inferSelect;
+export type InsertAiPrompt = z.infer<typeof insertAiPromptSchema>;
+export type AiPrompt = typeof aiPrompts.$inferSelect;
 export type InsertPublicationAlert = z.infer<typeof insertPublicationAlertSchema>;
 export type PublicationAlert = typeof publicationAlerts.$inferSelect;
 
