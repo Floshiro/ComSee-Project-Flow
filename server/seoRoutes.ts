@@ -1894,7 +1894,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     };
 
     // Helper function to draw a subsection with subtle background
-    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg) => {
+    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO') => {
       if (!items || items.length === 0) return;
       
       const contentWidth = doc.page.width - (MARGIN * 2);
@@ -1910,18 +1910,20 @@ router.post("/export-workflow-pdf", async (req, res) => {
       
       const totalHeight = titleHeight + itemsHeight + 25;
       
-      // Check if we need a new page (keep 60px for footer)
-      if (doc.y + totalHeight > doc.page.height - 60) {
+      // Only add new page if content really doesn't fit (with footer space)
+      const availableSpace = doc.page.height - 50 - doc.y;
+      if (totalHeight > availableSpace && availableSpace < 150) {
         addFooter(pageNumber, audit.keyword, clientName);
         doc.addPage();
         pageNumber++;
-        drawMiniHeader('RECOMMANDATIONS SEO');
+        drawMiniHeader(headerTitle);
       }
       
       const startY = doc.y;
+      const actualHeight = Math.min(totalHeight, doc.page.height - 50 - startY);
       
       // Draw background panel
-      doc.rect(MARGIN, startY - 5, contentWidth, totalHeight)
+      doc.rect(MARGIN, startY - 5, contentWidth, actualHeight)
          .fill(bgColor);
       
       // Title
@@ -1933,9 +1935,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
       items.forEach((item: string) => {
         doc.text(`${bullet} ${cleanSpecialChars(item)}`, MARGIN + 15, doc.y, { width: contentWidth - 30 });
-        doc.moveDown(0.2);
+        doc.moveDown(0.15);
       });
-      doc.moveDown(0.8);
+      doc.moveDown(0.5);
     };
 
     // Helper function to add footer
@@ -2111,8 +2113,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
           const isH4 = trimmedLine.startsWith('####') ||
                        trimmedLine.match(/^H4\s*[—:\-]/i);
           
-          // Check if need new page (with header and footer)
-          if (doc.y > doc.page.height - 100) {
+          // Check if need new page (only if very close to bottom)
+          if (doc.y > doc.page.height - 80) {
             addFooter(pageNumber, audit.keyword, clientName);
             doc.addPage();
             pageNumber++;
@@ -2120,7 +2122,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
           }
           
           if (isH1) {
-            doc.moveDown(1);
+            doc.moveDown(0.6);
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
             // H1 with colored badge
             const badgeY = doc.y;
@@ -2129,10 +2131,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
                .text('H1', MARGIN + 8, badgeY + 4);
             doc.fontSize(FONTS.size.xl).font('Helvetica-Bold').fillColor(COLORS.h1)
                .text(cleanText, MARGIN + 38, badgeY);
-            doc.moveDown(0.8);
+            doc.moveDown(0.5);
           }
           else if (isH2) {
-            doc.moveDown(0.8);
+            doc.moveDown(0.5);
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 28, 16).fill(COLORS.h2);
@@ -2140,10 +2142,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
                .text('H2', MARGIN + 7, badgeY + 3);
             doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.h2)
                .text(cleanText, MARGIN + 35, badgeY);
-            doc.moveDown(0.6);
+            doc.moveDown(0.4);
           }
           else if (isH3) {
-            doc.moveDown(0.6);
+            doc.moveDown(0.4);
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 26, 14).fill(COLORS.h3);
