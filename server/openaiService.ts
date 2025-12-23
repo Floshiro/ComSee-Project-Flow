@@ -685,6 +685,94 @@ JSON uniquement.`
       throw new Error("Impossible de générer le wireframe");
     }
   }
+
+  // Generate AI-powered workflow optimization suggestions
+  async generateWorkflowSuggestions(projectData: WorkflowSuggestionInput): Promise<WorkflowSuggestion[]> {
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un expert en gestion de projet et optimisation de workflows. Tu analyses les projets et tâches pour proposer des suggestions d'amélioration concrètes et actionnables.
+
+TYPES DE SUGGESTIONS:
+- "priority": Réorganisation des priorités des tâches
+- "deadline": Suggestions de deadlines ou ajustements
+- "assignment": Recommandations d'assignation de tâches
+- "workflow": Optimisation du flux de travail global
+- "risk": Identification de risques potentiels
+- "efficiency": Améliorations d'efficacité
+
+RÈGLES:
+1. Analyse les données du projet de manière objective
+2. Propose des suggestions spécifiques et actionnables
+3. Priorise les suggestions par impact (high, medium, low)
+4. Fournis un raisonnement clair pour chaque suggestion
+5. Maximum 6 suggestions par analyse
+
+Format JSON: { "suggestions": [{ "type", "title", "description", "impact", "reasoning", "actionItems" }] }`
+          },
+          {
+            role: "user",
+            content: `Analyse ce projet et génère des suggestions d'optimisation:
+
+PROJET: ${projectData.projectName}
+DESCRIPTION: ${projectData.projectDescription || 'Non spécifiée'}
+STATUT: ${projectData.projectStatus}
+
+TÂCHES (${projectData.tasks.length} au total):
+${projectData.tasks.map(t => `- [${t.status}] ${t.title} (Priorité: ${t.priority}${t.dueDate ? `, Échéance: ${t.dueDate}` : ''}${t.assignee ? `, Assigné: ${t.assignee}` : ', Non assigné'})`).join('\n')}
+
+STATISTIQUES:
+- Tâches terminées: ${projectData.completedCount}/${projectData.tasks.length}
+- Tâches en retard: ${projectData.overdueCount}
+- Tâches sans assignation: ${projectData.unassignedCount}
+- Tâches urgentes: ${projectData.urgentCount}
+
+Génère des suggestions pertinentes en JSON.`
+          },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      return result.suggestions || [];
+    } catch (error) {
+      console.error("Error generating workflow suggestions:", error);
+      throw new Error("Impossible de générer les suggestions");
+    }
+  }
+}
+
+// Type for workflow suggestion input
+export interface WorkflowSuggestionInput {
+  projectName: string;
+  projectDescription?: string;
+  projectStatus: string;
+  tasks: Array<{
+    id: number;
+    title: string;
+    status: string;
+    priority: string;
+    dueDate?: string;
+    assignee?: string;
+  }>;
+  completedCount: number;
+  overdueCount: number;
+  unassignedCount: number;
+  urgentCount: number;
+}
+
+// Type for workflow suggestion output
+export interface WorkflowSuggestion {
+  type: 'priority' | 'deadline' | 'assignment' | 'workflow' | 'risk' | 'efficiency';
+  title: string;
+  description: string;
+  impact: 'high' | 'medium' | 'low';
+  reasoning: string;
+  actionItems: string[];
 }
 
 // Type for page construction recommendations from SEO audit
