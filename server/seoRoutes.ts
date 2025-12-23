@@ -1447,7 +1447,16 @@ function stripHtml(html: string): string {
 // Helper to clean special characters from recommendations
 function cleanSpecialChars(text: string): string {
   return text
-    .replace(/[!''&'`´]/g, '')
+    .replace(/!/g, '')
+    .replace(/'/g, '')
+    .replace(/'/g, '')
+    .replace(/'/g, '')
+    .replace(/`/g, '')
+    .replace(/´/g, '')
+    .replace(/&/g, '')
+    .replace(/\u0027/g, '')
+    .replace(/\u2019/g, '')
+    .replace(/\u2018/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
