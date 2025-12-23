@@ -1400,9 +1400,48 @@ router.delete("/workflows/:id", async (req, res) => {
 
 // ========== PDF EXPORT ==========
 
-// Helper to strip HTML tags
+// Helper to strip HTML tags while preserving headings as markdown
 function stripHtml(html: string): string {
-  return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  // First, convert HTML headings to markdown format so they're preserved
+  let result = html
+    // Convert <h1> to # 
+    .replace(/<h1[^>]*>(.*?)<\/h1>/gi, '\n# $1\n')
+    // Convert <h2> to ##
+    .replace(/<h2[^>]*>(.*?)<\/h2>/gi, '\n## $1\n')
+    // Convert <h3> to ###
+    .replace(/<h3[^>]*>(.*?)<\/h3>/gi, '\n### $1\n')
+    // Convert <h4> to ####
+    .replace(/<h4[^>]*>(.*?)<\/h4>/gi, '\n#### $1\n')
+    // Convert <h5> to #####
+    .replace(/<h5[^>]*>(.*?)<\/h5>/gi, '\n##### $1\n')
+    // Convert <h6> to ######
+    .replace(/<h6[^>]*>(.*?)<\/h6>/gi, '\n###### $1\n')
+    // Convert <p> to line breaks
+    .replace(/<p[^>]*>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    // Convert <br> to line breaks
+    .replace(/<br\s*\/?>/gi, '\n')
+    // Convert <li> to bullet points
+    .replace(/<li[^>]*>/gi, '\n• ')
+    .replace(/<\/li>/gi, '')
+    // Convert <strong> and <b> (keep text, remove tags)
+    .replace(/<(strong|b)[^>]*>(.*?)<\/(strong|b)>/gi, '$2')
+    // Convert <em> and <i> (keep text, remove tags)
+    .replace(/<(em|i)[^>]*>(.*?)<\/(em|i)>/gi, '$2');
+  
+  // Now strip remaining HTML tags
+  result = result
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    // Clean up multiple line breaks
+    .replace(/\n{3,}/g, '\n\n');
+  
+  return result;
 }
 
 // Export workflow as PDF

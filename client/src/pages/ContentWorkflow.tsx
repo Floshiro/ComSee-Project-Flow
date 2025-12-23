@@ -1356,27 +1356,46 @@ export default function ContentWorkflow() {
                       </div>
                     )}
 
-                    {/* Wireframe Preview for PDF capture - in accordion */}
+                    {/* Wireframe Preview for PDF capture - always rendered for capture, visible in accordion */}
                     {generatedWireframe?.pages?.[0]?.elements && (
-                      <Accordion type="single" collapsible className="mt-4">
-                        <AccordionItem value="wireframe-preview" className="border rounded-lg">
-                          <AccordionTrigger className="px-4 py-3 hover:no-underline">
-                            <div className="flex items-center gap-2">
-                              <Eye className="h-4 w-4 text-muted-foreground" />
-                              <span className="font-medium">Aperçu du Wireframe</span>
-                              <Badge variant="outline" className="ml-2 text-xs">
-                                {generatedWireframe.pages[0].elements.length} éléments
-                              </Badge>
-                            </div>
-                          </AccordionTrigger>
-                          <AccordionContent className="px-4 pb-4">
-                            <WireframePreview 
-                              wireframe={generatedWireframe} 
-                              previewRef={wireframePreviewRef} 
-                            />
-                          </AccordionContent>
-                        </AccordionItem>
-                      </Accordion>
+                      <>
+                        {/* Hidden preview container for PDF capture - always in DOM */}
+                        <div 
+                          style={{ 
+                            position: 'absolute', 
+                            left: '-9999px', 
+                            top: '-9999px',
+                            width: '1000px',
+                            overflow: 'visible',
+                          }}
+                        >
+                          <WireframePreview 
+                            wireframe={generatedWireframe} 
+                            previewRef={wireframePreviewRef} 
+                          />
+                        </div>
+                        
+                        {/* Visible accordion for user to view */}
+                        <Accordion type="single" collapsible className="mt-4">
+                          <AccordionItem value="wireframe-preview" className="border rounded-lg">
+                            <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                              <div className="flex items-center gap-2">
+                                <Eye className="h-4 w-4 text-muted-foreground" />
+                                <span className="font-medium">Aperçu du Wireframe</span>
+                                <Badge variant="outline" className="ml-2 text-xs">
+                                  {generatedWireframe.pages[0].elements.length} éléments
+                                </Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="px-4 pb-4">
+                              <WireframePreview 
+                                wireframe={generatedWireframe} 
+                                previewRef={null as any} 
+                              />
+                            </AccordionContent>
+                          </AccordionItem>
+                        </Accordion>
+                      </>
                     )}
 
                     {/* ACF Generator Section - Generate ACF JSON from wireframe */}
