@@ -1447,7 +1447,7 @@ function stripHtml(html: string): string {
 // Helper to clean special characters from recommendations
 function cleanSpecialChars(text: string): string {
   return text
-    .replace(/[!'&']/g, '')
+    .replace(/[!''&'`´]/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
@@ -1593,7 +1593,7 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.seoTips.forEach((tip: string) => {
-        doc.text(`✓ ${tip}`, { indent: 20 });
+        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20 });
       });
     }
 
@@ -1909,7 +1909,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.seoTips.forEach((tip: string) => {
-        doc.text(`✓ ${tip}`, { indent: 20 });
+        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20 });
       });
     }
 
