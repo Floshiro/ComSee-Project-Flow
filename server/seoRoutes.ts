@@ -1762,10 +1762,11 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
 // Direct export from audit (without saved workflow)
 router.post("/export-workflow-pdf", async (req, res) => {
   try {
-    const { auditId, contentDraft, wireframeId, wireframeImages } = req.body;
+    const { auditId, contentDraft, wireframeId, wireframeImages, revisionData } = req.body;
     
     console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId, "wireframeImages:", wireframeImages?.length || 0, "slices");
     console.log("PDF Export - contentDraft.content sample:", contentDraft?.content?.substring(0, 300));
+    console.log("PDF Export - revisionData received:", revisionData ? "yes" : "no");
     
     if (!auditId) {
       return res.status(400).json({ error: "Audit ID requis" });
@@ -1825,10 +1826,15 @@ router.post("/export-workflow-pdf", async (req, res) => {
       if (client) clientName = client.name;
     }
 
-    // Parse insights from audit
+    // Parse insights from audit - use revisionData if provided (from step 4)
     const insights = audit?.summaryInsights as any || {};
-    const recommendations = insights.recommendations || [];
-    const pageConstruction = insights.pageConstructionRecommendations || {};
+    const recommendations = revisionData?.recommendations || insights.recommendations || [];
+    const pageConstruction = {
+      suggestedStructure: revisionData?.suggestedStructure || insights.pageConstructionRecommendations?.suggestedStructure || [],
+      suggestedContentTypes: revisionData?.suggestedContentTypes || insights.pageConstructionRecommendations?.suggestedContentTypes || [],
+      keyDifferentiators: revisionData?.keyDifferentiators || insights.pageConstructionRecommendations?.keyDifferentiators || [],
+      seoTips: revisionData?.seoTips || insights.pageConstructionRecommendations?.seoTips || [],
+    };
 
     // Create PDF
     const doc = new PDFDocument({ 

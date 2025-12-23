@@ -27,6 +27,7 @@ const STEPS = [
   { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
   { id: 2, title: "Rédaction", icon: FileText, description: "Rédiger le contenu" },
   { id: 3, title: "Wireframe", icon: Layout, description: "Créer la structure" },
+  { id: 4, title: "Révision", icon: Eye, description: "Réviser et exporter" },
 ];
 
 interface WireframeWithPages extends Wireframe {
@@ -170,6 +171,14 @@ export default function ContentWorkflow() {
   const [taskDescription, setTaskDescription] = useState("");
   const [isCreatingTask, setIsCreatingTask] = useState(false);
   
+  // Step 4: Revision editable data
+  const [revisionData, setRevisionData] = useState({
+    recommendations: [] as string[],
+    suggestedStructure: [] as string[],
+    suggestedContentTypes: [] as string[],
+    keyDifferentiators: [] as string[],
+    seoTips: [] as string[],
+  });
 
   const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
     queryKey: ["/api/audit/list"],
@@ -546,6 +555,7 @@ export default function ContentWorkflow() {
   const canGoNext = () => {
     if (currentStep === 1) return !!selectedAuditId && selectedAudit?.status === "completed";
     if (currentStep === 2) return contentDraft.title.trim().length > 0;
+    if (currentStep === 3) return !!generatedWireframeId;
     return false;
   };
 
@@ -556,7 +566,18 @@ export default function ContentWorkflow() {
   };
 
   const handleNext = () => {
-    if (currentStep < 3 && canGoNext()) {
+    if (currentStep < 4 && canGoNext()) {
+      // Initialize revision data when going to step 4
+      if (currentStep === 3) {
+        const pageConstruction = insights?.pageConstructionRecommendations || {};
+        setRevisionData({
+          recommendations: insights?.recommendations || [],
+          suggestedStructure: pageConstruction.suggestedStructure || [],
+          suggestedContentTypes: pageConstruction.suggestedContentTypes || [],
+          keyDifferentiators: pageConstruction.keyDifferentiators || [],
+          seoTips: pageConstruction.seoTips || [],
+        });
+      }
       setCurrentStep(currentStep + 1);
     }
   };
@@ -725,7 +746,15 @@ export default function ContentWorkflow() {
             content: contentDraft.content,
           },
           wireframeId: generatedWireframeId,
-          wireframeImages: wireframeImages, // Send array of sliced images
+          wireframeImages: wireframeImages,
+          // Send revision data (editable in step 4)
+          revisionData: {
+            recommendations: revisionData.recommendations,
+            suggestedStructure: revisionData.suggestedStructure,
+            suggestedContentTypes: revisionData.suggestedContentTypes,
+            keyDifferentiators: revisionData.keyDifferentiators,
+            seoTips: revisionData.seoTips,
+          },
         }),
       });
 
@@ -1601,6 +1630,294 @@ export default function ContentWorkflow() {
             )}
           </div>
         )}
+
+        {/* Step 4: Révision */}
+        {currentStep === 4 && (
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Eye className="h-5 w-5 text-blue-500" />
+                  Révision du Document
+                </CardTitle>
+                <CardDescription>
+                  Vérifiez et modifiez le contenu avant l'export PDF
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Recommandations générales */}
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold">Recommandations générales</Label>
+                  {revisionData.recommendations.map((rec, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <span className="text-muted-foreground mt-2">•</span>
+                      <Textarea
+                        value={rec}
+                        onChange={(e) => {
+                          const newRecs = [...revisionData.recommendations];
+                          newRecs[index] = e.target.value;
+                          setRevisionData(prev => ({ ...prev, recommendations: newRecs }));
+                        }}
+                        rows={2}
+                        className="flex-1"
+                        data-testid={`textarea-recommendation-${index}`}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newRecs = revisionData.recommendations.filter((_, i) => i !== index);
+                          setRevisionData(prev => ({ ...prev, recommendations: newRecs }));
+                        }}
+                        className="text-destructive"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRevisionData(prev => ({ 
+                      ...prev, 
+                      recommendations: [...prev.recommendations, ""] 
+                    }))}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ajouter
+                  </Button>
+                </div>
+
+                {/* Structure de page suggérée */}
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold">Structure de page suggérée</Label>
+                  {revisionData.suggestedStructure.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <span className="text-muted-foreground">→</span>
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newItems = [...revisionData.suggestedStructure];
+                          newItems[index] = e.target.value;
+                          setRevisionData(prev => ({ ...prev, suggestedStructure: newItems }));
+                        }}
+                        className="flex-1"
+                        data-testid={`input-structure-${index}`}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newItems = revisionData.suggestedStructure.filter((_, i) => i !== index);
+                          setRevisionData(prev => ({ ...prev, suggestedStructure: newItems }));
+                        }}
+                        className="text-destructive"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRevisionData(prev => ({ 
+                      ...prev, 
+                      suggestedStructure: [...prev.suggestedStructure, ""] 
+                    }))}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ajouter
+                  </Button>
+                </div>
+
+                {/* Types de contenu recommandés */}
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold">Types de contenu recommandés</Label>
+                  {revisionData.suggestedContentTypes.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <Badge variant="secondary" className="shrink-0">{index + 1}</Badge>
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newItems = [...revisionData.suggestedContentTypes];
+                          newItems[index] = e.target.value;
+                          setRevisionData(prev => ({ ...prev, suggestedContentTypes: newItems }));
+                        }}
+                        className="flex-1"
+                        data-testid={`input-content-type-${index}`}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newItems = revisionData.suggestedContentTypes.filter((_, i) => i !== index);
+                          setRevisionData(prev => ({ ...prev, suggestedContentTypes: newItems }));
+                        }}
+                        className="text-destructive"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRevisionData(prev => ({ 
+                      ...prev, 
+                      suggestedContentTypes: [...prev.suggestedContentTypes, ""] 
+                    }))}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ajouter
+                  </Button>
+                </div>
+
+                {/* Points de différenciation */}
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold">Points de différenciation</Label>
+                  {revisionData.keyDifferentiators.map((item, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <span className="text-yellow-500 mt-2">★</span>
+                      <Textarea
+                        value={item}
+                        onChange={(e) => {
+                          const newItems = [...revisionData.keyDifferentiators];
+                          newItems[index] = e.target.value;
+                          setRevisionData(prev => ({ ...prev, keyDifferentiators: newItems }));
+                        }}
+                        rows={2}
+                        className="flex-1"
+                        data-testid={`textarea-differentiator-${index}`}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newItems = revisionData.keyDifferentiators.filter((_, i) => i !== index);
+                          setRevisionData(prev => ({ ...prev, keyDifferentiators: newItems }));
+                        }}
+                        className="text-destructive"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRevisionData(prev => ({ 
+                      ...prev, 
+                      keyDifferentiators: [...prev.keyDifferentiators, ""] 
+                    }))}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ajouter
+                  </Button>
+                </div>
+
+                {/* Conseils SEO techniques */}
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold">Conseils SEO techniques</Label>
+                  {revisionData.seoTips.map((tip, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <span className="text-green-500 mt-2">✓</span>
+                      <Textarea
+                        value={tip}
+                        onChange={(e) => {
+                          const newTips = [...revisionData.seoTips];
+                          newTips[index] = e.target.value;
+                          setRevisionData(prev => ({ ...prev, seoTips: newTips }));
+                        }}
+                        rows={2}
+                        className="flex-1"
+                        data-testid={`textarea-seo-tip-${index}`}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newTips = revisionData.seoTips.filter((_, i) => i !== index);
+                          setRevisionData(prev => ({ ...prev, seoTips: newTips }));
+                        }}
+                        className="text-destructive"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRevisionData(prev => ({ 
+                      ...prev, 
+                      seoTips: [...prev.seoTips, ""] 
+                    }))}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ajouter
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Content Summary for Step 4 */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Contenu Rédactionnel
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Titre (H1)</Label>
+                  <Input
+                    value={contentDraft.title}
+                    onChange={(e) => setContentDraft(prev => ({ ...prev, title: e.target.value }))}
+                    data-testid="input-revision-title"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Meta Title</Label>
+                  <Input
+                    value={contentDraft.metaTitle}
+                    onChange={(e) => setContentDraft(prev => ({ ...prev, metaTitle: e.target.value }))}
+                    data-testid="input-revision-meta-title"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Meta Description</Label>
+                  <Textarea
+                    value={contentDraft.metaDescription}
+                    onChange={(e) => setContentDraft(prev => ({ ...prev, metaDescription: e.target.value }))}
+                    rows={2}
+                    data-testid="input-revision-meta-description"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Contenu ({contentDraft.content.split(/\s+/).filter(w => w).length} mots)</Label>
+                  <Textarea
+                    value={contentDraft.content}
+                    onChange={(e) => setContentDraft(prev => ({ ...prev, content: e.target.value }))}
+                    rows={10}
+                    className="font-mono text-sm"
+                    data-testid="textarea-revision-content"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Wireframe Preview for Step 4 */}
+            {generatedWireframe && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Layout className="h-4 w-4" />
+                    Wireframe
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <WireframePreview wireframe={generatedWireframe} previewRef={wireframePreviewRef} />
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Navigation Buttons */}
@@ -1632,7 +1949,7 @@ export default function ContentWorkflow() {
               {workflowId && <Badge variant="outline" className="ml-2 text-xs">Étape {currentStep}</Badge>}
             </Button>
           )}
-          {currentStep < 3 && (
+          {currentStep < 4 && (
             <Button
               onClick={handleNext}
               disabled={!canGoNext()}
@@ -1642,7 +1959,7 @@ export default function ContentWorkflow() {
               <ChevronRight className="h-4 w-4 ml-2" />
             </Button>
           )}
-          {currentStep === 3 && generatedWireframeId && (
+          {currentStep === 4 && (
             <>
               <Button
                 variant="outline"
