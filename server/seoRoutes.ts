@@ -1937,39 +1937,50 @@ router.post("/export-workflow-pdf", async (req, res) => {
         const plainContent = stripHtml(contentDraft.content);
         const lines = plainContent.split('\n').filter((l: string) => l.trim());
         
-        lines.forEach((line: string) => {
+        console.log("PDF Export - Processing", lines.length, "lines of content");
+        
+        lines.forEach((line: string, index: number) => {
           const trimmedLine = line.trim();
           
           // Check for H1 (markdown # or "H1 —" or "H1:" format)
-          if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##') || 
-              trimmedLine.match(/^H1\s*[—:\-]/i)) {
+          const isH1 = (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) || 
+                       trimmedLine.match(/^H1\s*[—:\-]/i);
+          // Check for H2 (markdown ## or "H2 —" format)
+          const isH2 = (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) ||
+                       trimmedLine.match(/^H2\s*[—:\-]/i);
+          // Check for H3 (markdown ### or "H3 —" format)
+          const isH3 = (trimmedLine.startsWith('###') && !trimmedLine.startsWith('####')) ||
+                       trimmedLine.match(/^H3\s*[—:\-]/i);
+          // Check for H4 (markdown #### or "H4 —" format)
+          const isH4 = trimmedLine.startsWith('####') ||
+                       trimmedLine.match(/^H4\s*[—:\-]/i);
+          
+          if (isH1 || isH2 || isH3 || isH4) {
+            console.log(`PDF Export - Line ${index}: HEADING detected - "${trimmedLine.substring(0, 50)}..."`);
+          }
+          
+          if (isH1) {
             doc.moveDown(1.5);
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
             doc.fontSize(26).font('Helvetica-Bold').text(cleanText);
             doc.moveDown(0.8);
             doc.fontSize(11).font('Helvetica');
           }
-          // Check for H2 (markdown ## or "H2 —" format)
-          else if ((trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) ||
-                   trimmedLine.match(/^H2\s*[—:\-]/i)) {
+          else if (isH2) {
             doc.moveDown(1.5);
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
             doc.fontSize(22).font('Helvetica-Bold').text(cleanText);
             doc.moveDown(0.6);
             doc.fontSize(11).font('Helvetica');
           }
-          // Check for H3 (markdown ### or "H3 —" format)
-          else if (trimmedLine.startsWith('###') && !trimmedLine.startsWith('####') ||
-                   trimmedLine.match(/^H3\s*[—:\-]/i)) {
+          else if (isH3) {
             doc.moveDown(1.2);
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
             doc.fontSize(18).font('Helvetica-Bold').text(cleanText);
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           }
-          // Check for H4 (markdown #### or "H4 —" format)
-          else if (trimmedLine.startsWith('####') ||
-                   trimmedLine.match(/^H4\s*[—:\-]/i)) {
+          else if (isH4) {
             doc.moveDown(1);
             const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
             doc.fontSize(15).font('Helvetica-Bold').text(cleanText);
