@@ -2027,36 +2027,45 @@ router.post("/export-workflow-pdf", async (req, res) => {
     addFooter(pageNumber, audit.keyword, clientName);
 
     // ============ PAGE 2: SEO RECOMMENDATIONS ============
-    doc.addPage();
-    pageNumber = 2;
+    // Only add recommendations page if there's actual content
+    const hasRecommendations = recommendations.length > 0 ||
+      pageConstruction.suggestedStructure?.length > 0 ||
+      pageConstruction.suggestedContentTypes?.length > 0 ||
+      pageConstruction.keyDifferentiators?.length > 0 ||
+      pageConstruction.seoTips?.length > 0;
     
-    // Mini header banner
-    doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-       .text('RECOMMANDATIONS SEO', MARGIN, 18);
-    doc.y = 70;
+    if (hasRecommendations) {
+      doc.addPage();
+      pageNumber = 2;
+      
+      // Mini header banner
+      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+         .text('RECOMMANDATIONS SEO', MARGIN, 18);
+      doc.y = 70;
 
-    if (recommendations.length > 0) {
-      drawSubsection('Recommandations generales', recommendations, '●', '#EFF6FF');
-    }
+      if (recommendations.length > 0) {
+        drawSubsection('Recommandations generales', recommendations, '●', '#EFF6FF');
+      }
 
-    if (pageConstruction.suggestedStructure?.length > 0) {
-      drawSubsection('Structure de page suggeree', pageConstruction.suggestedStructure, '→', '#ECFDF5');
-    }
+      if (pageConstruction.suggestedStructure?.length > 0) {
+        drawSubsection('Structure de page suggeree', pageConstruction.suggestedStructure, '→', '#ECFDF5');
+      }
 
-    if (pageConstruction.suggestedContentTypes?.length > 0) {
-      drawSubsection('Types de contenu recommandes', pageConstruction.suggestedContentTypes, '◆', '#FEF3C7');
-    }
+      if (pageConstruction.suggestedContentTypes?.length > 0) {
+        drawSubsection('Types de contenu recommandes', pageConstruction.suggestedContentTypes, '◆', '#FEF3C7');
+      }
 
-    if (pageConstruction.keyDifferentiators?.length > 0) {
-      drawSubsection('Points de differenciation', pageConstruction.keyDifferentiators, '★', '#FCE7F3');
-    }
+      if (pageConstruction.keyDifferentiators?.length > 0) {
+        drawSubsection('Points de differenciation', pageConstruction.keyDifferentiators, '★', '#FCE7F3');
+      }
 
-    if (pageConstruction.seoTips?.length > 0) {
-      drawSubsection('Conseils SEO techniques', pageConstruction.seoTips, '✓', '#F0FDF4');
+      if (pageConstruction.seoTips?.length > 0) {
+        drawSubsection('Conseils SEO techniques', pageConstruction.seoTips, '✓', '#F0FDF4');
+      }
+      
+      addFooter(pageNumber, audit.keyword, clientName);
     }
-    
-    addFooter(pageNumber, audit.keyword, clientName);
 
     // ============ PAGE 3+: CONTENT ============
     // Only add content page if there's actual content to display
@@ -2485,7 +2494,15 @@ router.post("/create-task-with-pdf", async (req, res) => {
     }
 
     // Section 2: Contenu Rédactionnel
-    if (contentDraft) {
+    // Only add content page if there's actual content to display
+    const hasContentInDraft = contentDraft && (
+      contentDraft.title?.trim() || 
+      contentDraft.metaTitle?.trim() || 
+      contentDraft.metaDescription?.trim() || 
+      contentDraft.content?.trim()
+    );
+    
+    if (hasContentInDraft) {
       doc.addPage();
       doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
       doc.moveDown(1);
