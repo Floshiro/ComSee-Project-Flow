@@ -36,7 +36,7 @@ interface WireframeWithPages extends Wireframe {
 function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithPages; previewRef: React.RefObject<HTMLDivElement> }) {
   const wfWidth = wireframe.width || 800;
   const wfHeight = wireframe.height || 600;
-  const maxPreviewWidth = 700;
+  const maxPreviewWidth = 1000; // Larger for landscape PDF export
   const scale = maxPreviewWidth / wfWidth;
   const scaledHeight = wfHeight * scale;
   const elements = wireframe.pages?.[0]?.elements || [];
@@ -606,7 +606,7 @@ export default function ContentWorkflow() {
           // Get wireframe dimensions and scale factor used in preview
           const wfWidth = generatedWireframe.width || 800;
           const wfHeight = generatedWireframe.height || 600;
-          const maxPreviewWidth = 700;
+          const maxPreviewWidth = 1000; // Match WireframePreview component
           const previewScale = maxPreviewWidth / wfWidth;
           const canvasScale = 3; // html2canvas scale (matches scale setting above)
           const combinedScale = previewScale * canvasScale;
@@ -617,8 +617,8 @@ export default function ContentWorkflow() {
             .map((el: any) => ((el.y || 0) + (el.height || 50)) * combinedScale)
             .sort((a: number, b: number) => a - b);
           
-          // Target slice height (~700px at 1x = 2100px at 3x scale)
-          const sliceHeightTarget = 2100;
+          // Target slice height for landscape pages
+          const sliceHeightTarget = 1800;
           
           // Find smart cut points that don't cut through elements
           const cutPoints: number[] = [0];
@@ -767,7 +767,7 @@ export default function ContentWorkflow() {
         const fullHeight = fullCanvas.height;
         
         const wfWidth = generatedWireframe.width || 800;
-        const maxPreviewWidth = 700;
+        const maxPreviewWidth = 1000; // Match WireframePreview component
         const previewScale = maxPreviewWidth / wfWidth;
         const canvasScale = 3;
         const combinedScale = previewScale * canvasScale;
@@ -777,7 +777,7 @@ export default function ContentWorkflow() {
           .map((el: any) => ((el.y || 0) + (el.height || 50)) * combinedScale)
           .sort((a: number, b: number) => a - b);
         
-        const sliceHeightTarget = 2100;
+        const sliceHeightTarget = 1800; // Smaller slices for landscape pages
         const cutPoints: number[] = [0];
         let currentY = 0;
         
