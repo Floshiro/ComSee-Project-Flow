@@ -1893,6 +1893,17 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.y = 70;
     };
 
+    // Helper to ensure enough space for content, otherwise break page
+    const ensureSpace = (requiredHeight: number, headerTitle: string) => {
+      const availableSpace = doc.page.height - 50 - doc.y;
+      if (requiredHeight > availableSpace) {
+        addFooter(pageNumber, audit.keyword, clientName);
+        doc.addPage();
+        pageNumber++;
+        drawMiniHeader(headerTitle);
+      }
+    };
+
     // Helper function to draw a subsection with subtle background
     const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO') => {
       if (!items || items.length === 0) return;
@@ -1910,20 +1921,13 @@ router.post("/export-workflow-pdf", async (req, res) => {
       
       const totalHeight = titleHeight + itemsHeight + 25;
       
-      // Only add new page if content really doesn't fit (with footer space)
-      const availableSpace = doc.page.height - 50 - doc.y;
-      if (totalHeight > availableSpace && availableSpace < 150) {
-        addFooter(pageNumber, audit.keyword, clientName);
-        doc.addPage();
-        pageNumber++;
-        drawMiniHeader(headerTitle);
-      }
+      // Ensure we have enough space BEFORE drawing anything
+      ensureSpace(totalHeight, headerTitle);
       
       const startY = doc.y;
-      const actualHeight = Math.min(totalHeight, doc.page.height - 50 - startY);
       
       // Draw background panel
-      doc.rect(MARGIN, startY - 5, contentWidth, actualHeight)
+      doc.rect(MARGIN, startY - 5, contentWidth, totalHeight)
          .fill(bgColor);
       
       // Title
@@ -2055,7 +2059,15 @@ router.post("/export-workflow-pdf", async (req, res) => {
     addFooter(pageNumber, audit.keyword, clientName);
 
     // ============ PAGE 3+: CONTENT ============
-    if (contentDraft) {
+    // Only add content page if there's actual content to display
+    const hasContentToShow = contentDraft && (
+      contentDraft.title?.trim() || 
+      contentDraft.metaTitle?.trim() || 
+      contentDraft.metaDescription?.trim() || 
+      contentDraft.content?.trim()
+    );
+    
+    if (hasContentToShow) {
       doc.addPage();
       pageNumber = 3;
       
@@ -2113,28 +2125,20 @@ router.post("/export-workflow-pdf", async (req, res) => {
           const isH4 = trimmedLine.startsWith('####') ||
                        trimmedLine.match(/^H4\s*[—:\-]/i);
           
-          // Check if need new page (only if very close to bottom)
-          if (doc.y > doc.page.height - 80) {
-            addFooter(pageNumber, audit.keyword, clientName);
-            doc.addPage();
-            pageNumber++;
-            drawMiniHeader('CONTENU REDACTIONNEL (suite)');
-          }
-          
+          // Use ensureSpace to prevent orphaned headers
           if (isH1) {
-            doc.moveDown(0.6);
+            ensureSpace(50, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
-            // H1 with colored badge
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 30, 18).fill(COLORS.h1);
             doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
                .text('H1', MARGIN + 8, badgeY + 4);
             doc.fontSize(FONTS.size.xl).font('Helvetica-Bold').fillColor(COLORS.h1)
                .text(cleanText, MARGIN + 38, badgeY);
-            doc.moveDown(0.5);
+            doc.moveDown(0.4);
           }
           else if (isH2) {
-            doc.moveDown(0.5);
+            ensureSpace(40, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 28, 16).fill(COLORS.h2);
@@ -2142,10 +2146,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
                .text('H2', MARGIN + 7, badgeY + 3);
             doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.h2)
                .text(cleanText, MARGIN + 35, badgeY);
-            doc.moveDown(0.4);
+            doc.moveDown(0.3);
           }
           else if (isH3) {
-            doc.moveDown(0.4);
+            ensureSpace(35, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 26, 14).fill(COLORS.h3);
@@ -2153,10 +2157,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
                .text('H3', MARGIN + 6, badgeY + 2);
             doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold').fillColor(COLORS.h3)
                .text(cleanText, MARGIN + 32, badgeY);
-            doc.moveDown(0.5);
+            doc.moveDown(0.3);
           }
           else if (isH4) {
-            doc.moveDown(0.5);
+            ensureSpace(30, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 24, 12).fill(COLORS.h4);
@@ -2164,16 +2168,19 @@ router.post("/export-workflow-pdf", async (req, res) => {
                .text('H4', MARGIN + 5, badgeY + 1);
             doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.h4)
                .text(cleanText, MARGIN + 30, badgeY);
-            doc.moveDown(0.4);
+            doc.moveDown(0.3);
           }
           else if (trimmedLine) {
+            // For regular text, check if we need a new page
+            const textHeight = doc.heightOfString(trimmedLine, { width: doc.page.width - MARGIN * 2 - 10 });
+            ensureSpace(textHeight + 10, 'CONTENU REDACTIONNEL (suite)');
             doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText)
                .text(trimmedLine, MARGIN + 5, doc.y, { 
                  width: doc.page.width - MARGIN * 2 - 10,
                  align: 'justify',
                  lineGap: 2
                });
-            doc.moveDown(0.3);
+            doc.moveDown(0.2);
           }
         });
       }
