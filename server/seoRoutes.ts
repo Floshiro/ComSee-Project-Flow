@@ -1748,6 +1748,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     const { auditId, contentDraft, wireframeId, wireframeImages } = req.body;
     
     console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId, "wireframeImages:", wireframeImages?.length || 0, "slices");
+    console.log("PDF Export - contentDraft.content sample:", contentDraft?.content?.substring(0, 300));
     
     if (!auditId) {
       return res.status(400).json({ error: "Audit ID requis" });
