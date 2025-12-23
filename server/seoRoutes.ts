@@ -1913,13 +1913,15 @@ router.post("/export-workflow-pdf", async (req, res) => {
 
     // Helper to ensure enough space for content, otherwise break page
     const CONTENT_START_Y = 70; // Y position after mini header
+    const FOOTER_MARGIN = 50; // Space reserved for footer
+    const PAGE_USABLE_HEIGHT = doc.page.height - CONTENT_START_Y - FOOTER_MARGIN;
+    
     const ensureSpace = (requiredHeight: number, headerTitle: string) => {
-      const availableSpace = doc.page.height - 50 - doc.y;
+      const availableSpace = doc.page.height - FOOTER_MARGIN - doc.y;
       
       // If we're already at the start of a fresh page (near top), don't create another page
-      // even if content is taller than page - it will just flow naturally
       if (doc.y <= CONTENT_START_Y + 10) {
-        return; // Already at top of a fresh page, let content render
+        return; // Already at top of a fresh page
       }
       
       if (requiredHeight > availableSpace) {
@@ -1932,42 +1934,69 @@ router.post("/export-workflow-pdf", async (req, res) => {
         drawMiniHeader(headerTitle);
       }
     };
+    
+    // Helper to render long text that may span multiple pages WITHOUT triggering PDFKit auto-pagination
+    const renderTextSafely = (text: string, options: { fontSize: number, font: string, color: string, width: number, x?: number, align?: 'left' | 'right' | 'center' | 'justify', lineGap?: number }, headerTitle: string) => {
+      const { fontSize, font, color, width, x = MARGIN + 5, align = 'left' as const, lineGap = 2 } = options;
+      
+      doc.fontSize(fontSize).font(font).fillColor(color);
+      
+      // Split text into words and build lines that fit within width
+      const words = text.split(/\s+/);
+      let currentLine = '';
+      const lines: string[] = [];
+      
+      words.forEach(word => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const testWidth = doc.widthOfString(testLine);
+        
+        if (testWidth <= width) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) lines.push(currentLine);
+          currentLine = word;
+        }
+      });
+      if (currentLine) lines.push(currentLine);
+      
+      // Render each line with manual page break check
+      const lineHeight = fontSize * 1.2 + lineGap;
+      
+      lines.forEach(line => {
+        ensureSpace(lineHeight, headerTitle);
+        doc.fontSize(fontSize).font(font).fillColor(color);
+        doc.text(line, x, doc.y, { width, align, lineGap, continued: false });
+      });
+    };
 
-    // Helper function to draw a subsection with subtle background
+    // Helper function to draw a subsection - renders items one by one with page break checks
     const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO') => {
       if (!items || items.length === 0) return;
       
       const contentWidth = doc.page.width - (MARGIN * 2);
       
-      // Calculate content height first
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.darkText);
-      const titleHeight = 20;
-      let itemsHeight = 0;
-      items.forEach((item: string) => {
-        const textHeight = doc.heightOfString(`${bullet} ${cleanSpecialChars(item)}`, { width: contentWidth - 30 });
-        itemsHeight += textHeight + 4;
-      });
+      // Draw section title with small background
+      const titleHeight = 25;
+      ensureSpace(titleHeight, headerTitle);
       
-      const totalHeight = titleHeight + itemsHeight + 25;
-      
-      // Ensure we have enough space BEFORE drawing anything
-      ensureSpace(totalHeight, headerTitle);
-      
-      const startY = doc.y;
-      
-      // Draw background panel
-      doc.rect(MARGIN, startY - 5, contentWidth, totalHeight)
-         .fill(bgColor);
-      
-      // Title
+      const titleY = doc.y;
+      doc.rect(MARGIN, titleY - 3, contentWidth, titleHeight).fill(bgColor);
       doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary)
-         .text(title, MARGIN + 10, startY + 5);
-      doc.moveDown(0.3);
+         .text(title, MARGIN + 10, titleY + 3);
+      doc.moveDown(0.5);
       
-      // Items
+      // Render each item individually with page break checks
       doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
       items.forEach((item: string) => {
-        doc.text(`${bullet} ${cleanSpecialChars(item)}`, MARGIN + 15, doc.y, { width: contentWidth - 30 });
+        const itemText = `${bullet} ${cleanSpecialChars(item)}`;
+        const itemHeight = doc.heightOfString(itemText, { width: contentWidth - 30 }) + 6;
+        
+        ensureSpace(itemHeight, headerTitle);
+        
+        // Small background for each item
+        doc.rect(MARGIN, doc.y - 2, contentWidth, itemHeight).fill(bgColor);
+        doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText)
+           .text(itemText, MARGIN + 15, doc.y, { width: contentWidth - 30 });
         doc.moveDown(0.15);
       });
       doc.moveDown(0.5);
@@ -2225,16 +2254,16 @@ router.post("/export-workflow-pdf", async (req, res) => {
             doc.moveDown(0.3);
           }
           else if (trimmedLine) {
-            // For regular text, check if we need a new page
-            doc.fontSize(FONTS.size.sm).font('Helvetica');
-            const textHeight = doc.heightOfString(trimmedLine, { width: doc.page.width - MARGIN * 2 - 10 });
-            ensureSpace(textHeight + 10, 'CONTENU REDACTIONNEL (suite)');
-            doc.fillColor(COLORS.darkText)
-               .text(trimmedLine, MARGIN + 5, doc.y, { 
-                 width: doc.page.width - MARGIN * 2 - 10,
-                 align: 'justify',
-                 lineGap: 2
-               });
+            // Use safe text rendering that handles page breaks manually
+            renderTextSafely(trimmedLine, {
+              fontSize: FONTS.size.sm,
+              font: 'Helvetica',
+              color: COLORS.darkText,
+              width: doc.page.width - MARGIN * 2 - 10,
+              x: MARGIN + 5,
+              align: 'justify',
+              lineGap: 2
+            }, 'CONTENU REDACTIONNEL (suite)');
             doc.moveDown(0.2);
           }
         });
