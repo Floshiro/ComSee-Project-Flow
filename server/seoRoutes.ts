@@ -1959,13 +1959,17 @@ router.post("/export-workflow-pdf", async (req, res) => {
       });
       if (currentLine) lines.push(currentLine);
       
-      // Render each line with manual page break check
-      const lineHeight = fontSize * 1.2 + lineGap;
+      // Render each line with manual page break check and absolute positioning
+      const lineHeight = fontSize * 1.4 + lineGap;
       
       lines.forEach(line => {
-        ensureSpace(lineHeight, headerTitle);
+        ensureSpace(lineHeight + 2, headerTitle);
+        const lineY = doc.y;
+        doc.save();
         doc.fontSize(fontSize).font(font).fillColor(color);
-        doc.text(line, x, doc.y, { width, align, lineGap, continued: false });
+        doc.text(line, x, lineY, { width, align: 'left', lineBreak: false });
+        doc.restore();
+        doc.y = lineY + lineHeight;
       });
     };
 
@@ -1977,29 +1981,33 @@ router.post("/export-workflow-pdf", async (req, res) => {
       
       // Draw section title with small background
       const titleHeight = 25;
-      ensureSpace(titleHeight, headerTitle);
+      ensureSpace(titleHeight + 5, headerTitle);
       
       const titleY = doc.y;
+      doc.save();
       doc.rect(MARGIN, titleY - 3, contentWidth, titleHeight).fill(bgColor);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary)
-         .text(title, MARGIN + 10, titleY + 3);
-      doc.moveDown(0.5);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary);
+      doc.text(title, MARGIN + 10, titleY + 3, { lineBreak: false });
+      doc.restore();
+      doc.y = titleY + titleHeight + 5;
       
       // Render each item individually with page break checks
-      doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
       items.forEach((item: string) => {
         const itemText = `${bullet} ${cleanSpecialChars(item)}`;
-        const itemHeight = doc.heightOfString(itemText, { width: contentWidth - 30 }) + 6;
+        doc.fontSize(FONTS.size.sm).font('Helvetica');
+        const itemHeight = doc.heightOfString(itemText, { width: contentWidth - 30 }) + 8;
         
-        ensureSpace(itemHeight, headerTitle);
+        ensureSpace(itemHeight + 5, headerTitle);
         
-        // Small background for each item
-        doc.rect(MARGIN, doc.y - 2, contentWidth, itemHeight).fill(bgColor);
-        doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText)
-           .text(itemText, MARGIN + 15, doc.y, { width: contentWidth - 30 });
-        doc.moveDown(0.15);
+        const itemY = doc.y;
+        doc.save();
+        doc.rect(MARGIN, itemY - 2, contentWidth, itemHeight).fill(bgColor);
+        doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
+        doc.text(itemText, MARGIN + 15, itemY, { width: contentWidth - 30, lineBreak: true });
+        doc.restore();
+        doc.y = itemY + itemHeight;
       });
-      doc.moveDown(0.5);
+      doc.y += 10;
     };
 
     // Helper function to add footer - uses lineBreak: false to prevent auto-pagination
@@ -2156,30 +2164,64 @@ router.post("/export-workflow-pdf", async (req, res) => {
       // Meta info section with cards
       if (contentDraft.title || contentDraft.metaTitle || contentDraft.metaDescription) {
         const metaStartY = doc.y;
+        doc.save();
         doc.rect(MARGIN, metaStartY, doc.page.width - MARGIN * 2, 10).fill(COLORS.accent);
+        doc.restore();
         doc.y = metaStartY + 15;
         
         if (contentDraft.title) {
-          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText).text('TITRE H1', MARGIN);
-          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.darkText).text(contentDraft.title, MARGIN);
-          doc.moveDown(0.8);
+          const labelY = doc.y;
+          doc.save();
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+          doc.text('TITRE H1', MARGIN, labelY, { lineBreak: false });
+          doc.restore();
+          doc.y = labelY + 12;
+          
+          doc.save();
+          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.darkText);
+          const titleHeight = doc.heightOfString(contentDraft.title, { width: doc.page.width - MARGIN * 2 });
+          doc.text(contentDraft.title, MARGIN, doc.y, { width: doc.page.width - MARGIN * 2, lineBreak: true });
+          doc.restore();
+          doc.y += titleHeight + 15;
         }
 
         if (contentDraft.metaTitle) {
-          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText).text('META TITLE', MARGIN);
-          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText).text(contentDraft.metaTitle, MARGIN);
-          doc.moveDown(0.8);
+          const labelY = doc.y;
+          doc.save();
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+          doc.text('META TITLE', MARGIN, labelY, { lineBreak: false });
+          doc.restore();
+          doc.y = labelY + 12;
+          
+          doc.save();
+          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
+          const metaTitleHeight = doc.heightOfString(contentDraft.metaTitle, { width: doc.page.width - MARGIN * 2 });
+          doc.text(contentDraft.metaTitle, MARGIN, doc.y, { width: doc.page.width - MARGIN * 2, lineBreak: true });
+          doc.restore();
+          doc.y += metaTitleHeight + 15;
         }
 
         if (contentDraft.metaDescription) {
-          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText).text('META DESCRIPTION', MARGIN);
-          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText).text(contentDraft.metaDescription, MARGIN);
-          doc.moveDown(1);
+          const labelY = doc.y;
+          doc.save();
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+          doc.text('META DESCRIPTION', MARGIN, labelY, { lineBreak: false });
+          doc.restore();
+          doc.y = labelY + 12;
+          
+          doc.save();
+          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
+          const metaDescHeight = doc.heightOfString(contentDraft.metaDescription, { width: doc.page.width - MARGIN * 2 });
+          doc.text(contentDraft.metaDescription, MARGIN, doc.y, { width: doc.page.width - MARGIN * 2, lineBreak: true });
+          doc.restore();
+          doc.y += metaDescHeight + 20;
         }
         
         // Divider
+        doc.save();
         doc.moveTo(MARGIN, doc.y).lineTo(doc.page.width - MARGIN, doc.y).stroke(COLORS.border);
-        doc.moveDown(1);
+        doc.restore();
+        doc.y += 20;
       }
 
       if (contentDraft.content) {
@@ -2208,53 +2250,61 @@ router.post("/export-workflow-pdf", async (req, res) => {
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
             doc.fontSize(FONTS.size.xl).font('Helvetica-Bold');
             const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
-            ensureSpace(textHeight + 25, 'CONTENU REDACTIONNEL (suite)');
+            ensureSpace(textHeight + 30, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
+            doc.save();
             doc.rect(MARGIN, badgeY, 30, 18).fill(COLORS.h1);
-            doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
-               .text('H1', MARGIN + 8, badgeY + 4);
-            doc.fontSize(FONTS.size.xl).font('Helvetica-Bold').fillColor(COLORS.h1)
-               .text(cleanText, MARGIN + 38, badgeY, { width: contentWidth });
-            doc.moveDown(0.4);
+            doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white);
+            doc.text('H1', MARGIN + 8, badgeY + 4, { lineBreak: false });
+            doc.fontSize(FONTS.size.xl).font('Helvetica-Bold').fillColor(COLORS.h1);
+            doc.text(cleanText, MARGIN + 38, badgeY, { width: contentWidth, lineBreak: true });
+            doc.restore();
+            doc.y = badgeY + textHeight + 25;
           }
           else if (isH2) {
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
             doc.fontSize(FONTS.size.lg).font('Helvetica-Bold');
             const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
-            ensureSpace(textHeight + 20, 'CONTENU REDACTIONNEL (suite)');
+            ensureSpace(textHeight + 25, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
+            doc.save();
             doc.rect(MARGIN, badgeY, 28, 16).fill(COLORS.h2);
-            doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
-               .text('H2', MARGIN + 7, badgeY + 3);
-            doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.h2)
-               .text(cleanText, MARGIN + 35, badgeY, { width: contentWidth });
-            doc.moveDown(0.3);
+            doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white);
+            doc.text('H2', MARGIN + 7, badgeY + 3, { lineBreak: false });
+            doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.h2);
+            doc.text(cleanText, MARGIN + 35, badgeY, { width: contentWidth, lineBreak: true });
+            doc.restore();
+            doc.y = badgeY + textHeight + 20;
           }
           else if (isH3) {
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
             doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold');
             const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
-            ensureSpace(textHeight + 18, 'CONTENU REDACTIONNEL (suite)');
+            ensureSpace(textHeight + 22, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
+            doc.save();
             doc.rect(MARGIN, badgeY, 26, 14).fill(COLORS.h3);
-            doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white)
-               .text('H3', MARGIN + 6, badgeY + 2);
-            doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold').fillColor(COLORS.h3)
-               .text(cleanText, MARGIN + 32, badgeY, { width: contentWidth });
-            doc.moveDown(0.3);
+            doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white);
+            doc.text('H3', MARGIN + 6, badgeY + 2, { lineBreak: false });
+            doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold').fillColor(COLORS.h3);
+            doc.text(cleanText, MARGIN + 32, badgeY, { width: contentWidth, lineBreak: true });
+            doc.restore();
+            doc.y = badgeY + textHeight + 18;
           }
           else if (isH4) {
             const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
             doc.fontSize(FONTS.size.md).font('Helvetica-Bold');
             const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
-            ensureSpace(textHeight + 15, 'CONTENU REDACTIONNEL (suite)');
+            ensureSpace(textHeight + 20, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
+            doc.save();
             doc.rect(MARGIN, badgeY, 24, 12).fill(COLORS.h4);
-            doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white)
-               .text('H4', MARGIN + 5, badgeY + 1);
-            doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.h4)
-               .text(cleanText, MARGIN + 30, badgeY, { width: contentWidth });
-            doc.moveDown(0.3);
+            doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white);
+            doc.text('H4', MARGIN + 5, badgeY + 1, { lineBreak: false });
+            doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.h4);
+            doc.text(cleanText, MARGIN + 30, badgeY, { width: contentWidth, lineBreak: true });
+            doc.restore();
+            doc.y = badgeY + textHeight + 15;
           }
           else if (trimmedLine) {
             // Use safe text rendering that handles page breaks manually
