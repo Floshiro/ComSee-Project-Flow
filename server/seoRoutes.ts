@@ -2291,39 +2291,41 @@ router.post("/export-workflow-pdf", async (req, res) => {
           currentSectionTitle = 'WIREFRAME';
           
           const wfMargin = 30;
-          const pdfPageWidth = doc.page.width - (wfMargin * 2);
-          const pdfPageHeight = doc.page.height - (wfMargin * 2);
+          const landscapeWidth = doc.page.width;
+          const landscapeHeight = doc.page.height;
+          const pdfPageWidth = landscapeWidth - (wfMargin * 2);
           
-          // Consistent header banner for wireframe pages
-          doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
+          // Header banner - absolute positioning only
+          doc.save();
+          doc.rect(0, 0, landscapeWidth, 45).fill(COLORS.primary);
           const headerText = i === 0 
             ? `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`
-            : 'WIREFRAME';
-          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-             .text(headerText, wfMargin, 15);
-          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent)
-             .text(`Page ${i + 1} / ${wireframeImages.length}`, doc.page.width - wfMargin - 80, 17, { width: 80, align: 'right' });
+            : 'WIREFRAME (suite)';
+          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+          doc.text(headerText, wfMargin, 15, { lineBreak: false });
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent);
+          doc.text(`Page ${i + 1} / ${wireframeImages.length}`, landscapeWidth - wfMargin - 80, 17, { width: 80, align: 'right', lineBreak: false });
+          doc.restore();
           
           if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
             try {
               const base64Data = imgDataUrl.split(',')[1];
               const imageBuffer = Buffer.from(base64Data, 'base64');
               
-              // Use almost full page for the image with better spacing
+              // Use available space for the image
               const imageY = 55;
-              const availableHeight = pdfPageHeight - 45;
+              const imageMaxHeight = landscapeHeight - imageY - 40; // Leave room for footer
               
               // Add subtle shadow/frame effect
-              doc.rect(wfMargin - 2, imageY - 2, pdfPageWidth + 4, availableHeight + 4)
+              doc.save();
+              doc.rect(wfMargin - 2, imageY - 2, pdfPageWidth + 4, imageMaxHeight + 4)
                  .fill('#E2E8F0');
               
               doc.image(imageBuffer, wfMargin, imageY, {
-                fit: [pdfPageWidth, availableHeight],
+                fit: [pdfPageWidth, imageMaxHeight],
                 align: 'center'
               });
-              
-              // CRITICAL: Reset doc.y to a safe position after image to prevent auto-pagination
-              doc.y = imageY + 10;
+              doc.restore();
               
               console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length} (landscape)`);
             } catch (imgError) {
@@ -2331,14 +2333,18 @@ router.post("/export-workflow-pdf", async (req, res) => {
             }
           }
           
-          // Footer for wireframe pages - use absolute positioning and reset Y after
-          const wfFooterY = doc.page.height - 25;
-          doc.moveTo(wfMargin, wfFooterY).lineTo(doc.page.width - wfMargin, wfFooterY).stroke(COLORS.border);
+          // Footer - absolute positioning, no text wrapping
+          doc.save();
+          const wfFooterY = landscapeHeight - 25;
+          doc.moveTo(wfMargin, wfFooterY).lineTo(landscapeWidth - wfMargin, wfFooterY).stroke(COLORS.border);
           doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { width: 200, align: 'left', lineBreak: false });
-          doc.text(`Page ${pageNumber}`, doc.page.width - wfMargin - 50, wfFooterY + 5, { width: 50, align: 'right', lineBreak: false });
-          // Reset Y to prevent auto-pagination on next iteration
-          doc.y = 100;
+          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { lineBreak: false, continued: false });
+          doc.text(`Page ${pageNumber}`, landscapeWidth - wfMargin - 50, wfFooterY + 5, { lineBreak: false, continued: false });
+          doc.restore();
+          
+          // CRITICAL: Force Y to safe position at top of page
+          doc.x = wfMargin;
+          doc.y = 60;
         }
         
         console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
