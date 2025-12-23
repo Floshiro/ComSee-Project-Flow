@@ -1836,10 +1836,32 @@ router.post("/export-workflow-pdf", async (req, res) => {
       seoTips: revisionData?.seoTips || insights.pageConstructionRecommendations?.seoTips || [],
     };
 
+    // === DESIGN CONSTANTS ===
+    const COLORS = {
+      primary: '#1E3A5F',      // Deep navy blue
+      accent: '#4FB3BF',       // Teal accent
+      lightBg: '#F8FAFC',      // Light gray background
+      darkText: '#1E293B',     // Dark text
+      mutedText: '#64748B',    // Muted gray text
+      success: '#10B981',      // Green
+      warning: '#F59E0B',      // Orange/amber
+      h1: '#1E40AF',           // Blue for H1
+      h2: '#059669',           // Green for H2
+      h3: '#7C3AED',           // Purple for H3
+      h4: '#EA580C',           // Orange for H4
+      white: '#FFFFFF',
+      border: '#E2E8F0',
+    };
+    const FONTS = { size: { xl: 28, lg: 20, md: 14, sm: 11, xs: 9 } };
+    const SPACING = { section: 25, paragraph: 12, small: 6 };
+    const MARGIN = 50;
+    let pageNumber = 0;
+
     // Create PDF
     const doc = new PDFDocument({ 
-      margin: 50,
+      margin: MARGIN,
       size: 'A4',
+      bufferPages: true,
       info: {
         Title: `Workflow SEO - ${audit.keyword}`,
         Author: 'ProjectFlow SEO',
@@ -1852,111 +1874,225 @@ router.post("/export-workflow-pdf", async (req, res) => {
     
     doc.pipe(res);
 
-    // Add logo header
+    // Helper function to draw a section header with colored bar
+    const drawSectionHeader = (title: string, color: string = COLORS.primary) => {
+      const y = doc.y;
+      // Colored left bar
+      doc.rect(MARGIN, y, 4, 24).fill(color);
+      // Title
+      doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color)
+         .text(title, MARGIN + 12, y + 4);
+      doc.moveDown(1.5);
+    };
+
+    // Helper to draw mini header banner on content overflow pages
+    const drawMiniHeader = (title: string) => {
+      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+         .text(title, MARGIN, 18);
+      doc.y = 70;
+    };
+
+    // Helper function to draw a subsection with subtle background
+    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg) => {
+      if (!items || items.length === 0) return;
+      
+      const contentWidth = doc.page.width - (MARGIN * 2);
+      
+      // Calculate content height first
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.darkText);
+      const titleHeight = 20;
+      let itemsHeight = 0;
+      items.forEach((item: string) => {
+        const textHeight = doc.heightOfString(`${bullet} ${cleanSpecialChars(item)}`, { width: contentWidth - 30 });
+        itemsHeight += textHeight + 4;
+      });
+      
+      const totalHeight = titleHeight + itemsHeight + 25;
+      
+      // Check if we need a new page (keep 60px for footer)
+      if (doc.y + totalHeight > doc.page.height - 60) {
+        addFooter(pageNumber, audit.keyword, clientName);
+        doc.addPage();
+        pageNumber++;
+        drawMiniHeader('RECOMMANDATIONS SEO');
+      }
+      
+      const startY = doc.y;
+      
+      // Draw background panel
+      doc.rect(MARGIN, startY - 5, contentWidth, totalHeight)
+         .fill(bgColor);
+      
+      // Title
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary)
+         .text(title, MARGIN + 10, startY + 5);
+      doc.moveDown(0.3);
+      
+      // Items
+      doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
+      items.forEach((item: string) => {
+        doc.text(`${bullet} ${cleanSpecialChars(item)}`, MARGIN + 15, doc.y, { width: contentWidth - 30 });
+        doc.moveDown(0.2);
+      });
+      doc.moveDown(0.8);
+    };
+
+    // Helper function to add footer
+    const addFooter = (pageNum: number, keyword: string, client: string) => {
+      const footerY = doc.page.height - 35;
+      // Footer line
+      doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
+      // Footer text
+      doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { width: 200, align: 'left' });
+      doc.text(`Page ${pageNum}`, doc.page.width - MARGIN - 50, footerY + 8, { width: 50, align: 'right' });
+    };
+
+    // ============ PAGE 1: TITLE PAGE ============
+    pageNumber = 1;
+    
+    // Header banner
+    doc.rect(0, 0, doc.page.width, 120).fill(COLORS.primary);
+    
+    // Logo in banner
     const logoPath = './attached_assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1765899993956.png';
     try {
       const fs = await import('fs');
       if (fs.existsSync(logoPath)) {
-        doc.image(logoPath, (doc.page.width - 80) / 2, 30, { width: 80 });
-        doc.moveDown(5);
+        doc.image(logoPath, (doc.page.width - 60) / 2, 30, { width: 60 });
       }
     } catch (e) {
       console.log("Logo not found, continuing without it");
     }
 
-    // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
-    doc.moveDown(0.5);
-    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
-    doc.moveDown(1);
+    // Title section
+    doc.y = 150;
+    doc.fontSize(FONTS.size.xl + 4).font('Helvetica-Bold').fillColor(COLORS.primary)
+       .text('CONTENU INTEGRATION', { align: 'center' });
+    doc.moveDown(0.3);
     
-    doc.fontSize(12).font('Helvetica');
-    doc.text(`Client: ${clientName}`, { align: 'center' });
-    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
-    
-    doc.moveDown(1.5);
+    // Accent line under title
+    const lineY = doc.y;
+    doc.moveTo((doc.page.width - 80) / 2, lineY)
+       .lineTo((doc.page.width + 80) / 2, lineY)
+       .lineWidth(3)
+       .stroke(COLORS.accent);
+    doc.moveDown(0.8);
 
-    // Section 1: Recommandations SEO (sur la première page)
-    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true });
-    doc.moveDown(0.5);
+    // Keyword in accent box
+    const keywordBoxY = doc.y;
+    const keywordWidth = Math.min(doc.widthOfString(audit.keyword) + 40, doc.page.width - 100);
+    doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
+       .fill(COLORS.lightBg);
+    doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
+       .stroke(COLORS.accent);
+    doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.primary)
+       .text(audit.keyword, 0, keywordBoxY + 12, { align: 'center' });
+    doc.y = keywordBoxY + 60;
+    
+    // Meta info cards
+    doc.moveDown(1);
+    const cardY = doc.y;
+    const cardWidth = (doc.page.width - MARGIN * 2 - 20) / 3;
+    
+    // Client card
+    doc.rect(MARGIN, cardY, cardWidth, 50).fill(COLORS.lightBg);
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText)
+       .text('CLIENT', MARGIN + 10, cardY + 10);
+    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText)
+       .text(clientName, MARGIN + 10, cardY + 26, { width: cardWidth - 20 });
+    
+    // Keyword card
+    doc.rect(MARGIN + cardWidth + 10, cardY, cardWidth, 50).fill(COLORS.lightBg);
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText)
+       .text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10);
+    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText)
+       .text(audit.keyword.substring(0, 25), MARGIN + cardWidth + 20, cardY + 26, { width: cardWidth - 20 });
+    
+    // Date card
+    doc.rect(MARGIN + (cardWidth + 10) * 2, cardY, cardWidth, 50).fill(COLORS.lightBg);
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText)
+       .text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10);
+    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText)
+       .text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26);
+    
+    doc.y = cardY + 80;
+    addFooter(pageNumber, audit.keyword, clientName);
+
+    // ============ PAGE 2: SEO RECOMMENDATIONS ============
+    doc.addPage();
+    pageNumber = 2;
+    
+    // Mini header banner
+    doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+       .text('RECOMMANDATIONS SEO', MARGIN, 18);
+    doc.y = 70;
 
     if (recommendations.length > 0) {
-      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      recommendations.forEach((rec: string) => {
-        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
-      });
-      doc.moveDown(1);
+      drawSubsection('Recommandations generales', recommendations, '●', '#EFF6FF');
     }
 
     if (pageConstruction.suggestedStructure?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20 });
-      });
-      doc.moveDown(1);
+      drawSubsection('Structure de page suggeree', pageConstruction.suggestedStructure, '→', '#ECFDF5');
     }
 
     if (pageConstruction.suggestedContentTypes?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      doc.text(cleanSpecialChars(pageConstruction.suggestedContentTypes.join(', ')), { indent: 20 });
-      doc.moveDown(1);
+      drawSubsection('Types de contenu recommandes', pageConstruction.suggestedContentTypes, '◆', '#FEF3C7');
     }
 
     if (pageConstruction.keyDifferentiators?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      pageConstruction.keyDifferentiators.forEach((item: string) => {
-        doc.text(`★ ${cleanSpecialChars(item)}`, { indent: 20 });
-      });
-      doc.moveDown(1);
+      drawSubsection('Points de differenciation', pageConstruction.keyDifferentiators, '★', '#FCE7F3');
     }
 
     if (pageConstruction.seoTips?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      pageConstruction.seoTips.forEach((tip: string) => {
-        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20 });
-      });
+      drawSubsection('Conseils SEO techniques', pageConstruction.seoTips, '✓', '#F0FDF4');
     }
+    
+    addFooter(pageNumber, audit.keyword, clientName);
 
-    // Section 2: Contenu Rédactionnel
+    // ============ PAGE 3+: CONTENT ============
     if (contentDraft) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
-      doc.moveDown(1);
+      pageNumber = 3;
+      
+      // Mini header banner
+      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+         .text('CONTENU REDACTIONNEL', MARGIN, 18);
+      doc.y = 70;
 
-      if (contentDraft.title) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
-        doc.moveDown(1.5);
-      }
+      // Meta info section with cards
+      if (contentDraft.title || contentDraft.metaTitle || contentDraft.metaDescription) {
+        const metaStartY = doc.y;
+        doc.rect(MARGIN, metaStartY, doc.page.width - MARGIN * 2, 10).fill(COLORS.accent);
+        doc.y = metaStartY + 15;
+        
+        if (contentDraft.title) {
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText).text('TITRE H1', MARGIN);
+          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.darkText).text(contentDraft.title, MARGIN);
+          doc.moveDown(0.8);
+        }
 
-      if (contentDraft.metaTitle) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
-        doc.moveDown(1.5);
-      }
+        if (contentDraft.metaTitle) {
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText).text('META TITLE', MARGIN);
+          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText).text(contentDraft.metaTitle, MARGIN);
+          doc.moveDown(0.8);
+        }
 
-      if (contentDraft.metaDescription) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
-        doc.moveDown(1.5);
+        if (contentDraft.metaDescription) {
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText).text('META DESCRIPTION', MARGIN);
+          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText).text(contentDraft.metaDescription, MARGIN);
+          doc.moveDown(1);
+        }
+        
+        // Divider
+        doc.moveTo(MARGIN, doc.y).lineTo(doc.page.width - MARGIN, doc.y).stroke(COLORS.border);
+        doc.moveDown(1);
       }
 
       if (contentDraft.content) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
-        doc.moveDown(1);
-        doc.fontSize(11).font('Helvetica');
-        
         const plainContent = stripHtml(contentDraft.content);
         const lines = plainContent.split('\n').filter((l: string) => l.trim());
         
@@ -1965,67 +2101,85 @@ router.post("/export-workflow-pdf", async (req, res) => {
         lines.forEach((line: string, index: number) => {
           const trimmedLine = line.trim();
           
-          // Check for H1 (markdown # or "H1 —" or "H1:" format)
+          // Check for headings
           const isH1 = (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) || 
                        trimmedLine.match(/^H1\s*[—:\-]/i);
-          // Check for H2 (markdown ## or "H2 —" format)
           const isH2 = (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) ||
                        trimmedLine.match(/^H2\s*[—:\-]/i);
-          // Check for H3 (markdown ### or "H3 —" format)
           const isH3 = (trimmedLine.startsWith('###') && !trimmedLine.startsWith('####')) ||
                        trimmedLine.match(/^H3\s*[—:\-]/i);
-          // Check for H4 (markdown #### or "H4 —" format)
           const isH4 = trimmedLine.startsWith('####') ||
                        trimmedLine.match(/^H4\s*[—:\-]/i);
           
-          if (isH1 || isH2 || isH3 || isH4) {
-            console.log(`PDF Export - Line ${index}: HEADING detected - "${trimmedLine.substring(0, 50)}..."`);
+          // Check if need new page (with header and footer)
+          if (doc.y > doc.page.height - 100) {
+            addFooter(pageNumber, audit.keyword, clientName);
+            doc.addPage();
+            pageNumber++;
+            drawMiniHeader('CONTENU REDACTIONNEL (suite)');
           }
           
           if (isH1) {
-            doc.moveDown(1.5);
+            doc.moveDown(1);
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
-            // Show H1 label in blue then the title
-            doc.fontSize(12).font('Helvetica-Bold').fillColor('#2563eb').text('H1 — ', { continued: true });
-            doc.fontSize(26).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
+            // H1 with colored badge
+            const badgeY = doc.y;
+            doc.rect(MARGIN, badgeY, 30, 18).fill(COLORS.h1);
+            doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
+               .text('H1', MARGIN + 8, badgeY + 4);
+            doc.fontSize(FONTS.size.xl).font('Helvetica-Bold').fillColor(COLORS.h1)
+               .text(cleanText, MARGIN + 38, badgeY);
             doc.moveDown(0.8);
-            doc.fontSize(11).font('Helvetica');
           }
           else if (isH2) {
-            doc.moveDown(1.5);
+            doc.moveDown(0.8);
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
-            // Show H2 label in green then the title
-            doc.fontSize(11).font('Helvetica-Bold').fillColor('#16a34a').text('H2 — ', { continued: true });
-            doc.fontSize(22).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
+            const badgeY = doc.y;
+            doc.rect(MARGIN, badgeY, 28, 16).fill(COLORS.h2);
+            doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
+               .text('H2', MARGIN + 7, badgeY + 3);
+            doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.h2)
+               .text(cleanText, MARGIN + 35, badgeY);
             doc.moveDown(0.6);
-            doc.fontSize(11).font('Helvetica');
           }
           else if (isH3) {
-            doc.moveDown(1.2);
+            doc.moveDown(0.6);
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
-            // Show H3 label in purple then the title
-            doc.fontSize(10).font('Helvetica-Bold').fillColor('#9333ea').text('H3 — ', { continued: true });
-            doc.fontSize(18).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
+            const badgeY = doc.y;
+            doc.rect(MARGIN, badgeY, 26, 14).fill(COLORS.h3);
+            doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white)
+               .text('H3', MARGIN + 6, badgeY + 2);
+            doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold').fillColor(COLORS.h3)
+               .text(cleanText, MARGIN + 32, badgeY);
             doc.moveDown(0.5);
-            doc.fontSize(11).font('Helvetica');
           }
           else if (isH4) {
-            doc.moveDown(1);
+            doc.moveDown(0.5);
             const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
-            // Show H4 label in orange then the title
-            doc.fontSize(9).font('Helvetica-Bold').fillColor('#ea580c').text('H4 — ', { continued: true });
-            doc.fontSize(15).font('Helvetica-Bold').fillColor('#000000').text(cleanText);
+            const badgeY = doc.y;
+            doc.rect(MARGIN, badgeY, 24, 12).fill(COLORS.h4);
+            doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white)
+               .text('H4', MARGIN + 5, badgeY + 1);
+            doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.h4)
+               .text(cleanText, MARGIN + 30, badgeY);
             doc.moveDown(0.4);
-            doc.fontSize(11).font('Helvetica');
           }
           else if (trimmedLine) {
-            doc.text(trimmedLine, { indent: 20, align: 'justify' });
+            doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText)
+               .text(trimmedLine, MARGIN + 5, doc.y, { 
+                 width: doc.page.width - MARGIN * 2 - 10,
+                 align: 'justify',
+                 lineGap: 2
+               });
+            doc.moveDown(0.3);
           }
         });
       }
+      
+      addFooter(pageNumber, audit.keyword, clientName);
     }
 
-    // Section 3: Wireframe (visual representation - use screenshots if available)
+    // Section: Wireframe (visual representation - use screenshots if available)
     const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
     if (wireframe || hasWireframeImages) {
       // If we have captured images from the frontend (slices), add each on its own LANDSCAPE page for better readability
@@ -2035,28 +2189,36 @@ router.post("/export-workflow-pdf", async (req, res) => {
           
           // Add a new landscape page for each wireframe slice
           doc.addPage({ layout: 'landscape', size: 'A4' });
+          pageNumber++;
           
-          const margin = 20;
-          const pdfPageWidth = doc.page.width - (margin * 2);
-          const pdfPageHeight = doc.page.height - (margin * 2);
+          const wfMargin = 30;
+          const pdfPageWidth = doc.page.width - (wfMargin * 2);
+          const pdfPageHeight = doc.page.height - (wfMargin * 2);
           
-          // Small header with wireframe name on first page
+          // Consistent header banner for wireframe pages
+          doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
           const headerText = i === 0 
-            ? `Wireframe${wireframe ? ': ' + wireframe.name : ''} (${i + 1}/${wireframeImages.length})`
-            : `Wireframe (${i + 1}/${wireframeImages.length})`;
-          doc.fontSize(11).font('Helvetica-Bold')
-             .text(headerText, margin, margin, { align: 'left' });
+            ? `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`
+            : 'WIREFRAME';
+          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+             .text(headerText, wfMargin, 15);
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent)
+             .text(`Page ${i + 1} / ${wireframeImages.length}`, doc.page.width - wfMargin - 80, 17, { width: 80, align: 'right' });
           
           if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
             try {
               const base64Data = imgDataUrl.split(',')[1];
               const imageBuffer = Buffer.from(base64Data, 'base64');
               
-              // Use almost full page for the image
-              const imageY = margin + 20;
-              const availableHeight = pdfPageHeight - 30;
+              // Use almost full page for the image with better spacing
+              const imageY = 55;
+              const availableHeight = pdfPageHeight - 45;
               
-              doc.image(imageBuffer, margin, imageY, {
+              // Add subtle shadow/frame effect
+              doc.rect(wfMargin - 2, imageY - 2, pdfPageWidth + 4, availableHeight + 4)
+                 .fill('#E2E8F0');
+              
+              doc.image(imageBuffer, wfMargin, imageY, {
                 fit: [pdfPageWidth, availableHeight],
                 align: 'center'
               });
@@ -2066,19 +2228,30 @@ router.post("/export-workflow-pdf", async (req, res) => {
               console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
             }
           }
+          
+          // Footer for wireframe pages
+          const wfFooterY = doc.page.height - 25;
+          doc.moveTo(wfMargin, wfFooterY).lineTo(doc.page.width - wfMargin, wfFooterY).stroke(COLORS.border);
+          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { width: 200, align: 'left' });
+          doc.text(`Page ${pageNumber}`, doc.page.width - wfMargin - 50, wfFooterY + 5, { width: 50, align: 'right' });
         }
         
         console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
       } else if (wireframe) {
         // Fallback to vector rendering if no screenshot available - use landscape
         doc.addPage({ layout: 'landscape', size: 'A4' });
+        pageNumber++;
         
-        doc.fontSize(18).font('Helvetica-Bold').text('Wireframe', { align: 'center' });
-        doc.moveDown(0.5);
+        // Header banner for vector wireframe
+        doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
+        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+           .text('WIREFRAME', 30, 15);
+        doc.y = 60;
         
-        const margin = 30;
-        const pdfPageWidth = doc.page.width - (margin * 2);
-        const availableHeight = doc.page.height - doc.y - 80;
+        const wfMargin = 30;
+        const pdfPageWidth = doc.page.width - (wfMargin * 2);
+        const availableHeight = doc.page.height - doc.y - 60;
         
         const wireframeWidth = wireframe.width || 1200;
         const wireframeHeight = wireframe.height || 800;
