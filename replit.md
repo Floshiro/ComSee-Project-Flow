@@ -11,7 +11,12 @@ Product management: Products do not need price fields
 Client management: Clients represent enterprises/companies, not individual users
 ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
 
-## Recent Implementation Updates (Nov 25, 2025)
+## Recent Implementation Updates (Dec 23, 2025)
+- **AI Prompts Administration**: New admin page `/admin/ai-prompts` to manage all ChatGPT prompts used throughout the application
+  - Categories: SEO, contenu, wireframe, général
+  - Configurable system prompts and user prompt templates with variables ({{keyword}}, {{context}}, etc.)
+  - Model selection (GPT-4o, GPT-4o-mini, GPT-4-turbo) and temperature settings
+  - Default prompts seeded for article ideas, article generation, meta descriptions, and wireframe content
 - **Mapping ACF Restructured**: UI now shows ALL ACF fields from imported WordPress JSON (not limited to 4 fixed fields)
 - **Auto-Mapping on Article Generation**: When an article is generated, it's automatically populated with ACF values based on the configured mapping
 - **Pre-mapped for Publishing**: Generated articles have acfValues pre-filled, requiring no additional setup before publishing to WordPress
