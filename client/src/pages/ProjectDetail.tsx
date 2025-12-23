@@ -29,6 +29,7 @@ import { toast } from "@/hooks/use-toast";
 import { useToast } from "@/hooks/use-toast";
 import { CommentSection } from "@/components/CommentSection";
 import { TaskDisplayCustomizeModal, useTaskDisplayPreferences } from "@/components/TaskDisplayCustomizeModal";
+import { WorkflowSuggestions } from "@/components/WorkflowSuggestions";
 
 import type { TaskDisplayField } from "@shared/schema";
 
@@ -1591,6 +1592,13 @@ export default function ProjectDetail() {
           </>
         )}
       </div>
+
+      {/* Section Suggestions IA */}
+      {projectId && (
+        <div className="mt-8">
+          <WorkflowSuggestions projectId={Number(projectId)} />
+        </div>
+      )}
 
       {/* Section commentaires du projet */}
       <div className="mt-8">

@@ -2318,11 +2318,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get project tasks
-      const tasks = await storage.getTasksByProject(projectId);
+      const tasks = await storage.getTasks(projectId);
       
       // Get team members for assignee names
-      const teamMembers = await storage.getTeamMembers();
-      const memberMap = new Map(teamMembers.map(m => [m.userId, m.displayName || m.email]));
+      const teamMembers = await storage.getAllUsers();
+      const memberMap = new Map(teamMembers.map(m => [m.id, `${m.firstName} ${m.lastName}`.trim() || m.email]));
 
       // Calculate statistics
       const now = new Date();
@@ -2344,7 +2344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: t.status,
           priority: t.priority,
           dueDate: t.deadline ? new Date(t.deadline).toLocaleDateString('fr-FR') : undefined,
-          assignee: t.assigneeId ? memberMap.get(t.assigneeId) : undefined,
+          assignee: t.assigneeId ? (memberMap.get(t.assigneeId) || undefined) : undefined,
         })),
         completedCount,
         overdueCount,
