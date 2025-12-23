@@ -1902,21 +1902,28 @@ router.post("/export-workflow-pdf", async (req, res) => {
           // Check for H1 (single #)
           if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) {
             doc.moveDown(1.5);
-            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
+            doc.fontSize(24).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           }
           // Check for H2 (##)
           else if (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) {
             doc.moveDown(1.5);
-            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
+            doc.fontSize(20).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           }
           // Check for H3 (###)
           else if (trimmedLine.startsWith('###')) {
             doc.moveDown(1);
-            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
+            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
+            doc.moveDown(0.3);
+            doc.fontSize(11).font('Helvetica');
+          }
+          // Check for H4 (####)
+          else if (trimmedLine.startsWith('####')) {
+            doc.moveDown(0.8);
+            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^####\s*/, ''));
             doc.moveDown(0.3);
             doc.fontSize(11).font('Helvetica');
           }
