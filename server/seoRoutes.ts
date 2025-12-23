@@ -2125,56 +2125,67 @@ router.post("/export-workflow-pdf", async (req, res) => {
           const isH4 = trimmedLine.startsWith('####') ||
                        trimmedLine.match(/^H4\s*[—:\-]/i);
           
-          // Use ensureSpace to prevent orphaned headers
+          const contentWidth = doc.page.width - MARGIN * 2 - 50;
+          
+          // Use ensureSpace to prevent orphaned headers - calculate actual height
           if (isH1) {
-            ensureSpace(50, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
+            doc.fontSize(FONTS.size.xl).font('Helvetica-Bold');
+            const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
+            ensureSpace(textHeight + 25, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 30, 18).fill(COLORS.h1);
             doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
                .text('H1', MARGIN + 8, badgeY + 4);
             doc.fontSize(FONTS.size.xl).font('Helvetica-Bold').fillColor(COLORS.h1)
-               .text(cleanText, MARGIN + 38, badgeY);
+               .text(cleanText, MARGIN + 38, badgeY, { width: contentWidth });
             doc.moveDown(0.4);
           }
           else if (isH2) {
-            ensureSpace(40, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
+            doc.fontSize(FONTS.size.lg).font('Helvetica-Bold');
+            const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
+            ensureSpace(textHeight + 20, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 28, 16).fill(COLORS.h2);
             doc.fontSize(FONTS.size.xs).font('Helvetica-Bold').fillColor(COLORS.white)
                .text('H2', MARGIN + 7, badgeY + 3);
             doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.h2)
-               .text(cleanText, MARGIN + 35, badgeY);
+               .text(cleanText, MARGIN + 35, badgeY, { width: contentWidth });
             doc.moveDown(0.3);
           }
           else if (isH3) {
-            ensureSpace(35, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
+            doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold');
+            const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
+            ensureSpace(textHeight + 18, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 26, 14).fill(COLORS.h3);
             doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white)
                .text('H3', MARGIN + 6, badgeY + 2);
             doc.fontSize(FONTS.size.md + 2).font('Helvetica-Bold').fillColor(COLORS.h3)
-               .text(cleanText, MARGIN + 32, badgeY);
+               .text(cleanText, MARGIN + 32, badgeY, { width: contentWidth });
             doc.moveDown(0.3);
           }
           else if (isH4) {
-            ensureSpace(30, 'CONTENU REDACTIONNEL (suite)');
             const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
+            doc.fontSize(FONTS.size.md).font('Helvetica-Bold');
+            const textHeight = doc.heightOfString(cleanText, { width: contentWidth });
+            ensureSpace(textHeight + 15, 'CONTENU REDACTIONNEL (suite)');
             const badgeY = doc.y;
             doc.rect(MARGIN, badgeY, 24, 12).fill(COLORS.h4);
             doc.fontSize(FONTS.size.xs - 1).font('Helvetica-Bold').fillColor(COLORS.white)
                .text('H4', MARGIN + 5, badgeY + 1);
             doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.h4)
-               .text(cleanText, MARGIN + 30, badgeY);
+               .text(cleanText, MARGIN + 30, badgeY, { width: contentWidth });
             doc.moveDown(0.3);
           }
           else if (trimmedLine) {
             // For regular text, check if we need a new page
+            doc.fontSize(FONTS.size.sm).font('Helvetica');
             const textHeight = doc.heightOfString(trimmedLine, { width: doc.page.width - MARGIN * 2 - 10 });
             ensureSpace(textHeight + 10, 'CONTENU REDACTIONNEL (suite)');
-            doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText)
+            doc.fillColor(COLORS.darkText)
                .text(trimmedLine, MARGIN + 5, doc.y, { 
                  width: doc.page.width - MARGIN * 2 - 10,
                  align: 'justify',
