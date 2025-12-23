@@ -1894,8 +1894,16 @@ router.post("/export-workflow-pdf", async (req, res) => {
     };
 
     // Helper to ensure enough space for content, otherwise break page
+    const CONTENT_START_Y = 70; // Y position after mini header
     const ensureSpace = (requiredHeight: number, headerTitle: string) => {
       const availableSpace = doc.page.height - 50 - doc.y;
+      
+      // If we're already at the start of a fresh page (near top), don't create another page
+      // even if content is taller than page - it will just flow naturally
+      if (doc.y <= CONTENT_START_Y + 10) {
+        return; // Already at top of a fresh page, let content render
+      }
+      
       if (requiredHeight > availableSpace) {
         addFooter(pageNumber, audit.keyword, clientName);
         doc.addPage();
