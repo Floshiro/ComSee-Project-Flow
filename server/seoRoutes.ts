@@ -2204,7 +2204,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.y = cardY + 80;
     addFooter(pageNumber, audit.keyword, clientName);
     
-    console.log(`PDF Export - Page 1 (Title) completed with ${pageContentCount} items`);
+    console.log(`PDF Export - Page 1 (Title) completed with ${pageContentCounts[0] || 0} items`);
 
     // ============ PAGE 2: SEO RECOMMENDATIONS ============
     // PRE-SANITIZE all content arrays BEFORE checking if page should be created
