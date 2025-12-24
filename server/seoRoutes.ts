@@ -1883,10 +1883,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
       if (!isManualPageAdd) {
         // This is an auto-generated page by PDFKit due to content overflow
         pageNumber++;
-        // Draw header for the new page
+        // Draw header for the new page - use lineBreak: false to prevent cascading
+        doc.save();
         doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-           .text(`${currentSectionTitle} (suite)`, MARGIN, 18);
+        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+        doc.text(`${currentSectionTitle} (suite)`, MARGIN, 18, { lineBreak: false });
+        doc.restore();
         doc.y = 70;
         console.log(`PDF Export - Auto page added, now on page ${pageNumber}`);
       }
@@ -1896,18 +1898,22 @@ router.post("/export-workflow-pdf", async (req, res) => {
     const drawSectionHeader = (title: string, color: string = COLORS.primary) => {
       const y = doc.y;
       // Colored left bar
+      doc.save();
       doc.rect(MARGIN, y, 4, 24).fill(color);
       // Title
-      doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color)
-         .text(title, MARGIN + 12, y + 4);
-      doc.moveDown(1.5);
+      doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color);
+      doc.text(title, MARGIN + 12, y + 4, { lineBreak: false });
+      doc.restore();
+      doc.y = y + 36;
     };
 
     // Helper to draw mini header banner on content overflow pages
     const drawMiniHeader = (title: string) => {
+      doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-         .text(title, MARGIN, 18);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+      doc.text(title, MARGIN, 18, { lineBreak: false });
+      doc.restore();
       doc.y = 70;
     };
 
@@ -2075,9 +2081,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
 
     // Title section
     doc.y = 150;
-    doc.fontSize(FONTS.size.xl + 4).font('Helvetica-Bold').fillColor(COLORS.primary)
-       .text('CONTENU INTEGRATION', { align: 'center' });
-    doc.moveDown(0.3);
+    doc.save();
+    doc.fontSize(FONTS.size.xl + 4).font('Helvetica-Bold').fillColor(COLORS.primary);
+    doc.text('CONTENU INTEGRATION', MARGIN, 150, { width: doc.page.width - MARGIN * 2, align: 'center', lineBreak: false });
+    doc.restore();
+    doc.y = 180;
     
     // Accent line under title
     const lineY = doc.y;
@@ -2090,12 +2098,14 @@ router.post("/export-workflow-pdf", async (req, res) => {
     // Keyword in accent box
     const keywordBoxY = doc.y;
     const keywordWidth = Math.min(doc.widthOfString(audit.keyword) + 40, doc.page.width - 100);
+    doc.save();
     doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
        .fill(COLORS.lightBg);
     doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
        .stroke(COLORS.accent);
-    doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.primary)
-       .text(audit.keyword, 0, keywordBoxY + 12, { align: 'center' });
+    doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.primary);
+    doc.text(audit.keyword, MARGIN, keywordBoxY + 12, { width: doc.page.width - MARGIN * 2, align: 'center', lineBreak: false });
+    doc.restore();
     doc.y = keywordBoxY + 60;
     
     // Meta info cards
@@ -2104,25 +2114,31 @@ router.post("/export-workflow-pdf", async (req, res) => {
     const cardWidth = (doc.page.width - MARGIN * 2 - 20) / 3;
     
     // Client card
+    doc.save();
     doc.rect(MARGIN, cardY, cardWidth, 50).fill(COLORS.lightBg);
-    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText)
-       .text('CLIENT', MARGIN + 10, cardY + 10);
-    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText)
-       .text(clientName, MARGIN + 10, cardY + 26, { width: cardWidth - 20 });
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+    doc.text('CLIENT', MARGIN + 10, cardY + 10, { lineBreak: false });
+    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
+    doc.text(clientName.substring(0, 20), MARGIN + 10, cardY + 26, { lineBreak: false });
+    doc.restore();
     
     // Keyword card
+    doc.save();
     doc.rect(MARGIN + cardWidth + 10, cardY, cardWidth, 50).fill(COLORS.lightBg);
-    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText)
-       .text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10);
-    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText)
-       .text(audit.keyword.substring(0, 25), MARGIN + cardWidth + 20, cardY + 26, { width: cardWidth - 20 });
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+    doc.text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10, { lineBreak: false });
+    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
+    doc.text(audit.keyword.substring(0, 20), MARGIN + cardWidth + 20, cardY + 26, { lineBreak: false });
+    doc.restore();
     
     // Date card
+    doc.save();
     doc.rect(MARGIN + (cardWidth + 10) * 2, cardY, cardWidth, 50).fill(COLORS.lightBg);
-    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText)
-       .text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10);
-    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText)
-       .text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26);
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+    doc.text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10, { lineBreak: false });
+    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
+    doc.text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26, { lineBreak: false });
+    doc.restore();
     
     doc.y = cardY + 80;
     addFooter(pageNumber, audit.keyword, clientName);
@@ -2142,10 +2158,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
       pageNumber = 2;
       currentSectionTitle = 'RECOMMANDATIONS SEO';
       
-      // Mini header banner
+      // Mini header banner - use lineBreak: false
+      doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-         .text('RECOMMANDATIONS SEO', MARGIN, 18);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+      doc.text('RECOMMANDATIONS SEO', MARGIN, 18, { lineBreak: false });
+      doc.restore();
       doc.y = 70;
 
       if (recommendations.length > 0) {
@@ -2187,10 +2205,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
       pageNumber++;
       currentSectionTitle = 'CONTENU REDACTIONNEL';
       
-      // Mini header banner
+      // Mini header banner - use lineBreak: false
+      doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-         .text('CONTENU REDACTIONNEL', MARGIN, 18);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+      doc.text('CONTENU REDACTIONNEL', MARGIN, 18, { lineBreak: false });
+      doc.restore();
       doc.y = 70;
 
       // Helper to render a labeled field with lineBreak: false
