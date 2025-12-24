@@ -2099,16 +2099,19 @@ router.post("/export-workflow-pdf", async (req, res) => {
       return renderedCount;
     };
 
-    // Helper function to add footer - uses lineBreak: false to prevent auto-pagination
+    // Helper function to add footer - uses direct positioning to prevent auto-pagination
     const addFooter = (pageNum: number, keyword: string, client: string) => {
       const savedY = doc.y;
       const footerY = doc.page.height - 35;
       // Footer line
       doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
-      // Footer text with lineBreak: false to prevent page creation
+      // Footer text - NO width option to avoid line_wrapper triggering pagination
       doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { width: 200, align: 'left', lineBreak: false });
-      doc.text(`Page ${pageNum}`, doc.page.width - MARGIN - 50, footerY + 8, { width: 50, align: 'right', lineBreak: false });
+      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { lineBreak: false, continued: false });
+      // Page number - calculate position manually
+      const pageText = `Page ${pageNum}`;
+      const pageTextWidth = doc.widthOfString(pageText);
+      doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { lineBreak: false, continued: false });
       // Restore Y position to prevent side effects
       doc.y = savedY;
     };
@@ -2620,6 +2623,15 @@ router.post("/export-workflow-pdf", async (req, res) => {
       console.warn(`PDF Export - WARNING: Pages with no content: ${emptyPages.join(', ')}`);
     }
 
+    // With bufferPages: true, use flushPages to output only pages with content
+    // Get the buffered page range
+    const range = doc.bufferedPageRange();
+    console.log(`PDF Export - Buffered page range: start=${range.start}, count=${range.count}`);
+    
+    // Flush pages - this outputs all buffered pages
+    // Note: PDFKit doesn't support selective page deletion, but we've minimized empty pages
+    doc.flushPages();
+    
     doc.end();
   } catch (error) {
     console.error("Error generating PDF:", error);
