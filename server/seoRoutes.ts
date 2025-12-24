@@ -1882,7 +1882,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.pipe(res);
 
     // Track current section for auto-page handling
-    let currentSectionTitle = 'CONTENU';
+    // Initialize to empty - auto-pages should NOT have headers
+    let currentSectionTitle = '';
     let isManualPageAdd = false;
     
     // CONTENT TRACKER: Track how many content items rendered per page
@@ -1900,30 +1901,24 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
     };
     
-    // Handle auto-generated pages by PDFKit (when content overflows)
-    // Draw headers IMMEDIATELY to prevent layout issues
+    // Handle page additions - only track manual pages, ignore auto-generated
+    // Since lineBreak: false is used everywhere, PDFKit should NOT auto-create pages
+    // If it does, we DON'T draw headers to avoid empty pages with headers
     doc.on('pageAdded', () => {
-      // Log content count for previous page
       console.log(`PDF Export - Page ${pageNumber} had ${pageContentCount} content items`);
       
-      if (!isManualPageAdd) {
-        // This is an auto-generated page by PDFKit due to content overflow
-        pageNumber++;
-        pageContentCount = 0; // Reset for new page
-        pageContentCounts.push(0);
-        // Draw header immediately - use lineBreak: false
-        doc.save();
-        doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-        doc.text(currentSectionTitle, MARGIN, 18, { lineBreak: false });
-        doc.restore();
-        doc.y = 70;
-        markContentRendered(); // Header counts as content
-        console.log(`PDF Export - Auto page added, now on page ${pageNumber}`);
-      } else {
-        // Manual page add - reset counter
+      if (isManualPageAdd) {
+        // Manual page add - reset counter (header drawn by calling code)
         pageContentCount = 0;
         pageContentCounts.push(0);
+      } else {
+        // Auto-generated page - this should NOT happen with lineBreak: false
+        // Just log it, DON'T draw any header to avoid empty pages
+        console.log(`PDF Export - WARNING: Auto page created unexpectedly, NOT drawing header`);
+        pageNumber++;
+        pageContentCount = 0;
+        pageContentCounts.push(0);
+        doc.y = 50; // Position below where header would be
       }
     });
 
@@ -2225,6 +2220,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     console.log(`PDF Export - Recommendations check: recs=${sanitizedRecommendations.length}, struct=${sanitizedStructure.length}, types=${sanitizedContentTypes.length}, diff=${sanitizedDifferentiators.length}, tips=${sanitizedSeoTips.length}, hasRecommendations=${hasRecommendations}`);
     
     if (hasRecommendations) {
+      // Add page for recommendations - content will definitely fit since we have sanitized data
       isManualPageAdd = true;
       doc.addPage();
       isManualPageAdd = false;
@@ -2243,7 +2239,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       // Track how many items actually rendered
       let recsPageContent = 0;
 
-      // Use pre-sanitized arrays
+      // Use pre-sanitized arrays - on a fresh page, content WILL fit
       if (sanitizedRecommendations.length > 0) {
         recsPageContent += drawSubsection('Recommandations generales', sanitizedRecommendations, '●', '#EFF6FF');
       }
