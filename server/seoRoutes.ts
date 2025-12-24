@@ -1444,19 +1444,24 @@ function stripHtml(html: string): string {
   return result;
 }
 
-// Helper to clean special characters from recommendations
+// Helper to clean special characters from recommendations - replaces problematic Unicode with ASCII
 function cleanSpecialChars(text: string): string {
   return text
-    .replace(/!/g, '')
-    .replace(/'/g, '')
-    .replace(/'/g, '')
-    .replace(/'/g, '')
-    .replace(/`/g, '')
-    .replace(/´/g, '')
-    .replace(/&/g, '')
-    .replace(/\u0027/g, '')
-    .replace(/\u2019/g, '')
-    .replace(/\u2018/g, '')
+    // Replace smart quotes with regular quotes
+    .replace(/[''`´]/g, "'")
+    .replace(/[""]/g, '"')
+    // Replace em/en dashes with regular dash
+    .replace(/[—–]/g, '-')
+    // Replace ellipsis
+    .replace(/…/g, '...')
+    // Replace bullet-like characters with nothing (we add our own bullets)
+    .replace(/[•●◆★✓→►▶▸◦○]/g, '')
+    // Replace other problematic characters
+    .replace(/[æÆœŒ]/g, 'ae')
+    .replace(/[ïÏ]/g, 'i')
+    // Remove other non-ASCII that might cause issues (but keep accented chars)
+    .replace(/[^\x00-\x7F\u00C0-\u00FF]/g, '')
+    // Clean up multiple spaces
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
@@ -2270,23 +2275,23 @@ router.post("/export-workflow-pdf", async (req, res) => {
 
       // Use pre-sanitized arrays - on a fresh page, content WILL fit
       if (sanitizedRecommendations.length > 0) {
-        recsPageContent += drawSubsection('Recommandations generales', sanitizedRecommendations, '●', '#EFF6FF');
+        recsPageContent += drawSubsection('Recommandations generales', sanitizedRecommendations, '-', '#EFF6FF');
       }
 
       if (sanitizedStructure.length > 0) {
-        recsPageContent += drawSubsection('Structure de page suggeree', sanitizedStructure, '→', '#ECFDF5');
+        recsPageContent += drawSubsection('Structure de page suggeree', sanitizedStructure, '>', '#ECFDF5');
       }
 
       if (sanitizedContentTypes.length > 0) {
-        recsPageContent += drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '◆', '#FEF3C7');
+        recsPageContent += drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '*', '#FEF3C7');
       }
 
       if (sanitizedDifferentiators.length > 0) {
-        recsPageContent += drawSubsection('Points de differenciation', sanitizedDifferentiators, '★', '#FCE7F3');
+        recsPageContent += drawSubsection('Points de differenciation', sanitizedDifferentiators, '+', '#FCE7F3');
       }
 
       if (sanitizedSeoTips.length > 0) {
-        recsPageContent += drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '✓', '#F0FDF4');
+        recsPageContent += drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '#', '#F0FDF4');
       }
       
       console.log(`PDF Export - Recommendations page rendered ${recsPageContent} items`);
