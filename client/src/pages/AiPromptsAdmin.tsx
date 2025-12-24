@@ -22,9 +22,9 @@ import type { AiPrompt } from "@shared/schema";
 
 const CATEGORIES = [
   { value: "seo", label: "SEO", icon: Search },
-  { value: "content", label: "Contenu", icon: FileText },
+  { value: "contenu", label: "Contenu", icon: FileText },
   { value: "wireframe", label: "Wireframe", icon: Layout },
-  { value: "general", label: "Général", icon: Bot },
+  { value: "général", label: "Général", icon: Bot },
 ];
 
 const MODELS = [
@@ -237,9 +237,14 @@ export default function AiPromptsAdmin() {
                                       <Badge variant="outline" className="text-xs">Inactif</Badge>
                                     )}
                                   </div>
-                                  <p className="text-xs text-muted-foreground mt-1 truncate">
+                                  <p className="text-xs text-muted-foreground mt-0.5 font-mono">
                                     {prompt.name}
                                   </p>
+                                  {prompt.description && (
+                                    <p className="text-xs text-blue-600 dark:text-blue-400 mt-1 line-clamp-2">
+                                      {prompt.description}
+                                    </p>
+                                  )}
                                 </div>
                                 <Badge variant="secondary" className="text-xs shrink-0">
                                   {prompt.model}
@@ -318,14 +323,18 @@ export default function AiPromptsAdmin() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Input
+                  <Label htmlFor="description">Description / Où est-il utilisé ?</Label>
+                  <Textarea
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Description de l'utilisation de ce prompt"
+                    placeholder="Ex: Génère des idées d'articles. Utilisé dans: Outils SEO > Générateur d'articles > Bouton 'Générer des idées'"
+                    className="min-h-[80px]"
                     data-testid="input-prompt-description"
                   />
+                  <p className="text-xs text-blue-600 dark:text-blue-400">
+                    Indiquez clairement où ce prompt est utilisé dans l'application pour faciliter la maintenance.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
