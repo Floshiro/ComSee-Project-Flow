@@ -2495,6 +2495,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
                 align: 'center'
               });
               doc.restore();
+              markContentRendered(); // Image counts as content
               
               console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length} (landscape)`);
             } catch (imgError) {
