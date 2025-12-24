@@ -2528,7 +2528,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         // Header banner for vector wireframe
         doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
         doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-           .text('WIREFRAME', 30, 15);
+           .text('WIREFRAME', 30, 15, { lineBreak: false });
         doc.y = 60;
         
         const wfMargin = 30;
@@ -2607,7 +2607,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
         doc.fontSize(9).font('Helvetica').fillColor('#666666')
            .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
              width: doc.page.width, 
-             align: 'center' 
+             align: 'center',
+             lineBreak: false
            });
       }
     }
