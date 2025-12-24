@@ -1542,67 +1542,67 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     doc.pipe(res);
 
     // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center', lineBreak: false });
     doc.moveDown(0.5);
-    doc.fontSize(20).font('Helvetica').text(workflow.name, { align: 'center' });
+    doc.fontSize(20).font('Helvetica').text(workflow.name, { align: 'center', lineBreak: false });
     doc.moveDown(1);
     
     doc.fontSize(12).font('Helvetica');
-    doc.text(`Client: ${clientName}`, { align: 'center' });
-    doc.text(`Mot-clé: ${audit?.keyword || 'N/A'}`, { align: 'center' });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    doc.text(`Client: ${clientName}`, { align: 'center', lineBreak: false });
+    doc.text(`Mot-clé: ${audit?.keyword || 'N/A'}`, { align: 'center', lineBreak: false });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center', lineBreak: false });
     
     doc.moveDown(1.5);
 
     // Section 1: Recommandations SEO (sur la première page)
-    doc.fontSize(18).font('Helvetica-Bold').fillColor('#2563eb').text('Recommandations SEO', { underline: true });
+    doc.fontSize(18).font('Helvetica-Bold').fillColor('#2563eb').text('Recommandations SEO', { underline: true, lineBreak: false });
     doc.fillColor('#000000');
     doc.moveDown(0.5);
 
     if (recommendations.length > 0) {
-      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string, i: number) => {
-        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20, lineBreak: false });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.suggestedStructure?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${item}`, { indent: 20 });
+        doc.text(`→ ${item}`, { indent: 20, lineBreak: false });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.suggestedContentTypes?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:');
+      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
-      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20 });
+      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20, lineBreak: false });
       doc.moveDown(1);
     }
 
     if (pageConstruction.keyDifferentiators?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:');
+      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.keyDifferentiators.forEach((item: string) => {
-        doc.text(`★ ${item}`, { indent: 20 });
+        doc.text(`★ ${item}`, { indent: 20, lineBreak: false });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.seoTips?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:');
+      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.seoTips.forEach((tip: string) => {
-        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20 });
+        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20, lineBreak: false });
       });
     }
 
@@ -1614,30 +1614,30 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     
     if (hasWorkflowContent) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true, lineBreak: false });
       doc.fillColor('#000000');
       doc.moveDown(1);
 
       if (workflow.contentTitle && workflow.contentTitle.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
-        doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20 });
+        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):', { lineBreak: false });
+        doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20, lineBreak: false });
         doc.moveDown(1);
       }
 
       if (workflow.contentMetaTitle && workflow.contentMetaTitle.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20 });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:', { lineBreak: false });
+        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20, lineBreak: false });
         doc.moveDown(1);
       }
 
       if (workflow.contentMetaDescription && workflow.contentMetaDescription.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20 });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:', { lineBreak: false });
+        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20, lineBreak: false });
         doc.moveDown(1);
       }
 
       if (workflow.contentBody && workflow.contentBody.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:', { lineBreak: false });
         doc.moveDown(0.5);
         doc.fontSize(11).font('Helvetica');
         
@@ -1649,10 +1649,10 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
           const trimmedLine = line.trim();
           if (trimmedLine.startsWith('##')) {
             doc.moveDown(0.5);
-            doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''));
+            doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''), { lineBreak: false });
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine) {
-            doc.text(trimmedLine, { indent: 20, align: 'justify' });
+            doc.text(trimmedLine, { indent: 20, align: 'justify', lineBreak: false });
           }
         });
       }
@@ -1661,10 +1661,10 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     // Section 3: Wireframe (visual representation)
     if (wireframe) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true, lineBreak: false });
       doc.fillColor('#000000');
       doc.moveDown(0.5);
-      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
+      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center', lineBreak: false });
       doc.moveDown(1);
 
       // Draw wireframe representation - CENTERED, FIT ON ONE PAGE
@@ -2721,38 +2721,38 @@ router.post("/create-task-with-pdf", async (req, res) => {
     }
 
     // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center', lineBreak: false });
     doc.moveDown(0.5);
-    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
+    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center', lineBreak: false });
     doc.moveDown(1);
     
     doc.fontSize(12).font('Helvetica');
-    doc.text(`Client: ${clientName}`, { align: 'center' });
-    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    doc.text(`Client: ${clientName}`, { align: 'center', lineBreak: false });
+    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center', lineBreak: false });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center', lineBreak: false });
     
     doc.moveDown(1.5);
 
     // Section 1: Recommandations SEO
-    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true });
+    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true, lineBreak: false });
     doc.moveDown(0.5);
 
     if (recommendations.length > 0) {
-      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string) => {
-        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20, lineBreak: false });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.suggestedStructure?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:', { lineBreak: false });
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20 });
+        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20, lineBreak: false });
       });
       doc.moveDown(1);
     }
@@ -2774,29 +2774,29 @@ router.post("/create-task-with-pdf", async (req, res) => {
     
     if (hasContentInDraft) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
+      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true, lineBreak: false });
       doc.moveDown(1);
 
       if (hasRealContentInDraft(contentDraft.title)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
+        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):', { lineBreak: false });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20, lineBreak: false });
         doc.moveDown(1.5);
       }
 
       if (hasRealContentInDraft(contentDraft.metaTitle)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:', { lineBreak: false });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20, lineBreak: false });
         doc.moveDown(1.5);
       }
 
       if (hasRealContentInDraft(contentDraft.metaDescription)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:', { lineBreak: false });
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20, lineBreak: false });
         doc.moveDown(1.5);
       }
 
       if (hasRealContentInDraft(contentDraft.content)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:', { lineBreak: false });
         doc.moveDown(1);
         doc.fontSize(11).font('Helvetica');
         
@@ -2807,21 +2807,21 @@ router.post("/create-task-with-pdf", async (req, res) => {
           const trimmedLine = line.trim();
           if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) {
             doc.moveDown(1.5);
-            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
+            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''), { lineBreak: false });
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) {
             doc.moveDown(1.5);
-            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
+            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''), { lineBreak: false });
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine.startsWith('###')) {
             doc.moveDown(1);
-            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
+            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''), { lineBreak: false });
             doc.moveDown(0.3);
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine) {
-            doc.text(trimmedLine, { indent: 20, align: 'justify' });
+            doc.text(trimmedLine, { indent: 20, align: 'justify', lineBreak: false });
           }
         });
       }
@@ -3026,12 +3026,12 @@ router.post("/export-wireframe-pdf", async (req, res) => {
     // Title - positioned below logo
     doc.y = 80;
     doc.fontSize(28).font('Helvetica-Bold').fillColor('#000000')
-       .text(`Wireframe: ${wireframeName || wireframe.name}`, { align: 'center' });
+       .text(`Wireframe: ${wireframeName || wireframe.name}`, { align: 'center', lineBreak: false });
     doc.moveDown(1);
     
     doc.fontSize(14).font('Helvetica').fillColor('#666666');
-    doc.text(`Client: ${clientName}`, { align: 'center' });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
+    doc.text(`Client: ${clientName}`, { align: 'center', lineBreak: false });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center', lineBreak: false });
     doc.moveDown(3);
 
     // Page dimensions for images
