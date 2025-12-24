@@ -1884,7 +1884,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
     // Track current section for auto-page handling
     let currentSectionTitle = 'CONTENU';
     let isManualPageAdd = false;
-    let needsHeader = false; // Flag to track if auto-added page needs a header
     
     // CONTENT TRACKER: Track how many content items rendered per page
     let pageContentCount = 0;
@@ -1901,22 +1900,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
       }
     };
     
-    // Helper to draw pending header if needed (called before rendering content)
-    const drawPendingHeader = () => {
-      if (needsHeader) {
-        doc.save();
-        doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-        doc.text(`${currentSectionTitle} (suite)`, MARGIN, 18, { lineBreak: false });
-        doc.restore();
-        doc.y = 70;
-        needsHeader = false;
-        markContentRendered(); // Header counts as content
-      }
-    };
-    
     // Handle auto-generated pages by PDFKit (when content overflows)
-    // CRITICAL: Do NOT draw headers here - just track that a page was added
+    // Draw headers IMMEDIATELY to prevent layout issues
     doc.on('pageAdded', () => {
       // Log content count for previous page
       console.log(`PDF Export - Page ${pageNumber} had ${pageContentCount} content items`);
@@ -1926,15 +1911,19 @@ router.post("/export-workflow-pdf", async (req, res) => {
         pageNumber++;
         pageContentCount = 0; // Reset for new page
         pageContentCounts.push(0);
-        // Don't draw header yet - just mark that one is needed
-        needsHeader = true;
-        doc.y = 70; // Position for content after header space
-        console.log(`PDF Export - Auto page added, now on page ${pageNumber} (header pending)`);
+        // Draw header immediately - use lineBreak: false
+        doc.save();
+        doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+        doc.text(`${currentSectionTitle} (suite)`, MARGIN, 18, { lineBreak: false });
+        doc.restore();
+        doc.y = 70;
+        markContentRendered(); // Header counts as content
+        console.log(`PDF Export - Auto page added, now on page ${pageNumber}`);
       } else {
-        // Manual page add - reset counter, no pending header needed
+        // Manual page add - reset counter
         pageContentCount = 0;
         pageContentCounts.push(0);
-        needsHeader = false;
       }
     });
 
@@ -1967,9 +1956,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
     const PAGE_USABLE_HEIGHT = doc.page.height - CONTENT_START_Y - FOOTER_MARGIN;
     
     const ensureSpace = (requiredHeight: number, headerTitle: string) => {
-      // First, check if there's a pending header to draw
-      drawPendingHeader();
-      
       const availableSpace = doc.page.height - FOOTER_MARGIN - doc.y;
       
       // If we're already at the start of a fresh page (near top), don't create another page
@@ -1991,9 +1977,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
     
     // Helper to render long text that may span multiple pages WITHOUT triggering PDFKit auto-pagination
     const renderTextSafely = (text: string, options: { fontSize: number, font: string, color: string, width: number, x?: number, align?: 'left' | 'right' | 'center' | 'justify', lineGap?: number }, headerTitle: string) => {
-      // Draw pending header if needed before rendering content
-      drawPendingHeader();
-      
       const { fontSize, font, color, width, x = MARGIN + 5, align = 'left' as const, lineGap = 2 } = options;
       
       doc.fontSize(fontSize).font(font).fillColor(color);
@@ -2072,9 +2055,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
         console.log(`PDF Export - drawSubsection skipped (no content after sanitization): ${title}`);
         return 0;
       }
-      
-      // Draw pending header if needed before rendering content
-      drawPendingHeader();
       
       const contentWidth = doc.page.width - (MARGIN * 2);
       
