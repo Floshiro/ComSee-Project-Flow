@@ -1915,7 +1915,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         doc.save();
         doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
         doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-        doc.text(`${currentSectionTitle} (suite)`, MARGIN, 18, { lineBreak: false });
+        doc.text(currentSectionTitle, MARGIN, 18, { lineBreak: false });
         doc.restore();
         doc.y = 70;
         markContentRendered(); // Header counts as content
@@ -2384,7 +2384,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
             const lineHeight = config.fontSize * 1.3;
             const totalHeight = textLines.length * lineHeight + 10;
             
-            ensureSpace(totalHeight + 5, 'CONTENU REDACTIONNEL (suite)');
+            ensureSpace(totalHeight + 5, 'CONTENU REDACTIONNEL');
             
             const badgeY = doc.y;
             
@@ -2435,7 +2435,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
               x: MARGIN + 5,
               align: 'justify',
               lineGap: 2
-            }, 'CONTENU REDACTIONNEL (suite)');
+            }, 'CONTENU REDACTIONNEL');
             doc.moveDown(0.2);
           }
         });
@@ -2467,9 +2467,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
           // Header banner - absolute positioning only
           doc.save();
           doc.rect(0, 0, landscapeWidth, 45).fill(COLORS.primary);
-          const headerText = i === 0 
-            ? `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`
-            : 'WIREFRAME (suite)';
+          const headerText = `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`;
           doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
           doc.text(headerText, wfMargin, 15, { lineBreak: false });
           doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent);
