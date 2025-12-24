@@ -1950,34 +1950,25 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.y = 70;
     };
 
-    // Helper to ensure enough space for content, otherwise break page
+    // Helper to check if enough space for content - NO PAGE CREATION
     const CONTENT_START_Y = 70; // Y position after mini header
     const FOOTER_MARGIN = 50; // Space reserved for footer
     const PAGE_USABLE_HEIGHT = doc.page.height - CONTENT_START_Y - FOOTER_MARGIN;
     
-    const ensureSpace = (requiredHeight: number, headerTitle: string) => {
+    // Returns true if there's enough space, false if content should be truncated
+    const hasSpace = (requiredHeight: number): boolean => {
       const availableSpace = doc.page.height - FOOTER_MARGIN - doc.y;
-      
-      // If we're already at the start of a fresh page (near top), don't create another page
-      if (doc.y <= CONTENT_START_Y + 10) {
-        return; // Already at top of a fresh page
-      }
-      
-      if (requiredHeight > availableSpace) {
-        addFooter(pageNumber, audit.keyword, clientName);
-        isManualPageAdd = true;
-        doc.addPage();
-        isManualPageAdd = false;
-        pageNumber++;
-        currentSectionTitle = headerTitle;
-        drawMiniHeader(headerTitle);
-        markContentRendered(); // Header counts as content
-      }
+      return requiredHeight <= availableSpace;
     };
     
-    // Helper to render long text that may span multiple pages WITHOUT triggering PDFKit auto-pagination
-    const renderTextSafely = (text: string, options: { fontSize: number, font: string, color: string, width: number, x?: number, align?: 'left' | 'right' | 'center' | 'justify', lineGap?: number }, headerTitle: string) => {
-      const { fontSize, font, color, width, x = MARGIN + 5, align = 'left' as const, lineGap = 2 } = options;
+    // Legacy function kept for compatibility but NO LONGER creates pages
+    const ensureSpace = (requiredHeight: number, _headerTitle: string): boolean => {
+      return hasSpace(requiredHeight);
+    };
+    
+    // Helper to render long text - STOPS when page is full (no continuation pages)
+    const renderTextSafely = (text: string, options: { fontSize: number, font: string, color: string, width: number, x?: number, align?: 'left' | 'right' | 'center' | 'justify', lineGap?: number }, _headerTitle: string) => {
+      const { fontSize, font, color, width, x = MARGIN + 5, lineGap = 2 } = options;
       
       doc.fontSize(fontSize).font(font).fillColor(color);
       
@@ -1999,18 +1990,21 @@ router.post("/export-workflow-pdf", async (req, res) => {
       });
       if (currentLine) lines.push(currentLine);
       
-      // Render each line with manual page break check and absolute positioning
+      // Render each line - STOP when page is full (no continuation pages)
       const lineHeight = fontSize * 1.4 + lineGap;
       
-      lines.forEach(line => {
-        ensureSpace(lineHeight + 2, headerTitle);
+      for (const line of lines) {
+        // Check if there's space for this line - if not, stop rendering
+        if (!hasSpace(lineHeight + 2)) {
+          break; // Stop rendering - no continuation page
+        }
         const lineY = doc.y;
         doc.save();
         doc.fontSize(fontSize).font(font).fillColor(color);
         doc.text(line, x, lineY, { width, align: 'left', lineBreak: false });
         doc.restore();
         doc.y = lineY + lineHeight;
-      });
+      }
     };
 
     // Helper function to split text into lines that fit within a given width
@@ -2046,9 +2040,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
       return !!(str && str.trim().length > 0);
     };
 
-    // Helper function to draw a subsection - renders items one by one with page break checks
+    // Helper function to draw a subsection - STOPS when page is full (no continuation pages)
     // Returns number of items actually rendered
-    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO'): number => {
+    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, _headerTitle: string = 'RECOMMANDATIONS SEO'): number => {
       // SANITIZE FIRST - before any page operations
       const sanitizedItems = sanitizeItems(items);
       if (sanitizedItems.length === 0) {
@@ -2058,9 +2052,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
       
       const contentWidth = doc.page.width - (MARGIN * 2);
       
-      // Draw section title with small background
+      // Draw section title with small background - check space first
       const titleHeight = 25;
-      ensureSpace(titleHeight + 5, headerTitle);
+      if (!hasSpace(titleHeight + 5)) {
+        return 0; // No space for even the title - stop
+      }
       
       const titleY = doc.y;
       doc.save();
@@ -2071,16 +2067,18 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.y = titleY + titleHeight + 5;
       markContentRendered(); // Title counts as content
       
-      // Render each SANITIZED item individually - split into lines to prevent auto-pagination
+      // Render each SANITIZED item individually - STOP when page is full
       const lineHeight = FONTS.size.sm * 1.4;
       let renderedCount = 0;
-      sanitizedItems.forEach((item: string) => {
+      for (const item of sanitizedItems) {
         const itemText = `${bullet} ${cleanSpecialChars(item)}`;
         const lines = splitTextIntoLines(itemText, FONTS.size.sm, 'Helvetica', contentWidth - 30);
         
-        // Draw background for all lines first
+        // Check if there's space for this item
         const totalHeight = lines.length * lineHeight + 6;
-        ensureSpace(totalHeight + 5, headerTitle);
+        if (!hasSpace(totalHeight + 5)) {
+          break; // No more space - stop rendering (no continuation page)
+        }
         
         const itemY = doc.y;
         doc.save();
@@ -2099,7 +2097,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         doc.y = itemY + totalHeight;
         markContentRendered(); // Each item counts as content
         renderedCount++;
-      });
+      }
       doc.y += 10;
       return renderedCount;
     };
@@ -2370,7 +2368,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
           
           const contentWidth = doc.page.width - MARGIN * 2 - 50;
           
-          // Helper to render heading with badge - all text uses lineBreak: false
+          // Helper to render heading with badge - STOPS if page is full (no continuation pages)
           const renderHeading = (text: string, level: 'H1' | 'H2' | 'H3' | 'H4') => {
             const config = {
               H1: { fontSize: FONTS.size.xl, color: COLORS.h1, badgeW: 30, badgeH: 18, textX: 38, labelX: 8, labelY: 4, labelSize: FONTS.size.xs },
@@ -2384,7 +2382,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
             const lineHeight = config.fontSize * 1.3;
             const totalHeight = textLines.length * lineHeight + 10;
             
-            ensureSpace(totalHeight + 5, 'CONTENU REDACTIONNEL');
+            // Check if there's space - if not, skip this heading (no continuation page)
+            if (!hasSpace(totalHeight + 5)) {
+              return; // Stop rendering - page is full
+            }
             
             const badgeY = doc.y;
             
