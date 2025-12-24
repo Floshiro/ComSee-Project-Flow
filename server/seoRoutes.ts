@@ -1913,8 +1913,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
         pageContentCounts.push(0);
       } else {
         // Auto-generated page - this should NOT happen with lineBreak: false
-        // Just log it, DON'T draw any header to avoid empty pages
-        console.log(`PDF Export - WARNING: Auto page created unexpectedly, NOT drawing header`);
+        // Capture stack trace to find the culprit
+        const stack = new Error().stack;
+        console.log(`PDF Export - WARNING: Auto page created at doc.y=${doc.y}, page.height=${doc.page.height}`);
+        console.log(`PDF Export - Stack trace: ${stack?.split('\n').slice(1, 6).join('\n')}`);
         pageNumber++;
         pageContentCount = 0;
         pageContentCounts.push(0);
