@@ -1606,49 +1606,56 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       });
     }
 
-    // Section 2: Contenu Rédactionnel
-    doc.addPage();
-    doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true });
-    doc.fillColor('#000000');
-    doc.moveDown(1);
-
-    if (workflow.contentTitle) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
-      doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20 });
+    // Section 2: Contenu Rédactionnel - ONLY add if there's real content
+    const hasWorkflowContent = (workflow.contentTitle && workflow.contentTitle.trim()) ||
+      (workflow.contentMetaTitle && workflow.contentMetaTitle.trim()) ||
+      (workflow.contentMetaDescription && workflow.contentMetaDescription.trim()) ||
+      (workflow.contentBody && workflow.contentBody.trim());
+    
+    if (hasWorkflowContent) {
+      doc.addPage();
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true });
+      doc.fillColor('#000000');
       doc.moveDown(1);
-    }
 
-    if (workflow.contentMetaTitle) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-      doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20 });
-      doc.moveDown(1);
-    }
+      if (workflow.contentTitle && workflow.contentTitle.trim()) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
+        doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20 });
+        doc.moveDown(1);
+      }
 
-    if (workflow.contentMetaDescription) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-      doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20 });
-      doc.moveDown(1);
-    }
+      if (workflow.contentMetaTitle && workflow.contentMetaTitle.trim()) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
+        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20 });
+        doc.moveDown(1);
+      }
 
-    if (workflow.contentBody) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      
-      // Strip HTML and format content
-      const plainContent = stripHtml(workflow.contentBody);
-      const lines = plainContent.split('\n').filter(l => l.trim());
-      
-      lines.forEach(line => {
-        const trimmedLine = line.trim();
-        if (trimmedLine.startsWith('##')) {
-          doc.moveDown(0.5);
-          doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''));
-          doc.fontSize(11).font('Helvetica');
-        } else if (trimmedLine) {
-          doc.text(trimmedLine, { indent: 20, align: 'justify' });
-        }
-      });
+      if (workflow.contentMetaDescription && workflow.contentMetaDescription.trim()) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
+        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20 });
+        doc.moveDown(1);
+      }
+
+      if (workflow.contentBody && workflow.contentBody.trim()) {
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
+        doc.moveDown(0.5);
+        doc.fontSize(11).font('Helvetica');
+        
+        // Strip HTML and format content
+        const plainContent = stripHtml(workflow.contentBody);
+        const lines = plainContent.split('\n').filter(l => l.trim());
+        
+        lines.forEach(line => {
+          const trimmedLine = line.trim();
+          if (trimmedLine.startsWith('##')) {
+            doc.moveDown(0.5);
+            doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''));
+            doc.fontSize(11).font('Helvetica');
+          } else if (trimmedLine) {
+            doc.text(trimmedLine, { indent: 20, align: 'justify' });
+          }
+        });
+      }
     }
 
     // Section 3: Wireframe (visual representation)
@@ -2001,9 +2008,25 @@ router.post("/export-workflow-pdf", async (req, res) => {
       return lines;
     };
 
+    // Helper to sanitize content arrays - filter empty/whitespace strings
+    const sanitizeItems = (items: string[] | undefined | null): string[] => {
+      if (!items || !Array.isArray(items)) return [];
+      return items.map(item => (item || '').trim()).filter(item => item.length > 0);
+    };
+    
+    // Helper to check if string has real content
+    const hasRealContent = (str: string | undefined | null): boolean => {
+      return !!(str && str.trim().length > 0);
+    };
+
     // Helper function to draw a subsection - renders items one by one with page break checks
     const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO') => {
-      if (!items || items.length === 0) return;
+      // SANITIZE FIRST - before any page operations
+      const sanitizedItems = sanitizeItems(items);
+      if (sanitizedItems.length === 0) {
+        console.log(`PDF Export - drawSubsection skipped (no content after sanitization): ${title}`);
+        return;
+      }
       
       const contentWidth = doc.page.width - (MARGIN * 2);
       
@@ -2019,9 +2042,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.restore();
       doc.y = titleY + titleHeight + 5;
       
-      // Render each item individually - split into lines to prevent auto-pagination
+      // Render each SANITIZED item individually - split into lines to prevent auto-pagination
       const lineHeight = FONTS.size.sm * 1.4;
-      items.forEach((item: string) => {
+      sanitizedItems.forEach((item: string) => {
         const itemText = `${bullet} ${cleanSpecialChars(item)}`;
         const lines = splitTextIntoLines(itemText, FONTS.size.sm, 'Helvetica', contentWidth - 30);
         
@@ -2144,12 +2167,21 @@ router.post("/export-workflow-pdf", async (req, res) => {
     addFooter(pageNumber, audit.keyword, clientName);
 
     // ============ PAGE 2: SEO RECOMMENDATIONS ============
-    // Only add recommendations page if there's actual content
-    const hasRecommendations = recommendations.length > 0 ||
-      pageConstruction.suggestedStructure?.length > 0 ||
-      pageConstruction.suggestedContentTypes?.length > 0 ||
-      pageConstruction.keyDifferentiators?.length > 0 ||
-      pageConstruction.seoTips?.length > 0;
+    // PRE-SANITIZE all content arrays BEFORE checking if page should be created
+    const sanitizedRecommendations = sanitizeItems(recommendations);
+    const sanitizedStructure = sanitizeItems(pageConstruction.suggestedStructure);
+    const sanitizedContentTypes = sanitizeItems(pageConstruction.suggestedContentTypes);
+    const sanitizedDifferentiators = sanitizeItems(pageConstruction.keyDifferentiators);
+    const sanitizedSeoTips = sanitizeItems(pageConstruction.seoTips);
+    
+    // Only add page if there's REAL sanitized content
+    const hasRecommendations = sanitizedRecommendations.length > 0 ||
+      sanitizedStructure.length > 0 ||
+      sanitizedContentTypes.length > 0 ||
+      sanitizedDifferentiators.length > 0 ||
+      sanitizedSeoTips.length > 0;
+    
+    console.log(`PDF Export - Recommendations check: recs=${sanitizedRecommendations.length}, struct=${sanitizedStructure.length}, types=${sanitizedContentTypes.length}, diff=${sanitizedDifferentiators.length}, tips=${sanitizedSeoTips.length}, hasRecommendations=${hasRecommendations}`);
     
     if (hasRecommendations) {
       isManualPageAdd = true;
@@ -2166,37 +2198,40 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.restore();
       doc.y = 70;
 
-      if (recommendations.length > 0) {
-        drawSubsection('Recommandations generales', recommendations, '●', '#EFF6FF');
+      // Use pre-sanitized arrays
+      if (sanitizedRecommendations.length > 0) {
+        drawSubsection('Recommandations generales', sanitizedRecommendations, '●', '#EFF6FF');
       }
 
-      if (pageConstruction.suggestedStructure?.length > 0) {
-        drawSubsection('Structure de page suggeree', pageConstruction.suggestedStructure, '→', '#ECFDF5');
+      if (sanitizedStructure.length > 0) {
+        drawSubsection('Structure de page suggeree', sanitizedStructure, '→', '#ECFDF5');
       }
 
-      if (pageConstruction.suggestedContentTypes?.length > 0) {
-        drawSubsection('Types de contenu recommandes', pageConstruction.suggestedContentTypes, '◆', '#FEF3C7');
+      if (sanitizedContentTypes.length > 0) {
+        drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '◆', '#FEF3C7');
       }
 
-      if (pageConstruction.keyDifferentiators?.length > 0) {
-        drawSubsection('Points de differenciation', pageConstruction.keyDifferentiators, '★', '#FCE7F3');
+      if (sanitizedDifferentiators.length > 0) {
+        drawSubsection('Points de differenciation', sanitizedDifferentiators, '★', '#FCE7F3');
       }
 
-      if (pageConstruction.seoTips?.length > 0) {
-        drawSubsection('Conseils SEO techniques', pageConstruction.seoTips, '✓', '#F0FDF4');
+      if (sanitizedSeoTips.length > 0) {
+        drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '✓', '#F0FDF4');
       }
       
       addFooter(pageNumber, audit.keyword, clientName);
     }
 
     // ============ PAGE 3+: CONTENT ============
-    // Only add content page if there's actual content to display
+    // Only add content page if there's REAL content to display (sanitized check)
     const hasContentToShow = contentDraft && (
-      contentDraft.title?.trim() || 
-      contentDraft.metaTitle?.trim() || 
-      contentDraft.metaDescription?.trim() || 
-      contentDraft.content?.trim()
+      hasRealContent(contentDraft.title) || 
+      hasRealContent(contentDraft.metaTitle) || 
+      hasRealContent(contentDraft.metaDescription) || 
+      hasRealContent(contentDraft.content)
     );
+    
+    console.log(`PDF Export - Content check: hasContentToShow=${hasContentToShow}, title=${hasRealContent(contentDraft?.title)}, meta=${hasRealContent(contentDraft?.metaTitle)}, desc=${hasRealContent(contentDraft?.metaDescription)}, content=${hasRealContent(contentDraft?.content)}`);
     
     if (hasContentToShow) {
       isManualPageAdd = true;
@@ -2663,38 +2698,44 @@ router.post("/create-task-with-pdf", async (req, res) => {
     }
 
     // Section 2: Contenu Rédactionnel
-    // Only add content page if there's actual content to display
+    // Only add content page if there's REAL sanitized content to display
+    const hasRealContentInDraft = (str: string | undefined | null): boolean => {
+      return !!(str && str.trim().length > 0);
+    };
+    
     const hasContentInDraft = contentDraft && (
-      contentDraft.title?.trim() || 
-      contentDraft.metaTitle?.trim() || 
-      contentDraft.metaDescription?.trim() || 
-      contentDraft.content?.trim()
+      hasRealContentInDraft(contentDraft.title) || 
+      hasRealContentInDraft(contentDraft.metaTitle) || 
+      hasRealContentInDraft(contentDraft.metaDescription) || 
+      hasRealContentInDraft(contentDraft.content)
     );
+    
+    console.log(`PDF Export (simple) - Content check: hasContentInDraft=${hasContentInDraft}`);
     
     if (hasContentInDraft) {
       doc.addPage();
       doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
       doc.moveDown(1);
 
-      if (contentDraft.title) {
+      if (hasRealContentInDraft(contentDraft.title)) {
         doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
         doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
         doc.moveDown(1.5);
       }
 
-      if (contentDraft.metaTitle) {
+      if (hasRealContentInDraft(contentDraft.metaTitle)) {
         doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
         doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
         doc.moveDown(1.5);
       }
 
-      if (contentDraft.metaDescription) {
+      if (hasRealContentInDraft(contentDraft.metaDescription)) {
         doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
         doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
         doc.moveDown(1.5);
       }
 
-      if (contentDraft.content) {
+      if (hasRealContentInDraft(contentDraft.content)) {
         doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
         doc.moveDown(1);
         doc.fontSize(11).font('Helvetica');
