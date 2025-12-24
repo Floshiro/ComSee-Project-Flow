@@ -1885,11 +1885,31 @@ router.post("/export-workflow-pdf", async (req, res) => {
     let currentSectionTitle = 'CONTENU';
     let isManualPageAdd = false;
     
+    // CONTENT TRACKER: Track how many content items rendered per page
+    let pageContentCount = 0;
+    const pageContentCounts: number[] = [0]; // Track content per page index
+    
+    // Helper to mark content as rendered (call after each visible element)
+    const markContentRendered = () => {
+      pageContentCount++;
+      const currentPageIndex = pageNumber > 0 ? pageNumber - 1 : 0;
+      if (pageContentCounts[currentPageIndex] !== undefined) {
+        pageContentCounts[currentPageIndex]++;
+      } else {
+        pageContentCounts[currentPageIndex] = 1;
+      }
+    };
+    
     // Handle auto-generated pages by PDFKit (when content overflows)
     doc.on('pageAdded', () => {
+      // Log content count for previous page
+      console.log(`PDF Export - Page ${pageNumber} had ${pageContentCount} content items`);
+      
       if (!isManualPageAdd) {
         // This is an auto-generated page by PDFKit due to content overflow
         pageNumber++;
+        pageContentCount = 0; // Reset for new page
+        pageContentCounts.push(0);
         // Draw header for the new page - use lineBreak: false to prevent cascading
         doc.save();
         doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
@@ -1898,6 +1918,10 @@ router.post("/export-workflow-pdf", async (req, res) => {
         doc.restore();
         doc.y = 70;
         console.log(`PDF Export - Auto page added, now on page ${pageNumber}`);
+      } else {
+        // Manual page add - reset counter
+        pageContentCount = 0;
+        pageContentCounts.push(0);
       }
     });
 
@@ -2020,12 +2044,13 @@ router.post("/export-workflow-pdf", async (req, res) => {
     };
 
     // Helper function to draw a subsection - renders items one by one with page break checks
-    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO') => {
+    // Returns number of items actually rendered
+    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO'): number => {
       // SANITIZE FIRST - before any page operations
       const sanitizedItems = sanitizeItems(items);
       if (sanitizedItems.length === 0) {
         console.log(`PDF Export - drawSubsection skipped (no content after sanitization): ${title}`);
-        return;
+        return 0;
       }
       
       const contentWidth = doc.page.width - (MARGIN * 2);
@@ -2041,9 +2066,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.text(title, MARGIN + 10, titleY + 3, { lineBreak: false });
       doc.restore();
       doc.y = titleY + titleHeight + 5;
+      markContentRendered(); // Title counts as content
       
       // Render each SANITIZED item individually - split into lines to prevent auto-pagination
       const lineHeight = FONTS.size.sm * 1.4;
+      let renderedCount = 0;
       sanitizedItems.forEach((item: string) => {
         const itemText = `${bullet} ${cleanSpecialChars(item)}`;
         const lines = splitTextIntoLines(itemText, FONTS.size.sm, 'Helvetica', contentWidth - 30);
@@ -2067,8 +2094,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
           currentY += lineHeight;
         });
         doc.y = itemY + totalHeight;
+        markContentRendered(); // Each item counts as content
+        renderedCount++;
       });
       doc.y += 10;
+      return renderedCount;
     };
 
     // Helper function to add footer - uses lineBreak: false to prevent auto-pagination
@@ -2087,9 +2117,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
 
     // ============ PAGE 1: TITLE PAGE ============
     pageNumber = 1;
+    pageContentCounts[0] = 0; // Initialize first page counter
     
     // Header banner
     doc.rect(0, 0, doc.page.width, 120).fill(COLORS.primary);
+    markContentRendered(); // Banner counts as content
     
     // Logo in banner
     const logoPath = './attached_assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1765899993956.png';
@@ -2097,6 +2129,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       const fs = await import('fs');
       if (fs.existsSync(logoPath)) {
         doc.image(logoPath, (doc.page.width - 60) / 2, 30, { width: 60 });
+        markContentRendered(); // Logo counts as content
       }
     } catch (e) {
       console.log("Logo not found, continuing without it");
@@ -2109,6 +2142,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.text('CONTENU INTEGRATION', MARGIN, 150, { width: doc.page.width - MARGIN * 2, align: 'center', lineBreak: false });
     doc.restore();
     doc.y = 180;
+    markContentRendered(); // Title counts as content
     
     // Accent line under title
     const lineY = doc.y;
@@ -2130,6 +2164,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.text(audit.keyword, MARGIN, keywordBoxY + 12, { width: doc.page.width - MARGIN * 2, align: 'center', lineBreak: false });
     doc.restore();
     doc.y = keywordBoxY + 60;
+    markContentRendered(); // Keyword box counts as content
     
     // Meta info cards
     doc.moveDown(1);
@@ -2144,6 +2179,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
     doc.text(clientName.substring(0, 20), MARGIN + 10, cardY + 26, { lineBreak: false });
     doc.restore();
+    markContentRendered(); // Client card counts as content
     
     // Keyword card
     doc.save();
@@ -2153,6 +2189,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
     doc.text(audit.keyword.substring(0, 20), MARGIN + cardWidth + 20, cardY + 26, { lineBreak: false });
     doc.restore();
+    markContentRendered(); // Keyword card counts as content
     
     // Date card
     doc.save();
@@ -2162,9 +2199,12 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
     doc.text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26, { lineBreak: false });
     doc.restore();
+    markContentRendered(); // Date card counts as content
     
     doc.y = cardY + 80;
     addFooter(pageNumber, audit.keyword, clientName);
+    
+    console.log(`PDF Export - Page 1 (Title) completed with ${pageContentCount} items`);
 
     // ============ PAGE 2: SEO RECOMMENDATIONS ============
     // PRE-SANITIZE all content arrays BEFORE checking if page should be created
@@ -2197,28 +2237,33 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.text('RECOMMANDATIONS SEO', MARGIN, 18, { lineBreak: false });
       doc.restore();
       doc.y = 70;
+      markContentRendered(); // Header banner counts as content
+
+      // Track how many items actually rendered
+      let recsPageContent = 0;
 
       // Use pre-sanitized arrays
       if (sanitizedRecommendations.length > 0) {
-        drawSubsection('Recommandations generales', sanitizedRecommendations, '●', '#EFF6FF');
+        recsPageContent += drawSubsection('Recommandations generales', sanitizedRecommendations, '●', '#EFF6FF');
       }
 
       if (sanitizedStructure.length > 0) {
-        drawSubsection('Structure de page suggeree', sanitizedStructure, '→', '#ECFDF5');
+        recsPageContent += drawSubsection('Structure de page suggeree', sanitizedStructure, '→', '#ECFDF5');
       }
 
       if (sanitizedContentTypes.length > 0) {
-        drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '◆', '#FEF3C7');
+        recsPageContent += drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '◆', '#FEF3C7');
       }
 
       if (sanitizedDifferentiators.length > 0) {
-        drawSubsection('Points de differenciation', sanitizedDifferentiators, '★', '#FCE7F3');
+        recsPageContent += drawSubsection('Points de differenciation', sanitizedDifferentiators, '★', '#FCE7F3');
       }
 
       if (sanitizedSeoTips.length > 0) {
-        drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '✓', '#F0FDF4');
+        recsPageContent += drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '✓', '#F0FDF4');
       }
       
+      console.log(`PDF Export - Recommendations page rendered ${recsPageContent} items`);
       addFooter(pageNumber, audit.keyword, clientName);
     }
 
@@ -2247,6 +2292,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.text('CONTENU REDACTIONNEL', MARGIN, 18, { lineBreak: false });
       doc.restore();
       doc.y = 70;
+      markContentRendered(); // Header banner counts as content
 
       // Helper to render a labeled field with lineBreak: false
       const renderLabeledField = (label: string, text: string, fontSize: number, bold: boolean = false, extraSpacing: number = 15) => {
@@ -2561,6 +2607,16 @@ router.post("/export-workflow-pdf", async (req, res) => {
              align: 'center' 
            });
       }
+    }
+
+    // FINAL VALIDATION: Log content counts per page
+    console.log(`PDF Export - Final page count: ${pageNumber}`);
+    console.log(`PDF Export - Content counts per page:`, pageContentCounts);
+    
+    // Check for empty pages (pages with 0 content items)
+    const emptyPages = pageContentCounts.map((count, idx) => count === 0 ? idx + 1 : null).filter(p => p !== null);
+    if (emptyPages.length > 0) {
+      console.warn(`PDF Export - WARNING: Pages with no content: ${emptyPages.join(', ')}`);
     }
 
     doc.end();

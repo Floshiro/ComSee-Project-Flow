@@ -1,0 +1,61 @@
+Objectif :
+Identifier et corriger la cause des pages blanches insérées entre les pages de contenu lors de l’export PDF.
+
+Contexte :
+- Le PDF est généré à partir de HTML + CSS
+- Le PDF contient des pages blanches intercalées
+- L’export fonctionne mais la pagination est incorrecte
+
+Tâches à effectuer dans l’ordre :
+
+1) AUDIT CSS (prioritaire)
+- Rechercher et lister toutes les règles suivantes :
+  - page-break-before / page-break-after / break-before / break-after
+  - height: 100vh / height: 100%
+  - position: absolute ou fixed sur des blocs de contenu
+  - overflow: hidden sur des conteneurs principaux
+  - display: flex ou grid sur les conteneurs racines
+- Identifier les règles pouvant provoquer un saut de page involontaire
+
+2) AUDIT STRUCTURE HTML
+- Identifier les conteneurs qui :
+  - sont vides mais prennent de la hauteur
+  - contiennent un page-break inutile
+  - enveloppent tout le document (body, main, container)
+- Vérifier les tableaux (<table>, <tr>, <td>) pour les problèmes de pagination
+
+3) CORRECTIFS CSS À APPLIQUER
+- Proposer un CSS spécifique @media print
+- Forcer :
+  - display: block sur les conteneurs principaux
+  - height: auto
+  - page-break-inside: avoid sur les sections
+- Ajouter une classe dédiée aux vrais sauts de page (.page-break)
+
+4) AUDIT CONFIGURATION PDF
+Si Puppeteer ou Playwright est utilisé :
+- Vérifier les marges PDF
+- Vérifier le format (A4)
+- Vérifier printBackground
+
+Exemple attendu :
+await page.pdf({
+  format: 'A4',
+  printBackground: true,
+  margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' }
+})
+
+5) DEBUG VISUEL
+- Proposer un CSS temporaire avec outline pour identifier le bloc responsable
+- Identifier précisément quel élément génère la page blanche
+
+6) SORTIE ATTENDUE
+- Liste claire des causes identifiées
+- Correctifs CSS prêts à copier-coller
+- Correctif JS (si nécessaire)
+- Version finale recommandée pour un PDF sans pages blanches
+
+Contraintes :
+- Ne rien inventer
+- S’appuyer uniquement sur le code fourni
+- Prioriser la stabilité PDF plutôt que le rendu écran
