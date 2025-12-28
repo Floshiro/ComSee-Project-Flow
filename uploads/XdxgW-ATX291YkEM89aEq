@@ -1,0 +1,359 @@
+BEGIN:VCALENDAR
+PRODID:-//Microsoft Corporation//Outlook 16.0 MIMEDIR//EN
+VERSION:2.0
+METHOD:REQUEST
+X-MS-OLK-FORCEINSPECTOROPEN:TRUE
+BEGIN:VTIMEZONE
+TZID:W. Europe Standard Time
+BEGIN:STANDARD
+DTSTART:16011028T030000
+RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+END:STANDARD
+BEGIN:DAYLIGHT
+DTSTART:16010325T020000
+RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VEVENT
+ATTENDEE;CN="Johana HUREL";RSVP=TRUE:mailto:johana@com-see.com
+ATTENDEE;CN="Florian ACAR";ROLE=OPT-PARTICIPANT;RSVP=TRUE:mailto:florian@co
+	m-see.com
+CLASS:PUBLIC
+CREATED:20211119T144115Z
+DESCRIPTION:Re bonjour Johana\,\n\n \n\nJuste un petit message pour vous co
+	nfirmer notre rdv du mercredi 24 novembre à 15h\n\n \n\nBonne réception 
+	et bonne fin de journée\,\n\n \n\nF.\n\n \n\n____________________________
+	_________________\nDe : Johana HUREL <johana@com-see.com <mailto:johana@co
+	m-see.com> > \nEnvoyé : vendredi 19 novembre 2021 14:07\nÀ : francois@se
+	mjuice.fr <mailto:francois@semjuice.fr> \nCc : Florian ACAR <florian@com-s
+	ee.com <mailto:florian@com-see.com> >\nObjet : Re: rendez vous\n\n \n\nbon
+	jour\, \n\n \n\nj'ai une dispo à 15h le 24 novembre. \n\ncordialement\n\n
+	 \n\n \n\n <https://storage.letsignit.com/6078b5e21cf2b66f8e7cc531/johanac
+	om-see.com_6d877cc848a361512666e937452bd334.png> \n\n	Johana Hurel\n\nDire
+	ctrice Commerciale\n\n06 86 07 76 97\n\nVisiter notre site web <https://t.
+	sidekickopen70.com/s3t/c/5/f18dQhb0S7kF8cNlJsW54RJml2zGCwVN8Jbw_8QsRtKVp0V
+	g63MhNCvW16gGB92mpz2m101?te=W3R5hFj4cm2zwW4mKLS-3Fbt5QW4cJ1Kz3Fbt5S0&si=80
+	00000005356157&pi=307e6d10-741b-424e-fbb0-7230baf5d78a> \nPrendre un rende
+	z-vous <https://t.sidekickopen70.com/s3t/c/5/f18dQhb0S7kF8cNlJsW54RJml2zGC
+	wVN8Jbw_8QsRtKVp0Vg63MhNCvW16gGB92mpz2m101?te=W3R5hFj4cm2zwW3_SMKM3T1k87W1
+	JzCRv4cNDSbW1JxwY51Ly-MCf3zdYB504&si=8000000005356157&pi=307e6d10-741b-424
+	e-fbb0-7230baf5d78a> \n\n <https://www.facebook.com/comseenancy> \n\n	\n\n
+	 \n\n	\n\n \n\n \n\n \n\nLe ven. 19 nov. 2021 à 13:27\, <francois@semjuic
+	e.fr <mailto:francois@semjuice.fr> > a écrit :\n\n	Bonjour Johana\,\n\n	 
+	\n\n	J’espère que vous allez bien. Je ne vais pas pouvoir me libérer p
+	our 14h. Auriez-vous des disponibilités pour le mercredi 24 ?\n\n	 \n\n	N
+	’hésitez pas à revenir vers moi.\n\n	 \n\n	Bonne réception et bonne j
+	ournée\,\n\n	 \n\n	F.\n\n	 \n\n <https://www.semjuice.com/> \n\nFrançois
+	 Philippe\n\nChargé de compte SEO\n\nOn ne se connaît pas encore ? Venez
+	 boire un jus avec nous !\n\nTel\n\n +33 658 86 55 84\n\nQG\n\n 183 chemin
+	 du stade\, 30250 - Aubais\n\nWeb\n\n www.semjuice.com <http://www.semjuic
+	e.com/> \n\n  <https://www.facebook.com/semjuice/>    <https://twitter.com
+	/SEM_JUICE>    <https://www.linkedin.com/company/semjuice>    <https://www
+	.instagram.com/sem_juice/> \n\n	 \n\n	 \n\n	De : Johana HUREL <johana@com-
+	see.com <mailto:johana@com-see.com> > \n	Envoyé : vendredi 19 novembre 20
+	21 11:43\n	À : francois@semjuice.fr <mailto:francois@semjuice.fr> \n	Cc :
+	 Florian ACAR <florian@com-see.com <mailto:florian@com-see.com> >\n	Objet 
+	: rendez vous\n\n	 \n\n	Bonjour François\, \n\n	 \n\n	Je te propose d'éc
+	hanger à 14h ce jour\, si tu es disponible . \n\n	\n	\n\n	 \n\n	 \n\n <ht
+	tps://storage.letsignit.com/6078b5e21cf2b66f8e7cc531/johanacom-see.com_6d8
+	77cc848a361512666e937452bd334.png> \n\n	Johana Hurel\n\nDirectrice Commerc
+	iale\n\n06 86 07 76 97\n\nVisiter notre site web <https://t.sidekickopen70
+	.com/s3t/c/5/f18dQhb0S7kF8cNlJsW54RJml2zGCwVN8Jbw_8QsRtKVp0Vg63MhNCvW16gGB
+	92mpz2m101?te=W3R5hFj4cm2zwW4mKLS-3Fbt5QW4cJ1Kz3Fbt5S0&si=8000000005356157
+	&pi=d2dcc4c0-4ccf-4662-cb75-cc2382506ca8> \nPrendre un rendez-vous <https:
+	//t.sidekickopen70.com/s3t/c/5/f18dQhb0S7kF8cNlJsW54RJml2zGCwVN8Jbw_8QsRtK
+	Vp0Vg63MhNCvW16gGB92mpz2m101?te=W3R5hFj4cm2zwW3_SMKM3T1k87W1JzCRv4cNDSbW1J
+	xwY51Ly-MCf3zdYB504&si=8000000005356157&pi=d2dcc4c0-4ccf-4662-cb75-cc23825
+	06ca8> \n\n <https://www.facebook.com/comseenancy> \n\n	\n\n	 \n\n	\n\n	 \
+	n\n <https://t.sidekickopen70.com/s3t/o/5/f18dQhb0S7n28cNlJsW54RJml2zGCvGW
+	40Fv_62SXv86W6W101s7fZrtdN65jtqn1LgVwf2qtPW003?si=8000000005356157&pi=307e
+	6d10-741b-424e-fbb0-7230baf5d78a> \n\n
+DTEND;TZID="W. Europe Standard Time":20211124T153000
+DTSTAMP:20211119T144115Z
+DTSTART;TZID="W. Europe Standard Time":20211124T150000
+LAST-MODIFIED:20211119T143937Z
+ORGANIZER;CN=francois@semjuice.fr:mailto:francois@semjuice.fr
+PRIORITY:5
+SEQUENCE:0
+SUMMARY;LANGUAGE=fr:rendez vous
+TRANSP:OPAQUE
+UID:040000008200E00074C5B7101A82E00800000000707E5FDB5BDDD701000000000000000
+	010000000B410BB553ED7AE4D8F039E4F5301182B
+X-ALT-DESC;FMTTYPE=text/html:<META HTTP-EQUIV="Content-Type" CONTENT="text/
+	html\; charset=iso-8859-1">\n<html xmlns:v="urn:schemas-microsoft-com:vml"
+	 xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-mi
+	crosoft-com:office:word" xmlns:m="http://schemas.microsoft.com/office/2004
+	/12/omml" xmlns="http://www.w3.org/TR/REC-html40"><head><meta name=Generat
+	or content="Microsoft Word 15 (filtered medium)"><!--[if !mso]><style>v\\:
+	* {behavior:url(#default#VML)\;}\no\\:* {behavior:url(#default#VML)\;}\nw\
+	\:* {behavior:url(#default#VML)\;}\n.shape {behavior:url(#default#VML)\;}\
+	n</style><![endif]--><style><!--\n/* Font Definitions */\n@font-face\n	{fo
+	nt-family:"Cambria Math"\;\n	panose-1:2 4 5 3 5 4 6 3 2 4\;}\n@font-face\n
+		{font-family:Calibri\;\n	panose-1:2 15 5 2 2 2 4 3 2 4\;}\n@font-face\n	{
+	font-family:Verdana\;\n	panose-1:2 11 6 4 3 5 4 4 2 4\;}\n/* Style Definit
+	ions */\np.MsoNormal\, li.MsoNormal\, div.MsoNormal\n	{margin:0cm\;\n	font
+	-size:11.0pt\;\n	font-family:"Calibri"\,sans-serif\;}\na:link\, span.MsoHy
+	perlink\n	{mso-style-priority:99\;\n	color:blue\;\n	text-decoration:underl
+	ine\;}\nspan.EmailStyle18\n	{mso-style-type:personal-reply\;\n	font-family
+	:"Calibri"\,sans-serif\;\n	color:windowtext\;}\n.MsoChpDefault\n	{mso-styl
+	e-type:export-only\;\n	font-size:10.0pt\;}\n@page WordSection1\n	{size:612
+	.0pt 792.0pt\;\n	margin:70.85pt 70.85pt 70.85pt 70.85pt\;}\ndiv.WordSectio
+	n1\n	{page:WordSection1\;}\n--></style><!--[if gte mso 9]><xml>\n<o:shaped
+	efaults v:ext="edit" spidmax="1026" />\n</xml><![endif]--><!--[if gte mso 
+	9]><xml>\n<o:shapelayout v:ext="edit">\n<o:idmap v:ext="edit" data="1" />\
+	n</o:shapelayout></xml><![endif]--></head><body lang=FR link=blue vlink=pu
+	rple style='word-wrap:break-word'><div class=WordSection1><p class=MsoNorm
+	al><span style='mso-fareast-language:EN-US'>Re bonjour Johana\,<o:p></o:p>
+	</span></p><p class=MsoNormal><span style='mso-fareast-language:EN-US'><o:
+	p>&nbsp\;</o:p></span></p><p class=MsoNormal><span style='mso-fareast-lang
+	uage:EN-US'>Juste un petit message pour vous confirmer notre rdv du mercre
+	di 24 novembre à 15h<o:p></o:p></span></p><p class=MsoNormal><span style=
+	'mso-fareast-language:EN-US'><o:p>&nbsp\;</o:p></span></p><p class=MsoNorm
+	al><span style='mso-fareast-language:EN-US'>Bonne réception et bonne fin 
+	de journée\,<o:p></o:p></span></p><p class=MsoNormal><span style='mso-far
+	east-language:EN-US'><o:p>&nbsp\;</o:p></span></p><p class=MsoNormal><span
+	 style='mso-fareast-language:EN-US'>F.<o:p></o:p></span></p><p class=MsoNo
+	rmal><span style='mso-fareast-language:EN-US'><o:p>&nbsp\;</o:p></span></p
+	><p class=MsoNormal>_____________________________________________<br><b>De
+	&nbsp\;:</b> Johana HUREL &lt\;<a href="mailto:johana@com-see.com">johana@
+	com-see.com</a>&gt\; <br><b>Envoyé&nbsp\;:</b> vendredi 19 novembre 2021 
+	14:07<br><b>À&nbsp\;:</b> <a href="mailto:francois@semjuice.fr">francois@
+	semjuice.fr</a><br><b>Cc&nbsp\;:</b> Florian ACAR &lt\;<a href="mailto:flo
+	rian@com-see.com">florian@com-see.com</a>&gt\;<br><b>Objet&nbsp\;:</b> Re:
+	 rendez vous<o:p></o:p></p><p class=MsoNormal><o:p>&nbsp\;</o:p></p><div><
+	div><p class=MsoNormal>bonjour\,&nbsp\;<o:p></o:p></p><div><p class=MsoNor
+	mal><o:p>&nbsp\;</o:p></p></div><div><p class=MsoNormal>j'ai une dispo à 
+	15h le 24 novembre.&nbsp\;<o:p></o:p></p></div><div><p class=MsoNormal>cor
+	dialement<o:p></o:p></p><div><div><div><div><p class=MsoNormal><o:p>&nbsp\
+	;</o:p></p><div><p class=MsoNormal><o:p>&nbsp\;</o:p></p><div><table class
+	=MsoNormalTable border=0 cellspacing=0 cellpadding=0 width=530 style='widt
+	h:397.5pt'><tr style='height:127.5pt'><td width=530 style='width:397.5pt\;
+	padding:0cm 0cm 0cm 0cm\;height:127.5pt'><table class=MsoNormalTable borde
+	r=0 cellspacing=0 cellpadding=0 width=530 style='width:397.5pt'><tr style=
+	'height:122.25pt'><td width=205 style='width:153.75pt\;padding:0cm 0cm 0cm
+	 0cm\;height:122.25pt'><p class=MsoNormal align=center style='text-align:c
+	enter'><span style='font-family:"Verdana"\,sans-serif'><img border=0 width
+	=150 height=150 style='width:1.5666in\;height:1.5666in' id="_x0000_i1034" 
+	src="https://storage.letsignit.com/6078b5e21cf2b66f8e7cc531/johanacom-see.
+	com_6d877cc848a361512666e937452bd334.png"></span><span style='font-family:
+	"Verdana"\,sans-serif'><o:p></o:p></span></p></td><td width=22 valign=top 
+	style='width:16.5pt\;border:none\;border-left:solid #658DC8 1.5pt\;padding
+	:0cm 0cm 0cm 0cm\;height:122.25pt'></td><td width=303 style='width:227.25p
+	t\;padding:0cm 0cm 0cm 0cm\;height:122.25pt'><table class=MsoNormalTable b
+	order=0 cellspacing=0 cellpadding=0 width=303 style='width:227.25pt'><tr s
+	tyle='height:54.0pt'><td width=288 valign=top style='width:216.0pt\;paddin
+	g:7.5pt 0cm 0cm 0cm\;height:54.0pt'><p><strong><span style='font-size:12.0
+	pt\;font-family:"Arial"\,sans-serif\;color:#333333'>Johana Hurel</span></s
+	trong><span style='font-family:"Verdana"\,sans-serif'><o:p></o:p></span></
+	p><p><span style='font-family:"Arial"\,sans-serif\;color:#333333'>Directri
+	ce Commerciale</span><span style='font-family:"Verdana"\,sans-serif'><o:p>
+	</o:p></span></p><p><span style='font-family:"Arial"\,sans-serif\;color:#3
+	33333'>06 86 07 76 97</span><span style='font-family:"Verdana"\,sans-serif
+	'><o:p></o:p></span></p></td></tr><tr style='height:30.0pt'><td width=288 
+	valign=top style='width:216.0pt\;padding:8.25pt 7.5pt 7.5pt 0cm\;height:30
+	.0pt'><p class=MsoNormal><span style='font-size:10.0pt\;font-family:"Verda
+	na"\,sans-serif'><a href="https://t.sidekickopen70.com/s3t/c/5/f18dQhb0S7k
+	F8cNlJsW54RJml2zGCwVN8Jbw_8QsRtKVp0Vg63MhNCvW16gGB92mpz2m101?te=W3R5hFj4cm
+	2zwW4mKLS-3Fbt5QW4cJ1Kz3Fbt5S0&amp\;si=8000000005356157&amp\;pi=307e6d10-7
+	41b-424e-fbb0-7230baf5d78a" target="_blank">Visiter notre site web</a></sp
+	an><span style='font-family:"Verdana"\,sans-serif'><br></span><span style=
+	'font-size:10.0pt\;font-family:"Verdana"\,sans-serif'><a href="https://t.s
+	idekickopen70.com/s3t/c/5/f18dQhb0S7kF8cNlJsW54RJml2zGCwVN8Jbw_8QsRtKVp0Vg
+	63MhNCvW16gGB92mpz2m101?te=W3R5hFj4cm2zwW3_SMKM3T1k87W1JzCRv4cNDSbW1JxwY51
+	Ly-MCf3zdYB504&amp\;si=8000000005356157&amp\;pi=307e6d10-741b-424e-fbb0-72
+	30baf5d78a" target="_blank">Prendre un rendez-vous</a></span><span style='
+	font-family:"Verdana"\,sans-serif'><o:p></o:p></span></p></td></tr><tr sty
+	le='height:15.0pt'><td width=288 valign=top style='width:216.0pt\;padding:
+	0cm 11.25pt 0cm 0cm\;height:15.0pt'><table class=MsoNormalTable border=0 c
+	ellspacing=0 cellpadding=0><tr style='height:13.5pt'><td width=19 style='w
+	idth:14.25pt\;padding:0cm .75pt 0cm 0cm\;height:13.5pt'><p class=MsoNormal
+	 align=center style='text-align:center'><a href="https://www.facebook.com/
+	comseenancy" target="_blank"><span style='font-size:1.0pt\;text-decoration
+	:none'><img border=0 width=16 height=16 style='width:.1666in\;height:.1666
+	in' id="_x0000_i1033" src="https://storage.letsignit.com/icons/Facebook-r@
+	2x.png"></span></a><span style='font-size:1.0pt'><o:p></o:p></span></p></t
+	d><td width=19 style='width:14.25pt\;padding:0cm .75pt 0cm 0cm\;height:13.
+	5pt'></td></tr></table></td></tr></table></td></tr></table></td></tr></tab
+	le><p class=MsoNormal><span style='display:none'><o:p>&nbsp\;</o:p></span>
+	</p><table class=MsoNormalTable border=0 cellspacing=0 cellpadding=0 width
+	=0 style='width:0cm'><tr><td style='padding:0cm 0cm 0cm 0cm'></td></tr></t
+	able></div></div><p class=MsoNormal><o:p>&nbsp\;</o:p></p></div></div></di
+	v><p class=MsoNormal><o:p>&nbsp\;</o:p></p></div></div></div><p class=MsoN
+	ormal><o:p>&nbsp\;</o:p></p><div><div><p class=MsoNormal>Le&nbsp\;ven. 19 
+	nov. 2021 à&nbsp\;13:27\, &lt\;<a href="mailto:francois@semjuice.fr">fran
+	cois@semjuice.fr</a>&gt\; a écrit&nbsp\;:<o:p></o:p></p></div><blockquote
+	 style='border:none\;border-left:solid #CCCCCC 1.0pt\;padding:0cm 0cm 0cm 
+	6.0pt\;margin-left:4.8pt\;margin-top:5.0pt\;margin-right:0cm\;margin-botto
+	m:5.0pt'><div><div><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-
+	margin-bottom-alt:auto'>Bonjour Johana\,<o:p></o:p></p><p class=MsoNormal 
+	style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>&nbsp\;<o:p></
+	o:p></p><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bott
+	om-alt:auto'>J&#8217\;espère que vous allez bien. Je ne vais pas pouvoir 
+	me libérer pour 14h. Auriez-vous des disponibilités pour le mercredi 24&
+	nbsp\;?<o:p></o:p></p><p class=MsoNormal style='mso-margin-top-alt:auto\;m
+	so-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p><p class=MsoNormal style=
+	'mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>N&#8217\;hésitez pa
+	s à revenir vers moi.<o:p></o:p></p><p class=MsoNormal style='mso-margin-
+	top-alt:auto\;mso-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p><p class=M
+	soNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>Bonne
+	 réception et bonne journée\,<o:p></o:p></p><p class=MsoNormal style='ms
+	o-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p><
+	p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:au
+	to'>F.<o:p></o:p></p><p class=MsoNormal style='mso-margin-top-alt:auto\;ms
+	o-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p><table class=MsoNormalTabl
+	e border=0 cellspacing=0 cellpadding=0><tr><td valign=top style='border:no
+	ne\;border-right:solid #F7751F 2.25pt\;padding:0cm 5.25pt 0cm 0cm'><p clas
+	s=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'><a
+	 href="https://www.semjuice.com/" target="_blank"><span style='font-size:1
+	0.0pt\;text-decoration:none'><img border=0 width=150 height=150 style='wid
+	th:1.5666in\;height:1.5666in' id="gmail-m_1569607546466997397Image_x0020_6
+	" src="cid:image001.png@01D7DD5B.D9E42910"></span></a><o:p></o:p></p></td>
+	<td style='padding:0cm 0cm 0cm 9.0pt'><table class=MsoNormalTable border=0
+	 cellspacing=0 cellpadding=0><tr><td colspan=2 style='padding:0cm 0cm 3.75
+	pt 0cm'><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bott
+	om-alt:auto'><span style='font-size:10.0pt\;color:#559DE8'>François Phili
+	ppe</span><o:p></o:p></p></td></tr><tr><td colspan=2 style='padding:0cm 0c
+	m 0cm 0cm'><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-b
+	ottom-alt:auto'><b><span style='font-size:10.0pt\;color:#333333'>Chargé d
+	e compte SEO</span></b><o:p></o:p></p></td></tr><tr><td colspan=2 style='p
+	adding:0cm 0cm 0cm 0cm'><p class=MsoNormal style='mso-margin-top-alt:auto\
+	;mso-margin-bottom-alt:auto'><b><span style='font-size:10.0pt\;color:#FA92
+	0E'>On ne se connaît pas encore ? Venez boire un jus avec nous !</span></
+	b><o:p></o:p></p></td></tr><tr><td width=20 valign=top style='width:15.0pt
+	\;padding:0cm 0cm 0cm 0cm'><p class=MsoNormal style='mso-margin-top-alt:au
+	to\;mso-margin-bottom-alt:auto'><span style='font-size:10.0pt\;color:#559D
+	E8'>Tel</span><o:p></o:p></p></td><td style='padding:0cm 0cm 0cm 0cm'><p c
+	lass=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'
+	><span style='font-size:10.0pt\;color:#333333'>&nbsp\;+33&nbsp\;658 86 55 
+	84</span><o:p></o:p></p></td></tr><tr><td width=20 valign=top style='width
+	:15.0pt\;padding:0cm 0cm 0cm 0cm'><p class=MsoNormal style='mso-margin-top
+	-alt:auto\;mso-margin-bottom-alt:auto'><span style='font-size:10.0pt\;colo
+	r:#559DE8'>QG</span><o:p></o:p></p></td><td valign=top style='padding:0cm 
+	0cm 0cm 0cm'><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin
+	-bottom-alt:auto'><span style='font-size:10.0pt\;color:#333333'>&nbsp\;183
+	 chemin du stade\, 30250 - Aubais</span><o:p></o:p></p></td></tr><tr><td w
+	idth=20 valign=top style='width:15.0pt\;padding:0cm 0cm 0cm 0cm'><p class=
+	MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'><spa
+	n style='font-size:10.0pt\;color:#559DE8'>Web</span><o:p></o:p></p></td><t
+	d valign=top style='padding:0cm 0cm 0cm 0cm'><p class=MsoNormal style='mso
+	-margin-top-alt:auto\;mso-margin-bottom-alt:auto'><span style='font-size:1
+	0.0pt\;color:#333333'>&nbsp\;</span><span style='font-size:10.0pt'><a href
+	="http://www.semjuice.com/" target="_blank"><span style='color:black'>www.
+	semjuice.com</span></a></span><o:p></o:p></p></td></tr><tr><td colspan=2 s
+	tyle='padding:3.75pt 0cm 0cm 0cm'><p class=MsoNormal style='mso-margin-top
+	-alt:auto\;mso-margin-bottom-alt:auto'><span style='font-size:10.0pt'>&nbs
+	p\;</span><a href="https://www.facebook.com/semjuice/" target="_blank"><sp
+	an style='font-size:10.0pt\;border:none windowtext 1.0pt\;padding:0cm\;tex
+	t-decoration:none'><img border=0 width=26 height=26 style='width:.2666in\;
+	height:.2666in' id="gmail-m_1569607546466997397Image_x0020_7" src="cid:ima
+	ge002.png@01D7DD5B.D9E42910"></span></a><span style='font-size:10.0pt'>&nb
+	sp\;&nbsp\;</span><a href="https://twitter.com/SEM_JUICE" target="_blank">
+	<span style='font-size:10.0pt\;border:none windowtext 1.0pt\;padding:0cm\;
+	text-decoration:none'><img border=0 width=26 height=26 style='width:.2666i
+	n\;height:.2666in' id="gmail-m_1569607546466997397Image_x0020_8" src="cid:
+	image003.png@01D7DD5B.D9E42910"></span></a><span style='font-size:10.0pt'>
+	&nbsp\;&nbsp\;</span><a href="https://www.linkedin.com/company/semjuice" t
+	arget="_blank"><span style='font-size:10.0pt\;border:none windowtext 1.0pt
+	\;padding:0cm\;text-decoration:none'><img border=0 width=26 height=26 styl
+	e='width:.2666in\;height:.2666in' id="gmail-m_1569607546466997397Image_x00
+	20_4" src="cid:image004.png@01D7DD5B.D9E42910"></span></a><span style='fon
+	t-size:10.0pt'>&nbsp\;&nbsp\;</span><a href="https://www.instagram.com/sem
+	_juice/" target="_blank"><span style='font-size:10.0pt\;border:none window
+	text 1.0pt\;padding:0cm\;text-decoration:none'><img border=0 width=26 heig
+	ht=26 style='width:.2666in\;height:.2666in' id="gmail-m_156960754646699739
+	7Image_x0020_5" src="cid:image005.png@01D7DD5B.D9E42910"></span></a><o:p><
+	/o:p></p></td></tr></table></td></tr></table><p class=MsoNormal style='mso
+	-margin-top-alt:auto\;mso-margin-bottom-alt:auto'><span style='font-size:1
+	0.0pt'>&nbsp\;</span><o:p></o:p></p><p class=MsoNormal style='mso-margin-t
+	op-alt:auto\;mso-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p><div style=
+	'border:none\;border-top:solid #E1E1E1 1.0pt\;padding:3.0pt 0cm 0cm 0cm'><
+	p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:au
+	to'><b>De&nbsp\;:</b> Johana HUREL &lt\;<a href="mailto:johana@com-see.com
+	" target="_blank">johana@com-see.com</a>&gt\; <br><b>Envoyé&nbsp\;:</b> v
+	endredi 19 novembre 2021 11:43<br><b>À&nbsp\;:</b> <a href="mailto:franco
+	is@semjuice.fr" target="_blank">francois@semjuice.fr</a><br><b>Cc&nbsp\;:<
+	/b> Florian ACAR &lt\;<a href="mailto:florian@com-see.com" target="_blank"
+	>florian@com-see.com</a>&gt\;<br><b>Objet&nbsp\;:</b> rendez vous<o:p></o:
+	p></p></div><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-
+	bottom-alt:auto'>&nbsp\;<o:p></o:p></p><div><p class=MsoNormal style='mso-
+	margin-top-alt:auto\;mso-margin-bottom-alt:auto'>Bonjour François\,&nbsp\
+	;<o:p></o:p></p><div><p class=MsoNormal style='mso-margin-top-alt:auto\;ms
+	o-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p></div><div><p class=MsoNor
+	mal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>Je te prop
+	ose d'échanger à 14h ce jour\, si tu es disponible .&nbsp\;<o:p></o:p></
+	p></div><div><p class=MsoNormal style='mso-margin-top-alt:auto\;mso-margin
+	-bottom-alt:auto'><br clear=all><o:p></o:p></p><div><div><div><p class=Mso
+	Normal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>&nbsp\;
+	<o:p></o:p></p><div><p class=MsoNormal style='mso-margin-top-alt:auto\;mso
+	-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p><div><table class=MsoNormal
+	Table border=0 cellspacing=0 cellpadding=0 width=530 style='width:397.5pt'
+	><tr style='height:127.5pt'><td width=530 style='width:397.5pt\;padding:0c
+	m 0cm 0cm 0cm\;height:127.5pt'><table class=MsoNormalTable border=0 cellsp
+	acing=0 cellpadding=0 width=530 style='width:397.5pt'><tr style='height:12
+	2.25pt'><td width=205 style='width:153.75pt\;padding:0cm 0cm 0cm 0cm\;heig
+	ht:122.25pt'><p class=MsoNormal align=center style='mso-margin-top-alt:aut
+	o\;mso-margin-bottom-alt:auto\;text-align:center'><span style='font-family
+	:"Verdana"\,sans-serif'><img border=0 width=150 height=150 style='width:1.
+	5666in\;height:1.5666in' id="_x0000_i1027" src="https://storage.letsignit.
+	com/6078b5e21cf2b66f8e7cc531/johanacom-see.com_6d877cc848a361512666e937452
+	bd334.png"></span><o:p></o:p></p></td><td width=22 valign=top style='width
+	:16.5pt\;border:none\;border-left:solid #658DC8 1.5pt\;padding:0cm 0cm 0cm
+	 0cm\;height:122.25pt'></td><td width=303 style='width:227.25pt\;padding:0
+	cm 0cm 0cm 0cm\;height:122.25pt'><table class=MsoNormalTable border=0 cell
+	spacing=0 cellpadding=0 width=303 style='width:227.25pt'><tr style='height
+	:54.0pt'><td width=288 valign=top style='width:216.0pt\;padding:7.5pt 0cm 
+	0cm 0cm\;height:54.0pt'><p><strong><span style='font-size:12.0pt\;font-fam
+	ily:"Arial"\,sans-serif\;color:#333333'>Johana Hurel</span></strong><o:p><
+	/o:p></p><p><span style='font-family:"Arial"\,sans-serif\;color:#333333'>D
+	irectrice Commerciale</span><o:p></o:p></p><p><span style='font-family:"Ar
+	ial"\,sans-serif\;color:#333333'>06 86 07 76 97</span><o:p></o:p></p></td>
+	</tr><tr style='height:30.0pt'><td width=288 valign=top style='width:216.0
+	pt\;padding:8.25pt 7.5pt 7.5pt 0cm\;height:30.0pt'><p class=MsoNormal styl
+	e='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'><span style='font-
+	size:10.0pt\;font-family:"Verdana"\,sans-serif'><a href="https://t.sidekic
+	kopen70.com/s3t/c/5/f18dQhb0S7kF8cNlJsW54RJml2zGCwVN8Jbw_8QsRtKVp0Vg63MhNC
+	vW16gGB92mpz2m101?te=W3R5hFj4cm2zwW4mKLS-3Fbt5QW4cJ1Kz3Fbt5S0&amp\;si=8000
+	000005356157&amp\;pi=d2dcc4c0-4ccf-4662-cb75-cc2382506ca8" target="_blank"
+	>Visiter notre site web</a></span><span style='font-family:"Verdana"\,sans
+	-serif'><br></span><span style='font-size:10.0pt\;font-family:"Verdana"\,s
+	ans-serif'><a href="https://t.sidekickopen70.com/s3t/c/5/f18dQhb0S7kF8cNlJ
+	sW54RJml2zGCwVN8Jbw_8QsRtKVp0Vg63MhNCvW16gGB92mpz2m101?te=W3R5hFj4cm2zwW3_
+	SMKM3T1k87W1JzCRv4cNDSbW1JxwY51Ly-MCf3zdYB504&amp\;si=8000000005356157&amp
+	\;pi=d2dcc4c0-4ccf-4662-cb75-cc2382506ca8" target="_blank">Prendre un rend
+	ez-vous</a></span><o:p></o:p></p></td></tr><tr style='height:15.0pt'><td w
+	idth=288 valign=top style='width:216.0pt\;padding:0cm 11.25pt 0cm 0cm\;hei
+	ght:15.0pt'><table class=MsoNormalTable border=0 cellspacing=0 cellpadding
+	=0><tr style='height:13.5pt'><td width=19 style='width:14.25pt\;padding:0c
+	m .75pt 0cm 0cm\;height:13.5pt'><p class=MsoNormal align=center style='mso
+	-margin-top-alt:auto\;mso-margin-bottom-alt:auto\;text-align:center'><a hr
+	ef="https://www.facebook.com/comseenancy" target="_blank"><span style='fon
+	t-size:1.0pt\;text-decoration:none'><img border=0 width=16 height=16 style
+	='width:.1666in\;height:.1666in' id="_x0000_i1026" src="https://storage.le
+	tsignit.com/icons/Facebook-r@2x.png"></span></a><o:p></o:p></p></td><td wi
+	dth=19 style='width:14.25pt\;padding:0cm .75pt 0cm 0cm\;height:13.5pt'></t
+	d></tr></table></td></tr></table></td></tr></table></td></tr></table><p cl
+	ass=MsoNormal style='mso-margin-top-alt:auto\;mso-margin-bottom-alt:auto'>
+	&nbsp\;<o:p></o:p></p><table class=MsoNormalTable border=0 cellspacing=0 c
+	ellpadding=0 width=0 style='width:0cm'><tr><td style='padding:0cm 0cm 0cm 
+	0cm'></td></tr></table></div></div><p class=MsoNormal style='mso-margin-to
+	p-alt:auto\;mso-margin-bottom-alt:auto'>&nbsp\;<o:p></o:p></p></div></div>
+	</div></div></div></div></div></blockquote></div><p class=MsoNormal><img b
+	order=0 width=1 height=1 style='width:.0083in\;height:.0083in' id="_x0000_
+	i1025" src="https://t.sidekickopen70.com/s3t/o/5/f18dQhb0S7n28cNlJsW54RJml
+	2zGCvGW40Fv_62SXv86W6W101s7fZrtdN65jtqn1LgVwf2qtPW003?si=8000000005356157&
+	amp\;pi=307e6d10-741b-424e-fbb0-7230baf5d78a"><o:p></o:p></p></div></div><
+	/body></html>
+X-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE
+X-MICROSOFT-CDO-IMPORTANCE:1
+X-MICROSOFT-CDO-INTENDEDSTATUS:BUSY
+X-MICROSOFT-DISALLOW-COUNTER:FALSE
+X-MS-OLK-APPTSEQTIME:20211119T144102Z
+X-MS-OLK-AUTOSTARTCHECK:FALSE
+X-MS-OLK-CONFTYPE:0
+END:VEVENT
+END:VCALENDAR
+
