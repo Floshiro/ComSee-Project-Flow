@@ -1011,6 +1011,17 @@ export const emailIntegrationConfigs = pgTable("email_integration_configs", {
   defaultPriority: varchar("default_priority").default("medium"), // Priorité par défaut des tâches
   defaultStatus: varchar("default_status").default("todo"), // Statut par défaut
   assigneeId: varchar("assignee_id"), // Assigné par défaut (optionnel)
+  // IMAP Configuration (for direct email fetching without Make.com)
+  imapEnabled: boolean("imap_enabled").default(false), // Activer la récupération IMAP directe
+  imapHost: varchar("imap_host"), // Serveur IMAP (e.g., imap.gmail.com)
+  imapPort: integer("imap_port").default(993), // Port IMAP (993 pour SSL)
+  imapUser: varchar("imap_user"), // Utilisateur IMAP (souvent l'email)
+  imapPassword: text("imap_password"), // Mot de passe ou app password (encrypted)
+  imapUseTls: boolean("imap_use_tls").default(true), // Utiliser TLS/SSL
+  imapFolder: varchar("imap_folder").default("INBOX"), // Dossier à surveiller
+  imapFilterFrom: varchar("imap_filter_from"), // Filtrer par expéditeur (e.g., prod@com-see.com)
+  imapLastCheck: timestamp("imap_last_check"), // Dernière vérification
+  imapCheckInterval: integer("imap_check_interval").default(5), // Intervalle de vérification en minutes
   createdBy: varchar("created_by").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
