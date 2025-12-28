@@ -6,6 +6,7 @@ import { eq, and, isNotNull } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import * as fs from 'fs';
 import * as path from 'path';
+import { decryptPassword } from '../encryption';
 
 interface ImapConfig {
   id: number;
@@ -50,22 +51,33 @@ export class ImapEmailService {
     
     return configs.filter(c => 
       c.imapHost && c.imapUser && c.imapPassword
-    ).map(c => ({
-      id: c.id,
-      name: c.name,
-      targetEmail: c.targetEmail,
-      projectId: c.projectId,
-      defaultPriority: c.defaultPriority,
-      defaultStatus: c.defaultStatus,
-      assigneeId: c.assigneeId,
-      imapHost: c.imapHost!,
-      imapPort: c.imapPort || 993,
-      imapUser: c.imapUser!,
-      imapPassword: c.imapPassword!,
-      imapUseTls: c.imapUseTls ?? true,
-      imapFolder: c.imapFolder || 'INBOX',
-      imapFilterFrom: c.imapFilterFrom,
-    }));
+    ).map(c => {
+      let password = c.imapPassword!;
+      try {
+        const parts = password.split(':');
+        if (parts.length === 4 && parts[0].length > 20) {
+          password = decryptPassword(password);
+        }
+      } catch (e) {
+        console.warn(`[IMAP] Could not decrypt password for config ${c.id}, using raw value`);
+      }
+      return {
+        id: c.id,
+        name: c.name,
+        targetEmail: c.targetEmail,
+        projectId: c.projectId,
+        defaultPriority: c.defaultPriority,
+        defaultStatus: c.defaultStatus,
+        assigneeId: c.assigneeId,
+        imapHost: c.imapHost!,
+        imapPort: c.imapPort || 993,
+        imapUser: c.imapUser!,
+        imapPassword: password,
+        imapUseTls: c.imapUseTls ?? true,
+        imapFolder: c.imapFolder || 'INBOX',
+        imapFilterFrom: c.imapFilterFrom,
+      };
+    });
   }
 
   static async checkEmails(config: ImapConfig): Promise<EmailToTaskResult[]> {
@@ -171,11 +183,29 @@ export class ImapEmailService {
 
       imap.once('error', (err: any) => {
         console.error(`[IMAP] Connection error for ${config.name}:`, err);
+        try {
+          imap.end();
+        } catch (e) {
+          // Ignore cleanup error
+        }
         reject(err);
       });
 
       imap.once('end', () => {
         console.log(`[IMAP] Connection ended for ${config.name}`);
+      });
+
+      const connectTimeout = setTimeout(() => {
+        try {
+          imap.end();
+        } catch (e) {
+          // Ignore cleanup error
+        }
+        reject(new Error('IMAP connection timeout after 30s'));
+      }, 30000);
+
+      imap.once('ready', () => {
+        clearTimeout(connectTimeout);
       });
 
       imap.connect();
@@ -379,10 +409,20 @@ export class ImapEmailService {
       return { success: false, message: 'Configuration IMAP incomplete' };
     }
 
+    let password = config.imapPassword;
+    try {
+      const parts = password.split(':');
+      if (parts.length === 4 && parts[0].length > 20) {
+        password = decryptPassword(password);
+      }
+    } catch (e) {
+      console.warn(`[IMAP] Could not decrypt password for test, using raw value`);
+    }
+
     return new Promise((resolve) => {
       const imap = new Imap({
         user: config.imapUser!,
-        password: config.imapPassword!,
+        password: password,
         host: config.imapHost!,
         port: config.imapPort || 993,
         tls: config.imapUseTls ?? true,

@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { insertEmailIntegrationConfigSchema } from '@shared/schema';
 import { z } from 'zod';
 import express from 'express';
+import { encryptPassword } from './encryption';
 
 function verifyWebhookSignature(
   rawBody: string,
@@ -211,7 +212,11 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
   router.get('/configs', async (req, res) => {
     try {
       const configs = await storage.getEmailIntegrationConfigs();
-      res.json(configs);
+      const safeConfigs = configs.map(c => ({
+        ...c,
+        imapPassword: c.imapPassword ? '********' : null
+      }));
+      res.json(safeConfigs);
     } catch (error: any) {
       console.error('Error fetching email integration configs:', error);
       res.status(500).json({ error: 'Failed to fetch email integration configs' });
@@ -227,7 +232,8 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
         return res.status(404).json({ error: 'Email integration config not found' });
       }
       
-      res.json(config);
+      const safeConfig = { ...config, imapPassword: config.imapPassword ? '********' : null };
+      res.json(safeConfig);
     } catch (error: any) {
       console.error('Error fetching email integration config:', error);
       res.status(500).json({ error: 'Failed to fetch email integration config' });
@@ -237,8 +243,12 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
   router.post('/configs', async (req, res) => {
     try {
       const validated = insertEmailIntegrationConfigSchema.parse(req.body);
+      if (validated.imapPassword) {
+        validated.imapPassword = encryptPassword(validated.imapPassword);
+      }
       const config = await storage.createEmailIntegrationConfig(validated);
-      res.status(201).json(config);
+      const safeConfig = { ...config, imapPassword: config.imapPassword ? '********' : null };
+      res.status(201).json(safeConfig);
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Validation error', details: error.errors });
@@ -252,8 +262,14 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
     try {
       const id = parseInt(req.params.id);
       const validated = insertEmailIntegrationConfigSchema.partial().parse(req.body);
+      if (validated.imapPassword && validated.imapPassword !== '********') {
+        validated.imapPassword = encryptPassword(validated.imapPassword);
+      } else if (validated.imapPassword === '********') {
+        delete validated.imapPassword;
+      }
       const config = await storage.updateEmailIntegrationConfig(id, validated);
-      res.json(config);
+      const safeConfig = { ...config, imapPassword: config.imapPassword ? '********' : null };
+      res.json(safeConfig);
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Validation error', details: error.errors });
