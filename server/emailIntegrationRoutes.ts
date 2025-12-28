@@ -285,5 +285,49 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
     }
   });
 
+  // IMAP-specific routes
+  router.post('/imap/test/:configId', async (req, res) => {
+    try {
+      const configId = parseInt(req.params.configId);
+      const { ImapEmailService } = await import('./services/imapEmailService');
+      const result = await ImapEmailService.testConnection(configId);
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error testing IMAP connection:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  router.post('/imap/check', async (req, res) => {
+    try {
+      const { triggerManualCheck } = await import('./jobs/imapEmailJob');
+      const results = await triggerManualCheck();
+      res.json({ success: true, results });
+    } catch (error: any) {
+      console.error('Error triggering manual IMAP check:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  router.post('/imap/check/:configId', async (req, res) => {
+    try {
+      const configId = parseInt(req.params.configId);
+      const { ImapEmailService } = await import('./services/imapEmailService');
+      
+      const configs = await ImapEmailService.getActiveImapConfigs();
+      const config = configs.find(c => c.id === configId);
+      
+      if (!config) {
+        return res.status(404).json({ success: false, message: 'Configuration non trouvee ou inactive' });
+      }
+      
+      const results = await ImapEmailService.checkEmails(config);
+      res.json({ success: true, results });
+    } catch (error: any) {
+      console.error('Error checking IMAP emails for config:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
   return router;
 }

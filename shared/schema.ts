@@ -1038,6 +1038,31 @@ export const insertEmailIntegrationConfigSchema = createInsertSchema(emailIntegr
 export type InsertEmailIntegrationConfig = z.infer<typeof insertEmailIntegrationConfigSchema>;
 export type EmailIntegrationConfig = typeof emailIntegrationConfigs.$inferSelect;
 
+// Processed Emails - Track emails that have been converted to tasks to prevent duplicates
+export const processedEmails = pgTable("processed_emails", {
+  id: serial("id").primaryKey(),
+  messageId: varchar("message_id").notNull().unique(), // Unique email message ID
+  emailIntegrationConfigId: integer("email_integration_config_id").notNull(), // Link to config
+  taskId: integer("task_id"), // Link to created task
+  fromEmail: varchar("from_email").notNull(), // Sender email
+  subject: varchar("subject"), // Email subject
+  receivedAt: timestamp("received_at").defaultNow(), // When email was received
+  processedAt: timestamp("processed_at").defaultNow(), // When email was processed
+  lastError: text("last_error"), // Last error message if failed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schema for processed emails
+export const insertProcessedEmailSchema = createInsertSchema(processedEmails).omit({
+  id: true,
+  createdAt: true,
+  processedAt: true,
+});
+
+// Types for processed emails
+export type InsertProcessedEmail = z.infer<typeof insertProcessedEmailSchema>;
+export type ProcessedEmail = typeof processedEmails.$inferSelect;
+
 // Dynamic Entity Schema Builder - Stores entity type definitions
 export const entitySchemas = pgTable("entity_schemas", {
   id: serial("id").primaryKey(),

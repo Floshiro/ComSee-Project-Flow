@@ -4,6 +4,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import { registerRoutes } from "./routes";
 import { createWebhookHandler } from "./emailIntegrationRoutes";
 import { storage } from "./storage";
+import { startImapEmailJob } from "./jobs/imapEmailJob";
 
 const app = express();
 
@@ -74,5 +75,8 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Start the IMAP email job for automatic email-to-task conversion
+    startImapEmailJob();
   });
 })();

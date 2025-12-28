@@ -21,7 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Edit2, Copy, CheckCircle, XCircle } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Trash2, Edit2, Copy, CheckCircle, XCircle, Mail, Server, RefreshCw, Play, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { EmailIntegrationConfig, Project } from "@shared/schema";
 
@@ -34,6 +36,15 @@ interface EmailIntegrationFormData {
   defaultPriority: string;
   defaultStatus: string;
   assigneeId?: string;
+  // IMAP fields
+  imapEnabled?: boolean;
+  imapHost?: string;
+  imapPort?: number;
+  imapUser?: string;
+  imapPassword?: string;
+  imapUseTls?: boolean;
+  imapFolder?: string;
+  imapFilterFrom?: string;
 }
 
 export default function EmailIntegrations() {
@@ -98,6 +109,9 @@ export default function EmailIntegrations() {
     },
   });
 
+  const [testingConnection, setTestingConnection] = useState<number | null>(null);
+  const [checkingEmails, setCheckingEmails] = useState<number | null>(null);
+
   const resetForm = () => {
     setFormData({
       name: "",
@@ -107,7 +121,53 @@ export default function EmailIntegrations() {
       webhookSecret: crypto.randomUUID(),
       defaultPriority: "medium",
       defaultStatus: "todo",
+      imapEnabled: false,
+      imapHost: "",
+      imapPort: 993,
+      imapUser: "",
+      imapPassword: "",
+      imapUseTls: true,
+      imapFolder: "INBOX",
+      imapFilterFrom: "",
     });
+  };
+
+  const testImapConnection = async (configId: number) => {
+    setTestingConnection(configId);
+    try {
+      const response = await apiRequest("POST", `/api/email-integrations/imap/test/${configId}`);
+      const result = await response.json();
+      toast({
+        title: result.success ? "Connexion reussie" : "Echec de connexion",
+        description: result.message,
+        variant: result.success ? "default" : "destructive",
+      });
+    } catch (error: any) {
+      toast({ title: "Erreur de test", description: error.message, variant: "destructive" });
+    } finally {
+      setTestingConnection(null);
+    }
+  };
+
+  const checkEmailsNow = async (configId: number) => {
+    setCheckingEmails(configId);
+    try {
+      const response = await apiRequest("POST", `/api/email-integrations/imap/check/${configId}`);
+      const result = await response.json();
+      if (result.success) {
+        const tasksCreated = result.results?.filter((r: any) => r.success).length || 0;
+        toast({
+          title: "Verification terminee",
+          description: tasksCreated > 0 ? `${tasksCreated} tache(s) creee(s)` : "Aucun nouvel email",
+        });
+      } else {
+        toast({ title: "Erreur", description: result.message, variant: "destructive" });
+      }
+    } catch (error: any) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } finally {
+      setCheckingEmails(null);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -130,6 +190,14 @@ export default function EmailIntegrations() {
       defaultPriority: config.defaultPriority || "medium",
       defaultStatus: config.defaultStatus || "todo",
       assigneeId: config.assigneeId || undefined,
+      imapEnabled: config.imapEnabled || false,
+      imapHost: config.imapHost || "",
+      imapPort: config.imapPort || 993,
+      imapUser: config.imapUser || "",
+      imapPassword: config.imapPassword || "",
+      imapUseTls: config.imapUseTls ?? true,
+      imapFolder: config.imapFolder || "INBOX",
+      imapFilterFrom: config.imapFilterFrom || "",
     });
     setIsCreateDialogOpen(true);
   };
@@ -293,7 +361,114 @@ export default function EmailIntegrations() {
                   }
                   data-testid="switch-is-active"
                 />
-                <Label htmlFor="isActive">Activer l'intégration</Label>
+                <Label htmlFor="isActive">Activer l'integration</Label>
+              </div>
+
+              <div className="border-t pt-4 mt-4">
+                <div className="flex items-center space-x-2 mb-4">
+                  <Switch
+                    id="imapEnabled"
+                    checked={formData.imapEnabled}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, imapEnabled: checked })
+                    }
+                    data-testid="switch-imap-enabled"
+                  />
+                  <Label htmlFor="imapEnabled" className="text-base font-semibold">
+                    Mode IMAP direct (sans Make.com)
+                  </Label>
+                </div>
+
+                {formData.imapEnabled && (
+                  <div className="space-y-4 p-4 bg-muted/50 rounded-lg">
+                    <p className="text-sm text-muted-foreground">
+                      Configurez la connexion IMAP pour recuperer automatiquement les emails.
+                    </p>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="imapHost">Serveur IMAP</Label>
+                        <Input
+                          id="imapHost"
+                          value={formData.imapHost}
+                          onChange={(e) => setFormData({ ...formData, imapHost: e.target.value })}
+                          placeholder="imap.gmail.com"
+                          data-testid="input-imap-host"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="imapPort">Port</Label>
+                        <Input
+                          id="imapPort"
+                          type="number"
+                          value={formData.imapPort}
+                          onChange={(e) => setFormData({ ...formData, imapPort: parseInt(e.target.value) || 993 })}
+                          placeholder="993"
+                          data-testid="input-imap-port"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="imapUser">Utilisateur IMAP</Label>
+                        <Input
+                          id="imapUser"
+                          value={formData.imapUser}
+                          onChange={(e) => setFormData({ ...formData, imapUser: e.target.value })}
+                          placeholder="email@exemple.com"
+                          data-testid="input-imap-user"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="imapPassword">Mot de passe / App Password</Label>
+                        <Input
+                          id="imapPassword"
+                          type="password"
+                          value={formData.imapPassword}
+                          onChange={(e) => setFormData({ ...formData, imapPassword: e.target.value })}
+                          placeholder="********"
+                          data-testid="input-imap-password"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="imapFolder">Dossier a surveiller</Label>
+                        <Input
+                          id="imapFolder"
+                          value={formData.imapFolder}
+                          onChange={(e) => setFormData({ ...formData, imapFolder: e.target.value })}
+                          placeholder="INBOX"
+                          data-testid="input-imap-folder"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="imapFilterFrom">Filtrer par expediteur</Label>
+                        <Input
+                          id="imapFilterFrom"
+                          value={formData.imapFilterFrom}
+                          onChange={(e) => setFormData({ ...formData, imapFilterFrom: e.target.value })}
+                          placeholder="prod@com-see.com (optionnel)"
+                          data-testid="input-imap-filter"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="imapUseTls"
+                        checked={formData.imapUseTls}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, imapUseTls: checked })
+                        }
+                        data-testid="switch-imap-tls"
+                      />
+                      <Label htmlFor="imapUseTls">Utiliser TLS/SSL (recommande)</Label>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <DialogFooter>
@@ -366,25 +541,74 @@ export default function EmailIntegrations() {
                         <span data-testid={`text-status-${config.id}`}>{config.defaultStatus}</span>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyWebhookUrl(config)}
-                        data-testid={`button-copy-url-${config.id}`}
-                      >
-                        <Copy className="h-3 w-3 mr-1" />
-                        Copier URL webhook
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyWebhookSecret(config)}
-                        data-testid={`button-copy-secret-${config.id}`}
-                      >
-                        <Copy className="h-3 w-3 mr-1" />
-                        Copier secret
-                      </Button>
+                    {config.imapEnabled && (
+                      <div className="flex items-center gap-2 mt-2">
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                          <Server className="h-3 w-3 mr-1" />
+                          IMAP: {config.imapHost}
+                        </Badge>
+                        {config.imapFilterFrom && (
+                          <Badge variant="outline">
+                            <Mail className="h-3 w-3 mr-1" />
+                            De: {config.imapFilterFrom}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex gap-2 flex-wrap">
+                      {config.imapEnabled ? (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => testImapConnection(config.id)}
+                            disabled={testingConnection === config.id}
+                            data-testid={`button-test-imap-${config.id}`}
+                          >
+                            {testingConnection === config.id ? (
+                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            ) : (
+                              <Server className="h-3 w-3 mr-1" />
+                            )}
+                            Tester connexion
+                          </Button>
+                          <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => checkEmailsNow(config.id)}
+                            disabled={checkingEmails === config.id}
+                            data-testid={`button-check-emails-${config.id}`}
+                          >
+                            {checkingEmails === config.id ? (
+                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                            )}
+                            Verifier maintenant
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyWebhookUrl(config)}
+                            data-testid={`button-copy-url-${config.id}`}
+                          >
+                            <Copy className="h-3 w-3 mr-1" />
+                            Copier URL webhook
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyWebhookSecret(config)}
+                            data-testid={`button-copy-secret-${config.id}`}
+                          >
+                            <Copy className="h-3 w-3 mr-1" />
+                            Copier secret
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-2">
