@@ -24,6 +24,7 @@ interface ImapConfig {
   imapFolder: string;
   imapFilterFrom: string | null;
   imapFilterTo: string | null;
+  imapStartDate: Date | null;
 }
 
 interface EmailToTaskResult {
@@ -78,6 +79,7 @@ export class ImapEmailService {
         imapFolder: c.imapFolder || 'INBOX',
         imapFilterFrom: c.imapFilterFrom,
         imapFilterTo: c.imapFilterTo,
+        imapStartDate: c.imapLastCheck,
       };
     });
   }
@@ -113,6 +115,10 @@ export class ImapEmailService {
           
           if (config.imapFilterTo) {
             searchCriteria.push(['TO', config.imapFilterTo]);
+          }
+          
+          if (config.imapStartDate) {
+            searchCriteria.push(['SINCE', config.imapStartDate]);
           }
 
           imap.search(searchCriteria, async (searchErr, uids) => {
