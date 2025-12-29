@@ -1,0 +1,54 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VTIMEZONE
+TZID:Europe/Paris
+X-LIC-LOCATION:Europe/Paris
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:GMT+2
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:GMT+1
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20250703T100000
+DTEND;TZID=Europe/Paris:20250703T110000
+DTSTAMP:20250527T081712Z
+ORGANIZER;CN=Lilou BALDO:mailto:lilou@com-see.com
+UID:0r3ohv9srjn1ggcg1q76qp778h@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE
+ ;CN=Lilou BALDO;X-NUM-GUESTS=0:mailto:lilou@com-see.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=Florian ACAR;X-NUM-GUESTS=0:mailto:florian@com-see.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=hello@jebagencement.fr;X-NUM-GUESTS=0:mailto:hello@jebagencement.fr
+X-GOOGLE-CONFERENCE:https://meet.google.com/hkq-ubuz-xkx
+X-MICROSOFT-CDO-OWNERAPPTID:-1239997178
+CREATED:20250527T081707Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nParticiper via Google Meet : https://meet.google.
+ com/hkq-ubuz-xkx\nOu composez le : (FR) +33 1 87 40 05 07 Code PIN : 292635
+ 476#\nPlus de numéros de téléphone: https://tel.meet/hkq-ubuz-xkx?pin=51060
+ 07124570&hs=7\n\nPour en savoir plus sur Meet : https://support.google.com/
+ a/users/answer/9282720\n\nVeuillez ne pas modifier cette section.\n-::~:~::
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:
+ ~::-
+LAST-MODIFIED:20250527T081712Z
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:POINT MENSUEL JEB AGENCEMENT
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

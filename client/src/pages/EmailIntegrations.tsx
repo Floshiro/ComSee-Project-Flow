@@ -45,6 +45,7 @@ interface EmailIntegrationFormData {
   imapUseTls?: boolean;
   imapFolder?: string;
   imapFilterFrom?: string;
+  imapFilterTo?: string;
 }
 
 export default function EmailIntegrations() {
@@ -129,6 +130,7 @@ export default function EmailIntegrations() {
       imapUseTls: true,
       imapFolder: "INBOX",
       imapFilterFrom: "",
+      imapFilterTo: "",
     });
   };
 
@@ -435,7 +437,7 @@ export default function EmailIntegrations() {
 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="imapFolder">Dossier a surveiller</Label>
+                        <Label htmlFor="imapFolder">Dossier à surveiller</Label>
                         <Input
                           id="imapFolder"
                           value={formData.imapFolder}
@@ -445,15 +447,29 @@ export default function EmailIntegrations() {
                         />
                       </div>
                       <div>
-                        <Label htmlFor="imapFilterFrom">Filtrer par expediteur</Label>
+                        <Label htmlFor="imapFilterFrom">Filtrer par expéditeur (FROM)</Label>
                         <Input
                           id="imapFilterFrom"
                           value={formData.imapFilterFrom}
                           onChange={(e) => setFormData({ ...formData, imapFilterFrom: e.target.value })}
-                          placeholder="prod@com-see.com (optionnel)"
-                          data-testid="input-imap-filter"
+                          placeholder="client@exemple.com (optionnel)"
+                          data-testid="input-imap-filter-from"
                         />
                       </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="imapFilterTo">Filtrer par destinataire (TO)</Label>
+                      <Input
+                        id="imapFilterTo"
+                        value={formData.imapFilterTo}
+                        onChange={(e) => setFormData({ ...formData, imapFilterTo: e.target.value })}
+                        placeholder="prod@com-see.com (idéal pour listes de diffusion)"
+                        data-testid="input-imap-filter-to"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Utilisez ce champ pour les listes de diffusion Google Workspace
+                      </p>
                     </div>
 
                     <div className="flex items-center space-x-2">
@@ -551,6 +567,12 @@ export default function EmailIntegrations() {
                           <Badge variant="outline">
                             <Mail className="h-3 w-3 mr-1" />
                             De: {config.imapFilterFrom}
+                          </Badge>
+                        )}
+                        {config.imapFilterTo && (
+                          <Badge variant="outline" className="bg-green-50 border-green-200">
+                            <Mail className="h-3 w-3 mr-1" />
+                            À: {config.imapFilterTo}
                           </Badge>
                         )}
                       </div>

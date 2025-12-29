@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REPLY
+BEGIN:VEVENT
+DTSTART:20240327T080000Z
+DTEND:20240327T140000Z
+DTSTAMP:20240325T081013Z
+ORGANIZER;CN=Florian ACAR:mailto:florian@com-see.com
+UID:2um8rmp1n2lf6od0fh7rhmtfqq@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=Lucas 
+ URBAIN;X-NUM-GUESTS=0:mailto:lucas@com-see.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/qbz-tema-ypn
+CREATED:20240321T111826Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nJoin with Google Meet: https://meet.google.com/qb
+ z-tema-ypn\nOr dial: (FR) +33 1 87 40 20 21 PIN: 449075565#\nMore phone num
+ bers: https://tel.meet/qbz-tema-ypn?pin=9560622055284&hs=7\n\nLearn more ab
+ out Meet at: https://support.google.com/a/users/answer/9282720\n\nPlease do
+  not edit this section.\n-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-
+LAST-MODIFIED:20240325T081013Z
+LOCATION:
+SEQUENCE:1
+STATUS:CONFIRMED
+SUMMARY:afk
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

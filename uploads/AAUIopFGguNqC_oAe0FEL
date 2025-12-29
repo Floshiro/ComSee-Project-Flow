@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REPLY
+BEGIN:VEVENT
+DTSTART:20250306T083000Z
+DTEND:20250306T093000Z
+DTSTAMP:20250227T143420Z
+ORGANIZER;CN=florian@com-see.com:mailto:florian@com-see.com
+UID:3mvf3e7td3degonrfkhki4a0u7@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=TENTATIVE;X-NUM-GU
+ ESTS=0:mailto:francois.borreani@gmail.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/kqi-yycd-ayu
+CREATED:20250227T143207Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nJoin with Google Meet: https://meet.google.com/kq
+ i-yycd-ayu\nOr dial: (FR) +33 1 87 40 37 96 PIN: 814619812#\nMore phone num
+ bers: https://tel.meet/kqi-yycd-ayu?pin=7656456245268&hs=7\n\nLearn more ab
+ out Meet at: https://support.google.com/a/users/answer/9282720\n\nPlease do
+  not edit this section.\n-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-
+LAST-MODIFIED:20250227T143420Z
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:point lancement Google ADS 
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

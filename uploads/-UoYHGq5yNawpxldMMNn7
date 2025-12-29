@@ -1,0 +1,57 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=com-see.com; s=google; t=1742683556; x=1743288356; darn=kleck-international-afk-energies.com;
+        h=auto-submitted:precedence:content-disposition
+         :content-transfer-encoding:mime-version:subject:message-id:date:from
+         :to:from:to:cc:subject:date:message-id:reply-to;
+        bh=f0tmxb8QELoj1o7GwqWZebGNhNOrIokg7nOIKjLmKso=;
+        b=BYahbZW8vjH1vbEW0p0AAaLxL8YpYoX3t/WwzJM+J0y6JJeZoq78AS0ctDArh5RamH
+         jN11b7HftHKBQgt6LSI3V0rsHtEaHulmzDtglNeN5wn6/yjrwAZpcwE0Ui/Z7dbz4hyD
+         V/4PT3pl/9YOI52nbloXoiHx76UAoV/qwlqgs=
+X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=1e100.net; s=20230601; t=1742683556; x=1743288356;
+        h=auto-submitted:precedence:content-disposition
+         :content-transfer-encoding:mime-version:subject:message-id:date:from
+         :to:x-gm-message-state:from:to:cc:subject:date:message-id:reply-to;
+        bh=f0tmxb8QELoj1o7GwqWZebGNhNOrIokg7nOIKjLmKso=;
+        b=oOKhtDuAsdmIW1IeYlAcQdhN5cYbUiWBedPlz4aKzW9YR2a4g6zJUDIRnyfTe67RCc
+         eiaX82ssvtHG27r20xsU71CVMbSTgoxFVzFNvwHtopEzCP5H+d5VBlEbPY756JTiyClv
+         7uuVaPLW7iQQ5C+fG1ixmavCGxHj38zb39nsYTLqhQoP447ICg8tsv2kFb+d7tsFcZYD
+         7VHDuZ5/XLBqaBGO/GMPrmFdlIFwPiV1TDB8kWjmcil1G8tBPMQg5UqD+uWNPnepv0l2
+         2R6mSWBuB0J4k3vSr1sLi6EWMmDf+Iw0b8N7coRB7fbYsKN8o7NY3mq5dnFD6/BZHv1b
+         oT6w==
+X-Gm-Message-State: AOJu0YyPTMd6KaGDo4v8wg48esdAtmyECtrXLwhPIZOa+9aO+O2QqfYa
+	sizX/S8sE2fimiH2xaso8fC6TpoBSzJvWB92qTX8nbVUknrz39FA1PqsKaqpCiPZ64P3a8hkELu
+	zyTyGvDaCDAXdBNOYg2nlttxRB1i2EZno5InOddhgG6UYIdHvKYL/OF+NlehrVE2nvHXo6qPNZy
+	oXvgl4dUm7PrYWCjqHSq8FB+Tbj1Y=
+X-Gm-Gg: ASbGncsxauQdrEvgwnRTsipe6onwZdJIUecOv/DbD6+xh/01awbmKaBz5txlNhlm7v3
+	R0DNPsswU4R4qvveXZs3EmvFZ0zCha9P8pmhIiM800zk7zIvumK28vCIHHs0nIeN4ufWNGRe2Hv
+	Kw0DkYBzMp
+X-Google-Smtp-Source: AGHT+IF82Ryz2/Dhnx4kjKKC9CToyYOmxZPMBSqhidQH9zyaU0HsJX8eGeX7X2A0nDXI166x1CsJI/ERwI0qDkAFO7Pu6UkYGpYoUPscVDNP
+X-Received: by 2002:a05:622a:104:b0:476:a2cf:705d with SMTP id d75a77b69052e-4771de5ce7dmr131399481cf.37.1742683556662;
+        Sat, 22 Mar 2025 15:45:56 -0700 (PDT)
+To: webmaster@kleck-international-afk-energies.com
+From: "Florian ACAR" <florian@com-see.com>
+Date: Sat, 22 Mar 2025 15:45:56 -0700
+Message-ID: <CANMB49B=x3_0DQXs+0Cf4DNXhqc1HNqnhKgLVVDQXKFS1XPGdQ@mail.gmail.com>
+Subject: Message d'absence Re: Demande Flexibles hydrauliques - Kleck International
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: base64
+Content-Disposition: inline
+Precedence: bulk
+X-Autoreply: yes
+Auto-Submitted: auto-replied
+
+PGRpdiBkaXI9Imx0ciI+PHA+Qm9uam91ciw8L3A+DQo8cD5NZXJjaSBwb3VyIHZvdHJlIG1lc3Nh
+Z2UuIEplIHN1aXMgYWN0dWVsbGVtZW50IGFic2VudCBkdSAxNyBhdSAyNCBtYXJzIGluY2x1cyBl
+dCBuJiMzOTthdXJhaSBwYXMgYWNjw6hzIMOgIG1lcyBlbWFpbHMgcGVuZGFudCBjZXR0ZSBww6ly
+aW9kZS4gUG91ciB0b3V0ZSB1cmdlbmNlLCBtZXJjaSBkZSBiaWVuIHZvdWxvaXIgdHJhbnNmw6ly
+ZXIgdm90cmUgZGVtYW5kZV0gw6AgbCYjMzk7YWRyZXNzZSA8YSBocmVmPSJtYWlsdG86Y29udGFj
+dEBjb20tc2VlLmNvbSIgdGFyZ2V0PSJfYmxhbmsiPmNvbnRhY3RAY29tLXNlZS5jb208L2E+Ljwv
+cD4NCjxwPkJpZW4gY29yZGlhbGVtZW50LDwvcD48L2Rpdj48YnIvPjxici8+LS0gPGJyLz48ZGl2
+IGRpcj0ibHRyIj48aW1nIGRhdGEtYWlpPSJDaUV4YVhCWVoxSXdPR05sTW5kdFowc3pNRkJRYlRj
+MU1YZzVRM1pGY2t0NE5IayIgc3JjPSJodHRwczovL2NpMy5nb29nbGV1c2VyY29udGVudC5jb20v
+bWFpbC1zaWcvQUlvcks0d291MGV3dHFDMG1FcDRqSHhUbXFSZ1NVaFFLcEZVQlU4SWJkYUd4bjEw
+Q3c3NzZoaDdZdUJNSWxPMFAwOUkzNGNLLTNxel9jblp4Wmc4IiBkYXRhLW9zPSJodHRwczovL2xo
+My5nb29nbGV1c2VyY29udGVudC5jb20vZC8xaXBYZ1IwOGNlMndtZ0szMFBQbTc1MXg5Q3ZFckt4
+NHkiPjxicj48L2Rpdj48YnIvPg0K

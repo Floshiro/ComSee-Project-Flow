@@ -1019,7 +1019,8 @@ export const emailIntegrationConfigs = pgTable("email_integration_configs", {
   imapPassword: text("imap_password"), // Mot de passe ou app password (encrypted)
   imapUseTls: boolean("imap_use_tls").default(true), // Utiliser TLS/SSL
   imapFolder: varchar("imap_folder").default("INBOX"), // Dossier à surveiller
-  imapFilterFrom: varchar("imap_filter_from"), // Filtrer par expéditeur (e.g., prod@com-see.com)
+  imapFilterFrom: varchar("imap_filter_from"), // Filtrer par expéditeur (FROM)
+  imapFilterTo: varchar("imap_filter_to"), // Filtrer par destinataire (TO) - utile pour listes de diffusion
   imapLastCheck: timestamp("imap_last_check"), // Dernière vérification
   imapCheckInterval: integer("imap_check_interval").default(5), // Intervalle de vérification en minutes
   createdBy: varchar("created_by").notNull(),

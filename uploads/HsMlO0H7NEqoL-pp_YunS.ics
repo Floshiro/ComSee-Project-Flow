@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REPLY
+BEGIN:VEVENT
+DTSTART:20251107T140000Z
+DTEND:20251107T150000Z
+DTSTAMP:20251031T151914Z
+ORGANIZER;CN=florian@com-see.com:mailto:florian@com-see.com
+UID:1po29ktlenkrf6krd9497av091@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=sonny@
+ so-focus.fr;X-NUM-GUESTS=0:mailto:sonny@so-focus.fr
+X-GOOGLE-CONFERENCE:https://meet.google.com/zrf-rqwb-fgw
+CREATED:20251031T145307Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nJoin with Google Meet: https://meet.google.com/zr
+ f-rqwb-fgw\nOr dial: (FR) +33 1 87 40 00 71 PIN: 389550762#\nMore phone num
+ bers: https://tel.meet/zrf-rqwb-fgw?pin=4895277988334&hs=7\n\nLearn more ab
+ out Meet at: https://support.google.com/a/users/answer/9282720\n\nPlease do
+  not edit this section.\n-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-
+LAST-MODIFIED:20251031T151909Z
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Point So Focus
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

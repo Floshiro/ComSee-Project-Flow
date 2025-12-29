@@ -1,0 +1,61 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VTIMEZONE
+TZID:Europe/Lisbon
+X-LIC-LOCATION:Europe/Lisbon
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0000
+TZOFFSETTO:+0100
+TZNAME:GMT+1
+DTSTART:19700329T010000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0000
+TZNAME:GMT
+DTSTART:19701025T020000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Lisbon:20251107T090000
+DTEND;TZID=Europe/Lisbon:20251107T094500
+DTSTAMP:20251030T151658Z
+ORGANIZER;CN=Lisa Abratkiewicz:mailto:abratkiewicz@xwf.google.com
+UID:7vgi2iibtmfccna7pclubmftpt@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=alix@com-see.com;X-NUM-GUESTS=0:mailto:alix@com-see.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE
+ ;CN=Lisa Abratkiewicz;X-NUM-GUESTS=0:mailto:abratkiewicz@xwf.google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=contact@com-see.com;X-NUM-GUESTS=0:mailto:contact@com-see.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/tkb-qhha-ctc
+X-MICROSOFT-CDO-OWNERAPPTID:1225292186
+CREATED:20251030T151654Z
+DESCRIPTION:Contact: alix com see\nPhone:  33 686077697\nEmail: contact@com
+ -see.com\n\nEmail in case of rescheduling abratkiewicz@google.com\n\n-::~:~
+ ::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::
+ ~:~::-\nParticiper via Google Meet : https://meet.google.com/tkb-qhha-ctc\n
+ Ou composez le : (PT) +351 21 121 8849 Code PIN : 596765440#\nPlus de numér
+ os de téléphone: https://tel.meet/tkb-qhha-ctc?pin=8391734615561&hs=7\n\nPo
+ ur en savoir plus sur Meet : https://support.google.com/a/users/answer/9282
+ 720\n\nVeuillez ne pas modifier cette section.\n-::~:~::~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-
+LAST-MODIFIED:20251030T151655Z
+LOCATION:https://meet.google.com/tkb-qhha-ctc
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Google // Pompes Funebres Battavoine Henri : Google Ads Consultatio
+ n
+TRANSP:OPAQUE
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:This is an event reminder
+TRIGGER:-P0DT0H10M0S
+END:VALARM
+END:VEVENT
+END:VCALENDAR

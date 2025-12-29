@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REPLY
+BEGIN:VEVENT
+DTSTART:20240605T080000Z
+DTEND:20240605T090000Z
+DTSTAMP:20240603T082859Z
+ORGANIZER;CN=florian@com-see.com:mailto:florian@com-see.com
+UID:0d3d27egh1hm4v9qdrp2c37509@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;X-NUM-GUE
+ STS=0:mailto:francois.borreani@gmail.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/phz-iach-kot
+CREATED:20240603T081610Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nJoin with Google Meet: https://meet.google.com/ph
+ z-iach-kot\nOr dial: (FR) +33 1 87 40 49 13 PIN: 929967119#\nMore phone num
+ bers: https://tel.meet/phz-iach-kot?pin=7935131670395&hs=7\n\nLearn more ab
+ out Meet at: https://support.google.com/a/users/answer/9282720\n\nPlease do
+  not edit this section.\n-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-
+LAST-MODIFIED:20240603T082859Z
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:JEB - Point avec François
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

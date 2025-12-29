@@ -1,0 +1,52 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VTIMEZONE
+TZID:Europe/Paris
+X-LIC-LOCATION:Europe/Paris
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:GMT+2
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:GMT+1
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20250603T144500
+DTEND;TZID=Europe/Paris:20250603T150000
+DTSTAMP:20250603T070306Z
+ORGANIZER;CN=Lilou BALDO:mailto:lilou@com-see.com
+UID:56og0k7o2pik6rmgt2gl4u7pv4@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE
+ ;CN=Lilou BALDO;X-NUM-GUESTS=0:mailto:lilou@com-see.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=Florian ACAR;X-NUM-GUESTS=0:mailto:florian@com-see.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/kfi-hzxs-jbe
+X-MICROSOFT-CDO-OWNERAPPTID:1430431923
+CREATED:20250603T070303Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nParticiper via Google Meet : https://meet.google.
+ com/kfi-hzxs-jbe\nOu composez le : (FR) +33 1 87 40 12 61 Code PIN : 959223
+ 698#\nPlus de numéros de téléphone: https://tel.meet/kfi-hzxs-jbe?pin=95680
+ 39140165&hs=7\n\nPour en savoir plus sur Meet : https://support.google.com/
+ a/users/answer/9282720\n\nVeuillez ne pas modifier cette section.\n-::~:~::
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:
+ ~::-
+LAST-MODIFIED:20250603T070306Z
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:POINT RESEAUX SOCIAUX 
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

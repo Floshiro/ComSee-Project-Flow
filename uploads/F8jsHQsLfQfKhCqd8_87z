@@ -1,0 +1,50 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VTIMEZONE
+TZID:Europe/Paris
+X-LIC-LOCATION:Europe/Paris
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:GMT+2
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:GMT+1
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20251112T161500
+DTEND;TZID=Europe/Paris:20251112T171500
+DTSTAMP:20251110T085534Z
+ORGANIZER;CN=Sonny Roch:mailto:roch.sonny@gmail.com
+UID:2j8egfjiug7e8am24h1gila36e@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE
+ ;CN=Sonny Roch;X-NUM-GUESTS=0:mailto:roch.sonny@gmail.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=florian@com-see.com;X-NUM-GUESTS=0:mailto:florian@com-see.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/xrj-rpmo-vzj
+X-MICROSOFT-CDO-OWNERAPPTID:1512030108
+CREATED:20251031T145253Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nParticiper via Google Meet : https://meet.google.
+ com/xrj-rpmo-vzj\n\nPour en savoir plus sur Meet : https://support.google.c
+ om/a/users/answer/9282720\n\nVeuillez ne pas modifier cette section.\n-::~:
+ ~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ :~:~::-
+LAST-MODIFIED:20251110T085533Z
+LOCATION:https://meet.google.com/xrj-rpmo-vzj
+SEQUENCE:2
+STATUS:CONFIRMED
+SUMMARY:Point Com see x So'Focus
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

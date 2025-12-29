@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REPLY
+BEGIN:VEVENT
+DTSTART:20240611T090000Z
+DTEND:20240611T100000Z
+DTSTAMP:20240604T081907Z
+ORGANIZER;CN=florian@com-see.com:mailto:florian@com-see.com
+UID:354glq3tcv8ti7i95rfl183vv4@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=Roxane
+  Ashkar;X-NUM-GUESTS=0:mailto:roxaneashkar@gmail.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/tau-bssv-dse
+CREATED:20240604T081827Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nJoin with Google Meet: https://meet.google.com/ta
+ u-bssv-dse\nOr dial: (FR) +33 1 87 40 13 87 PIN: 902850398#\nMore phone num
+ bers: https://tel.meet/tau-bssv-dse?pin=9514928209043&hs=7\n\nLearn more ab
+ out Meet at: https://support.google.com/a/users/answer/9282720\n\nPlease do
+  not edit this section.\n-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-
+LAST-MODIFIED:20240604T081907Z
+LOCATION:
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Point boite mail Roxane
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

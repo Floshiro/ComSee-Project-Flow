@@ -1,0 +1,52 @@
+BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VTIMEZONE
+TZID:Europe/Paris
+X-LIC-LOCATION:Europe/Paris
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:GMT+2
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:GMT+1
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20251211T104500
+DTEND;TZID=Europe/Paris:20251211T130000
+DTSTAMP:20251210T151224Z
+ORGANIZER;CN=Alix GAUTHIER:mailto:alix@com-see.com
+UID:2tct7r163opfrto972oqoaacha@google.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE
+ ;CN=Alix GAUTHIER;X-NUM-GUESTS=0:mailto:alix@com-see.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=
+ TRUE;CN=Florian ACAR;X-NUM-GUESTS=0:mailto:florian@com-see.com
+X-GOOGLE-CONFERENCE:https://meet.google.com/zam-kpya-jpp
+X-MICROSOFT-CDO-OWNERAPPTID:2139812960
+CREATED:20251210T151219Z
+DESCRIPTION:-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~
+ :~:~:~:~:~:~:~:~::~:~::-\nParticiper via Google Meet : https://meet.google.
+ com/zam-kpya-jpp\nOu composez le : (FR) +33 1 87 40 32 97 Code PIN : 174772
+ 848#\nPlus de numéros de téléphone: https://tel.meet/zam-kpya-jpp?pin=45129
+ 74359964&hs=7\n\nPour en savoir plus sur Meet : https://support.google.com/
+ a/users/answer/9282720\n\nVeuillez ne pas modifier cette section.\n-::~:~::
+ ~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:
+ ~::-
+LAST-MODIFIED:20251210T151224Z
+LOCATION:https://meet.google.com/zam-kpya-jpp
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Finir Actions SEO Novembre
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

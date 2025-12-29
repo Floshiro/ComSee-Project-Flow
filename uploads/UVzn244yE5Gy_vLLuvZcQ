@@ -1,0 +1,356 @@
+X-Received: by 2002:ac8:5cc7:0:b0:4ee:13dc:1055 with SMTP id d75a77b69052e-4f4abcd266fmr218272831cf.3.1766512216134;
+        Tue, 23 Dec 2025 09:50:16 -0800 (PST)
+ARC-Seal: i=6; a=rsa-sha256; t=1766512216; cv=pass;
+        d=google.com; s=arc-20240605;
+        b=bMFOp8+RkNJAXq/ZQOQfZ/KJHxMbCOfORc3kA0bEJqCYzKKM0pA+OXPb9+tjj9Cq5e
+         PlJYe2aFwWFqkYc39ix6YnpX5qXvVyFfJRP4L9bR4PtQapl67PjNoKQKWmrxYUgsYimh
+         g/r2nw1/poF7JO773rIegbiorAq1AcRfUdIeM8bURj0Yf1Y1uhb3qwHHn+xeojnLKHI8
+         N6qchhakoiwWX7BTpbhEzA0/gE0FISsaRk6jW6UjjmIIB9KHNAjHjyTKRYLvgpHr4Dvb
+         7177c9yDM4SCa9fR2dE0p9g5xRSW5UZnwKJENdn7dxmTcOtTR9x9A51rscDN+uozUTbV
+         UUXw==
+ARC-Message-Signature: i=6; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;
+        h=list-unsubscribe:list-subscribe:list-archive:list-help:list-post
+         :list-id:mailing-list:precedence:reply-to:mime-version:msip_labels
+         :content-language:accept-language:in-reply-to:references:message-id
+         :date:thread-index:thread-topic:subject:cc:to:from:dkim-signature
+         :delivered-to;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        fh=cm1xNQ+eGAg+kRcEZFWxa7jnZcZGA6lpQCCT+NPn4q4=;
+        b=h0AlF27N2IFtLhPqHuhXGfQQokIEfpUrEqLbY4D2eXbcnt1LMPnCt6yrrXy+sUbI1N
+         BT/zMqgU05hCeMT0RfBxYVOMTPZsANtIzJfYDypV43bu74hTlgObkmNERY6xKT/TdUdH
+         BM0Gn1VKdcxe7sYIJgRkyAOGgwEP88FbbkQz9+yAVeqW/yTFAkwpUqPlzqfUelamEHXt
+         K/m72bqEha4XI9sMCJaCPtJoWI9o2DhQsdwqpOGiV0xigXW/07Vf/eY9wv8J1PPlWXUB
+         Rw22NZxJtBehadSZ8xyqFTOo6VZugJ8yZ2/0bvls2V8wpGFIZ6796MiyeTwMG8uQ2xvu
+         1suw==;
+        dara=google.com
+ARC-Authentication-Results: i=6; mx.google.com;
+       dkim=pass header.i=@com-see.com header.s=google header.b=ZVnw6O7k;
+       arc=pass (i=5 spf=pass spfdomain=com-see.com dkim=pass dkdomain=com-see.com dmarc=pass fromdomain=com-see.com);
+       spf=pass (google.com: domain of florian+caf_=prod=com-see.com@com-see.com designates 209.85.220.41 as permitted sender) smtp.mailfrom="florian+caf_=prod=com-see.com@com-see.com";
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=com-see.com;
+       dara=fail header.i=@com-see.com
+Return-Path: <florian+caf_=prod=com-see.com@com-see.com>
+Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])
+        by mx.google.com with SMTPS id 6a1803df08f44-88c5db7ae99sor77490436d6.1.2025.12.23.09.50.15
+        for <prod@com-see.com>
+        (Google Transport Security);
+        Tue, 23 Dec 2025 09:50:15 -0800 (PST)
+Received-SPF: pass (google.com: domain of florian+caf_=prod=com-see.com@com-see.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@com-see.com header.s=google header.b=ZVnw6O7k;
+       arc=pass (i=5 spf=pass spfdomain=com-see.com dkim=pass dkdomain=com-see.com dmarc=pass fromdomain=com-see.com);
+       spf=pass (google.com: domain of florian+caf_=prod=com-see.com@com-see.com designates 209.85.220.41 as permitted sender) smtp.mailfrom="florian+caf_=prod=com-see.com@com-see.com";
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=com-see.com;
+       dara=fail header.i=@com-see.com
+ARC-Seal: i=5; a=rsa-sha256; t=1766512215; cv=pass;
+        d=google.com; s=arc-20240605;
+        b=U6NKcqb57hvO6Ua18xoBfaOm0KEKk44fNGz+pCm0W67+FT04lw3R4RRHELz8z9IdCh
+         6FNyx/fojRhhRjAOzzIHCFr3D/1oHOISHYoWMJ74QIj1S3RXyK/tICZv5tSme8v+sR0z
+         0XooNBAZhP6/GBjePLlSHknweJ/5oQuYZQFeD3ejTirTeOZpVZgPXQGM6yy5ptEfUTWW
+         uvOwd9/dPXGRJgWcuyN/ZCz+VTU1LQHKjdxUJKgePuE1td66kuX93kUu70BykrZEy8XS
+         DhujqK9q9RzA81G2WpMYpezaqIopGoZsEz9H9xA51fJ4SY/kgxtAskVdgPb96ejh+sYc
+         DS2g==
+ARC-Message-Signature: i=5; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;
+        h=list-unsubscribe:list-subscribe:list-archive:list-help:list-post
+         :list-id:mailing-list:precedence:reply-to:mime-version:msip_labels
+         :content-language:accept-language:in-reply-to:references:message-id
+         :date:thread-index:thread-topic:subject:cc:to:from:dkim-signature
+         :delivered-to;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        fh=cm1xNQ+eGAg+kRcEZFWxa7jnZcZGA6lpQCCT+NPn4q4=;
+        b=imQE22FCBtkg4aO/pcgUP0MWT1uCNQ4K0a479Zfcy6F8s/Pzlo/BF46N5jbkY/Y1GZ
+         Qmc3i5UEi+R4T5CecM838RzQqFzQDUjUZKbK0gx6leHkbJC9dOtLRGOVmNuJdDt80S3b
+         NiaqYowiEhSBpxwzpHqIkbRfrknRSsf9fjZ4EsmJwq9UoS13TYvjEgAurhtq+QqPN/8R
+         ElerUqcPbosFzIQISzEYhJHvG2NbjyS/SAYEz1/+YeSStZ1Zu2hn4rvOmm1NgOcc59qz
+         tuVcjGy7THyDil9mE2IDekHVeNY6Zn1H+K1Hc/QEV3XzhtZxZqceZi3tCwlhwfhssLCD
+         3EWQ==;
+        darn=com-see.com
+ARC-Authentication-Results: i=5; mx.google.com;
+       dkim=pass header.i=@com-see.com header.s=google header.b=ZVnw6O7k;
+       arc=pass (i=3 spf=pass spfdomain=dsdlc.fr dkim=pass dkdomain=dsdlc.fr dmarc=pass fromdomain=dsdlc.fr);
+       spf=pass (google.com: domain of prod+bncbaabbu5mvpfamgqemmii2ei@com-see.com designates 209.85.220.69 as permitted sender) smtp.mailfrom=prod+bncBAABBU5MVPFAMGQEMMII2EI@com-see.com;
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=com-see.com;
+       dara=fail header.i=@com-see.com
+X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=1e100.net; s=20230601; t=1766512215; x=1767117015;
+        h=list-unsubscribe:list-subscribe:list-archive:list-help:list-post
+         :list-id:mailing-list:precedence:reply-to
+         :x-original-authentication-results:x-original-sender:mime-version
+         :msip_labels:content-language:accept-language:in-reply-to:references
+         :message-id:date:thread-index:thread-topic:subject:cc:to:from
+         :x-beenthere:dkim-signature:delivered-to:x-forwarded-for
+         :x-forwarded-to:x-gm-message-state:from:to:cc:subject:date
+         :message-id:reply-to;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        b=e1FXFYOy0h/Eydsq4u+fAdZvSxybdsax7nAwHj+KFgRUy6kP0wbG2s1ebunutu3p6f
+         EbopsFSCmkhHdi5mCcRYyYHdTx39Vl9Wxeekqr7/0DR82lKS5HkFtiV5GwEPD04hKfzg
+         CsblfodrzRolnhuzlF97koRRHdk+zHpBcs29T90MAdzIXHWOYMji1egjlwNZHF/FlN1S
+         Ll33HhH0YGUzabJVndJyDwzSRLYFa0QLi3NT1f+FWAnaEnolkTTToXjDp518BxlFQ55g
+         hhycONYxYgaT+DBzKBPg0Q9R59ejjOIGqjd3RgENqAHIdHx4ytp6Bgy2+kWmULA/hfOG
+         id1w==
+X-Gm-Message-State: AOJu0Yz65+PtYbfK7dCLyVMHCvPOjbCY2pOXY+n5YrcdvyAxNmcPZery
+	kb1tPwSNcmGYRmlW1yuUMiOVgb16HxRmhVmZWbWAPceDrHT7xTkeHYc8cFfXiZzNQrWrcG9fqx+
+	R07Af3pFs7cQ6u0c5coG1l/ghh/C82ldeGddg6XrYbWQmaUZ9NDFR8AKpXJrkSsBDDsPeTqABkM
+	P1Lup8OSM=
+X-Received: by 2002:a0c:e6c7:0:b0:882:7fa6:c158 with SMTP id 6a1803df08f44-88d87606a51mr181684946d6.42.1766512215136;
+        Tue, 23 Dec 2025 09:50:15 -0800 (PST)
+X-Forwarded-To: prod@com-see.com
+X-Forwarded-For: florian@com-see.com prod@com-see.com
+Delivered-To: florian@com-see.com
+Received: by 2002:a05:6214:3f84:b0:88a:26ff:5c6e with SMTP id ow4csp2644600qvb;
+        Tue, 23 Dec 2025 09:50:12 -0800 (PST)
+X-Forwarded-Encrypted: i=5; AJvYcCVpeN6G1zqYmeZ9Q3XVHTmbOLAM5HqxjXthgKqTdi6HPLGRCEtZZsr0s3Lpxb33v0sfey5YqMib@com-see.com
+X-Received: by 2002:a05:690c:c83:b0:788:44d:2dca with SMTP id 00721157ae682-78fb4067597mr142450247b3.56.1766512212225;
+        Tue, 23 Dec 2025 09:50:12 -0800 (PST)
+ARC-Seal: i=4; a=rsa-sha256; t=1766512212; cv=pass;
+        d=google.com; s=arc-20240605;
+        b=NZF3vHniA6oqK5OcHEdxue7Vqk4XrT6mFZG/FpaG93aylLdkRIwJ7R4C6FcVI/EPxn
+         6yBSAtFo2/ep5NE2DJDrtlMQD6ww2v4YR4V7sEwDbSi6CcBeGO7Cnk+436OfhhdT9IDi
+         03LvKme3fXik4g0LEtPt11yMWs4wNi1Pu4Ctfk4dHofNJiffnIvJtEu/hq7QQil/mlE9
+         LJGBLFfts50Yg6rQHVZ/Pd9AaJDBBz2XQXoAno1y2YkhEzJb7kHE47vVUbF/9hJmnAwO
+         KTfL+wMPUIsT1RZDStaN5xeS3xuPO+Yzqa+mhnyXIWzRipaizga7BrYoLBJb078X0tZb
+         1sAQ==
+ARC-Message-Signature: i=4; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;
+        h=list-unsubscribe:list-subscribe:list-archive:list-help:list-post
+         :list-id:mailing-list:precedence:reply-to:mime-version:msip_labels
+         :content-language:accept-language:in-reply-to:references:message-id
+         :date:thread-index:thread-topic:subject:cc:to:from:dkim-signature;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        fh=tjBRYhb1inm3cCCNN+reVcfLED3QG2QM5Gw2oZ0Zce0=;
+        b=X1n2vR/WA24ad95EHymwpIhnrv5jya0o3nxxMAg7xw07du0aw5GGAKX0bCSowKV9mv
+         NkZq4TkVR0Zx4m7ZKoFUBpGaUJk/OnwPtFFsxQHvr2IxDlz6biAdpiamirmCbKwlTF4K
+         DeK0FdX2NmE2AzUyGbRFNktGrlPK9qeTRYkZC5xglMeUGXz4grhIJrjVNaNGFCaFMnvn
+         5hHk1jNaKRxReIxi/b60sTNtGUY2aTvi63gW5nX2vnNiYSvS4OQqKg905ixlJM6dt/gP
+         +2LBicTTuEYaXgbZFvg1Oj8kTU96SytU/7pmIVgA9+6aXf+2gA4eWFAsShmDJeA4CKez
+         uhMQ==;
+        dara=google.com
+ARC-Authentication-Results: i=4; mx.google.com;
+       dkim=pass header.i=@com-see.com header.s=google header.b=ZVnw6O7k;
+       arc=pass (i=3 spf=pass spfdomain=dsdlc.fr dkim=pass dkdomain=dsdlc.fr dmarc=pass fromdomain=dsdlc.fr);
+       spf=pass (google.com: domain of prod+bncbaabbu5mvpfamgqemmii2ei@com-see.com designates 209.85.220.69 as permitted sender) smtp.mailfrom=prod+bncBAABBU5MVPFAMGQEMMII2EI@com-see.com;
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=com-see.com;
+       dara=fail header.i=@com-see.com
+Return-Path: <prod+bncBAABBU5MVPFAMGQEMMII2EI@com-see.com>
+Received: from mail-sor-f69.google.com (mail-sor-f69.google.com. [209.85.220.69])
+        by mx.google.com with SMTPS id 00721157ae682-78fa72950aesor64357767b3.17.2025.12.23.09.50.11
+        for <florian@com-see.com>
+        (Google Transport Security);
+        Tue, 23 Dec 2025 09:50:11 -0800 (PST)
+Received-SPF: pass (google.com: domain of prod+bncbaabbu5mvpfamgqemmii2ei@com-see.com designates 209.85.220.69 as permitted sender) client-ip=209.85.220.69;
+ARC-Seal: i=3; a=rsa-sha256; t=1766512211; cv=pass;
+        d=google.com; s=arc-20240605;
+        b=WGycMRnbyDtj/kEPnHz/RLbMLfFcTZUP3IUUgHVs4/4bZmFK509zAGgcUhsf68HthZ
+         re5pKZn1X+NssRq6lGdhKd59lDSo154vPrEnWUUX84IfWmf7F+JQYrgBBJvHyFANBr0l
+         bMVGm7Y8GDFCfrla/3wDcmbkxKSlrcd2SFG8U9+A2KjcQMd6hYuLW3UIIgeW8CFdS/ot
+         lIFL0T/RxyAHwEVABSQfT9oCZ1Pux/RKp/LC2enva9ufmcMWAXyvHtsnC2Cq7f6Abil2
+         Yf7AwixBUEpSlYoq+AiZPfPFR/Dr9gLIq3cBlIs0yFXr1hYnaQRXfQ86OAYCKA1rifWK
+         nD1Q==
+ARC-Message-Signature: i=3; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;
+        h=list-unsubscribe:list-subscribe:list-archive:list-help:list-post
+         :list-id:mailing-list:precedence:reply-to:mime-version:msip_labels
+         :content-language:accept-language:in-reply-to:references:message-id
+         :date:thread-index:thread-topic:subject:cc:to:from:dkim-signature;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        fh=tjBRYhb1inm3cCCNN+reVcfLED3QG2QM5Gw2oZ0Zce0=;
+        b=Rwt3Sd3FvGDGUlHT86zJTnJrTUjcDbycGGK2NFXlZcCD+bu4/Y9Xkl+RK5B6voq1Rk
+         496sqx6hguNPkK1NVnjZwUl+MVbNshGfE6Do3ayMNL1whXBSDN6xdQueIhlaDn8dBh/T
+         P6bTm8z6ofiEIrVBWXjwPq2/Uqjv73uTdJoefXgYCNpjxWDMdbAxCa0tdN6ppR8olw2j
+         PGqDa+9/+FDrozjnIw+LLJv1u5tZa0bITMqXXMmCPA0scW2M9yR8/Uq9bJZBwYVO2M0o
+         O8SUvyi+flaqtgbYly6lQE9uyZ3r0LS5kQp/YLuuW+wmVP2MGNZKTV94Z9x15JY06xHq
+         geZg==;
+        darn=com-see.com
+ARC-Authentication-Results: i=3; mx.google.com;
+       dkim=pass header.i=@dsdlc.fr header.s=selector1 header.b=uhaZL5Lx;
+       arc=pass (i=1 spf=pass spfdomain=dsdlc.fr dkim=pass dkdomain=dsdlc.fr dmarc=pass fromdomain=dsdlc.fr);
+       spf=pass (google.com: domain of bastien@dsdlc.fr designates 2a01:111:f403:c201::1 as permitted sender) smtp.mailfrom=bastien@dsdlc.fr;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=dsdlc.fr
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=com-see.com; s=google; t=1766512211; x=1767117011; darn=com-see.com;
+        h=list-unsubscribe:list-subscribe:list-archive:list-help:list-post
+         :list-id:mailing-list:precedence:reply-to
+         :x-original-authentication-results:x-original-sender:mime-version
+         :msip_labels:content-language:accept-language:in-reply-to:references
+         :message-id:date:thread-index:thread-topic:subject:cc:to:from:from
+         :to:cc:subject:date:message-id:reply-to;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        b=ZVnw6O7kzwr/eeR1aIkgL4UX54SUD4Kme9tY/Ef+MMqW3ab4SZ8voYaBJE4WaQeGCN
+         x9SJ9xMX/f7GyVbkcWC5geWya1yDk7itTLHcEfNB+J9mWWgkZDoJDvh3kRl0DYRBiG8m
+         kPgeapZGk0RnPKaxEf7oKmuyvhw3lPbzyji0A=
+X-Forwarded-Encrypted: i=3; AJvYcCWiSlXoUc8ITj0hOt9OtzAMql44YgEx1vghbg7PigVReBj1Ia6ZiwGsJXg2/Bx7S4xifgvhcDcf@com-see.com
+X-Google-Smtp-Source: AGHT+IFIVht1tPADsT/OAWlB7rbB5tgPFGT/foWrBFxYye3sYRVzlj4M2TdBaBgHXvPrkyXUmhXkZw==
+X-Received: by 2002:a05:690e:206:b0:63d:bfad:6c7 with SMTP id 956f58d0204a3-6466a8aba70mr9168061d50.58.1766512211372;
+        Tue, 23 Dec 2025 09:50:11 -0800 (PST)
+X-BeenThere: prod@com-see.com; h="AWVwgWZUpYm8BE6LLtU+YKoFyc9TRO+AlJuYOAVxOxmIcNafZA=="
+Received: by 2002:a05:690e:2105:b0:646:78d8:d2c2 with SMTP id
+ 956f58d0204a3-64678d8d58als2439324d50.0.-pod-prod-03-us; Tue, 23 Dec 2025
+ 09:50:10 -0800 (PST)
+X-Received: by 2002:a53:b483:0:b0:645:550e:efb5 with SMTP id 956f58d0204a3-6466a8ac007mr10820549d50.52.1766512210524;
+        Tue, 23 Dec 2025 09:50:10 -0800 (PST)
+ARC-Seal: i=2; a=rsa-sha256; t=1766512210; cv=pass;
+        d=google.com; s=arc-20240605;
+        b=bSBceRCZJzfQVja25TVj6mHAe31gSmFXKR5FFw3gMKXlH95Ss5eLeBui20qk1EJV7P
+         D89UuOZ6s4e+pRUnx6Jl/Vz9JJTDvQGoq1jLLDZbQbFCegjf6KWjz+ZHt27cWvzhIi1e
+         c405kdFHYWkqHRJs2n5RoZ73efxmQ6pvgLti9nkj/o9pT2QaHjbajwagPLmPEiEB9elZ
+         Q9XfF18wR1LfOrPEVpjgLv/AUvNvm9xZQv8bgd+9ugF0HvhgFd7e0QiqyWVsPLRljNEK
+         hdZ8l8HbhNIiD3+iKJPtud555EcbkXvH2QttXT2JjZs/JvJSkVB61odl+JvR6RwK8tNA
+         Rq7w==
+ARC-Message-Signature: i=2; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;
+        h=mime-version:msip_labels:content-language:accept-language
+         :in-reply-to:references:message-id:date:thread-index:thread-topic
+         :subject:cc:to:from:dkim-signature;
+        bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+        fh=oYELGmmnwmT8mxPUg7ujRXbhi4Wyve6pugitxQzeIOY=;
+        b=C0hxWiMA3ufzL8qS/tWtAmM9TT30UQnYF4ssSwinMpw31W60wiZ4P1BGP7/opkRakk
+         xsOHqwNRryd2ekaSNhdL498DAorCrWgT64Vq9F9Ys6BWiVhFlMdoze6E7DRwNSlGTxb4
+         mWoqDGmDQp11F5dmXSp6Hc+W64nxQqXEEV9BOnp7kCkBHUElvc0aCZzbOrnGyxi6Cxj8
+         j7oIFQhiEL3Oqhi90qqeY4T1pB5tOdFjLpp2HQ/30X4NKfYV63ekGqg0NfSqDZvePjpE
+         DeyPEKbzk0U4i2ac4mShLqz+g04OaoRtH0ihOY3wAm/O93PVc7Dj1pN6cpe5u4S3XagV
+         i/7A==;
+        dara=google.com
+ARC-Authentication-Results: i=2; mx.google.com;
+       dkim=pass header.i=@dsdlc.fr header.s=selector1 header.b=uhaZL5Lx;
+       arc=pass (i=1 spf=pass spfdomain=dsdlc.fr dkim=pass dkdomain=dsdlc.fr dmarc=pass fromdomain=dsdlc.fr);
+       spf=pass (google.com: domain of bastien@dsdlc.fr designates 2a01:111:f403:c201::1 as permitted sender) smtp.mailfrom=bastien@dsdlc.fr;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=dsdlc.fr
+Received: from AM0PR83CU005.outbound.protection.outlook.com (mail-westeuropeazlp170100001.outbound.protection.outlook.com. [2a01:111:f403:c201::1])
+        by mx.google.com with ESMTPS id 00721157ae682-78fb4174ceesi226280767b3.0.2025.12.23.09.50.09
+        (version=TLS1_3 cipher=TLS_AES_256_GCM_SHA384 bits=256/256);
+        Tue, 23 Dec 2025 09:50:10 -0800 (PST)
+Received-SPF: pass (google.com: domain of bastien@dsdlc.fr designates 2a01:111:f403:c201::1 as permitted sender) client-ip=2a01:111:f403:c201::1;
+ARC-Seal: i=1; a=rsa-sha256; s=arcselector10001; d=microsoft.com; cv=none;
+ b=QmxSvHNNs9hlno42DHkXFmK0KPXf+zXTcp1cW7DZhrgPO4z/KrY1LPV6fTn/qKtlcofE5adzy8Z6rHBCiZYev7i13cIFEr5eSi7L20DYQ24eq30zGvXEAnq0gM3P+bBmR71Va63K2sI4f5M5T8TPT3BnLNFiQE87yMcDpe0WN9A44dhVdLmfOaCbxr568YMSC2wpDGsQ357YtWyyVZaP0cYSFfUcZcMHoMRUvWfnqdx7gCqcbgwCygjo5Uf30S/5z7Kiqcjo5DBXaNV5BFB+ncMifg+PuUJqi7tuPUNL7JBhd+lavLp3/EEH0gJutlVzmyJrFLAwbbMSca7BCj4aBA==
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=microsoft.com;
+ s=arcselector10001;
+ h=From:Date:Subject:Message-ID:Content-Type:MIME-Version:X-MS-Exchange-AntiSpam-MessageData-ChunkCount:X-MS-Exchange-AntiSpam-MessageData-0:X-MS-Exchange-AntiSpam-MessageData-1;
+ bh=M+RkjFM6m/P+fDQrE/Exw21jtY92u4t4IrVkSiFR3sM=;
+ b=MZZL1JpI+ODMrE9KkHZLpLTfyQrTSN56mI8RhUPq07je4qZerSuH8sqYxVSTWOhZG54o+wNc1cvU5HmgeqL8SpooQYN8iBi7h45uPLc0zUFQmQgXB7tITzYZPN4oVoIyc5s8tdsV9ZkTN6NcRNQgbESQtliZHPmbpLTZaPBMbO6FmhNpsnrRRST+wQXhI+COk7vHGd5hJw8HW3u7pNpgC+26wRE1no2RTNNSzX0yq41bGG3JsJyT8oh659W0vCfI/lXStFoNPgtknUYqzGr4NbVP10GkA2d5h1YLHixyOIQlziQVFoYJ0CmALq8/LVNk8bT3q42Vbimy7hzrLrkqzQ==
+ARC-Authentication-Results: i=1; mx.microsoft.com 1; spf=pass
+ smtp.mailfrom=dsdlc.fr; dmarc=pass action=none header.from=dsdlc.fr;
+ dkim=pass header.d=dsdlc.fr; arc=none
+Received: from PR3PR10MB3945.EURPRD10.PROD.OUTLOOK.COM (2603:10a6:102:28::19)
+ by GV1PR10MB5890.EURPRD10.PROD.OUTLOOK.COM (2603:10a6:150:56::10) with
+ Microsoft SMTP Server (version=TLS1_2,
+ cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384) id 15.20.9434.11; Tue, 23 Dec
+ 2025 17:50:06 +0000
+Received: from PR3PR10MB3945.EURPRD10.PROD.OUTLOOK.COM
+ ([fe80::65a5:cb23:fb74:8ecb]) by PR3PR10MB3945.EURPRD10.PROD.OUTLOOK.COM
+ ([fe80::65a5:cb23:fb74:8ecb%4]) with mapi id 15.20.9456.008; Tue, 23 Dec 2025
+ 17:50:05 +0000
+From: "'Bastien BELLAMY' via Production" <prod@com-see.com>
+To: Production <prod@com-see.com>
+CC: Lilou BALDO <lilou@com-see.com>
+Subject: =?iso-8859-1?Q?RE:_Mise_=E0_jour_SEO_et_design_page_d'accueil?=
+Thread-Topic: =?iso-8859-1?Q?Mise_=E0_jour_SEO_et_design_page_d'accueil?=
+Thread-Index: AQHcdBVazPSWhZZ5ekOUHa9G3FPcdrUvfwf/
+Date: Tue, 23 Dec 2025 17:50:05 +0000
+Message-ID: <PR3PR10MB39457EBBF87A3A47C9558A7BDAB5A@PR3PR10MB3945.EURPRD10.PROD.OUTLOOK.COM>
+References: <CALUHQD0L=2JYCL0=QFJ_GF6w_joTcKAZgCvZ=os4AUSp_TB6Tg@mail.gmail.com>
+In-Reply-To: <CALUHQD0L=2JYCL0=QFJ_GF6w_joTcKAZgCvZ=os4AUSp_TB6Tg@mail.gmail.com>
+Accept-Language: fr-FR, en-US
+Content-Language: fr-FR
+X-MS-Has-Attach: yes
+X-MS-TNEF-Correlator: 
+msip_labels: 
+x-ms-publictraffictype: Email
+x-ms-traffictypediagnostic: PR3PR10MB3945:EE_|GV1PR10MB5890:EE_
+x-ms-office365-filtering-correlation-id: 311ec17b-f6c8-432b-28ea-08de424bb4cc
+x-ms-exchange-senderadcheck: 1
+x-ms-exchange-antispam-relay: 0
+x-microsoft-antispam: BCL:0;ARA:13230040|376014|19092799006|69100299015|1800799024|10070799003|366016|13003099007|4053099003|38070700021|8096899003|49320200028;
+x-microsoft-antispam-message-info: =?iso-8859-1?Q?NjypCULnN8yj5SERrsTY3aBV2Eipx19G+Ky+dnVy2+39NbroMqQr6RH5hN?=
+ =?iso-8859-1?Q?IpONlE7n6IKdF2L73bHmFkL8BaywiwdgWHlVUKn0QbYDvQ71PplISytHbv?=
+ =?iso-8859-1?Q?YZEV3yXqR0f9YkKHzjCYSt/Ct3k7HQqwZ23stv1lOkZECp2IGtahkPZ1b8?=
+ =?iso-8859-1?Q?acm7Gb1Wi5xNi5kS632NXcBge0Y8PXHf6JoKjEAQLDjXyEckHyyBK5WMYd?=
+ =?iso-8859-1?Q?Qg73SK6cWY+/hrKA8hXpYn/AamHMNpeX97TufKViYcHCiGDGlyfLFZCjEm?=
+ =?iso-8859-1?Q?xHdT2ZN4gNHH1RX7+MUwd72MqC9S92gPhXaZeTH8o/6ZIhqyxXiiiIFXOe?=
+ =?iso-8859-1?Q?kIbMhaNdIs4Yc3L6Q7/FOuEifIM7aDN8Csx6WH782FOSMBpHO9hJlxEkjv?=
+ =?iso-8859-1?Q?mqY4JRPirwvLtcg5e2e3CiO9poOigu2TVtACV8NfqF7hy/e2RX1d+cu12b?=
+ =?iso-8859-1?Q?Htlul9S3TDe6raStblizxJ/lcoK7DnacMC8ToKOJK1XMlJ5Kip+sg1EPGI?=
+ =?iso-8859-1?Q?kRnVwjVsI1z3ODix5dCZGggXmx3RACO4mx8/T6iRMnRZyUGYF4eaKHGJJi?=
+ =?iso-8859-1?Q?yPOKAAuSqJ824GVudn2025Eck1HmYc+WMhidd+e98i9rK94aQB9IKofArd?=
+ =?iso-8859-1?Q?s8cbblNt3LlTrJoZqtmKlUjSXi3JviOQlAlfmKdd8reIQ/GG2YdUkan+fP?=
+ =?iso-8859-1?Q?ocVm/0GEtodAJEVB4fLdg6V0A2UMosiIMpnXyOcwYuzXkutSDV9sW5vBCd?=
+ =?iso-8859-1?Q?B8tLmx3invHYUARUGWGsylzhq9YtC4m2ZXN/T1lMxojo63O1mEemaAxbxN?=
+ =?iso-8859-1?Q?qC49trBTtPGcf7tK0atiksDdwYslTrr43d+9PlMWQ/Q/tN9Y9DXmPiY4vc?=
+ =?iso-8859-1?Q?kfglBi4X6oAhGb3GZ5EKn0RcjtwriwPD2gvrc6xHFGZMYtTJchczPZ7eOK?=
+ =?iso-8859-1?Q?1Fk9XctjWUupR10iWJnH9ROcjmWk4MC8yV2W7jVga6SRnwVEMMfX1tEGUi?=
+ =?iso-8859-1?Q?i+2RkGj2dKzF3ZJRgwfIeXwduyByLE/VvSdZtN9Atehin4u5gV4ye26egE?=
+ =?iso-8859-1?Q?LGHofp8eZrejYYogDL60FNuw233yZW1m4A8TF/zVl+tVxfsWurdQue6K+/?=
+ =?iso-8859-1?Q?bOPFPmv6A/GBk488ZlI7rpG+sB42B7Ntuhji5Pb+w7riaguEj5YRHpZAJG?=
+ =?iso-8859-1?Q?vMya91SXPA8GTZnIgW9sC4Q43mcazSpzPenCO7sf8e/UjtLpwTCazvXMKY?=
+ =?iso-8859-1?Q?aD+CJaf/XFPxEvo++oQaUwGto4yTbO2Q7zPV2ESmoEE51JIUIOpUmPffxy?=
+ =?iso-8859-1?Q?VsflQYLsUSQE7UxCmtXSbqc8NK4QEpHzrQGf5DsVoecoY/3AYrQdO+KdRh?=
+ =?iso-8859-1?Q?9O+Jn2HMGaYyHCxkMFl8JyziRnIUZWW3LPY086gDS68/z+VfcKUYb789ir?=
+ =?iso-8859-1?Q?OEsG3IXI9IGHrmsayp9iYHhlBJUK5Mf+Bh1sA/WqHh7T0QUXTlaV/90J4K?=
+ =?iso-8859-1?Q?NPFcWhP8cNNgMT70zkGKjSB9ULUe8tF50JuK65ChhwzUQ2j1AxzrXYoS4+?=
+ =?iso-8859-1?Q?IMEmubY=3D?=
+x-forefront-antispam-report: CIP:255.255.255.255;CTRY:;LANG:fr;SCL:1;SRV:;IPV:NLI;SFV:NSPM;H:PR3PR10MB3945.EURPRD10.PROD.OUTLOOK.COM;PTR:;CAT:NONE;SFS:(13230040)(376014)(19092799006)(69100299015)(1800799024)(10070799003)(366016)(13003099007)(4053099003)(38070700021)(8096899003)(49320200028);DIR:OUT;SFP:1102;
+x-ms-exchange-antispam-messagedata-chunkcount: 1
+x-ms-exchange-antispam-messagedata-0: =?iso-8859-1?Q?BjY039bSEG5bjyZdn9ZEXoRC8nVUj6i9/Wcah3/qst/JCsuFhin7zitxKN?=
+ =?iso-8859-1?Q?RwoWQBd30ZzX0/+rsmR3AKtJ66j9y6P8+znCvOK2SzX64DZD6mtG0cPy+a?=
+ =?iso-8859-1?Q?6iJ9rYAjFK48P75XWICi6zf6oa0xI26Fd4IHDMEYOikuksMDBz8zCLpV1y?=
+ =?iso-8859-1?Q?hFhOmljQJeQQF+FBWlqNUvtU8Nkz1AeSLFcQ/FPkuaY0UWG7HZBau36702?=
+ =?iso-8859-1?Q?OQ1zal2Mwzlp9nzQOY7+MOyqL3Ltth8mjQyACuesZssk22sP+vbCs0QfHj?=
+ =?iso-8859-1?Q?o30ItDcLaNe28cLSdI95iKKVnQWv/c9165de2BLJovAWrPXDXCBB3IA3Qn?=
+ =?iso-8859-1?Q?VrH6tDt04YjP1cxWuX88ht2exHKQITZFguRup33el1g3rTbSIxr33Iv3ec?=
+ =?iso-8859-1?Q?vpKDe3mdS2ht5O9Fy/xU2L9TEfKcW6qlA3aYCmgjiEfRiW7iuMR/ZcDQTK?=
+ =?iso-8859-1?Q?DurDHRzaETcJ9m8Scn34JH1IWRZZaBY7bD2gTxCkwgVoK+gHBeYwe+dfW+?=
+ =?iso-8859-1?Q?a5bRJ9B8ir62PRaI12A9NALLtv0T+l+jnPAYiiv/cs6dyhHQrpyZmLomjq?=
+ =?iso-8859-1?Q?/p329nGU+n8f/DYiTROsRyMa0J/Nf6PnvySriJjArDoxtvLC7O9dAsZPrv?=
+ =?iso-8859-1?Q?oI7uq9vpxcZ4O+gSyZRFjxvvQ2tYp/ZD8mY7vLIpniU9CIU9Um4gKvckNi?=
+ =?iso-8859-1?Q?D/Y286W1hDeKpEkRuKCwgNSX9WYpTBqUreETsd7gzIkqeYsMPk001ghpze?=
+ =?iso-8859-1?Q?dDwsyRF3U8aDWUdhPmZVpgI6DpkCemL4Mmvw7HhUYtmwlnk63Oj1kUPCXJ?=
+ =?iso-8859-1?Q?0NQ2XZJ5JgaIi1BRQq9tudroJQzj6Ep0UG3Elm3Ksa1VNv6lQchp6qT/uB?=
+ =?iso-8859-1?Q?GR8vZ84AFvg1hWfH1QlM6jyG9TscLAxICZmMRp7QeqLH8xE70NIKtFA43U?=
+ =?iso-8859-1?Q?2j1R/Nh/XUOyRZ93OAYsV3egzL93qT0/EoNLCL2dUz9ppL+QHy00UuR3zM?=
+ =?iso-8859-1?Q?idpcWY1d7rzTv0F30z34tcm4quqm9oHK/zQ9jR3TBI+skFgXrjSDwgF9+J?=
+ =?iso-8859-1?Q?oDeqVO4ZORQqioQ64VID5t98Ye1HqwqX4YdJqz785p6TyWLtdDsx0eeENv?=
+ =?iso-8859-1?Q?7E1jh/XhU40mo6KzLG64zs5V91XKIerSgWfA8RYBhH4mGY3OPHBNmo7wJf?=
+ =?iso-8859-1?Q?Is9ONykYAxEHuOxbYpDKwxoWAGD/9o0EuH6E/kwaT9zCqG3wRfcK7C0tm8?=
+ =?iso-8859-1?Q?x4WfvWKVHxthtfD4/Wxq8QhqpV8Y4+huxPf32A0rIOXn1qCBu1MVCLjzGk?=
+ =?iso-8859-1?Q?wSQuyTJ3r3JlGNhnf58wUHWrqVc7XBrQCVcgaVzZ35KyBR4FffY4YRlunH?=
+ =?iso-8859-1?Q?sOTxhztv+XsvikpSGuV+4rqvba9FRTbNxWhZSbfR/QVvN9wP7YrqcU0tN+?=
+ =?iso-8859-1?Q?QLZiA4+hx3VUtlvYjhKGjv40R46MTYR7vl1rE8ByqaZvQcoKQFRtSafBy0?=
+ =?iso-8859-1?Q?+JiPFvA5y3jgsaseGBJbY6Q259+L3EuqWfOFg3gOORDUnhDS8eBc77Gm6j?=
+ =?iso-8859-1?Q?D8UFCSmIsHy114NggqTDhEE/NsKn+0ZPhLQLiw7hCpvuxEfPKf6A2jHGy2?=
+ =?iso-8859-1?Q?8KB1y4DlR1v+O7dFtDkwo1nJjEGZsH5QdDL3Bzamy60M1f8NvbHiYbs1Wd?=
+ =?iso-8859-1?Q?2OANQk7AZkHGZRPr+SrUUW7jEL9hJGFxrmbglRsTumrq5DFmsxBcetnhpC?=
+ =?iso-8859-1?Q?PtoB9kGXiKKsXq/wHnHmXWhvXvyGIVIECaJIeWosxKk/FswfRfFZ3zQoaU?=
+ =?iso-8859-1?Q?Y3YBVKBdoOncQ5bF0h9ZT0pUj2lA4pyI/P2v9aR42ut/DqUNixAE?=
+Content-Type: multipart/related;
+	boundary="_004_PR3PR10MB39457EBBF87A3A47C9558A7BDAB5APR3PR10MB3945EURP_";
+	type="multipart/alternative"
+MIME-Version: 1.0
+X-OriginatorOrg: dsdlc.fr
+X-MS-Exchange-CrossTenant-AuthAs: Internal
+X-MS-Exchange-CrossTenant-AuthSource: PR3PR10MB3945.EURPRD10.PROD.OUTLOOK.COM
+X-MS-Exchange-CrossTenant-Network-Message-Id: 311ec17b-f6c8-432b-28ea-08de424bb4cc
+X-MS-Exchange-CrossTenant-originalarrivaltime: 23 Dec 2025 17:50:05.6138
+ (UTC)
+X-MS-Exchange-CrossTenant-fromentityheader: Hosted
+X-MS-Exchange-CrossTenant-id: 76cc7c0f-62c2-4cf8-835f-ada89ff072ba
+X-MS-Exchange-CrossTenant-mailboxtype: HOSTED
+X-MS-Exchange-CrossTenant-userprincipalname: 8dk8PiVwnpAMr2cFh1Wf489EtQzYMq5ZeXU+cGKmp8R2rhSeB5cfVkdTe9lGKxDHglh7MqCCgleM8kQY7aSw3Q==
+X-MS-Exchange-Transport-CrossTenantHeadersStamped: GV1PR10MB5890
+X-Original-Sender: bastien@dsdlc.fr
+X-Original-Authentication-Results: mx.google.com;       dkim=pass
+ header.i=@dsdlc.fr header.s=selector1 header.b=uhaZL5Lx;       arc=pass (i=1
+ spf=pass spfdomain=dsdlc.fr dkim=pass dkdomain=dsdlc.fr dmarc=pass
+ fromdomain=dsdlc.fr);       spf=pass (google.com: domain of bastien@dsdlc.fr
+ designates 2a01:111:f403:c201::1 as permitted sender) smtp.mailfrom=bastien@dsdlc.fr;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=dsdlc.fr
+X-Original-From: Bastien BELLAMY <bastien@dsdlc.fr>
+Reply-To: Bastien BELLAMY <bastien@dsdlc.fr>
+Precedence: list
+Mailing-list: list prod@com-see.com; contact prod+owners@com-see.com
+List-ID: <prod.com-see.com>
+X-Google-Group-Id: 673926954396
+List-Post: <https://groups.google.com/a/com-see.com/group/prod/post>, <mailto:prod@com-see.com>
+List-Help: <https://support.google.com/a/com-see.com/bin/topic.py?topic=25838>,
+ <mailto:prod+help@com-see.com>
+List-Archive: <https://groups.google.com/a/com-see.com/group/prod/>
+List-Subscribe: <https://groups.google.com/a/com-see.com/group/prod/subscribe>,
+ <mailto:prod+subscribe@com-see.com>
+List-Unsubscribe: <mailto:googlegroups-manage+673926954396+unsubscribe@googlegroups.com>,
+ <https://groups.google.com/a/com-see.com/group/prod/subscribe>
+
