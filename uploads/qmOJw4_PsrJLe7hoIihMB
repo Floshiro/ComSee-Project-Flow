@@ -1,0 +1,47 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=com-see.com; s=google; t=1767020644; x=1767625444; darn=com-see.com;
+        h=to:subject:message-id:date:mime-version:reply-to:from:from:to:cc
+         :subject:date:message-id:reply-to;
+        bh=P41GIYOlYJQj/mjNkUuiwlxFU55Wa/mgiuY6SOiJQ6o=;
+        b=Sez/Zy6jTdSqHkb88eACw/BQU1CA77M5XPwf6thZI98B4YdYd20uYsSXsWK2kOJ54J
+         +CdLNXfGjdjPx/STkGhf5tKOSeYrXNKrXirpe4GVnypI2ryNrjBaPEY7qKfcYicB8fsq
+         1YUrQLrlBBjM5guRdOogRr7FJirNZHvHOJVAQ=
+X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=1e100.net; s=20230601; t=1767020644; x=1767625444;
+        h=to:subject:message-id:date:mime-version:reply-to:from:x-gm-gg
+         :x-gm-message-state:from:to:cc:subject:date:message-id:reply-to;
+        bh=P41GIYOlYJQj/mjNkUuiwlxFU55Wa/mgiuY6SOiJQ6o=;
+        b=i0uai7wHw3eWG6KzsaMBFLDQm9K5/xy4vJfM4r37j74E80dOfmLc+dvR/xkwuWbkvp
+         0NrzGpc241wlaG6eDUJQoHhURfbyMXufnQnXsqrbjZBlj176M9G0qlb4aehhlEBG637x
+         bRcewpWDuStGxw+PpJxHTzXyC8dNbZ16QAUf6FqnKjGOT8ibek+T5tuO4aGrnQRlDMiS
+         UnZEFtfoll4r5sQhca78bH7gtM1i623/aMWOTMiXVhGBwRwN4VP8BXf7zGRlFFCkRiD/
+         gkCuqnY0VQnugE2DCHhhTu3D6TSBb9iMjxF1HA/QaUpbCgfXysiOGJqIXCZr9i/1UJJR
+         OatQ==
+X-Gm-Message-State: AOJu0YyF3tYv/aANMQH6Trc3Gd6Ec8pY5XLQpa7NbZ26VlVVWsSuUnlA
+	JdFC+rudeU2QBqlRKsS+a5yr//TOmIGxSd3vFs+yF09gU617UC0J1c9zXunRA3O1LJukYmdTU/T
+	76/MqJy4Zmo2/sAz41E+xLjS1q1CQrTRPptbccJ01uFPUSdjXSbC13TJ3HQ==
+X-Gm-Gg: AY/fxX7H9oNNXKnURdCLKokDnB0Q0/vSHRttHhD/+Rz1phpVJAdpCyaM0tuMqNCf5LD
+	2XBBFdnZlwsgg8K8w2GbKvdJEaUXX3z23FKsRam2GBfl6EzJrWpxtuUvEKu//k0zPjbYSmSOsyH
+	qiTKBKfli/jqD05qDMEauMgcqwaz2IjRddxWKHObepKXEiRzIH6or1pVfuAVX+USftov9fYwgaB
+	Rwk+xqNw2m46YrStkvzu8+ZTuGqmp+Ey0xHlcKH9YDQewcYkUYhQqXiUh/pfj5PFJfl6FET3UC5
+	h/T5
+X-Google-Smtp-Source: AGHT+IG0T318ttdTth60Hn8hhBuI1U/kocZ2CaU6DH4xuMPmirrxxI6gAj1knJS9aZds1fyKQ6hLOCSD79xheGCeWVc=
+X-Received: by 2002:a05:6122:1909:b0:559:7acd:1d3a with SMTP id
+ 71dfb90a1353d-5615bcdcc0cmr8310333e0c.2.1767020643622; Mon, 29 Dec 2025
+ 07:04:03 -0800 (PST)
+Received: from 1044286428019 named unknown by gmailapi.google.com with
+ HTTPREST; Mon, 29 Dec 2025 07:04:03 -0800
+Received: from 1044286428019 named unknown by gmailapi.google.com with
+ HTTPREST; Mon, 29 Dec 2025 07:04:03 -0800
+From: =?UTF-8?Q?Est_R=C3=A9novation_Nancy?= <florian@com-see.com>
+Reply-To: contact@com-see.com
+X-Mailer: WPMailSMTP/Mailer/gmail 4.7.1
+MIME-Version: 1.0
+Date: Mon, 29 Dec 2025 07:04:03 -0800
+X-Gm-Features: AQt7F2rhUP1NEgfqgS9Qfdk0hFzXE5MrRQyql_-4G8nWkTsZeQ6NhHSZa4CoT1s
+Message-ID: <CANMB49CC293EpSDe0RPDT=3KZ1er=xrmy+8tLP1U-v+XAo479Q@mail.gmail.com>
+Subject: =?UTF-8?Q?Wordfence_activity_for_29_d=C3=A9cembre_2025_on_est=2Dreno?=
+	=?UTF-8?Q?vation=2Dnancy=2Efr?=
+To: adrien@com-see.com
+Content-Type: multipart/alternative; boundary="000000000000c631e70647188d8f"
+
