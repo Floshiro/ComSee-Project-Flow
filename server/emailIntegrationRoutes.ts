@@ -345,5 +345,17 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
     }
   });
 
+  router.get('/imap/folders/:configId', async (req, res) => {
+    try {
+      const configId = parseInt(req.params.configId);
+      const { ImapEmailService } = await import('./services/imapEmailService');
+      const result = await ImapEmailService.listFolders(configId);
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error listing IMAP folders:', error);
+      res.status(500).json({ success: false, message: error.message, folders: [] });
+    }
+  });
+
   return router;
 }

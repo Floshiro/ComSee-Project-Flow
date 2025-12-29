@@ -463,4 +463,81 @@ export class ImapEmailService {
       imap.connect();
     });
   }
+
+  static async listFolders(configId: number): Promise<{ success: boolean; folders?: string[]; message: string }> {
+    const [config] = await db
+      .select()
+      .from(emailIntegrationConfigs)
+      .where(eq(emailIntegrationConfigs.id, configId));
+
+    if (!config) {
+      return { success: false, message: 'Configuration non trouvee', folders: [] };
+    }
+
+    if (!config.imapHost || !config.imapUser || !config.imapPassword) {
+      return { success: false, message: 'Configuration IMAP incomplete', folders: [] };
+    }
+
+    let password = config.imapPassword;
+    try {
+      const parts = password.split(':');
+      if (parts.length === 4 && parts[0].length > 20) {
+        password = decryptPassword(password);
+      }
+    } catch (e) {
+      console.warn(`[IMAP] Could not decrypt password for folder list, using raw value`);
+    }
+
+    return new Promise((resolve) => {
+      const imap = new Imap({
+        user: config.imapUser!,
+        password: password,
+        host: config.imapHost!,
+        port: config.imapPort || 993,
+        tls: config.imapUseTls ?? true,
+        tlsOptions: { rejectUnauthorized: false },
+        connTimeout: 10000,
+        authTimeout: 10000,
+      });
+
+      const timeout = setTimeout(() => {
+        imap.end();
+        resolve({ success: false, message: 'Connection timeout (10s)', folders: [] });
+      }, 15000);
+
+      imap.once('ready', () => {
+        imap.getBoxes((err: any, boxes: any) => {
+          clearTimeout(timeout);
+          if (err) {
+            imap.end();
+            resolve({ success: false, message: `Erreur: ${err.message}`, folders: [] });
+            return;
+          }
+
+          const folders: string[] = [];
+          const extractFolders = (boxList: any, prefix = '') => {
+            for (const name of Object.keys(boxList)) {
+              const fullName = prefix ? `${prefix}/${name}` : name;
+              folders.push(fullName);
+              if (boxList[name].children) {
+                extractFolders(boxList[name].children, fullName);
+              }
+            }
+          };
+          extractFolders(boxes);
+
+          imap.end();
+          resolve({ success: true, message: `${folders.length} dossiers trouves`, folders });
+        });
+      });
+
+      imap.once('error', (err: any) => {
+        clearTimeout(timeout);
+        console.error('[IMAP] List folders error:', err);
+        resolve({ success: false, message: `Erreur: ${err.message}`, folders: [] });
+      });
+
+      imap.connect();
+    });
+  }
 }
