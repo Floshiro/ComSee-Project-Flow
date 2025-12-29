@@ -113,9 +113,7 @@ export class ImapEmailService {
             searchCriteria.push(['FROM', config.imapFilterFrom]);
           }
           
-          if (config.imapFilterTo) {
-            searchCriteria.push(['TO', config.imapFilterTo]);
-          }
+          // Note: TO filter moved to post-fetch check for distribution list compatibility
           
           if (config.imapStartDate) {
             searchCriteria.push(['SINCE', config.imapStartDate]);
@@ -154,6 +152,19 @@ export class ImapEmailService {
                   msg.once('end', async () => {
                     try {
                       const parsed = await simpleParser(buffer);
+                      
+                      // Post-fetch TO filter for distribution list compatibility
+                      if (config.imapFilterTo) {
+                        const filterTo = config.imapFilterTo.toLowerCase();
+                        const toAddresses = this.extractAllRecipients(parsed);
+                        
+                        if (!toAddresses.some(addr => addr.toLowerCase().includes(filterTo))) {
+                          console.log(`[IMAP] Skipping email (TO filter): "${parsed.subject}" - recipients: ${toAddresses.join(', ')}`);
+                          resolveEmail();
+                          return;
+                        }
+                      }
+                      
                       const result = await this.createTaskFromEmail(parsed, config);
                       results.push(result);
                     } catch (parseErr: any) {
@@ -300,6 +311,69 @@ export class ImapEmailService {
       .replace(/\[.*?\]\s*/g, '')
       .trim()
       .slice(0, 200) || 'Email sans objet';
+  }
+
+  private static extractAllRecipients(email: ParsedMail): string[] {
+    const recipients: string[] = [];
+    
+    // Check To header
+    if (email.to) {
+      const toArray = Array.isArray(email.to) ? email.to : [email.to];
+      for (const addr of toArray) {
+        if (addr.value) {
+          for (const v of addr.value) {
+            if (v.address) recipients.push(v.address);
+          }
+        }
+      }
+    }
+    
+    // Check Cc header
+    if (email.cc) {
+      const ccArray = Array.isArray(email.cc) ? email.cc : [email.cc];
+      for (const addr of ccArray) {
+        if (addr.value) {
+          for (const v of addr.value) {
+            if (v.address) recipients.push(v.address);
+          }
+        }
+      }
+    }
+    
+    // Check Delivered-To header (used by Gmail for forwarded/list emails)
+    const headers = email.headers;
+    if (headers) {
+      const deliveredTo = headers.get('delivered-to');
+      if (deliveredTo) {
+        if (typeof deliveredTo === 'string') {
+          recipients.push(deliveredTo);
+        } else if (Array.isArray(deliveredTo)) {
+          recipients.push(...deliveredTo.map(d => String(d)));
+        }
+      }
+      
+      // Check X-Original-To header
+      const xOriginalTo = headers.get('x-original-to');
+      if (xOriginalTo) {
+        if (typeof xOriginalTo === 'string') {
+          recipients.push(xOriginalTo);
+        } else if (Array.isArray(xOriginalTo)) {
+          recipients.push(...xOriginalTo.map(d => String(d)));
+        }
+      }
+      
+      // Check Envelope-To header
+      const envelopeTo = headers.get('envelope-to');
+      if (envelopeTo) {
+        if (typeof envelopeTo === 'string') {
+          recipients.push(envelopeTo);
+        } else if (Array.isArray(envelopeTo)) {
+          recipients.push(...envelopeTo.map(d => String(d)));
+        }
+      }
+    }
+    
+    return recipients;
   }
 
   private static formatDescription(
