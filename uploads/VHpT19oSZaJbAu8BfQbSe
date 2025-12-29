@@ -1,0 +1,1292 @@
+<!doctype html>
+<html ⚡4email data-css-strict lang=fr>
+<head>
+<title>Consultez vos résultats Ads de la semaine</title>
+<meta charset=utf-8>
+<meta name=format-detection content=telephone=no>
+<script async src=https://cdn.ampproject.org/v0.js></script>
+<script async custom-element=amp-form src=https://cdn.ampproject.org/v0/amp-form-0.1.js></script>
+<script async custom-template=amp-mustache src=https://cdn.ampproject.org/v0/amp-mustache-0.2.js></script>
+<style amp4email-boilerplate>body{visibility:hidden}</style>
+<style amp-custom>
+.mob_show{display:none;}
+.main_container{width:720px;}
+.mob_opt_pad{padding:20px 32px 21px 35px;}
+.saco_wid{width: 720px;}
+.main_contain{width:668px;}
+.pad_mob_spacer{padding-top:22px;}
+.mob_only{display:none;}
+.main_container1{width:667px;}
+.key_metrice{width:666px;}
+.align_left {text-align:left;}
+.main_search{width:578;}
+.key_metrices{width:236px;}
+.click_font_size{font-size:32px;}
+.cpc_font_size{font-size:32px;}
+.ctr_font_size{font-size:32px;}
+.imp_font_size{font-size:32px;}
+.campclick_font_size{font-size:32px;}
+.campcpc_font_size{font-size:32px;}
+.campcost_font_size{font-size:32px;}
+.campctr_font_size{font-size:32px;}
+.campimp_font_size{font-size:32px;}
+.opti_head{
+font-size:20px;
+}
+.pad_mob_space{padding-top:22px;}
+.footer-legal,.recom_sec{text-align:center;}
+.green_rec_mob{padding:28px 24px 27px 24px;}
+.green_rec_mob1{padding:31px 24px 26px 24px;}
+.saco_mob{padding:31px 55px 37px 55px;}
+.recom_top_line{line-height: 24px;}
+.rec1{padding-top:8px;}
+.recc1{padding-top:7px;}
+.rec2{padding-top:9px;}
+.rec3{padding-top:15px;}
+.rec4{padding-top:16px;}
+.mob_fix_opt_wid{width:184px;padding-top: 17px;}
+.opti_pad1{padding-bottom: 60px; padding-top: 8px;}
+.opti_pad2{padding-bottom: 60px;}
+.opt1{padding-right:24px;border-right:1px solid #BDC1C6;}
+.opt2{padding-left:48px;}
+.opt3{padding-left:48px; padding-top:11px;}
+.opt4{padding-left:48px; padding-top:10px;}
+.opt5{padding-left:48px; padding-top:11px;}
+.opt6{padding-top:16px;padding-left:48px}
+.opti_dis{padding-left:48px; padding-top:20px;}
+.footer_outer_pad{padding:0px 44px 30px 44px;}
+.footer_main_pad{padding-top:28px;}
+.saco_head{font-size:32px;line-height: 40px; padding-top:15px; padding-bottom:11px;}
+.date_align{
+text-align:center;
+}
+.saco_center{
+text-align:center;
+}
+.dark_img{display:none;}
+.green_color{color:#137333;}
+.orange_color{color:#E37400;}
+.black_color{color:#202124;}
+@media only screen and (max-width:951px) {
+.desktop_only {
+display: none;
+}
+.date_headline_padd{
+padding-top:20px;
+}
+.click_font_size_mob{font-size:28px;}
+.cpc_font_size_mob{font-size:28px;}
+.ctr_font_size_mob{font-size:28px;}
+.imp_font_size_mob{font-size:28px;}
+.campclick_font_size_mob{font-size:28px;}
+.campcpc_font_size_mob{font-size:28px;}
+.campcost_font_size_mob{font-size:28px;}
+.campctr_font_size_mob{font-size:28px;}
+.campimp_font_size_mob{font-size:28px;}
+.opt_head{font-size:16px;line-height:24px;padding-left:4px;}
+.pad_mob_spacer,.mob_banner{
+padding-left:24px;
+padding-right:24px;
+padding-top:30px;
+}
+.green_rec_mob{
+padding: 28px 28px;
+}
+.green_recom_com{
+padding-top:12px;
+}
+.footer-legal,.recom_sec{
+text-align:left;
+}
+.recom_banner_section{
+line-height:29px;
+}
+.awx_pad_mob{
+padding:30px 24px;
+}
+.date_top{
+line-height:40px;
+}
+.opti-head{
+padding-top:0px;
+padding-bottom:30px;
+text-align:center;
+}
+.mob_only{display:block;}
+.mob_fix_opt{
+display:block;
+width:100%;
+padding:unset;
+border:unset;
+}
+.date_align{
+text-align:left;
+}
+.unset_opt{
+padding:unset;
+border:unset;
+}
+.opti_pad{
+padding-bottom:15px;
+}
+.awx_head_mob{
+padding:8px 0px;
+}
+.opti_dis{
+padding-left:0px;
+padding-top:24px;
+}
+.opt_cta{
+padding-top:20px;
+}
+.mob_opt_pad{
+padding-top:29px;
+padding-left:24px;
+padding-right:24px;
+padding-bottom:26px;
+}
+.rec_head_new{line-height:29px;}
+.foot_mob_logo{
+text-align:left;
+}
+.desk_show{display:none;}
+.mob_show{display:table;}
+.mob_fix{width:100%;}
+.saco_mob{padding:30px 24px 26px 24px;}
+.align_left {text-align:left;}
+.saco_head{font-size: 28px;line-height: 34px;padding-top: 8px;padding-bottom: 11px;}
+.footer_outer_pad {padding:0px 0px 0px 0px;}
+.footer_main_pad {padding:32px 0px 0px 0px;}
+.light_mode_img_only {
+display: block;
+}
+.mb_break{word-break:break-word;white-space:nowrap;}
+.closing_cta_width{
+width:193px;
+}
+}
+@media only screen and (max-width:951px) and (orientation:portrait){
+.br_tag_mob_pro{display:table;}
+}
+/* Media query for centering the proof*/
+@media screen and (min-width: 812px) and (max-width: 812px),
+screen and (min-width: 736px) and (max-width: 736px),
+screen and (min-width: 667px) and (max-width: 667px),
+screen and (min-width: 568px) and (max-width: 568px),
+screen and (min-width: 414px) and (max-width: 414px),
+screen and (min-width: 375px) and (max-width: 375px),
+screen and (min-width: 320px) and (max-width: 320px) {
+.body {
+min-width: 100vw;
+}
+}
+</style>
+</head>
+<body style="margin:0px; padding:0px; min-width:100%;">
+<table align=center role=presentation class="mob_fix mob_w main_container" bgcolor=#ffffff cellpadding=0 cellspacing=0 style=background-color:#ffffff; dir="">
+<tr>
+<td style="padding-left:20px;padding-right:20px;padding-top:18px;padding-bottom:20px;font-size: 16px;font-family: Google sans, Roboto, Open Sans, arial,sans-serif; line-height: 20px; color:#5f6368;text-align:left; display:none;">
+Examinez vos résultats et découvrez votre action clé de la semaine.
+</td>
+</tr>
+<div style="font-size: 0px; line-height: 0px;height: 0px;width: 0px;max-width: 0px;max-height:0px;display:none;overflow:hidden;">​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​   ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​</div>
+<tr><td> <table class=desk_show role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tbody>
+<tr>
+<td class=border-header style="border-bottom:1px solid #CCCFD2;">
+<table role=presentation cellpadding=0 cellspacing=0 border=0 align=left class="">
+<tbody>
+<tr>
+<td style="padding:25px 0px 19px 1px; padding-right:0px;padding-left:56px;">
+<amp-img src=https://www.gstatic.com/gumdrop/files/adwords-knak-google-ads-transparent-w298px-h63px-2x.png height=25 width=120>
+</td>
+</tr>
+</tbody>
+</table>
+<table role=presentation width=auto cellpadding=0 cellspacing=0 border=0 align=right class="">
+<tbody>
+<tr>
+<td height=10 style="line-height: 0;padding-right:5px; height:10px;" class=""> </td>
+</tr>
+<tr>
+<td align=right style=padding-top:19px;padding-bottom:20px;>
+<table role=presentation dir=ltr class="" cellpadding=0 cellspacing=0 border=0 width=100% style=direction:ltr;>
+<tbody>
+<tr>
+<td role=text class="" dir=ltr style="font-size:14px; line-height:22px; font-weight:400; color:#202124; text-align:left; font-family:&#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; padding:1px 20px 1px 0px; direction:ltr;padding-right:14px;padding-left:0px;">
+Votre numéro client :
+<strong dir=ltr class="" style=font-weight:400;direction:ltr;>
+<a style="color:#202124; text-decoration: none;" target=_blank><span style="color:#202124; white-space:nowrap; text-decoration:none;color:#202124;"><span class="" role=text aria-label="3 6 0 0 4 9 7 8 4 1" style="">360-049-7841</span></span></a>
+</strong>
+</td>
+<td align=right style="padding:0px 39px 0px 0px; padding-right:54px;padding-left:0px;">
+<a href=https://c.gle/ANnMTcYBFhekMoOj3GikF8xUI_qtKukSIwtGWX7yVGDWDCPKNmHP0WKGhPysmPE_vRuKMeRA-sGYapfMxFccUo9AsP8QaL0Jl38-gFkK9bcjITB6ECl_ZLmQVIhVcah71SrBAGndB3BbW_GI1aVWTKvdGA target=_blank style="text-decoration: none;">
+<amp-img src=https://www.gstatic.com/gumdrop/files/adwords-customer-logo-icon-transparent-w40px-h40px-2x.png height=20 width=20 alt="Se connecter">
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if !mso]><!-->
+<table class=mob_show role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tbody>
+<tr>
+<td>
+<table role=presentation cellpadding=0 cellspacing=0 border=0 align=center class="">
+<tbody>
+<tr>
+<td style="padding-top:20px; padding-left:0px;">
+<amp-img class="" src=https://www.gstatic.com/gumdrop/files/adwords-knak-google-ads-transparent-w298px-h63px-2x.png height=25 width=120 alt="">
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td class=border-header style="border-bottom: 1px solid #CCCFD2;padding-top:16px;">
+<table role=presentation width=auto cellpadding=0 cellspacing=0 border=0 align=center class="">
+<tbody>
+<tr>
+<td dir=ltr align=right class=pad_cust_top style=padding-top:1px;padding-bottom:20px;direction:ltr;>
+<table role=presentation class="" cellpadding=0 cellspacing=0 border=0 width=100%>
+<tbody>
+<tr>
+<td role=text dir=ltr class="" style="font-size:14px; line-height:22px; font-weight:400; color:#202124; text-align:left; font-family:&#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; padding-left:10px; direction:ltr;">
+Votre numéro client :
+<strong dir=ltr class=forApple_header style=font-weight:400;direction:ltr;>
+<a class=forApple_header aria-hidden=true style=" color:#202124; text-decoration: none;" target=_blank><span style="color:#202124; white-space:nowrap; text-decoration:none; color:#202124;"><span class="" role=text aria-label="3 6 0 0 4 9 7 8 4 1" style="">360-049-7841</span></span></a>
+</strong>
+</td>
+<td align=right style="padding-right:10px; padding-top:1px; padding-left:14px;">
+<a href=https://c.gle/ANnMTcYBFhekMoOj3GikF8xUI_qtKukSIwtGWX7yVGDWDCPKNmHP0WKGhPysmPE_vRuKMeRA-sGYapfMxFccUo9AsP8QaL0Jl38-gFkK9bcjITB6ECl_ZLmQVIhVcah71SrBAGndB3BbW_GI1aVWTKvdGA target=_blank style="text-decoration: none;">
+<amp-img src=https://www.gstatic.com/gumdrop/files/adwords-customer-logo-icon-transparent-w40px-h40px-2x.png height=20 width=20 alt="Se connecter"></a>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+<!--<![endif]-->
+</td></tr>
+<tr><td>
+<table class=mob_fix role=presentation align=center width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td style=padding-top:9px;padding-left:24px;padding-right:24px; class=date_headline_padd>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class="date_top date_align" dir=ltr style="font-size:14px;line-height: 30px; font-weight:bold; color:#202124; text-transform: uppercase; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;letter-spacing: 1.4px; direction:ltr; ">DÉCEMBRE 20 - DÉCEMBRE 26</td>
+</tr>
+<tr>
+<td class=date_align dir=ltr style="font-size:22px;line-height: 34px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif; direction:ltr; ">Synthèse des performances hebdomadaires pour <span style=word-break:break-word;text-decoration:none;color:#202124;>Volfart</span></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<table class=desk_show role=presentation align=center width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td dir=ltr style=padding-top:10px;padding-left:9px;direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=667 align=center style=width:667px;>
+<tr>
+<td width=161 valign=top style="width:161px;border-right:1px solid #BDC1C6;vertical-align:top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:2px;padding-right:2px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Clics</td>
+</tr>
+<tr>
+<td dir=ltr class=click_font_size style="line-height: 40px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">23</td>
+</tr>
+<tr>
+<td dir=ltr class=green_color style="font-size:12px;padding-top:2px;line-height: 22px; font-weight:bold;color:#137333;font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;direction:ltr;"><span dir=ltr class=green_color style=direction:ltr;color:#137333;>+10%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></td>
+</tr>
+</table>
+</td>
+<td width=161 valign=top style="width:161px;border-right:1px solid #BDC1C6;vertical-align:top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:2px;padding-right:2px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Coût par clic</td>
+</tr>
+<tr>
+<td dir=ltr class=cpc_font_size style="line-height: 40px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">€2.12</td>
+</tr>
+<tr>
+<td dir=ltr class=green_color style="font-size:12px;line-height: 22px;padding-top:2px;font-weight:bold;color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; "><span dir=ltr class=green_color style=direction:ltr;color:#137333;>-3%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></td>
+</tr>
+</table>
+</td>
+<td width=181 valign=top style="width:181px;border-right:1px solid #BDC1C6;vertical-align:top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:2px;padding-right:2px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Taux de clics</td>
+</tr>
+<tr>
+<td dir=ltr class=ctr_font_size style="line-height: 40px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">4.42%</td>
+</tr>
+<tr>
+<td dir=ltr class=green_color style="font-size:12px;padding-top:2px;line-height: 22px; font-weight:bold;color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; "><span dir=ltr class=green_color style=direction:ltr;color:#137333;>+34%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></td>
+</tr>
+</table>
+</td>
+<td width=161 valign=top style=width:161px;vertical-align:top;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:2px;padding-right:2px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Impressions</td>
+</tr>
+<tr>
+<td dir=ltr class=imp_font_size style="line-height: 40px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">520</td>
+</tr>
+<tr>
+<td dir=ltr class=orange_color style="font-size:12px;line-height: 22px;padding-top:2px;font-weight:bold;color:#E37400; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; "><span dir=ltr class=orange_color style=direction:ltr;color:#E37400;>-3%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--[if !mso]><!-->
+<table class=mob_show role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td style=padding-left:24px;padding-right:24px;padding-top:26px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center>
+<tr>
+<td width=130 style="border-bottom: 1px solid #D8D8D8;width:130px;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr><td dir=ltr class=click_font_size_mob style="padding-bottom:14px; vertical-align: top;line-height:36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">23</td></tr>
+</table>
+</td>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="border-bottom: 1px solid #D8D8D8;padding-bottom:14px;padding-left:5px;font-size:14px;line-height:24px; font-weight:bold; vertical-align: top; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">Clics<br><span class=green_color style=color:#137333;><span dir=ltr class=green_color style=direction:ltr;color:#137333;>+10%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></span></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style=padding-left:24px;padding-right:24px;padding-top:26px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td width=130 style="border-bottom: 1px solid #D8D8D8;width:130px;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=cpc_font_size_mob style="padding-bottom:14px; vertical-align: top;line-height:36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">€2.12</td>
+</tr>
+</table>
+</td>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="border-bottom: 1px solid #D8D8D8;padding-bottom:14px;padding-left:5px;font-size:14px;line-height:24px; font-weight:bold; vertical-align: top; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">Coût par clic<br><span class=green_color style=color:#137333;><span dir=ltr class=green_color style=direction:ltr;color:#137333;>3%-</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></span></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style=padding-left:24px;padding-right:24px;padding-top:26px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center>
+<tr>
+<td width=130 style="border-bottom: 1px solid #D8D8D8;width:130px;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=ctr_font_size_mob style="vertical-align: top;line-height:36px; font-weight:bold; padding-bottom:14px; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">4.42%</td>
+</tr>
+</table>
+</td>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="border-bottom: 1px solid #D8D8D8;padding-bottom:14px;padding-left:5px;font-size:14px;line-height:24px; font-weight:bold; vertical-align: top; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">Taux de clics<br><span class=green_color style=color:#137333;><span dir=ltr class=green_color style=direction:ltr;color:#137333;>+34%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></span></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style=padding-left:24px;padding-right:24px;padding-top:26px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td width=130 style=width:130px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=imp_font_size_mob style="padding-bottom:14px; vertical-align: top;line-height:36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">520</td>
+</tr>
+</table>
+</td>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="padding-bottom:14px;font-size:14px;line-height:24px; font-weight:bold; vertical-align: top;padding-left:5px; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">Impressions<br><span class=orange_color style=color:#E37400;><span dir=ltr class=orange_color style=direction:ltr;color:#E37400;>-3%</span> en <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">une semaine</span></span></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--<![endif]-->
+<table class="mob_fix main_container1" role=presentation align=center cellpadding=0 cellspacing=0 border=0>
+<tr>
+<td class=pad_mob_spacer>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class=green_rec_mob1 style=background:#E6F4EA;border-radius:16px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class="recom_sec green_headline recom_top_line" style="font-size:14px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;letter-spacing: 1.4px; direction:ltr; ">ACTION CLÉ DE LA SEMAINE</td>
+</tr>
+<tr>
+<td dir=ltr class="recom_sec green_recom_com recc1" style="font-size:18px;line-height:27px; font-weight:bold; color:#202124;font-family:Google Sans, Roboto, Open Sans, arial, sans-serif; direction:ltr; ">Touchez plus de clients grâce à la requête large</td>
+</tr>
+<tr>
+<td dir=ltr class="recom_sec para_dark_clr green_recom_com rec2" style="font-size:14px;line-height:22px; font-weight:400; color:#3C4043; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif; direction:ltr; ">Maximisez votre couverture et vos performances en passant aux mots clés en requête large. Si vous ajoutez la requête large dans les campagnes où vous utilisez les enchères automatiques, l&#39;IA de Google vous aidera à attirer plus de clients qui réaliseront des conversions.</td>
+</tr>
+<tr>
+<td>
+<table class=desk_show role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td><form id=form_1 method=post action-xhr=https://voltr.corp.google.com/v1/processAction class="user-valid amp-form-submit-success" on=submit-success:form_2_success.show,form_2_submitting.hide;submit-error:form_2_fail.show,form_2_submitting.hide>
+<div id=type_1><table role=presentation align=center width=608 cellpadding=0 cellspacing=0 border=0 style=width:608px;>
+<tr>
+<td>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td dir=ltr style="text-align: center;padding-top: 16px;padding-bottom: 17px;direction:ltr;">
+<button dir=ltr name=request type=submit class="user-valid valid" style="font-family:&#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;font-size: 16px;font-weight: 500;background-color:#1A73E8;padding:12px 25px;border-radius:4px;border:0px;color:#ffffff;line-height: 24px;cursor: pointer;direction:ltr;" value=CjoSOEFjZzh1WTJJTDBGNzFvR1J2MEFOT1NDWk1YMEtGT3Z2Z01WYU5WTkZOZmVqdXNIQTYzd1ptMUk9EAEaNEFaWTNsT20wR2JmcGovVm5STjR4akRES1B1OUZkdi85N25mYmJLWmg0NWFuejNwUHFnPT0iGwoZODM3MjE1ODk4LTIzMisxNTcwOTIzMzczNyj96e2fwDNCFAoSdm9sdHItY2FtcGFpZ24tYWdqYPn2w8oG on=tap:type_1.hide,type_2.hide,form_2_submitting.show;>
+Activer en un clic
+</button>
+</td>
+</tr>
+<tr><td dir=ltr style="padding-right: 50px;padding-left: 50px;color:#3C4043;text-align: center;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 10px;font-weight: 400;line-height: 15px;direction:ltr;">
+Cliquez sur le bouton ci-dessus pour appliquer cette recommandation. Pour annuler cette modification, connectez-vous à votre <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcZo8O6CLNUatN2wav006OiOGOQtXpmKLmzCqkumLZN3PejSZjvnB7epNASs071iymLPh__GldJBRgRuG_gWol8goXGQveENrz-0PacA9wCqeHbhc1OtY_B2-m83axAzRdUVee9e7K3rN4kvs4DyKe9A4TEtDPaZ-e7ckZEKPF4pv_HlzhP4rrdF9AIwQZFJ3LCd3-bWpbQOc-A style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>compte</a></span>. Vous n&#39;êtes pas prêt ? <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcYi_CUhJWE6KOamzJnVLnI3cSguPf3bNukfj-wweJjdnaZJ-RUEtB_8KsZiKnlsV6beKgHnvHCI0i5OfPyVOWdGhOsHTdscoaOOk6c56X61k2oxUn_d3V1UrHVcGgGYPmwelZ93AnLo4NmjEGKO_VBzpBGZrF6qUgJAPH5XRGMg2HF2OF5bSmRzV30Big2h5Go-PqLk3URgd8IdOfvCwx3yvX4bgyYI4cYdWoosoVMotZY3jUSMM304nM-l3rnS8UWE8WAHJsjH-kYLL0CDZeJjccH1VHEICsBaT3y- style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>Cliquez ici</a></span> pour en savoir plus et appliquer la recommandation quand vous l&#39;aurez décidé.
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table></div>
+<div submitting="">
+<table role=presentation align=center width=608 cellpadding=0 cellspacing=0 border=0 style=width:608px;>
+<tr>
+<td>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td dir=ltr style="padding-top: 23px;direction:ltr;">
+<table role=presentation align=center width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;max-width:290px;margin:auto;>
+<tr>
+<td width=40 style="padding-bottom: 2px;width:40px;text-align:right;"><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-icon-processing-animation-transparent-w80px-h80px-2x.gif width=40 height=40></td>
+<td width=9 style="width: 9px;"></td>
+<td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 16px;font-weight: 400;text-align:left;line-height: 23px;direction:ltr;">
+Veuillez patienter pendant que nous appliquons cette modification à votre compte.
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr><td dir=ltr style="color:#3C4043;text-align: center;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 10px;font-weight: 400;line-height: 15px;padding-top: 17px;direction:ltr;">
+Pour annuler cette modification, connectez-vous au <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcaAx3ucS6qC4qI2r4Wx5YTqR7XZhJEKbzMQtugkyEYUvwhp1rW5vmxvLmXQbRS24YIvdxWzsbbaoC99ZlvW1IPUQ5nQ8C6rXzyGqewB_-XUnMhjr-d7Q4Hk_PRJ5zzqkSoQ62FWCjwKNhadvSsfdveJSJb0WZfyZUvAPJxwl1CceVYmpXagGHJuB6P988B4hb-wSggSQY7sy-9wPps4OADnAzyq2jlKisPZJRQ style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>tableau de bord de votre compte</a></span>.
+</td></tr>
+</table></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;display:block;">
+<amp-img src=https://c.gle/ANnMTcYFI2bB4jWsbFSmErDrkGQnS4NvyNa67ydaZCltxKGYwCA02HyPL2-FssWwU74pxrGqQfU5r2LT9ksyDqxCGf57QXk1cvU2XyU1bovkO8qAGUuPJ4B1-EtpTGODbUqpeNnLiwcwqFTIZBxffJXvQhlQMOzzU9FjV5z_KCglZN8lD2BA75tLvLlWDv7jrw width=3 height=1></amp-img>
+</td></tr>
+</table>
+</div>
+<div submit-success><template type=amp-mustache>
+<table role=presentation align=center width=608 cellpadding=0 cellspacing=0 border=0 style=width:608px;>
+<tr>
+<td>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td dir=ltr style="padding-top: 23px; padding-left: 38px;direction:ltr;">
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;max-width:375px;margin:auto;>
+<tr>
+<td width=40 style="padding-bottom: 5px;width:40px;text-align:right;"><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-icon-confirm-animation-transparent-w80px-h80px-2x.gif width=40 height=40></td>
+<td width=7 style="width: 7px;"></td>
+<td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 16px;font-weight: 400;line-height: 23px;text-align:left;direction:ltr;">
+Parfait ! Cette modification sera automatiquement appliquée à votre compte.
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td><table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr><td dir=ltr style="color:#3C4043;text-align: center;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 10px;font-weight: 400;line-height: 15px;padding-top: 14px; padding-right: 5px;direction:ltr;">
+Pour annuler cette modification, connectez-vous au <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTca4wcUu7z-VMjlioTZf75BuZK5XOTg_1Ioz7xfgc88jXbJScEEOH3WGBoEDiNxlpLjRJMKDdTgOEF6QDx4dH0KMh1WhA4Wk8X6pzGH9NkuU_QDLBgiHdBPCG0gNK5R-nPj75UaGd7qbEfhqfjGHHNOjkyz_JqrvxUJNb4H5iyP3w54wdsvAYAwUFJZ6GFa589Xxv89jN523Ho2ACbgwdgw-B_wEVrPsIB7KNVY style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>tableau de bord de votre compte</a></span>.
+</td></tr>
+</table></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;display:block;">
+<amp-img src=https://c.gle/ANnMTcY14B_DM9kZ4qx107UqiRQrIae237_zqOUGEKHC-U90RHtoJeXEZLumulfEw4hVslNLQ4T3tt_IVOyhi-s4w9X7QNhkxu-C6-v7GOkj8r7bEWqJkQX3yrOl5LycqqhRLLNyNs9fwaVqVrA5b6kngznxyx2detzhBfHGYVzXd6F9ydwHHb6HmLkEdioPE8cSX2s width=3 height=1></amp-img>
+</td></tr>
+</table>
+</template></div>
+<div submit-error>
+<table role=presentation align=center width=608 cellpadding=0 cellspacing=0 border=0 style=width:608px;>
+<tr>
+<td>
+<table role=presentation align=center width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td dir=ltr style="padding-top: 15px;padding-right:35px;direction:ltr;">
+<table role=presentation align=center width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;max-width:410px;margin:auto;>
+<tr>
+<td style="padding-bottom: 5px;text-align:right;"><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-icon-error-transparent-w80px-h80px-2x.png width=40 height=40></td>
+<td width=11 style="width: 11px;"></td>
+<td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 16px;font-weight: 400;line-height: 23px;text-align:left;width: 400px;text-align:left;direction:ltr;"> Désolé, nous n&#39;avons pas pu appliquer automatiquement cette modification. <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcY7JRVHunDL6lmUGmLvQWTAG-dPERW9v3ev7qXFvTuOUS-9huPEYQ_Aw_M6G2XMMIebuR7GNehLLdQl5aunYC5AQVKDdGxcbT2dUxAektzwyfU4LddI-Fb8tEmnoYx-ggoGmiOJi889nB2uubfiIXATUe03OHO74VRAO0Da19wpOGwjQKdSld6Ste0c-o389JHQQCj9aVGio0EsYJd_m5lc-FbPeYu4CPM1swOWZx0gGt82Ts8Dl2qjg12NuJlrQeJPVhLI7IJY1ont_gwJDCxYfKnJgW_XHopmdC2YqzqI2CM style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>Veuillez l&#39;activer dans votre compte.</a></span>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;display:block;">
+<amp-img src=https://c.gle/ANnMTcZ3uVRnYYCrUxqpRlpEw8ojQh2bW-gLWg4k9nixZgqQBWj0iFS73ZdIj1dlLOJOmrFmBx97pR6hvWMVXl_N1o0_L_lO0yK6Sy5sXG2up1MAbJjOdmY0agEJ4BF3U4msO0b5FizQUGlkmGN6X7zE3N45YxQtHxOsQvbKANVJ_zzQ6trqptbuXUSoAc8Vu7wI50Y width=3 height=1></amp-img>
+</td></tr>
+</table>
+</div>
+</form>
+</td>
+</tr>
+</table>
+<table class=mob_show role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td><form id=form_3 method=post action-xhr=https://voltr.corp.google.com/v1/processAction class="user-valid amp-form-submit-success" on=submit-success:form_4_success.show,form_4_submitting.hide;submit-error:form_4_fail.show,form_4_submitting.hide>
+<div id=type_3>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td dir=ltr align=left style="padding-top:16px;padding-bottom:21px; text-align:left;direction:ltr;">
+<button dir=ltr name=request type=submit class="user-valid valid" style="font-family:&#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;font-size: 16px;font-weight: 500;background-color:#1A73E8;padding:12px 25px;border-radius:7px;border:0px;color:#ffffff;line-height: 24px;cursor: pointer;direction:ltr;" value=CjoSOEFjZzh1WTJJTDBGNzFvR1J2MEFOT1NDWk1YMEtGT3Z2Z01WYU5WTkZOZmVqdXNIQTYzd1ptMUk9EAEaNEFaWTNsT20wR2JmcGovVm5STjR4akRES1B1OUZkdi85N25mYmJLWmg0NWFuejNwUHFnPT0iGwoZODM3MjE1ODk4LTIzMisxNTcwOTIzMzczNyj96e2fwDNCFAoSdm9sdHItY2FtcGFpZ24tYWdqYPn2w8oG on=tap:type_3.hide,type_4.hide,form_4_submitting.show;>
+Activer en un clic
+</button>
+</td>
+</tr>
+<tr><td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 10px;font-weight: 400;line-height: 15px;direction:ltr;">
+Cliquez sur le bouton ci-dessus pour appliquer cette recommandation. Pour annuler cette modification, connectez-vous à votre <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcZo8O6CLNUatN2wav006OiOGOQtXpmKLmzCqkumLZN3PejSZjvnB7epNASs071iymLPh__GldJBRgRuG_gWol8goXGQveENrz-0PacA9wCqeHbhc1OtY_B2-m83axAzRdUVee9e7K3rN4kvs4DyKe9A4TEtDPaZ-e7ckZEKPF4pv_HlzhP4rrdF9AIwQZFJ3LCd3-bWpbQOc-A style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>compte</a></span>. Vous n&#39;êtes pas prêt ? <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcYi_CUhJWE6KOamzJnVLnI3cSguPf3bNukfj-wweJjdnaZJ-RUEtB_8KsZiKnlsV6beKgHnvHCI0i5OfPyVOWdGhOsHTdscoaOOk6c56X61k2oxUn_d3V1UrHVcGgGYPmwelZ93AnLo4NmjEGKO_VBzpBGZrF6qUgJAPH5XRGMg2HF2OF5bSmRzV30Big2h5Go-PqLk3URgd8IdOfvCwx3yvX4bgyYI4cYdWoosoVMotZY3jUSMM304nM-l3rnS8UWE8WAHJsjH-kYLL0CDZeJjccH1VHEICsBaT3y- style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>Cliquez ici</a></span> pour en savoir plus et appliquer la recommandation quand vous l&#39;aurez décidé.
+</td>
+</tr>
+</table>
+</div>
+<div submitting="">
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td class="" style=padding-top:10px;padding-left:0px;padding-right:0px;vertical-align:top;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center>
+<tr>
+<td dir=ltr style=direction:ltr;>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td width=40 style="width:40px;padding-bottom: 3px;text-align:right;"><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-icon-processing-animation-transparent-w80px-h80px-2x.gif width=40 height=40></td>
+<td width=9 style="width: 9px;"></td>
+<td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 16px;font-weight: 400;line-height: 23px;text-align:left;direction:ltr;">
+Veuillez patienter pendant que nous appliquons cette modification à votre compte.
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr><td dir=ltr style="padding-top: 10px;color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 10px;font-weight: 400;line-height: 15px;direction:ltr;">
+Pour annuler cette modification, connectez-vous au <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcaAx3ucS6qC4qI2r4Wx5YTqR7XZhJEKbzMQtugkyEYUvwhp1rW5vmxvLmXQbRS24YIvdxWzsbbaoC99ZlvW1IPUQ5nQ8C6rXzyGqewB_-XUnMhjr-d7Q4Hk_PRJ5zzqkSoQ62FWCjwKNhadvSsfdveJSJb0WZfyZUvAPJxwl1CceVYmpXagGHJuB6P988B4hb-wSggSQY7sy-9wPps4OADnAzyq2jlKisPZJRQ style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>tableau de bord de votre compte</a></span>.
+</td>
+</tr>
+</table></td></tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;display:block;">
+<amp-img src=https://c.gle/ANnMTcZXEKzZxqdhoQFMfMNplVVxWJNplBEcez4RYt9CFBBEd75xpbdfqGilylDgDViix2JQXKA_tZn9twRIO-2PhtLrZHHA8sAlEJRh3HWUhIGcNzj76Gqoqd2H_ngM-00oWwwcljqQeoQb0yTSfS6j_f4nBdEgKKRTCLPemqLkZQnE1WPDHy0sKIqd42V3 width=3 height=1></amp-img>
+</td></tr>
+</table>
+</div>
+<div submit-success><template type=amp-mustache>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td class="" style=padding-top:10px;padding-left:0px;padding-right:0px;vertical-align:top;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td dir=ltr style=direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center>
+<tr>
+<td width=40 style="padding-bottom: 7px;width:40px;text-align:right;"><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-icon-confirm-animation-transparent-w80px-h80px-2x.gif width=40 height=40></td>
+<td width=9 style="width: 9px;"></td>
+<td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 16px;font-weight: 400;line-height: 23px;text-align:left;direction:ltr;">
+Parfait ! Cette modification sera automatiquement appliquée à votre compte.
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr><td dir=ltr style="padding-top: 10px;color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 10px;font-weight: 400;line-height: 15px;direction:ltr;">
+Pour annuler cette modification, connectez-vous au <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTca4wcUu7z-VMjlioTZf75BuZK5XOTg_1Ioz7xfgc88jXbJScEEOH3WGBoEDiNxlpLjRJMKDdTgOEF6QDx4dH0KMh1WhA4Wk8X6pzGH9NkuU_QDLBgiHdBPCG0gNK5R-nPj75UaGd7qbEfhqfjGHHNOjkyz_JqrvxUJNb4H5iyP3w54wdsvAYAwUFJZ6GFa589Xxv89jN523Ho2ACbgwdgw-B_wEVrPsIB7KNVY style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>tableau de bord de votre compte</a></span>.
+</td>
+</tr>
+</table></td></tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;display:block;">
+<amp-img src=https://c.gle/ANnMTcb3e2ffhRW5zTkrFRX5zO6nX3u5YBHdpmsSRhAES0vkZagG4deyHUn_mkwYaBDX5JVJ9g7DdLso_t0aHZjSujCPxhgk2JqsGd6IqXvPIXO63JDM9Yfyaa-VKx9G5AEaZDIWuJmvlNayaHCYR9U8URtIYqYMk8EPzizaJYKKrSwoep7yWPuC9B_SqBx3mg width=3 height=1></amp-img>
+</td></tr>
+</table>
+</template></div>
+<div submit-error>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td class="" style=padding-top:10px;padding-left:0px;padding-right:0px;vertical-align:top;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td dir=ltr style=direction:ltr;>
+<table role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;>
+<tr>
+<td width=40 style=width:40px;text-align:right;><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-icon-error-transparent-w80px-h80px-2x.png width=40 height=40></td>
+<td width=9 style="width: 9px;"></td>
+<td dir=ltr style="color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;font-size: 16px;font-weight: 400;line-height: 23px;text-align:left;direction:ltr;"> Désolé, nous n&#39;avons pas pu appliquer automatiquement cette modification. <span style="color:#1A73E8;text-decoration-line: underline;"><a href=https://c.gle/ANnMTcY7JRVHunDL6lmUGmLvQWTAG-dPERW9v3ev7qXFvTuOUS-9huPEYQ_Aw_M6G2XMMIebuR7GNehLLdQl5aunYC5AQVKDdGxcbT2dUxAektzwyfU4LddI-Fb8tEmnoYx-ggoGmiOJi889nB2uubfiIXATUe03OHO74VRAO0Da19wpOGwjQKdSld6Ste0c-o389JHQQCj9aVGio0EsYJd_m5lc-FbPeYu4CPM1swOWZx0gGt82Ts8Dl2qjg12NuJlrQeJPVhLI7IJY1ont_gwJDCxYfKnJgW_XHopmdC2YqzqI2CM style="word-break:break-word;color:#1A73E8;text-decoration-line: underline;" target=_blank>Veuillez l&#39;activer dans votre compte.</a></span>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table></td></tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;display:block;">
+<amp-img src=https://c.gle/ANnMTcZe6V-lJkaYNvFIrrrxycOPXR0BaKP0g20s24UF_v4FWdj-NaztLb-yUEm6Dvb_sU4z2v0xDbQDsEJFsTpZq9Y1FZRUgBanEDjV2fFgE3QxH-6d_NwASFc4Y2oNDzrD7HtZJrzKEHjv62JGFnwLwJ09l7zDUvQ2MUhdMQbapJOKcw8RJkPq24Jd3dVRBw width=3 height=1></amp-img>
+</td></tr>
+</table>
+</div>
+</form>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<table class="mob_fix main_contain" role=presentation align=center cellpadding=0 cellspacing=0 border=0>
+<tr>
+<td class=pad_mob_spacer>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:22px;padding-left:24px;padding-right:24px;line-height: 34px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; padding-bottom:22px; ">Synthèse de votre campagne la plus performante <span style=word-break:break-word;text-decoration:none;color:#202124;>&quot;Campagne&quot;</span></td>
+</tr>
+<tr>
+<td style="border:1px solid #BDC1C6;border-radius:16px;overflow:hidden;">
+<table class="desk_show key_metrice" role=presentation align=center cellpadding=0 cellspacing=0 border=0>
+<tr>
+<td dir=ltr class=dark_strip_background style="background:#E8F0FE;border-top-right-radius:16px;border-top-left-radius:16px;padding-top:5px;padding-bottom:5px;border-bottom: 1px solid #BDC1C6;direction:ltr;">
+<table role=presentation cellspacing=0 cellpadding=0 width=auto align=center style=width:auto;>
+<td width=34 valign=bottom><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-wpr-key-metrics-icon-transparent-w58px-h58px-2x.png height=32 width=34 alt="" style=padding-right:5px;vertical-align:bottom;padding-bottom:3px;></td>
+<td dir=ltr class="" style="font-size:22px;line-height: 34px; font-weight:bold; color:#1A73E8; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Métriques clés</td>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-top:32px;padding-left:32px;padding-right:32px;padding-bottom:18px;direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class=click_cs width=186 valign=top style="width:186px;border-right:1px solid #BDC1C6;vertical-align:top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:10px;padding-right:10px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Clics</td>
+</tr>
+<tr>
+<td dir=ltr class=campclick_font_size style="line-height: 40px; padding-top:3px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">23</td>
+</tr>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;line-height: 24px; font-weight:bold; color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;direction:ltr; ">+10%</td>
+</tr>
+</table>
+</td>
+<td class=cpc_cs valign=top style="border-right:1px solid #BDC1C6;vertical-align:top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:10px;padding-right:10px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Coût par clic</td>
+</tr>
+<tr>
+<td dir=ltr class=campcpc_font_size style="line-height: 40px; padding-top:3px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">€2.12</td>
+</tr>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;line-height: 24px; font-weight:bold; color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;direction:ltr;text-align:center; ">-3%</td>
+</tr>
+</table>
+</td>
+<td width=180 valign=top style=width:180px;vertical-align:top;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:10px;padding-right:10px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Coût</td>
+</tr>
+<tr>
+<td dir=ltr class=campcost_font_size style="line-height: 40px; padding-top:3px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">€48.8</td>
+</tr>
+<tr>
+<td dir=ltr style="font-size:16px;line-height: 24px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;direction:ltr;">+23%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-top:18px;padding-bottom:22px;padding-left:38px;padding-right:32px;direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class=ctr_cs width=50% valign=top style="width:50%;border-right:1px solid #BDC1C6;vertical-align:top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:10px;padding-right:10px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Taux de clics</td>
+</tr>
+<tr>
+<td dir=ltr class=campctr_font_size style="line-height: 40px; padding-top:4px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">4.42%</td>
+</tr>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;line-height: 24px; font-weight:bold; color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;direction:ltr;">+0,34%</td>
+</tr>
+</table>
+</td>
+<td width=50% valign=top style=width:50%;vertical-align:top;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;padding-left:10px;padding-right:10px;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Impressions</td>
+</tr>
+<tr>
+<td dir=ltr class=campimp_font_size style="line-height: 40px; padding-top:4px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">520</td>
+</tr>
+<tr>
+<td dir=ltr class=orange_color style="font-size:16px;line-height: 24px; font-weight:bold; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif; color:#E37400; text-align:center;direction:ltr; ">-3%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--[if !mso]><!-->
+<table class=mob_show role=presentation width=100% cellpadding=0 cellspacing=0 border=0 style=width:100%;background:#E8F0FE;>
+<tr>
+<td dir=ltr class="" style="border-top-right-radius:16px;border-top-left-radius:16px;padding-top:5px;padding-bottom:5px;border-bottom: 1px solid #BDC1C6;direction:ltr;">
+<table role=presentation cellspacing=0 cellpadding=0 width=auto align=center style=width:auto;>
+<td width=29 valign=bottom style=vertical-align:bottom;><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-wpr-key-metrics-icon-transparent-w58px-h58px-2x.png height=29 width=29 alt=""></td>
+<td dir=ltr class="" style="font-size:16px;line-height: 24px; font-weight:bold; color:#1A73E8; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Métriques clés</td>
+</table>
+</td>
+</tr>
+<tr>
+<td style="padding:26px 10px 15px 10px;background:#ffffff;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class=click_cs_mob width=50% style="width:50%;border-right: 1px solid #D8D8D8;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Clics</td>
+</tr>
+<tr>
+<td dir=ltr class=campclick_font_size_mob style="line-height: 36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">23</td>
+</tr>
+<tr>
+<td class=green_color style="font-size:16px;line-height: 24px; font-weight:bold; color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;">+10%</td>
+</tr>
+</table>
+</td>
+<td width=50% style=width:50%;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Coût par clic</td>
+</tr>
+<tr>
+<td dir=ltr class=campcpc_font_size_mob style="font-size:28px;line-height: 36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">€2.12</td>
+</tr>
+<tr>
+<td class=green_color style="font-size:16px;line-height: 24px; font-weight:bold; color:#137333; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;">-3%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style="padding:15px 10px;background:#ffffff;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class=cost_cs width=50% style="width:50%;border-right: 1px solid #D8D8D8;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Coût</td>
+</tr>
+<tr>
+<td dir=ltr class=campcost_font_size_mob style="line-height: 36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">€48.8</td>
+</tr>
+<tr>
+<td style="font-size:16px;line-height: 24px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;">+23%</td>
+</tr>
+</table>
+</td>
+<td width=50% style=width:50%;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Taux de clics</td>
+</tr>
+<tr>
+<td dir=ltr class=campctr_font_size_mob style="line-height:36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">4.42%</td>
+</tr>
+<tr>
+<td class=green_color style="font-size:16px;line-height: 24px; font-weight:bold; color:green_color; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; ">+0,34%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style="padding:15px 10px 26px 10px;background:#ffffff;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=100% style=width:100%;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Impressions</td>
+</tr>
+<tr>
+<td dir=ltr class=campimp_font_size_mob style="line-height: 36px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">520</td>
+</tr>
+<tr>
+<td class=orange_color style="font-size:16px;line-height: 24px; font-weight:bold; color:#E37400; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; ">-3%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--<![endif]-->
+<table class="mob_fix key_metrice" role=presentation align=center cellpadding=0 cellspacing=0 border=0>
+<tr>
+<td dir=ltr class=dark_strip_background style=background:#E8F0FE;padding-left:24px;padding-right:24px;padding-top:7px;padding-bottom:7px;direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=auto align=center style=width:auto;>
+<td width=20 valign=middle style=width:20px;vertical-align:middle;><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-wpr-optimization-score-icon-transparent-w34px-h34px-2x.png height=17 width=20 alt="" style=padding-top:3px;></td>
+<td dir=ltr class="opti_head opt_head" style="font-weight:bold; color:#1A73E8; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center;direction:ltr;padding-left:8px;">Score d&#39;optimisation</td>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr class=mob_opt_pad style=direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class="mob_fix_opt mob_fix_opt_wid" valign=top style="vertical-align: top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td class="unset_opt opt1">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=opti-head style="text-align:left;font-size: 48px; line-height: 58px;font-weight:bold; color:#202124; font-family:Google Sans Display, Google sans, Roboto, Open Sans, arial, sans-serif; direction:ltr; ">70.2%</td>
+</tr>
+<tr>
+<td dir=ltr class="opti_pad desk_show opti_pad1" style="font-size: 14px; line-height: 22px; font-weight:400; color:#3C4043; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">Votre score d&#39;optimisation a diminué de 8% au cours de la semaine écoulée.</td><td dir=ltr class="opti_pad mob_show opti_pad2" style="font-size: 14px; line-height: 22px; font-weight:400; color:#3C4043; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr;">Votre score d&#39;optimisation a diminué de 8% au cours de la semaine écoulée. Améliorez les performances de votre campagne en augmentant votre score.</td></tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+<td class=mob_fix_opt valign=top style="vertical-align: top;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class="unset_opt desk_show opt2" style="font-size: 14px; line-height: 22px; font-weight:400; color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">Améliorez les performances de votre campagne en augmentant votre score.</td>
+</tr>
+<tr>
+<td dir=ltr class="opti_pad unset_opt opt3" style="font-size: 14px; line-height: 22px; font-weight:bold; color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; "><span style="">Diffusez vos annonces plus souvent</span> <span dir=ltr class=green_headline style=color:#137333;white-space:nowrap;direction:ltr;>+13.8%¹</span></td>
+</tr>
+<tr>
+<td dir=ltr class="opti_pad unset_opt opt4" style="font-size: 14px; line-height: 22px; font-weight:bold; color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; "><span style="">Ajoutez des mots clés pour pouvoir diffuser vos annonces</span> <span dir=ltr class=green_headline style=color:#137333;white-space:nowrap;direction:ltr;>+3.6%¹</span></td>
+</tr>
+<tr>
+<td dir=ltr class="unset_opt opt5" style="font-size: 14px; line-height: 22px; font-weight:bold; color:#3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr;"><span style="">Gérez plus facilement votre compte en supprimant les mots clés redondants</span> <span dir=ltr class=green_headline style=color:#137333;white-space:nowrap;direction:ltr;>+0.8%¹</span></td>
+</tr>
+<tr>
+<td class="recom_sec unset_opt opt_cta opt6" style=text-align:left;> <div>
+<a href=https://c.gle/ANnMTcY0LAiouno39-X3kWPV5FtEWIXjtCZOdFrm7vj4xe6kbAde3iN2d64P8znE3MpQGdno-7-32kfgchQ_0GVIjoyLzZXFju_W0Fiu5yit9QrR8mhi9u-loGaWfkrpC0JZzLA9gW13xSNBn-HGszUe2Kfylz6eLexIKkwQA_dfU3x_Dh6gyJSCjxu9MVmASUy0XT1l class=cta_class2 target=_blank style="border:2px solid #1A73E8;background-size:100% 100%;padding:11px 22px 11px 22px;border-radius:7px;color:#1A73E8;display:inline-block;font-family: &#39;Google Sans&#39;, Roboto, Arial, Helvetica, sans-serif;font-size:16px;font-weight:500;line-height:24px;text-align:center;text-decoration:none;width:auto;background-repeat: no-repeat; direction:ltr; ">Améliorer votre score</a> </div>
+</td>
+</tr>
+<tr>
+<td dir=ltr class=opti_dis style="font-size: 12px; line-height: 18px; font-weight:400; color:3C4043;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">¹ Cette métrique a été générée au cours des dernières 48 heures.</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<table class="desk_show key_metrice" role=presentation align=center cellpadding=0 cellspacing=0 border=0>
+<tr>
+<td dir=ltr class=dark_strip_background style=background:#E8F0FE;padding-top:7px;padding-bottom:7px;padding-left:24px;padding-right:24px;direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=auto align=center style=width:auto;>
+<!--[if !mso]><!--><td width=24 valign=bottom style=vertical-align:top;><!--<![endif]--><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-wpr-top-performing-keywords-icon-transparent-w48px-h48px-2x.png height=24 width=24 alt=""></td>
+<td dir=ltr class="" style="font-size:20px;line-height: 30px; font-weight:bold; color:#1A73E8; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; padding-left:7px; direction:ltr; ">Mots clés les plus performants</td>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-top:32px;padding-left:32px;padding-right:32px;padding-bottom:33px;direction:ltr>
+<table class=main_search role=presentation cellspacing=0 cellpadding=0 align=center>
+<tr>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=385 style=width:385px;></td>
+<td dir=ltr width=80 style="width:80px;font-size:14px;line-height:22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Clics</td>
+<td width=113 style=width:113px;></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style=padding-top:6px;padding-bottom:9px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=392 style=width:392px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;padding-left:37px;padding-right:10px;text-align:left; direction:ltr; ">installation volet</td>
+</tr>
+</table>
+</td>
+<td width=80 style=width:80px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;padding-right:10px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">6</td>
+</tr>
+</table>
+</td>
+<td width=106 style=width:106px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;padding-right:10px;line-height:24px; font-weight:bold; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr;color:#137333; ">+100%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style="border-top:1px solid #D8D8D8;padding-top:10px;padding-bottom:10px;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=392 style=width:392px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr><td dir=ltr style="font-size:20px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;padding-left:37px;padding-right:10px;text-align:left; direction:ltr; ">portes et fenetres</td></tr>
+</table>
+</td>
+<td width=80 style=width:80px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;padding-right:10px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">6</td>
+</tr>
+</table></td>
+<td width=106 style=width:106px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;padding-right:10px;color:#137333;line-height:24px; font-weight:bold; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">+20%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style="border-top:1px solid #D8D8D8;padding-top:10px;padding-bottom:11px;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=392 style=width:392px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;padding-left:37px;padding-right:10px;text-align:left; direction:ltr; ">devis volets nancy</td>
+</tr>
+</table>
+</td>
+<td width=80 style=width:80px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;padding-right:10px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">2</td>
+</tr>
+</table>
+</td>
+<td width=106 style=width:106px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;padding-right:10px;line-height:24px;color:#137333; font-weight:bold; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">+100%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td style="border-top:1px solid #D8D8D8;padding-top:10px;padding-bottom:10px;">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=392 style=width:392px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;padding-left:37px;padding-right:10px;text-align:left; direction:ltr; ">fenetre et porte</td>
+</tr>
+</table>
+</td>
+<td width=80 style=width:80px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr style="font-size:20px;padding-right:10px;line-height: 30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">2</td>
+</tr>
+</table>
+</td>
+<td width=106 style=width:106px;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td dir=ltr class=green_color style="font-size:16px;padding-right:10px;line-height:24px; color:#137333; font-weight:bold; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">+100%</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<!--table-width-->
+<tr>
+<td dir=ltr style=padding-top:16px;direction:ltr>
+<table role=presentation cellspacing=0 cellpadding=0 width=471 align=center style=width:471px;>
+<tr>
+<td width=15 style=vertical-align:top;><amp-img class=light_mode_img_only src=https://www.gstatic.com/gumdrop/files/adwords-wpr-bulb-icon-transparent-w29px-h40px-2x.png alt="" width=15 height=20></td>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;padding-left:4px;text-align:center; direction:ltr; ">Bonne pratique : Pour être performante, une campagne doit compter au moins 25 mots clés. <span style=color:#1A73E8;text-decoration:none;><a href=https://c.gle/ANnMTcZW7PFFEPFMvCQQfxbajlG17fk5hM_Xb-VT6icpwL-jjp9HSeQhYq-FFPYoFsKZvKcn-qd7vkOVlkohpo_z3ln1YVPDsD_YiXaiBNirP3ClE97qHvyEpYwWrw5h_bB45D5e_63aCwmCPgU73CkzLojEhMNJCkx8X5yRiKEUvdAUQ8Xr5mc67uAaeaA style=word-break:break-word;color:#1A73E8;text-decoration:none; target=_blank>Vérifiez vos mots clés</a></span> pour vous assurer d&#39;inclure les plus performants.</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--[if !mso]><!-->
+<table class=mob_show role=presentation width=100% cellpadding=0 cellspacing=0 border=0>
+<tr>
+<td dir=ltr class="" style=background:#E8F0FE;padding-top:5px;padding-bottom:5px;padding-left:20px;padding-right:20px;direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=auto align=center>
+<td width=24 valign=top style=vertical-align:top;><amp-img src=https://www.gstatic.com/gumdrop/files/adwords-wpr-top-performing-keywords-icon-transparent-w48px-h48px-2x.png height=24 width=24 alt="" style=padding-right:2px;></td>
+<td dir=ltr class=dark_mod_head width=200 style="font-size:16px; line-height:24px; font-weight:bold; color:#1A73E8; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr;width:200px; ">Mots clés les plus performants</td>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-right:10px;padding-left:18px;padding-top:30px;padding-bottom:5px;direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td> </td>
+<td dir=ltr width=80 style="width:80px;vertical-align: top;font-size:14px;line-height:22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">Clics</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-right:10px;padding-left:18px;padding-top:5px;padding-bottom:5px;direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td dir=ltr style="font-size:14px;vertical-align: top;padding-right:10px;line-height: 22px; font-weight:bold; color:#202124;padding-top:5px;font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">installation volet</td>
+<td dir=ltr width=80 style="width:80px;vertical-align: top;font-size:20px;line-height:30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">6<span class=green_color dir=ltr style="font-size:14px;line-height:22px;color:#137333;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;direction:ltr; display:block;">+100%</span></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-right:10px;padding-left:18px;padding-top:12px;padding-bottom:5px;direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td dir=ltr style="font-size:14px;vertical-align: top;padding-top:5px;padding-right:10px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">portes et fenetres</td>
+<td dir=ltr width=80 style="width:80px;vertical-align: top;font-size:20px;line-height:30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">6<span dir=ltr class=green_color style="font-size:14px;line-height:22px;color:#137333;font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;display:block;direction:ltr; ">+20%</span></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-right:10px;padding-left:18px;padding-top:12px;padding-bottom:5px;direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td dir=ltr style="font-size:14px;vertical-align: top;padding-top:5px;padding-right:10px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">devis volets nancy</td>
+<td dir=ltr width=80 style="width:80px;vertical-align: top;font-size:20px;line-height:30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">2<span class=green_color dir=ltr style="font-size:14px;display:block;line-height:22px;color:#137333; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;direction:ltr; ">+100%</span></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style=padding-right:10px;padding-left:18px;padding-top:12px;padding-bottom:5px;direction:ltr;>
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style="">
+<tr>
+<td dir=ltr style="font-size:14px;vertical-align: top;padding-top:5px;padding-right:10px;line-height: 22px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:left; direction:ltr; ">fenetre et porte</td>
+<td dir=ltr width=80 style="width:80px;vertical-align: top;font-size:20px;line-height:30px; font-weight:bold; color:#202124; font-family:Google Sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr; ">2<span class=green_color dir=ltr style="font-size:14px;line-height:22px;display:block;color:#137333; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;direction:ltr; ">+100%</span></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td dir=ltr style="padding:24px 0px 37px 0px;padding-right:15px;padding-left:18px;direction:ltr">
+<table role=presentation cellspacing=0 cellpadding=0 width=100% align=center style=width:100%;>
+<tr>
+<td width=15 style=vertical-align:top;><amp-img class=light_mode_img_only src=https://www.gstatic.com/gumdrop/files/adwords-wpr-bulb-icon-transparent-w29px-h40px-2x.png alt="" height=20 width=15 style=padding-top:2px;></td>
+<td dir=ltr style="font-size:14px;line-height: 22px; font-weight:400; color:#202124; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;padding-left:8px;text-align:left; direction:ltr; ">Bonne pratique : Pour être performante, une campagne doit compter au moins 25 mots clés. <span style=color:#1A73E8;text-decoration:none;><a href=https://c.gle/ANnMTcZW7PFFEPFMvCQQfxbajlG17fk5hM_Xb-VT6icpwL-jjp9HSeQhYq-FFPYoFsKZvKcn-qd7vkOVlkohpo_z3ln1YVPDsD_YiXaiBNirP3ClE97qHvyEpYwWrw5h_bB45D5e_63aCwmCPgU73CkzLojEhMNJCkx8X5yRiKEUvdAUQ8Xr5mc67uAaeaA style=word-break:break-word;color:#1A73E8;text-decoration:none; target=_blank>Vérifiez vos mots clés</a></span> pour vous assurer d&#39;inclure les plus performants.</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--<![endif]-->
+</td>
+</tr>
+<tr>
+<td style=padding-top:40px;>
+<table role=presentation align=center cellpadding=0 cellspacing=0 width=auto border=0 style=width:auto; class=closing_cta_width>
+<tr>
+<td dir=ltr style="font-size:16px;line-height: 20px; font-weight:500; color:#1A73E8; font-family:Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif;text-align:center; direction:ltr;"><a style="text-decoration: none; color:#1A73E8;" href=https://c.gle/ANnMTcZOdeUekFlav87lrfbkY3LmIeiECII9w-7N11a7DyS2b-16Zj7eI7rklonCY1b4tgMXCn2Q0BXJeWx-IghPCX-jxWHp3cHNeWPamX1wayHgjdSVFPPVA9R649HK7IHPAby7TiV3OlAMb9bSwNDn9CBS2AcsXA9x8gSCgb1MqOBxSd4kX59dLm3VG909 target=_blank>Voir les performances complètes du compte
+<span style="padding-left:10px; padding-bottom:2px; vertical-align: middle;"><amp-img src=https://www.gstatic.com/gumdrop/files/merchant-center-arrow-transparent-w36px-h37px-2x.png width=18 height=18 style=vertical-align:middle;>
+</span></a></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<table class="desk_show main_container" role=presentation cellspacing=0 cellpadding=0 align=center>
+<tr>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 align=center width=100% style=width:100%;>
+<tr>
+<td height=41 style=height:41px;> </td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--[if !mso]><!-->
+<table class=mob_show role=presentation cellspacing=0 cellpadding=0 width=100% align=center>
+<tr>
+<td>
+<table role=presentation cellspacing=0 cellpadding=0 align=center width=100% style=width:100%;>
+<tr>
+<td height=40 style=height:40px;> </td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<!--<![endif]-->
+</td></tr>
+<tr id=footer_wrapper>
+<td class="foot_bck footer_font_dark footer_main_pad border_footer" width=100% align=center style="background:#F8F9FA; color:#5F6368;">
+<table role=presentation class="foot_bck footer_font_dark" border=0 cellpadding=0 cellspacing=0 align=center width=100% style=" color:#5F6368; width:100%; background:#F8F9FA;">
+<tbody>
+<tr>
+<td align=center valign=top class="logoContainer footer_outer_pad">
+<table class="foot_bck footer_font_dark" role=presentation id=footer width=100% border=0 cellpadding=0 cellspacing=0 style=" background:#F8F9FA; color:#5F6368; line-height:18px; width:100%; padding-top: 2px;">
+<tr>
+<td dir=ltr class="padding_null_left_right footer_font_dark" valign=top style="border-collapse:collapse; color:#5F6368; font-family: Roboto, Arial, sans-serif; font-size:12px; font-weight:normal; line-height:18px; padding:0px 0px; vertical-align:top direction:ltr;">
+<table dir=ltr role=presentation align=center class="mob_fix desk_show" cellpadding=0 width=100% cellspacing=0 border=0 style=" font-weight:normal; direction:ltr;padding-left:0px; padding-right:0px;margin:0px;width:100%;">
+<tr>
+<td dir=ltr align=center class="footer-legal footer_font_dark" colspan=2 style="border-collapse:collapse; color:#3C4043; font-family: &#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; font-size:10px; font-weight:400; direction:ltr; line-height:15px; padding-top:0px; padding-bottom:2px;" valign=top width=100%>
+¹ Résultats non garantis. Cette métrique a été générée au cours des dernières 48 heures. Consultez votre compte Google Ads pour obtenir des données en temps réel.
+</td>
+</tr>
+<tr>
+<td dir=ltr align=center class="footer-legal footer_font_dark" colspan=2 style="border-collapse:collapse; color:#3C4043; font-family: &#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; font-size:10px; font-weight:400; direction:ltr; line-height:15px; padding-top:8px;padding-bottom:22px;" valign=top width=100%>
+Cet e-mail a été envoyé à <span style="color:#1A73E8;text-decoration:none;word-break: break-all;"><a href=mailto:florian@com-see.com style="word-break:break-word;color:#1A73E8;text-decoration:none;word-break: break-all;" target=_blank>florian@com-see.com</a></span> afin de vous transmettre des suggestions occasionnelles pour améliorer les performances de votre compte <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">Google Ads</span>. Si vous ne souhaitez plus recevoir de messages de ce type, veuillez <span style=word-wrap:break-word;><a href=https://myaccount.google.com/communication-preferences/unsubscribe/gt/ANnMTcaNcdiUH0z_xcrGmT41OdEKgZo4AULnMlKjfKQFvF06KD5rqtRhxR1PivDckhXrwiDMGbTxy5juVzov5OjZAfFyNrFLizHlhQ3ZiuREcW9s45LbW-L2s42gGhEWh5Nr4-tAUZEuYypoCdlZ71ZrMP6E-WnMd5BebUaebxSQsqjZIuu1zIKgHu1mj2PterZeAOewBNhanidUsGXtvQiPH7J7uhTuaeuX6TUDoIOqZagXW6ld22CVBFI?utm_source=gm&amp;utm_medium=email&amp;auto=true target=_blank style="text-decoration:none; color:#1A73E8; " class="">vous désabonner</a></span>. Vous pouvez également modifier vos préférences sur la page &quot;Paramètres de notification&quot; de votre compte en vous connectant à <a target=_blank href=https://c.gle/ANnMTcb6jYUFpKWEdoTZznoSB6tWdZR_K_ljpTAmtWN3muMi0fVc5tUzmQw3qJ8omLyQIu4MEenYki1KxCh5aTVmC-HCkZsP8f4GJ8-VPimjMGuMLLIxRHHdadR49GpznYVGrUiUy5ceTSTFApSBv6bX9A style="color:#1A73E8; text-decoration: none;">https://ads.google.com/aw/emailsubscriptions/users</a>.
+</td>
+</tr>
+<tr style=border-width:0;>
+<td height=30 class="foot_mob_logo footer_font_dark" align=center style="height:30px; border-collapse:collapse; color:#5F6368; font-family: Roboto, Arial, sans-serif; font-size:12px; font-weight:normal; line-height:18px; " valign=middle>
+<amp-img class=light_mode_img_only src=https://www.gstatic.com/gumdrop/files/adwords-google-logo-tm-light-transparent-w148px-h47px-2x.png height=25 width=79 alt="" style="display:block; outline:none; text-decoration:none;">
+</td></tr><tr>
+<td class=footer_font_dark width=560 align=center style="padding:0;border-collapse:collapse; color:#3C4043;font-family: Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif; font-size:10px; font-weight:400; line-height:15px; vertical-align:top; direction: ltr; text-align: center;padding-top:8px;" valign=top dir=ltr>
+<span style="font-size:inherit; color:inherit; font-weight:inherit; line-height:inherit; font-family:inherit;">Google Ireland Ltd,<br>Gordon House, Barrow Street,<br>Dublin 4, Ireland.</span>
+</td>
+</tr>
+</table>
+<table dir=ltr role=presentation align=center class="mob_fix mob_show" cellpadding=0 cellspacing=0 border=0 style=" font-weight:normal; direction:ltr;padding-left:24px; padding-right:24px;">
+<tr>
+<td dir=ltr align=center class="footer-legal footer_font_dark" colspan=2 style="border-collapse:collapse; color:#5F6368; font-family: &#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; font-size:10px; font-weight:400; direction:ltr; line-height:15px; padding-top:10px; padding-bottom:10px;" valign=top width=100%>
+¹ Résultats non garantis. Cette métrique a été générée au cours des dernières 48 heures. Consultez votre compte Google Ads pour obtenir des données en temps réel.
+</td>
+</tr>
+<tr>
+<td dir=ltr align=center class="footer-legal footer_font_dark" colspan=2 style="border-collapse:collapse; color:#5F6368; font-family: &#39;Google Sans Text&#39;, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif; font-size:10px; font-weight:400; direction:ltr; line-height:15px; padding-top:8px; padding-bottom:52px;" valign=top width=100%>
+Cet e-mail a été envoyé à <span style="color:#1A73E8;text-decoration:none;word-break: break-all;"><a href=mailto:florian@com-see.com style="word-break:break-word;color:#1A73E8;text-decoration:none;word-break: break-all;" target=_blank>florian@com-see.com</a></span> afin de vous transmettre des suggestions occasionnelles pour améliorer les performances de votre compte <span class="text_color mb_break" style="white-space:nowrap;word-break:break-word;color: inherit;">Google Ads</span>. Si vous ne souhaitez plus recevoir de messages de ce type, veuillez <span style=word-wrap:break-word;><a href=https://myaccount.google.com/communication-preferences/unsubscribe/gt/ANnMTcaNcdiUH0z_xcrGmT41OdEKgZo4AULnMlKjfKQFvF06KD5rqtRhxR1PivDckhXrwiDMGbTxy5juVzov5OjZAfFyNrFLizHlhQ3ZiuREcW9s45LbW-L2s42gGhEWh5Nr4-tAUZEuYypoCdlZ71ZrMP6E-WnMd5BebUaebxSQsqjZIuu1zIKgHu1mj2PterZeAOewBNhanidUsGXtvQiPH7J7uhTuaeuX6TUDoIOqZagXW6ld22CVBFI?utm_source=gm&amp;utm_medium=email&amp;auto=true target=_blank style="text-decoration:none; color:#1A73E8; " class="">vous désabonner</a></span>. Vous pouvez également modifier vos préférences sur la page &quot;Paramètres de notification&quot; de votre compte en vous connectant à <a target=_blank href=https://c.gle/ANnMTcb6jYUFpKWEdoTZznoSB6tWdZR_K_ljpTAmtWN3muMi0fVc5tUzmQw3qJ8omLyQIu4MEenYki1KxCh5aTVmC-HCkZsP8f4GJ8-VPimjMGuMLLIxRHHdadR49GpznYVGrUiUy5ceTSTFApSBv6bX9A style="color:#1A73E8; text-decoration: none;">https://ads.google.com/aw/emailsubscriptions/users</a>.
+</td>
+</tr>
+<tr style=border-width:0;>
+<td class="foot_mob_logo footer_font_dark" align=center style="height:30px;padding-right:24px; border-collapse:collapse; color:#5F6368; font-family: Roboto, Arial, sans-serif; font-size:12px; font-weight:normal; line-height:18px; " valign=middle>
+<amp-img class=light_mode_img_only src=https://www.gstatic.com/gumdrop/files/adwords-google-logo-tm-light-transparent-w148px-h47px-2x.png height=25 width=79 alt="" style="display:block; outline:none; text-decoration:none;">
+</td></tr><tr>
+<td class=footer_font_dark align=center style="padding:0;border-collapse:collapse; color:#3C4043;font-family: Google Sans Text, Google sans, Roboto, Open Sans, arial, sans-serif; font-size:10px; font-weight:400; letter-spacing:0.15px; padding-top:14px; padding-bottom:32px; line-height:15px; vertical-align:top; direction: ltr; text-align: left;" valign=top dir=ltr>
+<span style="font-size:inherit; color:inherit; font-weight:inherit; line-height:inherit; font-family:inherit;">Google Ireland Ltd,<br>Gordon House, Barrow Street,<br>Dublin 4, Ireland.</span>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td align=center width=3 height=1 style="height:1px; line-height:1px; width:3px;">
+<amp-img src=https://c.gle/ANnMTcZatKuxVpUpcBYMbrC66r2wryU3d7a5uUy4F1sjpPS9QlFhSaFhK0bf1jJHVtmo4pN9TTsYYlRXmlgwbPqG3ArNehuK08I3PH82iYEl9wwIWJGbx3aE9E7BOBEwfWb3SLYJVl4mi5Yd2WI8oLQjegP_tJoLYIPCix1qERUTIjZswvB5YZmiLg width=3 height=1></amp-img>
+</td></tr>
+</table>
+</body>
+</html>

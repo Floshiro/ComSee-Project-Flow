@@ -357,5 +357,17 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
     }
   });
 
+  router.get('/imap/debug/:configId', async (req, res) => {
+    try {
+      const configId = parseInt(req.params.configId);
+      const { ImapEmailService } = await import('./services/imapEmailService');
+      const result = await ImapEmailService.debugRecentEmails(configId);
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error debugging IMAP emails:', error);
+      res.status(500).json({ success: false, message: error.message, emails: [] });
+    }
+  });
+
   return router;
 }

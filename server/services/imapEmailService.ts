@@ -120,6 +120,8 @@ export class ImapEmailService {
           if (config.imapStartDate) {
             searchCriteria.push(['SINCE', config.imapStartDate]);
           }
+          
+          console.log(`[IMAP] Search criteria:`, JSON.stringify(searchCriteria));
 
           imap.search(searchCriteria, async (searchErr, uids) => {
             if (searchErr) {
@@ -535,6 +537,135 @@ export class ImapEmailService {
         clearTimeout(timeout);
         console.error('[IMAP] List folders error:', err);
         resolve({ success: false, message: `Erreur: ${err.message}`, folders: [] });
+      });
+
+      imap.connect();
+    });
+  }
+
+  static async debugRecentEmails(configId: number): Promise<{ success: boolean; emails: any[]; message: string }> {
+    const [config] = await db
+      .select()
+      .from(emailIntegrationConfigs)
+      .where(eq(emailIntegrationConfigs.id, configId));
+
+    if (!config || !config.imapHost || !config.imapUser || !config.imapPassword) {
+      return { success: false, emails: [], message: 'Configuration incomplete' };
+    }
+
+    let password = config.imapPassword;
+    try {
+      const parts = password.split(':');
+      if (parts.length === 4 && parts[0].length > 20) {
+        password = decryptPassword(password);
+      }
+    } catch (e) {
+      // Use raw value
+    }
+
+    return new Promise((resolve) => {
+      const imap = new Imap({
+        user: config.imapUser!,
+        password: password,
+        host: config.imapHost!,
+        port: config.imapPort || 993,
+        tls: config.imapUseTls ?? true,
+        tlsOptions: { rejectUnauthorized: false },
+        connTimeout: 15000,
+        authTimeout: 15000,
+      });
+
+      const timeout = setTimeout(() => {
+        imap.end();
+        resolve({ success: false, emails: [], message: 'Timeout' });
+      }, 30000);
+
+      imap.once('ready', () => {
+        const folder = config.imapFolder || 'INBOX';
+        imap.openBox(folder, true, (err) => {
+          if (err) {
+            clearTimeout(timeout);
+            imap.end();
+            resolve({ success: false, emails: [], message: `Folder error: ${err.message}` });
+            return;
+          }
+
+          // Search for ALL emails (not just unseen) from the last 7 days
+          const sevenDaysAgo = new Date();
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+          
+          imap.search([['SINCE', sevenDaysAgo]], (searchErr, uids) => {
+            if (searchErr || !uids || uids.length === 0) {
+              clearTimeout(timeout);
+              imap.end();
+              resolve({ success: true, emails: [], message: 'No emails found in last 7 days' });
+              return;
+            }
+
+            const recentUids = uids.slice(-10); // Get last 10 emails
+            const emails: any[] = [];
+            let processed = 0;
+
+            const fetch = imap.fetch(recentUids, { bodies: 'HEADER.FIELDS (FROM TO SUBJECT DATE)', struct: true });
+
+            fetch.on('message', (msg, seqno) => {
+              let headers = '';
+              
+              msg.on('body', (stream) => {
+                stream.on('data', (chunk) => {
+                  headers += chunk.toString('utf8');
+                });
+              });
+
+              msg.once('attributes', (attrs) => {
+                msg.once('end', () => {
+                  const lines = headers.split('\r\n');
+                  const email: any = { uid: seqno, flags: attrs.flags };
+                  
+                  for (const line of lines) {
+                    if (line.toLowerCase().startsWith('from:')) {
+                      email.from = line.substring(5).trim();
+                    } else if (line.toLowerCase().startsWith('to:')) {
+                      email.to = line.substring(3).trim();
+                    } else if (line.toLowerCase().startsWith('subject:')) {
+                      email.subject = line.substring(8).trim();
+                    } else if (line.toLowerCase().startsWith('date:')) {
+                      email.date = line.substring(5).trim();
+                    }
+                  }
+                  
+                  emails.push(email);
+                  processed++;
+
+                  if (processed === recentUids.length) {
+                    clearTimeout(timeout);
+                    imap.end();
+                    resolve({ success: true, emails, message: `${emails.length} emails trouves` });
+                  }
+                });
+              });
+            });
+
+            fetch.once('error', (fetchErr) => {
+              clearTimeout(timeout);
+              imap.end();
+              resolve({ success: false, emails: [], message: `Fetch error: ${fetchErr.message}` });
+            });
+
+            fetch.once('end', () => {
+              if (processed === 0) {
+                clearTimeout(timeout);
+                imap.end();
+                resolve({ success: true, emails: [], message: 'No emails to fetch' });
+              }
+            });
+          });
+        });
+      });
+
+      imap.once('error', (err: any) => {
+        clearTimeout(timeout);
+        resolve({ success: false, emails: [], message: `Connection error: ${err.message}` });
       });
 
       imap.connect();
