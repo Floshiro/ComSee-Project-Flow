@@ -124,6 +124,47 @@ export class TaskNotificationService {
     }
   }
 
+  static async hasTaskTakenNotificationEverSent(taskId: number, configId: number): Promise<boolean> {
+    try {
+      // Find any task_taken template for this config
+      const taskTakenTemplates = await db
+        .select()
+        .from(emailNotificationTemplates)
+        .where(
+          and(
+            eq(emailNotificationTemplates.configId, configId),
+            eq(emailNotificationTemplates.type, 'task_taken')
+          )
+        );
+      
+      if (taskTakenTemplates.length === 0) {
+        return false;
+      }
+
+      // Check if any notification was sent for any of these templates
+      for (const template of taskTakenTemplates) {
+        const [existing] = await db
+          .select()
+          .from(taskEmailNotifications)
+          .where(
+            and(
+              eq(taskEmailNotifications.taskId, taskId),
+              eq(taskEmailNotifications.templateId, template.id),
+              eq(taskEmailNotifications.status, 'sent')
+            )
+          );
+        if (existing) {
+          return true;
+        }
+      }
+      
+      return false;
+    } catch (error) {
+      console.error(`[TaskNotification] Error checking task_taken history:`, error);
+      return false;
+    }
+  }
+
   static async logNotification(
     taskId: number, 
     templateId: number, 
@@ -211,16 +252,22 @@ export class TaskNotificationService {
 
       let notificationType: 'task_taken' | 'task_closed' | null = null;
       
-      console.log(`[TaskNotification] Checking notification type: oldStatus="${oldStatus}" === "todo"? ${oldStatus === 'todo'}`);
+      console.log(`[TaskNotification] Checking notification type for status change`);
       
-      if (oldStatus === 'todo' && newStatus !== 'todo') {
-        notificationType = 'task_taken';
-        console.log(`[TaskNotification] → Type determined: task_taken`);
-      }
-      
+      // Check if task_closed should be triggered (task marked as done/completed)
       if (newStatus === 'done' && task.completed) {
         notificationType = 'task_closed';
-        console.log(`[TaskNotification] → Type determined: task_closed`);
+        console.log(`[TaskNotification] → Type determined: task_closed (task completed)`);
+      } else {
+        // For task_taken: check if we already sent a "task_taken" notification for this task
+        // If not, any status change (except to initial status) triggers task_taken
+        const hasTaskTakenNotification = await this.hasTaskTakenNotificationEverSent(task.id, task.sourceConfigId);
+        console.log(`[TaskNotification] Has task_taken ever been sent? ${hasTaskTakenNotification}`);
+        
+        if (!hasTaskTakenNotification && newStatus !== 'todo') {
+          notificationType = 'task_taken';
+          console.log(`[TaskNotification] → Type determined: task_taken (first status change from initial state)`);
+        }
       }
 
       if (!notificationType) {
