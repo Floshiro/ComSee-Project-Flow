@@ -258,9 +258,13 @@ export class TaskNotificationService {
       if (newStatus === 'done' && task.completed) {
         notificationType = 'task_closed';
         console.log(`[TaskNotification] → Type determined: task_closed (task completed)`);
+      } else if (newStatus === 'done') {
+        // Status is 'done' but completed flag is not set yet - skip notification
+        // The task_closed notification will be sent when completed flag is set
+        console.log(`[TaskNotification] Status is 'done' but completed=false, waiting for completion flag`);
       } else {
         // For task_taken: check if we already sent a "task_taken" notification for this task
-        // If not, any status change (except to initial status) triggers task_taken
+        // If not, any status change (except to initial status or 'done') triggers task_taken
         const hasTaskTakenNotification = await this.hasTaskTakenNotificationEverSent(task.id, task.sourceConfigId);
         console.log(`[TaskNotification] Has task_taken ever been sent? ${hasTaskTakenNotification}`);
         
