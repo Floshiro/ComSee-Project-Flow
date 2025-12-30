@@ -142,66 +142,63 @@ export function WorkflowSuggestions({ projectId }: WorkflowSuggestionsProps) {
   };
 
   return (
-    <Card data-testid="card-workflow-suggestions">
-      <CardHeader className="pb-3">
+    <Card data-testid="card-workflow-suggestions" className="border-dashed border-muted-foreground/30 bg-muted/20">
+      <CardHeader className="pb-2 pt-3 px-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <CardTitle className="text-lg">Suggestions IA</CardTitle>
+            <Sparkles className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">Suggestions IA</CardTitle>
           </div>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
+            className="h-7 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => generateMutation.mutate()}
             disabled={generateMutation.isPending}
             data-testid="button-generate-suggestions"
           >
             {generateMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                 Analyse...
               </>
             ) : hasGenerated ? (
               <>
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshCw className="h-3 w-3 mr-1" />
                 Actualiser
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4 mr-2" />
+                <Sparkles className="h-3 w-3 mr-1" />
                 Analyser
               </>
             )}
           </Button>
         </div>
-        <CardDescription>
-          Recommandations IA pour optimiser votre workflow
-        </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4 pb-3">
         {!hasGenerated && !generateMutation.isPending && (
-          <div className="text-center py-8 text-muted-foreground">
-            <Sparkles className="h-12 w-12 mx-auto mb-4 opacity-30" />
-            <p className="text-sm">
-              Cliquez sur "Analyser" pour obtenir des suggestions d'optimisation basées sur l'IA
+          <div className="text-center py-3 text-muted-foreground">
+            <p className="text-xs">
+              Cliquez sur "Analyser" pour des suggestions d'optimisation
             </p>
           </div>
         )}
 
         {generateMutation.isPending && (
-          <div className="text-center py-8">
-            <Loader2 className="h-8 w-8 mx-auto mb-4 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">
-              Analyse du projet en cours...
+          <div className="text-center py-3">
+            <Loader2 className="h-4 w-4 mx-auto mb-2 animate-spin text-muted-foreground" />
+            <p className="text-xs text-muted-foreground">
+              Analyse en cours...
             </p>
           </div>
         )}
 
         {hasGenerated && suggestions.length === 0 && !generateMutation.isPending && (
-          <div className="text-center py-8 text-muted-foreground">
-            <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-green-500" />
-            <p className="text-sm">
-              Excellent ! Votre projet semble bien organisé.
+          <div className="text-center py-3 text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4 mx-auto mb-1 text-green-500/60" />
+            <p className="text-xs">
+              Projet bien organisé
             </p>
           </div>
         )}

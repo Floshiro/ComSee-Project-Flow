@@ -339,14 +339,14 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
   }
 
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center space-x-2">
-          <MessageCircle className="h-5 w-5" />
+    <Card className={`${className} border-dashed border-muted-foreground/30 bg-muted/20`}>
+      <CardHeader className="pb-2 pt-3 px-4">
+        <CardTitle className="flex items-center space-x-2 text-sm font-medium text-muted-foreground">
+          <MessageCircle className="h-4 w-4" />
           <span>Commentaires ({comments.length})</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 px-4 pb-3">
         {/* Add comment form */}
         <div className="space-y-3">
           <Textarea
@@ -423,10 +423,8 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
         </div>
 
         {comments.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-            <p>Aucun commentaire pour le moment.</p>
-            <p className="text-sm">Soyez le premier à commenter !</p>
+          <div className="text-center py-3 text-muted-foreground">
+            <p className="text-xs">Aucun commentaire</p>
           </div>
         ) : (
           <div className="space-y-4">
