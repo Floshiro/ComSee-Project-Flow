@@ -97,6 +97,10 @@ export const tasks = pgTable("tasks", {
   deadline: timestamp("deadline"), // Deadline finale
   completed: boolean("completed").default(false),
   calendarEventId: varchar("calendar_event_id"), // ID de l'événement dans l'agenda externe
+  sourceEmail: varchar("source_email"), // Email de l'expéditeur (pour tâches créées depuis email)
+  sourceName: varchar("source_name"), // Nom de l'expéditeur
+  sourceMessageId: varchar("source_message_id"), // Message-ID de l'email original
+  sourceConfigId: integer("source_config_id"), // ID de la config IMAP d'origine
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -2133,3 +2137,73 @@ export const PUBLICATION_STATUS_COLORS: Record<string, string> = {
   "A_PROGRAMMER": "bg-lime-100 text-lime-800 dark:bg-lime-900 dark:text-lime-200",
   "VALIDER": "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
 };
+
+// ============================================
+// Email Notification Templates - Suivi SAV
+// ============================================
+
+// Table des templates de notification email
+export const emailNotificationTemplates = pgTable("email_notification_templates", {
+  id: serial("id").primaryKey(),
+  configId: integer("config_id").notNull(), // Référence à email_integration_configs
+  type: varchar("type").notNull(), // "task_taken" (prise en charge) ou "task_closed" (clôture)
+  subject: text("subject").notNull(), // Sujet de l'email (supporte les variables)
+  body: text("body").notNull(), // Corps de l'email (supporte les variables)
+  isActive: boolean("is_active").default(true),
+  triggerStatus: varchar("trigger_status"), // Status qui déclenche l'envoi (ex: "in_progress", "done")
+  replyTo: varchar("reply_to"), // Adresse de réponse optionnelle
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Table de suivi des notifications envoyées (pour éviter les doublons)
+export const taskEmailNotifications = pgTable("task_email_notifications", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull(),
+  templateId: integer("template_id").notNull(),
+  sentTo: varchar("sent_to").notNull(),
+  sentAt: timestamp("sent_at").defaultNow(),
+  status: varchar("status").notNull().default("sent"), // sent, failed
+  errorMessage: text("error_message"),
+});
+
+// Insert schemas
+export const insertEmailNotificationTemplateSchema = createInsertSchema(emailNotificationTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertTaskEmailNotificationSchema = createInsertSchema(taskEmailNotifications).omit({
+  id: true,
+  sentAt: true,
+});
+
+// Types
+export type InsertEmailNotificationTemplate = z.infer<typeof insertEmailNotificationTemplateSchema>;
+export type EmailNotificationTemplate = typeof emailNotificationTemplates.$inferSelect;
+export type InsertTaskEmailNotification = z.infer<typeof insertTaskEmailNotificationSchema>;
+export type TaskEmailNotification = typeof taskEmailNotifications.$inferSelect;
+
+// Types de notifications disponibles
+export const EMAIL_NOTIFICATION_TYPES = ["task_taken", "task_closed"] as const;
+export type EmailNotificationType = typeof EMAIL_NOTIFICATION_TYPES[number];
+
+// Labels en français pour les types
+export const EMAIL_NOTIFICATION_TYPE_LABELS: Record<string, string> = {
+  "task_taken": "Prise en charge",
+  "task_closed": "Clôture",
+};
+
+// Variables dynamiques disponibles pour les templates
+export const EMAIL_TEMPLATE_VARIABLES = [
+  { key: "{{task_title}}", label: "Titre de la tâche", description: "Le titre/sujet de la tâche" },
+  { key: "{{task_id}}", label: "ID de la tâche", description: "Numéro d'identification de la tâche" },
+  { key: "{{sender_name}}", label: "Nom de l'expéditeur", description: "Nom de la personne ayant envoyé l'email" },
+  { key: "{{sender_email}}", label: "Email de l'expéditeur", description: "Adresse email de l'expéditeur" },
+  { key: "{{status}}", label: "Statut actuel", description: "Statut actuel de la tâche" },
+  { key: "{{assignee_name}}", label: "Assigné à", description: "Nom du responsable de la tâche" },
+  { key: "{{project_name}}", label: "Nom du projet", description: "Projet auquel appartient la tâche" },
+  { key: "{{date}}", label: "Date du jour", description: "Date actuelle" },
+  { key: "{{original_subject}}", label: "Sujet original", description: "Sujet de l'email d'origine" },
+] as const;
