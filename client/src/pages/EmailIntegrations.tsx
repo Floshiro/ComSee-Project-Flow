@@ -23,9 +23,10 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Edit2, Copy, CheckCircle, XCircle, Mail, Server, RefreshCw, Play, Loader2 } from "lucide-react";
+import { Plus, Trash2, Edit2, Copy, CheckCircle, XCircle, Mail, Server, RefreshCw, Play, Loader2, Bell } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { EmailIntegrationConfig, Project } from "@shared/schema";
+import { EmailNotificationTemplates } from "@/components/EmailNotificationTemplates";
 
 interface EmailIntegrationFormData {
   name: string;
@@ -112,6 +113,7 @@ export default function EmailIntegrations() {
 
   const [testingConnection, setTestingConnection] = useState<number | null>(null);
   const [checkingEmails, setCheckingEmails] = useState<number | null>(null);
+  const [showNotificationsFor, setShowNotificationsFor] = useState<number | null>(null);
 
   const resetForm = () => {
     setFormData({
@@ -608,6 +610,15 @@ export default function EmailIntegrations() {
                             )}
                             Verifier maintenant
                           </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowNotificationsFor(showNotificationsFor === config.id ? null : config.id)}
+                            data-testid={`button-notifications-${config.id}`}
+                          >
+                            <Bell className="h-3 w-3 mr-1" />
+                            Notifications
+                          </Button>
                         </>
                       ) : (
                         <>
@@ -652,6 +663,15 @@ export default function EmailIntegrations() {
                     </Button>
                   </div>
                 </div>
+                
+                {showNotificationsFor === config.id && (
+                  <div className="mt-4 pt-4 border-t">
+                    <EmailNotificationTemplates 
+                      configId={config.id} 
+                      configName={config.name} 
+                    />
+                  </div>
+                )}
               </Card>
             );
           })
