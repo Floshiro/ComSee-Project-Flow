@@ -1365,6 +1365,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = parseInt(req.params.id);
       const userId = req.session?.userId || "demo-user";
       const taskData = insertTaskSchema.partial().parse(req.body);
+      
+      // Get old task to detect status change
+      const oldTask = await storage.getTask(id);
+      const oldStatus = oldTask?.status || 'todo';
+      
       const task = await storage.updateTask(id, taskData);
       
       // Create activity
@@ -1381,6 +1386,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (taskWithDetails) {
         // Send webhook notification
         await webhookService.taskUpdated(taskWithDetails, taskData);
+      }
+      
+      // Check if status changed and send email notification if applicable
+      if (taskData.status && taskData.status !== oldStatus) {
+        try {
+          const { TaskNotificationService } = await import('./services/taskNotificationService');
+          const notificationResult = await TaskNotificationService.sendNotificationForStatusChange(
+            id,
+            oldStatus,
+            taskData.status
+          );
+          if (notificationResult.sent) {
+            console.log(`[TaskNotification] Email sent for task ${id}: ${notificationResult.type}`);
+          }
+        } catch (notifError) {
+          console.error('[TaskNotification] Error sending notification:', notifError);
+          // Don't fail the request if notification fails
+        }
       }
       
       res.json(task);

@@ -369,5 +369,115 @@ export function createEmailIntegrationRoutes(storage: IStorage) {
     }
   });
 
+  // ============================================
+  // Email Notification Templates Routes
+  // ============================================
+
+  router.get('/notification-templates/:configId', async (req, res) => {
+    try {
+      const configId = parseInt(req.params.configId);
+      const { TaskNotificationService } = await import('./services/taskNotificationService');
+      const templates = await TaskNotificationService.getTemplatesForConfig(configId);
+      res.json({ success: true, templates });
+    } catch (error: any) {
+      console.error('Error fetching notification templates:', error);
+      res.status(500).json({ success: false, message: error.message, templates: [] });
+    }
+  });
+
+  router.post('/notification-templates', async (req, res) => {
+    try {
+      const { configId, type, subject, body, isActive, triggerStatus, replyTo } = req.body;
+      
+      if (!configId || !type || !subject || !body) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'configId, type, subject et body sont requis' 
+        });
+      }
+      
+      const { TaskNotificationService } = await import('./services/taskNotificationService');
+      const template = await TaskNotificationService.createTemplate({
+        configId,
+        type,
+        subject,
+        body,
+        isActive,
+        triggerStatus,
+        replyTo,
+      });
+      
+      if (!template) {
+        return res.status(500).json({ success: false, message: 'Erreur lors de la création du template' });
+      }
+      
+      res.json({ success: true, template });
+    } catch (error: any) {
+      console.error('Error creating notification template:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  router.put('/notification-templates/:id', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { subject, body, isActive, triggerStatus, replyTo } = req.body;
+      
+      const { TaskNotificationService } = await import('./services/taskNotificationService');
+      const template = await TaskNotificationService.updateTemplate(id, {
+        subject,
+        body,
+        isActive,
+        triggerStatus,
+        replyTo,
+      });
+      
+      if (!template) {
+        return res.status(404).json({ success: false, message: 'Template non trouvé' });
+      }
+      
+      res.json({ success: true, template });
+    } catch (error: any) {
+      console.error('Error updating notification template:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  router.delete('/notification-templates/:id', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { TaskNotificationService } = await import('./services/taskNotificationService');
+      const success = await TaskNotificationService.deleteTemplate(id);
+      
+      if (!success) {
+        return res.status(404).json({ success: false, message: 'Template non trouvé' });
+      }
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error deleting notification template:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  router.post('/notification-templates/:id/test', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { testEmail } = req.body;
+      
+      if (!testEmail) {
+        return res.status(400).json({ success: false, message: 'testEmail est requis' });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: `Test envoyé à ${testEmail} (simulation - fonctionnalité de test à implémenter)` 
+      });
+    } catch (error: any) {
+      console.error('Error testing notification template:', error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
   return router;
 }
