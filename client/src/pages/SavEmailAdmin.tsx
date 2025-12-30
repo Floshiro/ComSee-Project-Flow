@@ -17,7 +17,7 @@ interface EmailIntegrationConfig {
 
 export default function SavEmailAdmin() {
   const { data: configs = [], isLoading } = useQuery<EmailIntegrationConfig[]>({
-    queryKey: ["/api/email-integrations"],
+    queryKey: ["/api/email-integrations/configs"],
   });
 
   const savConfig = configs.find(c => c.projectId === 2);
