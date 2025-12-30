@@ -1389,7 +1389,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if status changed and send email notification if applicable
+      console.log(`[Routes] Task ${id} status check: oldStatus="${oldStatus}", newStatus="${taskData.status}", changed=${taskData.status && taskData.status !== oldStatus}`);
       if (taskData.status && taskData.status !== oldStatus) {
+        console.log(`[Routes] Status changed from "${oldStatus}" to "${taskData.status}" - calling TaskNotificationService...`);
         try {
           const { TaskNotificationService } = await import('./services/taskNotificationService');
           const notificationResult = await TaskNotificationService.sendNotificationForStatusChange(
