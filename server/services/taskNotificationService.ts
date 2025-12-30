@@ -243,11 +243,16 @@ export class TaskNotificationService {
         return { sent: false, error: 'Task not found' };
       }
 
-      console.log(`[TaskNotification] Task found: "${task.title}", sourceEmail: ${task.sourceEmail}, sourceConfigId: ${task.sourceConfigId}`);
+      console.log(`[TaskNotification] Task found: "${task.title}", sourceEmail: ${task.sourceEmail}, sourceConfigId: ${task.sourceConfigId}, assigneeId: ${task.assigneeId}`);
 
       if (!task.sourceEmail || !task.sourceConfigId) {
         console.log(`[TaskNotification] Task has no source email or config - skipping`);
         return { sent: false, error: 'Task has no source email or config' };
+      }
+
+      if (!task.assigneeId) {
+        console.log(`[TaskNotification] Task has no assignee - skipping notification`);
+        return { sent: false, error: 'Task has no assignee - notification requires an assigned user' };
       }
 
       let notificationType: 'task_taken' | 'task_closed' | null = null;

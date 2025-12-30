@@ -740,7 +740,8 @@ export default function ProjectDetail() {
         throw new Error('Failed to update task status');
       }
 
-      console.log("✅ Task status updated successfully");
+      const result = await response.json();
+      console.log("✅ Task status updated successfully", result);
       
       // Nettoyer complètement le cache pour éviter la pollution
       queryClient.removeQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
@@ -757,6 +758,51 @@ export default function ProjectDetail() {
         title: "Succès",
         description: `Statut mis à jour : ${getStatusLabel(newStatus)}`,
       });
+
+      // Afficher notification pour l'envoi d'email SAV si applicable
+      if (result.emailNotification) {
+        if (result.emailNotification.sent) {
+          toast({
+            title: "📧 Email SAV envoyé",
+            description: `Notification "${result.emailNotification.type === 'task_taken' ? 'Prise en charge' : 'Clôture'}" envoyée au client`,
+          });
+        } else if (result.emailNotification.error) {
+          // Afficher une notification informative pour les cas normaux
+          const errorMessages: Record<string, string> = {
+            'Task has no source email or config': 'Tâche non créée depuis un email',
+            'Task has no assignee': 'Aucun assigné - email non envoyé',
+            'No matching notification type': 'Pas de notification prévue pour ce changement',
+            'Notification already sent': 'Email déjà envoyé précédemment',
+            'No active template': 'Aucun template email actif configuré',
+          };
+          
+          // Trouver le message correspondant
+          let displayMessage = result.emailNotification.error;
+          let isInfoMessage = false;
+          
+          for (const [key, message] of Object.entries(errorMessages)) {
+            if (result.emailNotification.error?.includes(key)) {
+              displayMessage = message;
+              isInfoMessage = true;
+              break;
+            }
+          }
+          
+          // Afficher notification informative ou d'erreur selon le cas
+          if (isInfoMessage) {
+            toast({
+              title: "ℹ️ Email SAV",
+              description: displayMessage,
+            });
+          } else {
+            toast({
+              title: "📧 Email SAV non envoyé",
+              description: displayMessage,
+              variant: "destructive",
+            });
+          }
+        }
+      }
     } catch (error) {
       console.error('❌ Error updating task status:', error);
       toast({

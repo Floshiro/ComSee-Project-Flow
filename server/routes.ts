@@ -1389,26 +1389,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if status changed and send email notification if applicable
+      let emailNotification: { sent: boolean; type?: string; error?: string } | null = null;
+      
       console.log(`[Routes] Task ${id} status check: oldStatus="${oldStatus}", newStatus="${taskData.status}", changed=${taskData.status && taskData.status !== oldStatus}`);
       if (taskData.status && taskData.status !== oldStatus) {
         console.log(`[Routes] Status changed from "${oldStatus}" to "${taskData.status}" - calling TaskNotificationService...`);
         try {
           const { TaskNotificationService } = await import('./services/taskNotificationService');
-          const notificationResult = await TaskNotificationService.sendNotificationForStatusChange(
+          emailNotification = await TaskNotificationService.sendNotificationForStatusChange(
             id,
             oldStatus,
             taskData.status
           );
-          if (notificationResult.sent) {
-            console.log(`[TaskNotification] Email sent for task ${id}: ${notificationResult.type}`);
+          if (emailNotification.sent) {
+            console.log(`[TaskNotification] Email sent for task ${id}: ${emailNotification.type}`);
+          } else {
+            console.log(`[TaskNotification] Email not sent for task ${id}: ${emailNotification.error}`);
           }
-        } catch (notifError) {
+        } catch (notifError: any) {
           console.error('[TaskNotification] Error sending notification:', notifError);
-          // Don't fail the request if notification fails
+          emailNotification = { sent: false, error: notifError.message };
         }
       }
       
-      res.json(task);
+      // Include email notification result in response
+      res.json({ ...task, emailNotification });
     } catch (error) {
       console.error("Error updating task:", error);
       res.status(500).json({ message: "Failed to update task" });
