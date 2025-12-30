@@ -727,6 +727,21 @@ export default function ProjectDetail() {
 
   const updateTaskStatus = async (taskId: number, newStatus: string) => {
     console.log("🔄 updateTaskStatus called:", { taskId, newStatus });
+    
+    // Mise à jour optimiste du cache - modifier la tâche directement sans recharger
+    const updateTaskInCache = (oldData: TaskWithDetails[] | undefined) => {
+      if (!oldData) return oldData;
+      return oldData.map(task => 
+        task.id === taskId ? { ...task, status: newStatus } : task
+      );
+    };
+    
+    // Sauvegarder l'état précédent pour rollback
+    const previousTasks = queryClient.getQueryData<TaskWithDetails[]>(["/api/projects", projectId, "tasks"]);
+    
+    // Appliquer la mise à jour optimiste immédiatement
+    queryClient.setQueryData(["/api/projects", projectId, "tasks"], updateTaskInCache);
+    
     try {
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'PUT',
@@ -742,17 +757,6 @@ export default function ProjectDetail() {
 
       const result = await response.json();
       console.log("✅ Task status updated successfully", result);
-      
-      // Nettoyer complètement le cache pour éviter la pollution
-      queryClient.removeQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
-      queryClient.removeQueries({ queryKey: ["/api/tasks"] });
-      queryClient.removeQueries({ queryKey: ["/api/projects"] });
-      
-      // Puis forcer un refetch
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      }, 100);
       
       toast({
         title: "Succès",
@@ -805,6 +809,8 @@ export default function ProjectDetail() {
       }
     } catch (error) {
       console.error('❌ Error updating task status:', error);
+      // Rollback en cas d'erreur
+      queryClient.setQueryData(["/api/projects", projectId, "tasks"], previousTasks);
       toast({
         title: "Erreur",
         description: "Impossible de mettre à jour le statut",
