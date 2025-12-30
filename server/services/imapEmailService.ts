@@ -273,6 +273,10 @@ export class ImapEmailService {
           assigneeId: config.assigneeId,
           position: 0,
           completed: false,
+          sourceEmail: fromAddress,
+          sourceName: fromName,
+          sourceMessageId: messageId,
+          sourceConfigId: config.id,
         })
         .returning();
 
