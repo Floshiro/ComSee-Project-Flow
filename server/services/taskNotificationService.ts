@@ -188,6 +188,9 @@ export class TaskNotificationService {
     oldStatus: string,
     newStatus: string
   ): Promise<{ sent: boolean; type?: string; error?: string }> {
+    console.log(`[TaskNotification] === START sendNotificationForStatusChange ===`);
+    console.log(`[TaskNotification] taskId: ${taskId}, oldStatus: "${oldStatus}", newStatus: "${newStatus}"`);
+    
     try {
       const [task] = await db
         .select()
@@ -195,27 +198,38 @@ export class TaskNotificationService {
         .where(eq(tasks.id, taskId));
       
       if (!task) {
+        console.log(`[TaskNotification] Task ${taskId} not found`);
         return { sent: false, error: 'Task not found' };
       }
 
+      console.log(`[TaskNotification] Task found: "${task.title}", sourceEmail: ${task.sourceEmail}, sourceConfigId: ${task.sourceConfigId}`);
+
       if (!task.sourceEmail || !task.sourceConfigId) {
+        console.log(`[TaskNotification] Task has no source email or config - skipping`);
         return { sent: false, error: 'Task has no source email or config' };
       }
 
       let notificationType: 'task_taken' | 'task_closed' | null = null;
       
+      console.log(`[TaskNotification] Checking notification type: oldStatus="${oldStatus}" === "todo"? ${oldStatus === 'todo'}`);
+      
       if (oldStatus === 'todo' && newStatus !== 'todo') {
         notificationType = 'task_taken';
+        console.log(`[TaskNotification] → Type determined: task_taken`);
       }
       
       if (newStatus === 'done' && task.completed) {
         notificationType = 'task_closed';
+        console.log(`[TaskNotification] → Type determined: task_closed`);
       }
 
       if (!notificationType) {
+        console.log(`[TaskNotification] No matching notification type for this transition`);
         return { sent: false, error: 'No matching notification type for this transition' };
       }
 
+      console.log(`[TaskNotification] Looking for template: configId=${task.sourceConfigId}, type=${notificationType}`);
+      
       const template = await this.getTemplateForStatusChange(
         task.sourceConfigId,
         newStatus,
@@ -223,18 +237,26 @@ export class TaskNotificationService {
       );
 
       if (!template) {
+        console.log(`[TaskNotification] No active template found for ${notificationType}`);
         return { sent: false, error: `No active template for ${notificationType}` };
       }
 
+      console.log(`[TaskNotification] Template found: id=${template.id}, subject="${template.subject}"`);
+
       const alreadySent = await this.hasAlreadySentNotification(taskId, template.id);
       if (alreadySent) {
+        console.log(`[TaskNotification] Notification already sent for this task/template`);
         return { sent: false, error: 'Notification already sent' };
       }
 
+      console.log(`[TaskNotification] Creating SMTP transporter...`);
       const transporter = await this.getSmtpTransporter(task.sourceConfigId);
       if (!transporter) {
+        console.log(`[TaskNotification] Failed to create SMTP transporter`);
         return { sent: false, error: 'Could not create SMTP transporter' };
       }
+      console.log(`[TaskNotification] SMTP transporter created successfully`);
+      console.log(`[TaskNotification] Sending email to ${task.sourceEmail}...`);
 
       const variables = await this.buildVariables(task);
       const renderedSubject = this.renderTemplate(template.subject, variables);
