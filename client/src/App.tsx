@@ -51,6 +51,7 @@ import ContentWorkflow from "@/pages/ContentWorkflow";
 import KeywordStrategy from "@/pages/KeywordStrategy";
 import PublicationManager from "@/pages/PublicationManager";
 import AiPromptsAdmin from "@/pages/AiPromptsAdmin";
+import SavEmailAdmin from "@/pages/SavEmailAdmin";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -125,6 +126,7 @@ function Router() {
         <Route path="/strategie-mots-cles/:projectId" component={KeywordStrategy} />
         <Route path="/publication-manager" component={PublicationManager} />
         <Route path="/admin/ai-prompts" component={AiPromptsAdmin} />
+        <Route path="/admin/sav-emails" component={SavEmailAdmin} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
