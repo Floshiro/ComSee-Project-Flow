@@ -1388,18 +1388,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await webhookService.taskUpdated(taskWithDetails, taskData);
       }
       
-      // Check if status changed and send email notification if applicable
+      // Check if status changed OR assignee changed and send email notification if applicable
       let emailNotification: { sent: boolean; type?: string; error?: string } | null = null;
       
-      console.log(`[Routes] Task ${id} status check: oldStatus="${oldStatus}", newStatus="${taskData.status}", changed=${taskData.status && taskData.status !== oldStatus}`);
-      if (taskData.status && taskData.status !== oldStatus) {
-        console.log(`[Routes] Status changed from "${oldStatus}" to "${taskData.status}" - calling TaskNotificationService...`);
+      const oldAssigneeId = oldTask?.assigneeId || null;
+      const newAssigneeId = taskData.assigneeId !== undefined ? taskData.assigneeId : oldAssigneeId;
+      const statusChanged = taskData.status && taskData.status !== oldStatus;
+      const assigneeChanged = newAssigneeId !== oldAssigneeId;
+      const currentStatus = taskData.status || oldStatus;
+      
+      console.log(`[Routes] Task ${id} check: oldStatus="${oldStatus}", newStatus="${currentStatus}", statusChanged=${statusChanged}, oldAssignee="${oldAssigneeId}", newAssignee="${newAssigneeId}", assigneeChanged=${assigneeChanged}`);
+      
+      // Send notification if status changed OR if assignee was just assigned (from null to someone)
+      if (statusChanged || (assigneeChanged && !oldAssigneeId && newAssigneeId)) {
+        const reason = statusChanged 
+          ? `Status changed from "${oldStatus}" to "${currentStatus}"` 
+          : `Assignee changed from null to "${newAssigneeId}" (first assignment)`;
+        console.log(`[Routes] ${reason} - calling TaskNotificationService...`);
         try {
           const { TaskNotificationService } = await import('./services/taskNotificationService');
           emailNotification = await TaskNotificationService.sendNotificationForStatusChange(
             id,
-            oldStatus,
-            taskData.status
+            statusChanged ? oldStatus : currentStatus, // If only assignee changed, use current status as "old" to trigger based on current
+            currentStatus
           );
           if (emailNotification.sent) {
             console.log(`[TaskNotification] Email sent for task ${id}: ${emailNotification.type}`);
