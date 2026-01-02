@@ -753,12 +753,80 @@ router.post("/notification-configs/:id/test", async (req, res) => {
     
     const results: { email?: string; googleChat?: string } = {};
     
+    // Import nodemailer for email sending
+    const nodemailer = await import("nodemailer");
+    
     if (config.emailEnabled && config.emailRecipients) {
-      results.email = "Email de test envoyé (simulation)";
+      try {
+        // Replace variables in subject and body
+        let subject = config.emailSubject || "[Test] Notification Publication";
+        let body = config.emailBody || "Ceci est un test de notification.";
+        
+        for (const [key, value] of Object.entries(testData)) {
+          const regex = new RegExp(`{{${key}}}`, 'g');
+          subject = subject.replace(regex, String(value));
+          body = body.replace(regex, String(value));
+        }
+        
+        const transporter = nodemailer.default.createTransport({
+          host: process.env.SMTP_HOST || "smtp.gmail.com",
+          port: parseInt(process.env.SMTP_PORT || "587"),
+          secure: false,
+          auth: {
+            user: process.env.SMTP_USER,
+            pass: process.env.SMTP_PASS,
+          },
+        });
+        
+        await transporter.sendMail({
+          from: process.env.SMTP_FROM || process.env.SMTP_USER,
+          to: config.emailRecipients,
+          subject: `[TEST] ${subject}`,
+          html: body,
+        });
+        
+        results.email = "Email envoyé avec succès";
+      } catch (emailError: any) {
+        console.error("Error sending test email:", emailError);
+        results.email = `Échec: ${emailError.message}`;
+      }
+    } else {
+      results.email = "Non activé";
     }
     
     if (config.googleChatEnabled && config.googleChatWebhookUrl) {
-      results.googleChat = "Message Google Chat envoyé (simulation)";
+      try {
+        let message = config.googleChatMessage || "🔔 [TEST] Notification Publication";
+        
+        for (const [key, value] of Object.entries(testData)) {
+          const regex = new RegExp(`{{${key}}}`, 'g');
+          message = message.replace(regex, String(value));
+        }
+        
+        message = `🧪 [TEST] ${message}`;
+        
+        const fetchImpl = globalThis.fetch || (async (...args: Parameters<typeof fetch>) => {
+          const nodeFetch = await import("node-fetch");
+          return (nodeFetch.default as unknown as typeof fetch)(...args);
+        });
+        
+        const response = await fetchImpl(config.googleChatWebhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=UTF-8" },
+          body: JSON.stringify({ text: message }),
+        });
+        
+        if (response.ok) {
+          results.googleChat = "Message envoyé avec succès";
+        } else {
+          results.googleChat = `Échec: HTTP ${response.status}`;
+        }
+      } catch (chatError: any) {
+        console.error("Error sending test Google Chat:", chatError);
+        results.googleChat = `Échec: ${chatError.message}`;
+      }
+    } else {
+      results.googleChat = "Non activé";
     }
     
     res.json({ 
