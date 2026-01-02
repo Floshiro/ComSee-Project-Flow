@@ -1,12 +1,13 @@
 import { Router } from "express";
 import { db } from "./db";
-import { eq, and, desc, sql, gte, lte, isNull, not, or, ilike } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte, isNull, not, or, ilike, isNotNull } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import { 
   publications, 
   publicationAlerts,
   publicationNotificationConfigs,
   publicationNotificationLogs,
+  emailIntegrationConfigs,
   clients,
   projects,
   users,
@@ -23,6 +24,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { sendPublicationNotifications } from "./publicationNotificationService";
+import { decryptPassword } from "./encryption";
 
 const router = Router();
 
@@ -758,34 +760,67 @@ router.post("/notification-configs/:id/test", async (req, res) => {
     
     if (config.emailEnabled && config.emailRecipients) {
       try {
-        // Replace variables in subject and body
-        let subject = config.emailSubject || "[Test] Notification Publication";
-        let body = config.emailBody || "Ceci est un test de notification.";
+        // Get SMTP config from SAV email settings
+        const [emailConfig] = await db
+          .select()
+          .from(emailIntegrationConfigs)
+          .where(
+            and(
+              eq(emailIntegrationConfigs.isActive, true),
+              eq(emailIntegrationConfigs.imapEnabled, true),
+              isNotNull(emailIntegrationConfigs.imapHost),
+              isNotNull(emailIntegrationConfigs.imapUser),
+              isNotNull(emailIntegrationConfigs.imapPassword)
+            )
+          )
+          .limit(1);
         
-        for (const [key, value] of Object.entries(testData)) {
-          const regex = new RegExp(`{{${key}}}`, 'g');
-          subject = subject.replace(regex, String(value));
-          body = body.replace(regex, String(value));
+        if (!emailConfig || !emailConfig.imapHost || !emailConfig.imapUser || !emailConfig.imapPassword) {
+          results.email = "Échec: Configuration SMTP non trouvée. Configurez d'abord la réception email dans le SAV.";
+        } else {
+          // Decrypt password if encrypted
+          let password = emailConfig.imapPassword;
+          try {
+            const parts = password.split(':');
+            if (parts.length === 4 && parts[0].length > 20) {
+              password = decryptPassword(password);
+            }
+          } catch (e) {
+            console.warn(`[SMTP Test] Could not decrypt password, using raw value`);
+          }
+          
+          // Convert IMAP host to SMTP host
+          const smtpHost = emailConfig.imapHost.replace('imap.', 'smtp.');
+          
+          // Replace variables in subject and body
+          let subject = config.emailSubject || "[Test] Notification Publication";
+          let body = config.emailBody || "Ceci est un test de notification.";
+          
+          for (const [key, value] of Object.entries(testData)) {
+            const regex = new RegExp(`{{${key}}}`, 'g');
+            subject = subject.replace(regex, String(value));
+            body = body.replace(regex, String(value));
+          }
+          
+          const transporter = nodemailer.default.createTransport({
+            host: smtpHost,
+            port: 587,
+            secure: false,
+            auth: {
+              user: emailConfig.imapUser,
+              pass: password,
+            },
+          });
+          
+          await transporter.sendMail({
+            from: emailConfig.imapUser,
+            to: config.emailRecipients,
+            subject: `[TEST] ${subject}`,
+            html: body,
+          });
+          
+          results.email = "Email envoyé avec succès";
         }
-        
-        const transporter = nodemailer.default.createTransport({
-          host: process.env.SMTP_HOST || "smtp.gmail.com",
-          port: parseInt(process.env.SMTP_PORT || "587"),
-          secure: false,
-          auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASS,
-          },
-        });
-        
-        await transporter.sendMail({
-          from: process.env.SMTP_FROM || process.env.SMTP_USER,
-          to: config.emailRecipients,
-          subject: `[TEST] ${subject}`,
-          html: body,
-        });
-        
-        results.email = "Email envoyé avec succès";
       } catch (emailError: any) {
         console.error("Error sending test email:", emailError);
         results.email = `Échec: ${emailError.message}`;

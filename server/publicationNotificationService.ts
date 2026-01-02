@@ -6,14 +6,64 @@ import {
   publications,
   clients,
   users,
+  emailIntegrationConfigs,
   PUBLICATION_STATUS_LABELS
 } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNotNull } from "drizzle-orm";
+import { decryptPassword } from "./encryption";
 
 const fetchImpl = globalThis.fetch || (async (...args: Parameters<typeof fetch>) => {
   const nodeFetch = await import("node-fetch");
   return (nodeFetch.default as unknown as typeof fetch)(...args);
 });
+
+// Get SMTP config from active email integration config (reuse SAV email settings)
+async function getSmtpConfig(): Promise<{ host: string; port: number; user: string; pass: string; from: string } | null> {
+  try {
+    const [config] = await db
+      .select()
+      .from(emailIntegrationConfigs)
+      .where(
+        and(
+          eq(emailIntegrationConfigs.isActive, true),
+          eq(emailIntegrationConfigs.imapEnabled, true),
+          isNotNull(emailIntegrationConfigs.imapHost),
+          isNotNull(emailIntegrationConfigs.imapUser),
+          isNotNull(emailIntegrationConfigs.imapPassword)
+        )
+      )
+      .limit(1);
+    
+    if (!config || !config.imapHost || !config.imapUser || !config.imapPassword) {
+      return null;
+    }
+    
+    // Decrypt password if encrypted
+    let password = config.imapPassword;
+    try {
+      const parts = password.split(':');
+      if (parts.length === 4 && parts[0].length > 20) {
+        password = decryptPassword(password);
+      }
+    } catch (e) {
+      console.warn(`[SMTP] Could not decrypt password, using raw value`);
+    }
+    
+    // Convert IMAP host to SMTP host (e.g., imap.gmail.com -> smtp.gmail.com)
+    const smtpHost = config.imapHost.replace('imap.', 'smtp.');
+    
+    return {
+      host: smtpHost,
+      port: 587, // Standard SMTP port with STARTTLS
+      user: config.imapUser,
+      pass: password,
+      from: config.imapUser // Use the same email as sender
+    };
+  } catch (error) {
+    console.error("[SMTP] Error getting config:", error);
+    return null;
+  }
+}
 
 const MONTHS = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -51,18 +101,25 @@ async function sendEmail(
   body: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    // Get SMTP config from database (reusing SAV email settings)
+    const smtpConfig = await getSmtpConfig();
+    
+    if (!smtpConfig) {
+      return { success: false, error: "Configuration SMTP non trouvée. Configurez d'abord la réception email dans le SAV." };
+    }
+    
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "smtp.sendgrid.net",
-      port: parseInt(process.env.SMTP_PORT || "587"),
+      host: smtpConfig.host,
+      port: smtpConfig.port,
       secure: false,
       auth: {
-        user: process.env.SMTP_USER || "apikey",
-        pass: process.env.SMTP_PASSWORD || process.env.SENDGRID_API_KEY,
+        user: smtpConfig.user,
+        pass: smtpConfig.pass,
       },
     });
 
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || "notifications@projectflow.com",
+      from: smtpConfig.from,
       to: recipients.join(", "),
       subject: subject,
       html: body,
