@@ -134,12 +134,15 @@ export default function PublicationNotifications() {
   });
 
   const testMutation = useMutation({
-    mutationFn: (id: number) =>
-      apiRequest("POST", `/api/publications/notification-configs/${id}/test`),
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("POST", `/api/publications/notification-configs/${id}/test`);
+      return response.json();
+    },
     onSuccess: (data: any) => {
+      const results = data?.results || {};
       toast({ 
         title: "Test exécuté", 
-        description: `Email: ${data.results.email || "Non activé"} | Google Chat: ${data.results.googleChat || "Non activé"}` 
+        description: `Email: ${results.email || "Non activé"} | Google Chat: ${results.googleChat || "Non activé"}` 
       });
     },
     onError: (error: any) => {
