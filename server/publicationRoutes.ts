@@ -220,6 +220,11 @@ router.patch("/:id", async (req, res) => {
     
     const updateData = { ...req.body, updatedAt: new Date() };
     
+    // Convert dateEcheance string to Date object if present
+    if (updateData.dateEcheance && typeof updateData.dateEcheance === 'string') {
+      updateData.dateEcheance = new Date(updateData.dateEcheance);
+    }
+    
     // Recalculate retard if dateEcheance or statut changed
     if (updateData.dateEcheance || updateData.statut) {
       updateData.retard = calculateRetard(
