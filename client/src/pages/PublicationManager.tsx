@@ -838,7 +838,7 @@ export default function PublicationManager() {
                           </Badge>
                         )}
                       </td>
-                      <td className="py-3 px-2">
+                      <td className="py-3 px-2" onClick={(e) => e.stopPropagation()}>
                         <button onClick={() => handleStatusChange(pub)} className="hover:opacity-80">
                           {getStatusBadge(pub.statut)}
                         </button>
