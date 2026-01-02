@@ -1975,6 +1975,7 @@ export const publications = pgTable("publications", {
   retard: boolean("retard").default(false),
   historiqueStatuts: jsonb("historique_statuts").default([]), // Array of {status, changedBy, changedAt, note}
   notes: text("notes"),
+  idees: text("idees"), // Zone de texte pour les idées de publication
   // Champs supplémentaires
   nb: integer("nb").default(0),
   boost: integer("boost").default(0),

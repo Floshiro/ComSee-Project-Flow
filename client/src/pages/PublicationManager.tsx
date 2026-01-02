@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { 
   Calendar, Filter, Plus, AlertTriangle, Clock, CheckCircle2, 
   XCircle, User as UserIcon, Building2, MoreHorizontal, RefreshCw, BarChart3,
-  Eye, Edit, Trash2, ChevronDown, ArrowUpDown, Bell
+  Eye, Edit, Trash2, ChevronDown, ArrowUpDown, Bell, Lightbulb
 } from "lucide-react";
 import { SiInstagram, SiFacebook, SiGoogle, SiLinkedin } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,7 @@ export default function PublicationManager() {
     duree: 60,
     responsableAgenceId: "",
     notes: "",
+    idees: "",
     nb: 0,
     boost: 0,
     checkI: false,
@@ -242,6 +243,7 @@ export default function PublicationManager() {
       duree: 60,
       responsableAgenceId: "",
       notes: "",
+      idees: "",
       nb: 0,
       boost: 0,
       checkI: false,
@@ -306,6 +308,7 @@ export default function PublicationManager() {
       duree: (pub as any).duree || 60,
       responsableAgenceId: pub.responsableAgenceId || "",
       notes: pub.notes || "",
+      idees: (pub as any).idees || "",
       nb: pub.nb || 0,
       boost: pub.boost || 0,
       checkI: pub.checkI || false,
@@ -334,6 +337,7 @@ export default function PublicationManager() {
           duree: formData.duree || null,
           responsableAgenceId: formData.responsableAgenceId || null,
           notes: formData.notes,
+          idees: formData.idees,
           nb: formData.nb,
           boost: formData.boost,
           checkI: formData.checkI,
@@ -1179,6 +1183,19 @@ export default function PublicationManager() {
               </div>
             </div>
             <div>
+              <Label className="flex items-center gap-2">
+                <Lightbulb className="h-4 w-4" />
+                Idées
+              </Label>
+              <Textarea 
+                value={formData.idees}
+                onChange={(e) => setFormData({ ...formData, idees: e.target.value })}
+                placeholder="Vos idées pour cette publication..."
+                className="min-h-[80px]"
+                data-testid="edit-input-idees"
+              />
+            </div>
+            <div>
               <Label>Notes</Label>
               <Textarea 
                 value={formData.notes}
@@ -1301,6 +1318,33 @@ export default function PublicationManager() {
                     {selectedPublication.checkL ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
                   </div>
                 </div>
+              </div>
+
+              {/* Idées */}
+              <div>
+                <Label className="text-muted-foreground text-xs flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4" />
+                  Idées
+                </Label>
+                <Textarea 
+                  value={(selectedPublication as any).idees || ""}
+                  onChange={(e) => {
+                    // Update local state for immediate feedback
+                    setSelectedPublication({...selectedPublication, idees: e.target.value} as any);
+                  }}
+                  onBlur={(e) => {
+                    // Save on blur
+                    if (selectedPublication) {
+                      editMutation.mutate({
+                        id: selectedPublication.id,
+                        data: { idees: e.target.value }
+                      });
+                    }
+                  }}
+                  placeholder="Notez vos idées pour cette publication..."
+                  className="mt-1 min-h-[100px]"
+                  data-testid="textarea-idees"
+                />
               </div>
 
               {/* Notes */}
