@@ -222,10 +222,12 @@ export async function sendPublicationNotifications(
     };
 
     for (const config of configs) {
-      if (config.emailEnabled && config.emailRecipients && config.emailSubject && config.emailBody) {
+      if (config.emailEnabled && config.emailRecipients) {
         const recipients = config.emailRecipients.split(",").map((e) => e.trim()).filter(Boolean);
-        const subject = replaceVariables(config.emailSubject, pubData);
-        const body = replaceVariables(config.emailBody, pubData);
+        const defaultSubject = "[Publication] {{client_name}} - {{canal}} - {{status}}";
+        const defaultBody = `<p>La publication pour <strong>{{client_name}}</strong> ({{canal}}) - {{period}} est passée au statut <strong>{{status}}</strong>.</p><p>Responsable: {{responsable}}</p><p>Date: {{date}}</p>`;
+        const subject = replaceVariables(config.emailSubject || defaultSubject, pubData);
+        const body = replaceVariables(config.emailBody || defaultBody, pubData);
 
         const result = await sendEmail(recipients, subject, body);
 
