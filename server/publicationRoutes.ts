@@ -5,19 +5,24 @@ import * as schema from "@shared/schema";
 import { 
   publications, 
   publicationAlerts,
+  publicationNotificationConfigs,
+  publicationNotificationLogs,
   clients,
   projects,
   users,
   products,
   clientProducts,
   insertPublicationSchema,
+  insertPublicationNotificationConfigSchema,
   PUBLICATION_STATUS_TRANSITIONS,
   PUBLICATION_STATUSES,
+  PUBLICATION_STATUS_LABELS,
   type Publication,
   type PublicationStatusHistory,
   type PublicationWithDetails
 } from "@shared/schema";
 import { z } from "zod";
+import { sendPublicationNotifications } from "./publicationNotificationService";
 
 const router = Router();
 
@@ -326,6 +331,15 @@ router.patch("/:id/status", async (req, res) => {
       duplicated = newPub;
     }
     
+    // Send notifications for the new status (async, completely detached from response)
+    void (async () => {
+      try {
+        await sendPublicationNotifications(parseInt(id), newStatus);
+      } catch (err) {
+        console.error("[Publication Notification] Error sending notifications:", err);
+      }
+    })();
+    
     res.json({ updated, duplicated });
   } catch (error: any) {
     console.error("Error updating publication status:", error);
@@ -549,6 +563,208 @@ router.get("/kpis/stats", async (req, res) => {
   } catch (error: any) {
     console.error("Error fetching KPIs:", error);
     res.status(500).json({ message: "Erreur lors du calcul des KPIs", error: error.message });
+  }
+});
+
+// ============================================
+// Publication Notification Config Routes
+// ============================================
+
+// GET /api/publications/notification-configs - Get all notification configs
+router.get("/notification-configs", async (req, res) => {
+  try {
+    const configs = await db
+      .select()
+      .from(publicationNotificationConfigs)
+      .orderBy(desc(publicationNotificationConfigs.createdAt));
+    
+    res.json(configs);
+  } catch (error: any) {
+    console.error("Error fetching notification configs:", error);
+    res.status(500).json({ message: "Erreur lors de la récupération des configurations", error: error.message });
+  }
+});
+
+// GET /api/publications/notification-configs/:id - Get single config
+router.get("/notification-configs/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [config] = await db
+      .select()
+      .from(publicationNotificationConfigs)
+      .where(eq(publicationNotificationConfigs.id, parseInt(id)));
+    
+    if (!config) {
+      return res.status(404).json({ message: "Configuration non trouvée" });
+    }
+    
+    res.json(config);
+  } catch (error: any) {
+    console.error("Error fetching notification config:", error);
+    res.status(500).json({ message: "Erreur", error: error.message });
+  }
+});
+
+// POST /api/publications/notification-configs - Create new config
+router.post("/notification-configs", async (req, res) => {
+  try {
+    const validatedData = insertPublicationNotificationConfigSchema.parse(req.body);
+    
+    const [newConfig] = await db
+      .insert(publicationNotificationConfigs)
+      .values(validatedData)
+      .returning();
+    
+    res.status(201).json(newConfig);
+  } catch (error: any) {
+    console.error("Error creating notification config:", error);
+    if (error.name === "ZodError") {
+      return res.status(400).json({ message: "Données invalides", errors: error.errors });
+    }
+    res.status(500).json({ message: "Erreur lors de la création", error: error.message });
+  }
+});
+
+// PATCH /api/publications/notification-configs/:id - Update config
+router.patch("/notification-configs/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const [existing] = await db
+      .select()
+      .from(publicationNotificationConfigs)
+      .where(eq(publicationNotificationConfigs.id, parseInt(id)));
+    
+    if (!existing) {
+      return res.status(404).json({ message: "Configuration non trouvée" });
+    }
+    
+    const [updated] = await db
+      .update(publicationNotificationConfigs)
+      .set({ ...req.body, updatedAt: new Date() })
+      .where(eq(publicationNotificationConfigs.id, parseInt(id)))
+      .returning();
+    
+    res.json(updated);
+  } catch (error: any) {
+    console.error("Error updating notification config:", error);
+    res.status(500).json({ message: "Erreur lors de la mise à jour", error: error.message });
+  }
+});
+
+// DELETE /api/publications/notification-configs/:id - Delete config
+router.delete("/notification-configs/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const [deleted] = await db
+      .delete(publicationNotificationConfigs)
+      .where(eq(publicationNotificationConfigs.id, parseInt(id)))
+      .returning();
+    
+    if (!deleted) {
+      return res.status(404).json({ message: "Configuration non trouvée" });
+    }
+    
+    res.json({ message: "Configuration supprimée", deleted });
+  } catch (error: any) {
+    console.error("Error deleting notification config:", error);
+    res.status(500).json({ message: "Erreur lors de la suppression", error: error.message });
+  }
+});
+
+// GET /api/publications/notification-logs - Get notification logs
+router.get("/notification-logs", async (req, res) => {
+  try {
+    const { publicationId, configId, limit = "50" } = req.query;
+    
+    let query = db.select().from(publicationNotificationLogs);
+    
+    const conditions = [];
+    if (publicationId) {
+      conditions.push(eq(publicationNotificationLogs.publicationId, parseInt(publicationId as string)));
+    }
+    if (configId) {
+      conditions.push(eq(publicationNotificationLogs.configId, parseInt(configId as string)));
+    }
+    
+    const logs = conditions.length > 0
+      ? await db
+          .select()
+          .from(publicationNotificationLogs)
+          .where(and(...conditions))
+          .orderBy(desc(publicationNotificationLogs.sentAt))
+          .limit(parseInt(limit as string))
+      : await db
+          .select()
+          .from(publicationNotificationLogs)
+          .orderBy(desc(publicationNotificationLogs.sentAt))
+          .limit(parseInt(limit as string));
+    
+    res.json(logs);
+  } catch (error: any) {
+    console.error("Error fetching notification logs:", error);
+    res.status(500).json({ message: "Erreur", error: error.message });
+  }
+});
+
+// GET /api/publications/available-statuses - Get available statuses for notification triggers
+router.get("/available-statuses", async (req, res) => {
+  try {
+    const statuses = PUBLICATION_STATUSES.map(status => ({
+      value: status,
+      label: PUBLICATION_STATUS_LABELS[status] || status
+    }));
+    
+    res.json(statuses);
+  } catch (error: any) {
+    console.error("Error fetching statuses:", error);
+    res.status(500).json({ message: "Erreur", error: error.message });
+  }
+});
+
+// POST /api/publications/notification-configs/:id/test - Test notification config
+router.post("/notification-configs/:id/test", async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const [config] = await db
+      .select()
+      .from(publicationNotificationConfigs)
+      .where(eq(publicationNotificationConfigs.id, parseInt(id)));
+    
+    if (!config) {
+      return res.status(404).json({ message: "Configuration non trouvée" });
+    }
+    
+    const testData = {
+      client_name: "Client Test",
+      canal: "Meta",
+      period: "Janvier 2026",
+      status: PUBLICATION_STATUS_LABELS[config.triggerStatus] || config.triggerStatus,
+      responsable: "Responsable Test",
+      date: new Date().toLocaleDateString("fr-FR"),
+      notes: "Notes de test"
+    };
+    
+    const results: { email?: string; googleChat?: string } = {};
+    
+    if (config.emailEnabled && config.emailRecipients) {
+      results.email = "Email de test envoyé (simulation)";
+    }
+    
+    if (config.googleChatEnabled && config.googleChatWebhookUrl) {
+      results.googleChat = "Message Google Chat envoyé (simulation)";
+    }
+    
+    res.json({ 
+      message: "Test exécuté", 
+      results,
+      testData
+    });
+  } catch (error: any) {
+    console.error("Error testing notification config:", error);
+    res.status(500).json({ message: "Erreur lors du test", error: error.message });
   }
 });
 

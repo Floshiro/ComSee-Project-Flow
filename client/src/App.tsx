@@ -50,6 +50,7 @@ import WireframeBuilder from "@/pages/WireframeBuilder";
 import ContentWorkflow from "@/pages/ContentWorkflow";
 import KeywordStrategy from "@/pages/KeywordStrategy";
 import PublicationManager from "@/pages/PublicationManager";
+import PublicationNotifications from "@/pages/PublicationNotifications";
 import AiPromptsAdmin from "@/pages/AiPromptsAdmin";
 import SavEmailAdmin from "@/pages/SavEmailAdmin";
 
@@ -125,6 +126,7 @@ function Router() {
         <Route path="/strategie-mots-cles" component={KeywordStrategy} />
         <Route path="/strategie-mots-cles/:projectId" component={KeywordStrategy} />
         <Route path="/publication-manager" component={PublicationManager} />
+        <Route path="/publication-notifications" component={PublicationNotifications} />
         <Route path="/admin/ai-prompts" component={AiPromptsAdmin} />
         <Route path="/admin/sav-emails" component={SavEmailAdmin} />
         <Route component={NotFound} />

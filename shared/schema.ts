@@ -2208,3 +2208,70 @@ export const EMAIL_TEMPLATE_VARIABLES = [
   { key: "{{date}}", label: "Date du jour", description: "Date actuelle" },
   { key: "{{original_subject}}", label: "Sujet original", description: "Sujet de l'email d'origine" },
 ] as const;
+
+// ============================================
+// Publication Notification Configs
+// ============================================
+
+// Configuration des notifications de publication (email et Google Chat)
+export const publicationNotificationConfigs = pgTable("publication_notification_configs", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(), // Nom de la configuration
+  triggerStatus: varchar("trigger_status").notNull(), // Statut qui déclenche la notification
+  
+  // Email configuration
+  emailEnabled: boolean("email_enabled").default(false),
+  emailRecipients: text("email_recipients"), // Liste d'emails séparés par des virgules
+  emailSubject: text("email_subject"), // Sujet de l'email
+  emailBody: text("email_body"), // Corps de l'email (HTML ou texte)
+  
+  // Google Chat configuration
+  googleChatEnabled: boolean("google_chat_enabled").default(false),
+  googleChatWebhookUrl: text("google_chat_webhook_url"), // URL du webhook Google Chat
+  googleChatMessage: text("google_chat_message"), // Message à envoyer
+  
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Historique des notifications envoyées
+export const publicationNotificationLogs = pgTable("publication_notification_logs", {
+  id: serial("id").primaryKey(),
+  configId: integer("config_id").notNull(),
+  publicationId: integer("publication_id").notNull(),
+  channel: varchar("channel").notNull(), // "email" ou "google_chat"
+  recipient: text("recipient"), // Destinataire (email ou webhook URL)
+  status: varchar("status").notNull().default("sent"), // sent, failed
+  errorMessage: text("error_message"),
+  sentAt: timestamp("sent_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertPublicationNotificationConfigSchema = createInsertSchema(publicationNotificationConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPublicationNotificationLogSchema = createInsertSchema(publicationNotificationLogs).omit({
+  id: true,
+  sentAt: true,
+});
+
+// Types
+export type InsertPublicationNotificationConfig = z.infer<typeof insertPublicationNotificationConfigSchema>;
+export type PublicationNotificationConfig = typeof publicationNotificationConfigs.$inferSelect;
+export type InsertPublicationNotificationLog = z.infer<typeof insertPublicationNotificationLogSchema>;
+export type PublicationNotificationLog = typeof publicationNotificationLogs.$inferSelect;
+
+// Variables disponibles pour les messages de notification
+export const PUBLICATION_NOTIFICATION_VARIABLES = [
+  { key: "{{client_name}}", label: "Nom du client", description: "Nom du client concerné" },
+  { key: "{{canal}}", label: "Canal", description: "Canal de publication (Meta, Google, etc.)" },
+  { key: "{{period}}", label: "Période", description: "Mois et année de la publication" },
+  { key: "{{status}}", label: "Statut", description: "Nouveau statut de la publication" },
+  { key: "{{responsable}}", label: "Responsable", description: "Nom du responsable agence" },
+  { key: "{{date}}", label: "Date", description: "Date du changement" },
+  { key: "{{notes}}", label: "Notes", description: "Notes de la publication" },
+] as const;
