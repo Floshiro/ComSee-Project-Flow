@@ -151,7 +151,11 @@ router.get("/", async (req, res) => {
 });
 
 // GET /api/publications/:id - Get single publication
-router.get("/:id", async (req, res) => {
+router.get("/:id", async (req, res, next) => {
+  // Skip if id is not a number (let other routes handle it)
+  if (isNaN(parseInt(req.params.id))) {
+    return next();
+  }
   try {
     const { id } = req.params;
     const [pub] = await db.select().from(publications).where(eq(publications.id, parseInt(id)));
