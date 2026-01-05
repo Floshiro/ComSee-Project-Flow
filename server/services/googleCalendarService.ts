@@ -207,6 +207,138 @@ export class GoogleCalendarService {
     const { credentials } = await this.oauth2Client.refreshAccessToken();
     return credentials;
   }
+
+  /**
+   * Synchronise une tâche vers le calendrier Google de l'assigné
+   * Cette fonction récupère automatiquement les tokens de l'assigné
+   */
+  async syncTaskToAssigneeCalendar(taskId: number): Promise<{ success: boolean; message: string }> {
+    try {
+      const [task] = await db
+        .select()
+        .from(tasks)
+        .where(eq(tasks.id, taskId))
+        .limit(1);
+
+      if (!task) {
+        return { success: false, message: 'Task not found' };
+      }
+
+      if (!task.assigneeId) {
+        return { success: false, message: 'Task has no assignee' };
+      }
+
+      if (!task.startDate && !task.dueDate) {
+        return { success: false, message: 'Task has no start date or due date' };
+      }
+
+      const [assignee] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, task.assigneeId))
+        .limit(1);
+
+      if (!assignee) {
+        return { success: false, message: 'Assignee not found' };
+      }
+
+      if (!assignee.googleAccessToken) {
+        return { success: false, message: 'Assignee has not connected Google Calendar' };
+      }
+
+      let accessToken = assignee.googleAccessToken;
+
+      if (assignee.googleTokenExpiry && new Date() > assignee.googleTokenExpiry) {
+        if (!assignee.googleRefreshToken) {
+          return { success: false, message: 'Token expired and no refresh token available' };
+        }
+
+        try {
+          const newTokens = await this.refreshAccessToken(assignee.googleRefreshToken);
+          accessToken = newTokens.access_token!;
+
+          const newExpiry = newTokens.expiry_date 
+            ? new Date(newTokens.expiry_date) 
+            : new Date(Date.now() + 3600000);
+
+          await db
+            .update(users)
+            .set({
+              googleAccessToken: accessToken,
+              googleTokenExpiry: newExpiry,
+            })
+            .where(eq(users.id, assignee.id));
+        } catch (refreshError) {
+          console.error('[Google Calendar] Token refresh failed:', refreshError);
+          return { success: false, message: 'Failed to refresh Google token' };
+        }
+      }
+
+      this.setCredentials(accessToken, assignee.googleRefreshToken || undefined);
+      const calendar = google.calendar({ version: 'v3', auth: this.oauth2Client });
+
+      const taskDate = task.startDate || task.dueDate;
+      const startDate = new Date(taskDate!);
+      const endDate = new Date(startDate);
+      const durationInHours = task.duration || 1;
+      endDate.setHours(endDate.getHours() + durationInHours);
+
+      const event = {
+        summary: task.title,
+        description: task.description || undefined,
+        start: {
+          dateTime: startDate.toISOString(),
+          timeZone: 'Europe/Paris',
+        },
+        end: {
+          dateTime: endDate.toISOString(),
+          timeZone: 'Europe/Paris',
+        },
+        colorId: this.getPriorityColor(task.priority),
+      };
+
+      let googleEventId: string;
+
+      if (task.calendarEventId) {
+        try {
+          const response = await calendar.events.update({
+            calendarId: 'primary',
+            eventId: task.calendarEventId,
+            requestBody: event,
+          });
+          googleEventId = response.data.id!;
+        } catch (updateError: any) {
+          if (updateError.code === 404) {
+            const response = await calendar.events.insert({
+              calendarId: 'primary',
+              requestBody: event,
+            });
+            googleEventId = response.data.id!;
+          } else {
+            throw updateError;
+          }
+        }
+      } else {
+        const response = await calendar.events.insert({
+          calendarId: 'primary',
+          requestBody: event,
+        });
+        googleEventId = response.data.id!;
+      }
+
+      await db
+        .update(tasks)
+        .set({ calendarEventId: googleEventId })
+        .where(eq(tasks.id, taskId));
+
+      console.log(`[Google Calendar] Task ${taskId} synced to ${assignee.email}'s calendar`);
+      return { success: true, message: `Synced to ${assignee.email}'s calendar` };
+
+    } catch (error: any) {
+      console.error('[Google Calendar] Sync error:', error);
+      return { success: false, message: error.message };
+    }
+  }
 }
 
 // Instance singleton du service
@@ -230,4 +362,26 @@ export function getGoogleCalendarService(): GoogleCalendarService {
   }
 
   return googleCalendarServiceInstance;
+}
+
+/**
+ * Fonction helper pour synchroniser une tâche vers le calendrier de l'assigné
+ * Peut être appelée de n'importe où sans bloquer (utilise void pour exécution asynchrone)
+ */
+export async function syncTaskToAssigneeCalendarAsync(taskId: number): Promise<void> {
+  try {
+    const service = getGoogleCalendarService();
+    const result = await service.syncTaskToAssigneeCalendar(taskId);
+    if (result.success) {
+      console.log(`[Google Calendar Auto-Sync] ${result.message}`);
+    } else {
+      console.log(`[Google Calendar Auto-Sync] Skipped task ${taskId}: ${result.message}`);
+    }
+  } catch (error: any) {
+    if (error.message?.includes('credentials not configured')) {
+      // Silently skip if Google Calendar is not configured
+      return;
+    }
+    console.error(`[Google Calendar Auto-Sync] Error for task ${taskId}:`, error.message);
+  }
 }
