@@ -1220,7 +1220,11 @@ export default function PublicationManager() {
 
       {/* Details Dialog */}
       <Dialog open={showDetailsDialog} onOpenChange={setShowDetailsDialog}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent 
+          className="max-w-3xl max-h-[90vh] overflow-y-auto"
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Calendar className="h-5 w-5" />
@@ -1401,16 +1405,20 @@ export default function PublicationManager() {
                 </div>
                 
                 {/* Add Comment */}
-                <div className="flex gap-2">
+                <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                   <Textarea 
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
+                    onPointerDown={(e) => e.stopPropagation()}
                     placeholder="Ajouter un commentaire..."
                     className="min-h-[60px]"
                     data-testid="input-new-comment"
                   />
                   <Button 
-                    onClick={handleAddComment}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAddComment();
+                    }}
                     disabled={!newComment.trim() || createCommentMutation.isPending}
                     className="self-end"
                     data-testid="button-add-comment"
