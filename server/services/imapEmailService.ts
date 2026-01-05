@@ -7,6 +7,7 @@ import { nanoid } from 'nanoid';
 import * as fs from 'fs';
 import * as path from 'path';
 import { decryptPassword } from '../encryption';
+import { syncTaskToAssigneeCalendarAsync } from './googleCalendarService';
 
 interface ImapConfig {
   id: number;
@@ -294,6 +295,11 @@ export class ImapEmailService {
       });
 
       console.log(`[IMAP] Task created: ${task.id} - ${taskTitle}`);
+
+      // Sync task to assignee's Google Calendar (async, don't block)
+      if (config.assigneeId) {
+        void syncTaskToAssigneeCalendarAsync(task.id);
+      }
 
       return {
         success: true,
