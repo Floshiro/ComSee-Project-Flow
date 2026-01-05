@@ -1211,16 +1211,6 @@ export default function PublicationManager() {
                 data-testid="edit-input-idees"
               />
             </div>
-            <div>
-              <Label>Notes</Label>
-              <Textarea 
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Notes optionnelles..."
-                data-testid="edit-input-notes"
-              />
-            </div>
-
             {/* Comments Section */}
             {selectedPublication && (
               <div className="border-t pt-4">
