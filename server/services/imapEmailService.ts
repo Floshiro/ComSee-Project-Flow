@@ -273,6 +273,7 @@ export class ImapEmailService {
           assigneeId: config.assigneeId,
           position: 0,
           completed: false,
+          startDate: email.date || new Date(),
           sourceEmail: fromAddress,
           sourceName: fromName,
           sourceMessageId: messageId,
