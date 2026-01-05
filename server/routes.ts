@@ -7,6 +7,7 @@ import authRoutes, { sessionConfig } from "./authRoutes";
 import seoRoutes from "./seoRoutes";
 import { createEmailIntegrationRoutes } from "./emailIntegrationRoutes";
 import googleCalendarRoutes from "./googleCalendarRoutes";
+import { syncTaskToAssigneeCalendarAsync } from "./services/googleCalendarService";
 import dynamicRoutes from "./dynamicRoutes";
 import menuRoutes from "./menuRoutes";
 import sparkTrafficRoutes from "./sparkTrafficRoutes";
@@ -1087,6 +1088,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await webhookService.taskCreated(taskWithDetails);
       }
       
+      // Sync task to assignee's Google Calendar (async, don't block response)
+      if (task.assigneeId && (task.startDate || task.dueDate)) {
+        void syncTaskToAssigneeCalendarAsync(task.id);
+      }
+      
       res.json(task);
     } catch (error) {
       console.error("Error creating task:", error);
@@ -1421,6 +1427,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error('[TaskNotification] Error sending notification:', notifError);
           emailNotification = { sent: false, error: notifError.message };
         }
+      }
+      
+      // Sync task to assignee's Google Calendar if relevant fields changed (async, don't block response)
+      const dateOrAssigneeChanged = 
+        taskData.startDate !== undefined || 
+        taskData.dueDate !== undefined || 
+        taskData.assigneeId !== undefined ||
+        taskData.title !== undefined ||
+        taskData.duration !== undefined;
+      
+      if (dateOrAssigneeChanged && task.assigneeId && (task.startDate || task.dueDate)) {
+        void syncTaskToAssigneeCalendarAsync(task.id);
       }
       
       // Include email notification result in response
