@@ -171,7 +171,7 @@ export default function PublicationManager() {
     }
   });
 
-  // Edit mutation
+  // Edit mutation (for edit dialog - closes dialog on success)
   const editMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => 
       apiRequest("PATCH", `/api/publications/${id}`, data),
@@ -181,6 +181,22 @@ export default function PublicationManager() {
       setSelectedPublication(null);
       toast({ title: "Publication modifiée", description: "Les modifications ont été enregistrées." });
       resetForm();
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Inline edit mutation (for details dialog - keeps dialog open)
+  const inlineEditMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => 
+      apiRequest("PATCH", `/api/publications/${id}`, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/publications"] });
+      // Update selectedPublication locally to keep it in sync
+      if (selectedPublication && selectedPublication.id === variables.id) {
+        setSelectedPublication({ ...selectedPublication, ...variables.data } as any);
+      }
     },
     onError: (error: any) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -1337,14 +1353,15 @@ export default function PublicationManager() {
                     setSelectedPublication({...selectedPublication, idees: e.target.value} as any);
                   }}
                   onBlur={(e) => {
-                    // Save on blur
+                    // Save on blur using inline mutation (keeps dialog open)
                     if (selectedPublication) {
-                      editMutation.mutate({
+                      inlineEditMutation.mutate({
                         id: selectedPublication.id,
                         data: { idees: e.target.value }
                       });
                     }
                   }}
+                  onPointerDown={(e) => e.stopPropagation()}
                   placeholder="Notez vos idées pour cette publication..."
                   className="mt-1 min-h-[100px]"
                   data-testid="textarea-idees"
