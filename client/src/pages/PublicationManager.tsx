@@ -1100,34 +1100,19 @@ export default function PublicationManager() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Assignée à</Label>
-                <Select value={formData.responsableAgenceId || "none"} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v === "none" ? "" : v })}>
-                  <SelectTrigger data-testid="edit-select-responsable">
-                    <SelectValue placeholder="Sélectionner" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Aucun</SelectItem>
-                    {users.filter(u => u.role !== "client").map(u => (
-                      <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Bloqué par</Label>
-                <Select value={formData.bloquePar} onValueChange={(v) => setFormData({ ...formData, bloquePar: v })}>
-                  <SelectTrigger data-testid="edit-select-bloquepar">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Aucun</SelectItem>
-                    <SelectItem value="client">Client</SelectItem>
-                    <SelectItem value="agence">Agence</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <Label>Assignée à</Label>
+              <Select value={formData.responsableAgenceId || "none"} onValueChange={(v) => setFormData({ ...formData, responsableAgenceId: v === "none" ? "" : v })}>
+                <SelectTrigger data-testid="edit-select-responsable">
+                  <SelectValue placeholder="Sélectionner" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Aucun</SelectItem>
+                  {users.filter(u => u.role !== "client").map(u => (
+                    <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
