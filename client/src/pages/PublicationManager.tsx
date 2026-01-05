@@ -217,7 +217,7 @@ export default function PublicationManager() {
   const { data: comments = [], isLoading: loadingComments } = useQuery<any[]>({
     queryKey: ["/api/comments", { entityType: "publication", entityId: selectedPublication?.id }],
     queryFn: () => fetch(`/api/comments?entityType=publication&entityId=${selectedPublication?.id}`).then(r => r.json()),
-    enabled: !!selectedPublication && showDetailsDialog
+    enabled: !!selectedPublication && (showDetailsDialog || showEditDialog)
   });
 
   // Create comment mutation
@@ -1220,6 +1220,60 @@ export default function PublicationManager() {
                 data-testid="edit-input-notes"
               />
             </div>
+
+            {/* Comments Section */}
+            {selectedPublication && (
+              <div className="border-t pt-4">
+                <Label className="text-muted-foreground text-xs mb-3 block">Commentaires</Label>
+                
+                {/* Comment List */}
+                <div className="space-y-3 max-h-[150px] overflow-y-auto mb-4">
+                  {loadingComments ? (
+                    <div className="flex items-center justify-center py-4">
+                      <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : comments.length === 0 ? (
+                    <p className="text-muted-foreground text-sm text-center py-2">Aucun commentaire</p>
+                  ) : (
+                    comments.map((comment: any) => (
+                      <div key={comment.id} className="p-2 bg-muted/50 rounded-lg">
+                        <div className="flex items-center gap-2 mb-1">
+                          <UserIcon className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground">
+                            {comment.user?.firstName || comment.user?.username || "Utilisateur"} - {new Date(comment.createdAt).toLocaleDateString("fr-FR")}
+                          </span>
+                        </div>
+                        <p className="text-sm whitespace-pre-wrap">{comment.content}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                
+                {/* Add Comment */}
+                <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                  <Textarea 
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    placeholder="Ajouter un commentaire..."
+                    className="min-h-[50px]"
+                    data-testid="edit-input-new-comment"
+                  />
+                  <Button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAddComment();
+                    }}
+                    disabled={!newComment.trim() || createCommentMutation.isPending}
+                    className="self-end"
+                    size="sm"
+                    data-testid="edit-button-add-comment"
+                  >
+                    {createCommentMutation.isPending ? "..." : "Envoyer"}
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditDialog(false)}>Annuler</Button>
