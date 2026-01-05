@@ -834,7 +834,7 @@ export default function PublicationManager() {
                       key={pub.id} 
                       className="border-b hover:bg-muted/50 cursor-pointer" 
                       data-testid={`row-publication-${pub.id}`}
-                      onClick={() => handleViewDetails(pub)}
+                      onClick={() => handleEdit(pub)}
                     >
                       <td className="py-3 px-2">
                         <span className="font-medium">
