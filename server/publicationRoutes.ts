@@ -34,11 +34,32 @@ function isValidTransition(currentStatus: string, newStatus: string): boolean {
   return allowed.includes(newStatus);
 }
 
-// Helper: Calculate if publication is late
-function calculateRetard(dateEcheance: Date | null, statut: string): boolean {
+// Helper: Calculate if publication is late (takes into account heureDebut and duree)
+function calculateRetard(
+  dateEcheance: Date | null, 
+  statut: string, 
+  heureDebut?: string | null, 
+  duree?: number | null
+): boolean {
   if (!dateEcheance) return false;
   if (statut === "PUBLIE_INFO") return false;
-  return new Date() > new Date(dateEcheance);
+  
+  const echeance = new Date(dateEcheance);
+  
+  // If heureDebut is provided, set the time on the echeance date
+  if (heureDebut) {
+    const [hours, minutes] = heureDebut.split(':').map(Number);
+    if (!isNaN(hours) && !isNaN(minutes)) {
+      echeance.setHours(hours, minutes, 0, 0);
+    }
+  }
+  
+  // Add duration in minutes if provided
+  if (duree && duree > 0) {
+    echeance.setTime(echeance.getTime() + duree * 60 * 1000);
+  }
+  
+  return new Date() > echeance;
 }
 
 // Helper: Determine blocker based on status
@@ -198,7 +219,12 @@ router.post("/", async (req, res) => {
     }];
     
     const bloquePar = determineBlocker(initialStatus);
-    const retard = calculateRetard(validatedData.dateEcheance || null, initialStatus);
+    const retard = calculateRetard(
+      validatedData.dateEcheance || null, 
+      initialStatus,
+      validatedData.heureDebut,
+      validatedData.duree
+    );
     
     const [newPub] = await db.insert(publications).values({
       ...validatedData,
@@ -236,11 +262,13 @@ router.patch("/:id", async (req, res) => {
       updateData.dateEcheance = new Date(updateData.dateEcheance);
     }
     
-    // Recalculate retard if dateEcheance or statut changed
-    if (updateData.dateEcheance || updateData.statut) {
+    // Recalculate retard if dateEcheance, heureDebut, duree or statut changed
+    if (updateData.dateEcheance || updateData.statut || updateData.heureDebut !== undefined || updateData.duree !== undefined) {
       updateData.retard = calculateRetard(
         updateData.dateEcheance || existing.dateEcheance,
-        updateData.statut || existing.statut
+        updateData.statut || existing.statut,
+        updateData.heureDebut !== undefined ? updateData.heureDebut : existing.heureDebut,
+        updateData.duree !== undefined ? updateData.duree : existing.duree
       );
     }
     
@@ -283,7 +311,7 @@ router.patch("/:id/status", async (req, res) => {
     };
     
     const bloquePar = determineBlocker(newStatus);
-    const retard = calculateRetard(existing.dateEcheance, newStatus);
+    const retard = calculateRetard(existing.dateEcheance, newStatus, existing.heureDebut, existing.duree);
     
     const [updated] = await db.update(publications)
       .set({
@@ -400,8 +428,9 @@ router.post("/alerts/generate", async (req, res) => {
     const generatedAlerts: any[] = [];
     
     for (const pub of allPubs) {
-      // Check for late publications
-      if (pub.dateEcheance && new Date(pub.dateEcheance) < now && !pub.retard) {
+      // Check for late publications using the same logic as calculateRetard
+      const isLate = calculateRetard(pub.dateEcheance, pub.statut, pub.heureDebut, pub.duree);
+      if (isLate && !pub.retard) {
         // Update retard flag
         await db.update(publications).set({ retard: true }).where(eq(publications.id, pub.id));
         
@@ -409,7 +438,7 @@ router.post("/alerts/generate", async (req, res) => {
         const [alert] = await db.insert(publicationAlerts).values({
           publicationId: pub.id,
           type: "en_retard",
-          message: `Publication #${pub.id} en retard (échéance: ${new Date(pub.dateEcheance).toLocaleDateString("fr-FR")})`
+          message: `Publication #${pub.id} en retard (échéance: ${new Date(pub.dateEcheance!).toLocaleDateString("fr-FR")}${pub.heureDebut ? ` à ${pub.heureDebut}` : ''})`
         }).returning();
         generatedAlerts.push(alert);
       }
