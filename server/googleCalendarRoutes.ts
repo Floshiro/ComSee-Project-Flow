@@ -49,6 +49,9 @@ router.get('/auth', (req: any, res: Response) => {
     const googleCalendarService = getGoogleCalendarService();
     const authUrl = googleCalendarService.getAuthUrl(stateToken);
 
+    console.log('[Google OAuth] Generated auth URL:', authUrl);
+    console.log('[Google OAuth] Redirect URI in URL:', decodeURIComponent(authUrl.match(/redirect_uri=([^&]+)/)?.[1] || 'NOT FOUND'));
+
     res.json({ authUrl });
   } catch (error) {
     console.error('Error generating Google auth URL:', error);
