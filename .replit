@@ -42,3 +42,6 @@ integrations = ["javascript_database:1.0.0", "javascript_auth_all_persistance:1.
 
 [userenv.development]
 AUTH_MODE = "demo"
+
+[userenv.shared]
+GOOGLE_REDIRECT_URI = "https://06968974-b1b8-4d24-adf7-c5b02cce5e72-00-158y9nbd4hnur.worf.replit.dev/api/google/callback"
