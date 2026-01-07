@@ -355,6 +355,12 @@ export function getGoogleCalendarService(): GoogleCalendarService {
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
     const redirectUri = process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/google/callback';
 
+    console.log('[Google Calendar] Config:', {
+      hasClientId: !!clientId,
+      hasClientSecret: !!clientSecret,
+      redirectUri: redirectUri
+    });
+
     if (!clientId || !clientSecret) {
       throw new Error('Google Calendar credentials not configured');
     }
