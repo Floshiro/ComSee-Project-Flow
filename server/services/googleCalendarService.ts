@@ -346,18 +346,26 @@ export class GoogleCalendarService {
   }
 }
 
-// Instance singleton du service
+// Instance singleton du service - recréé si config change
 let googleCalendarServiceInstance: GoogleCalendarService | null = null;
+let lastClientId: string | undefined = undefined;
 
 export function getGoogleCalendarService(): GoogleCalendarService {
-  if (!googleCalendarServiceInstance) {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const redirectUri = process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/google/callback';
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/google/callback';
 
+  // Reset instance if client ID changed
+  if (lastClientId && lastClientId !== clientId) {
+    console.log('[Google Calendar] Client ID changed, recreating service instance');
+    googleCalendarServiceInstance = null;
+  }
+
+  if (!googleCalendarServiceInstance) {
     console.log('[Google Calendar] Config:', {
       hasClientId: !!clientId,
       hasClientSecret: !!clientSecret,
+      clientIdPrefix: clientId?.substring(0, 12),
       redirectUri: redirectUri
     });
 
@@ -370,6 +378,7 @@ export function getGoogleCalendarService(): GoogleCalendarService {
       clientSecret,
       redirectUri,
     });
+    lastClientId = clientId;
   }
 
   return googleCalendarServiceInstance;
