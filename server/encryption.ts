@@ -124,3 +124,42 @@ export const generateSecurePassword = (length: number = 20): string => {
   
   return password;
 };
+
+/**
+ * Check if a token is already encrypted (has the salt:iv:tag:data format)
+ */
+const isEncrypted = (token: string): boolean => {
+  const parts = token.split(':');
+  return parts.length === 4 && parts.every(p => p.length > 0);
+};
+
+/**
+ * Encrypts a token (Google tokens, API keys, etc.)
+ * Returns the encrypted string, or null if input is null/undefined
+ * Safe from double-encryption: checks if already encrypted
+ */
+export const encryptToken = (token: string | null | undefined): string | null => {
+  if (!token) return null;
+  if (isEncrypted(token)) {
+    return token;
+  }
+  return encryptPassword(token);
+};
+
+/**
+ * Decrypts a token that was encrypted with encryptToken
+ * Returns the decrypted string, or null if input is null/undefined
+ * Returns the original token if it's not encrypted (for backwards compatibility)
+ */
+export const decryptToken = (encryptedToken: string | null | undefined): string | null => {
+  if (!encryptedToken) return null;
+  if (!isEncrypted(encryptedToken)) {
+    return encryptedToken;
+  }
+  try {
+    return decryptPassword(encryptedToken);
+  } catch (error) {
+    console.error('Token decryption failed:', error);
+    return encryptedToken;
+  }
+};

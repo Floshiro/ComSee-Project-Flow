@@ -2275,3 +2275,192 @@ export const PUBLICATION_NOTIFICATION_VARIABLES = [
   { key: "{{date}}", label: "Date", description: "Date du changement" },
   { key: "{{notes}}", label: "Notes", description: "Notes de la publication" },
 ] as const;
+
+// ============================================
+// Backlinks Management
+// ============================================
+
+export const backlinks = pgTable("backlinks", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  targetUrl: text("target_url").notNull(),
+  anchorText: text("anchor_text"),
+  domainAuthority: integer("domain_authority"),
+  pageAuthority: integer("page_authority"),
+  spamScore: integer("spam_score"),
+  linkType: varchar("link_type").default("dofollow"), // dofollow, nofollow, ugc, sponsored
+  status: varchar("status").default("active"), // active, lost, broken
+  firstSeenAt: timestamp("first_seen_at").defaultNow(),
+  lastCheckedAt: timestamp("last_checked_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const backlinkAlerts = pgTable("backlink_alerts", {
+  id: serial("id").primaryKey(),
+  backlinkId: integer("backlink_id").notNull(),
+  clientId: integer("client_id").notNull(),
+  alertType: varchar("alert_type").notNull(), // lost, found, broken, spam_increase
+  message: text("message"),
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBacklinkSchema = createInsertSchema(backlinks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBacklinkAlertSchema = createInsertSchema(backlinkAlerts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertBacklink = z.infer<typeof insertBacklinkSchema>;
+export type Backlink = typeof backlinks.$inferSelect;
+export type InsertBacklinkAlert = z.infer<typeof insertBacklinkAlertSchema>;
+export type BacklinkAlert = typeof backlinkAlerts.$inferSelect;
+
+// ============================================
+// SEO Performance Data (Search Console)
+// ============================================
+
+export const seoPerformanceData = pgTable("seo_performance_data", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  date: timestamp("date").notNull(),
+  query: text("query"),
+  page: text("page"),
+  clicks: integer("clicks").default(0),
+  impressions: integer("impressions").default(0),
+  ctr: numeric("ctr", { precision: 5, scale: 4 }),
+  position: numeric("position", { precision: 5, scale: 2 }),
+  country: varchar("country"),
+  device: varchar("device"), // desktop, mobile, tablet
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const seoKpiSnapshots = pgTable("seo_kpi_snapshots", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  date: timestamp("date").notNull(),
+  totalClicks: integer("total_clicks").default(0),
+  totalImpressions: integer("total_impressions").default(0),
+  avgCtr: numeric("avg_ctr", { precision: 5, scale: 4 }),
+  avgPosition: numeric("avg_position", { precision: 5, scale: 2 }),
+  totalBacklinks: integer("total_backlinks").default(0),
+  doFollowLinks: integer("do_follow_links").default(0),
+  avgDomainAuthority: numeric("avg_domain_authority", { precision: 5, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSeoPerformanceDataSchema = createInsertSchema(seoPerformanceData).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSeoKpiSnapshotSchema = createInsertSchema(seoKpiSnapshots).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSeoPerformanceData = z.infer<typeof insertSeoPerformanceDataSchema>;
+export type SeoPerformanceData = typeof seoPerformanceData.$inferSelect;
+export type InsertSeoKpiSnapshot = z.infer<typeof insertSeoKpiSnapshotSchema>;
+export type SeoKpiSnapshot = typeof seoKpiSnapshots.$inferSelect;
+
+// ============================================
+// Workflow Automation
+// ============================================
+
+export const automationRecipes = pgTable("automation_recipes", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  triggerType: varchar("trigger_type").notNull(), // status_change, date_reached, task_created, etc.
+  triggerConfig: jsonb("trigger_config"), // Configuration spécifique au trigger
+  actions: jsonb("actions"), // Liste des actions à exécuter
+  createdBy: varchar("created_by").notNull(),
+  executionCount: integer("execution_count").default(0),
+  lastExecutedAt: timestamp("last_executed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const automationLogs = pgTable("automation_logs", {
+  id: serial("id").primaryKey(),
+  recipeId: integer("recipe_id").notNull(),
+  triggeredBy: varchar("triggered_by"), // ID de l'entité qui a déclenché
+  triggerEntity: varchar("trigger_entity"), // Type d'entité (task, publication, etc.)
+  status: varchar("status").notNull().default("success"), // success, failed, partial
+  actionsExecuted: jsonb("actions_executed"), // Détails des actions exécutées
+  errorMessage: text("error_message"),
+  executedAt: timestamp("executed_at").defaultNow(),
+});
+
+export const insertAutomationRecipeSchema = createInsertSchema(automationRecipes).omit({
+  id: true,
+  executionCount: true,
+  lastExecutedAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAutomationLogSchema = createInsertSchema(automationLogs).omit({
+  id: true,
+  executedAt: true,
+});
+
+export type InsertAutomationRecipe = z.infer<typeof insertAutomationRecipeSchema>;
+export type AutomationRecipe = typeof automationRecipes.$inferSelect;
+export type InsertAutomationLog = z.infer<typeof insertAutomationLogSchema>;
+export type AutomationLog = typeof automationLogs.$inferSelect;
+
+// Types de triggers disponibles
+export const AUTOMATION_TRIGGER_TYPES = [
+  "task_status_change",
+  "task_created",
+  "task_assigned",
+  "publication_status_change",
+  "date_reached",
+  "backlink_alert",
+] as const;
+
+// Types d'actions disponibles
+export const AUTOMATION_ACTION_TYPES = [
+  "send_email",
+  "send_google_chat",
+  "create_task",
+  "update_task_status",
+  "sync_calendar",
+  "create_notification",
+] as const;
+
+// ============================================
+// Rapport Client Automatique
+// ============================================
+
+export const clientReports = pgTable("client_reports", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  reportType: varchar("report_type").notNull().default("monthly"), // weekly, monthly
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  data: jsonb("data"), // Données du rapport (KPIs, graphiques, etc.)
+  pdfPath: text("pdf_path"), // Chemin du PDF généré
+  status: varchar("status").default("draft"), // draft, generated, sent
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertClientReportSchema = createInsertSchema(clientReports).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertClientReport = z.infer<typeof insertClientReportSchema>;
+export type ClientReport = typeof clientReports.$inferSelect;

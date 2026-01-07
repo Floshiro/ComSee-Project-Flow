@@ -3,6 +3,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { db } from '../db';
 import { tasks, users } from '@shared/schema';
 import { eq } from 'drizzle-orm';
+import { encryptToken, decryptToken } from '../encryption';
 
 const SCOPES = ['https://www.googleapis.com/auth/calendar'];
 
@@ -242,19 +243,23 @@ export class GoogleCalendarService {
         return { success: false, message: 'Assignee not found' };
       }
 
-      if (!assignee.googleAccessToken) {
+      // Déchiffrer les tokens
+      const decryptedAccessToken = decryptToken(assignee.googleAccessToken);
+      const decryptedRefreshToken = decryptToken(assignee.googleRefreshToken);
+
+      if (!decryptedAccessToken) {
         return { success: false, message: 'Assignee has not connected Google Calendar' };
       }
 
-      let accessToken = assignee.googleAccessToken;
+      let accessToken = decryptedAccessToken;
 
       if (assignee.googleTokenExpiry && new Date() > assignee.googleTokenExpiry) {
-        if (!assignee.googleRefreshToken) {
+        if (!decryptedRefreshToken) {
           return { success: false, message: 'Token expired and no refresh token available' };
         }
 
         try {
-          const newTokens = await this.refreshAccessToken(assignee.googleRefreshToken);
+          const newTokens = await this.refreshAccessToken(decryptedRefreshToken);
           accessToken = newTokens.access_token!;
 
           const newExpiry = newTokens.expiry_date 
@@ -264,7 +269,7 @@ export class GoogleCalendarService {
           await db
             .update(users)
             .set({
-              googleAccessToken: accessToken,
+              googleAccessToken: encryptToken(accessToken),
               googleTokenExpiry: newExpiry,
             })
             .where(eq(users.id, assignee.id));
@@ -274,7 +279,7 @@ export class GoogleCalendarService {
         }
       }
 
-      this.setCredentials(accessToken, assignee.googleRefreshToken || undefined);
+      this.setCredentials(accessToken, decryptedRefreshToken || undefined);
       const calendar = google.calendar({ version: 'v3', auth: this.oauth2Client });
 
       const taskDate = task.startDate || task.dueDate;

@@ -5,6 +5,8 @@ import { registerRoutes } from "./routes";
 import { createWebhookHandler } from "./emailIntegrationRoutes";
 import { storage } from "./storage";
 import { startImapEmailJob } from "./jobs/imapEmailJob";
+import { jobQueue } from "./services/jobQueue";
+import { registerAllJobHandlers } from "./services/jobHandlers";
 
 const app = express();
 
@@ -75,6 +77,11 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Initialize job queue with handlers and start processing
+    registerAllJobHandlers();
+    jobQueue.start();
+    log('[JobQueue] Background job processing started');
     
     // Start the IMAP email job for automatic email-to-task conversion
     startImapEmailJob();

@@ -53,6 +53,9 @@ import PublicationManager from "@/pages/PublicationManager";
 import PublicationNotifications from "@/pages/PublicationNotifications";
 import AiPromptsAdmin from "@/pages/AiPromptsAdmin";
 import SavEmailAdmin from "@/pages/SavEmailAdmin";
+import BacklinksManager from "@/pages/BacklinksManager";
+import AutomationBuilder from "@/pages/AutomationBuilder";
+import SeoAnalytics from "@/pages/SeoAnalytics";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -129,6 +132,9 @@ function Router() {
         <Route path="/publication-notifications" component={PublicationNotifications} />
         <Route path="/admin/ai-prompts" component={AiPromptsAdmin} />
         <Route path="/admin/sav-emails" component={SavEmailAdmin} />
+        <Route path="/backlinks" component={BacklinksManager} />
+        <Route path="/automation" component={AutomationBuilder} />
+        <Route path="/seo-analytics" component={SeoAnalytics} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

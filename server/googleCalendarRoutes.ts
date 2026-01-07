@@ -4,6 +4,7 @@ import { users, tasks } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { getGoogleCalendarService } from './services/googleCalendarService';
 import type { AuthUser } from './auth';
+import { encryptToken, decryptToken } from './encryption';
 
 const router = Router();
 
@@ -97,7 +98,7 @@ router.get('/callback', async (req: any, res: Response) => {
       throw new Error('No access token received');
     }
 
-    // Sauvegarder les tokens dans la base de données
+    // Chiffrer et sauvegarder les tokens dans la base de données
     const expiryDate = tokens.expiry_date 
       ? new Date(tokens.expiry_date) 
       : new Date(Date.now() + 3600000); // 1 heure par défaut
@@ -105,8 +106,8 @@ router.get('/callback', async (req: any, res: Response) => {
     await db
       .update(users)
       .set({
-        googleAccessToken: tokens.access_token,
-        googleRefreshToken: tokens.refresh_token || null,
+        googleAccessToken: encryptToken(tokens.access_token),
+        googleRefreshToken: encryptToken(tokens.refresh_token),
         googleTokenExpiry: expiryDate,
       })
       .where(eq(users.id, userId));
@@ -186,23 +187,27 @@ router.post('/sync-task/:taskId', async (req: Request, res: Response) => {
       .where(eq(users.id, req.user.id))
       .limit(1);
 
-    if (!user?.googleAccessToken) {
+    // Déchiffrer les tokens
+    const decryptedAccessToken = decryptToken(user?.googleAccessToken);
+    const decryptedRefreshToken = decryptToken(user?.googleRefreshToken);
+
+    if (!decryptedAccessToken) {
       return res.status(400).json({ error: 'Google Calendar not connected' });
     }
 
     const googleCalendarService = getGoogleCalendarService();
 
     // Vérifier si le token a expiré et le rafraîchir si nécessaire
-    let accessToken = user.googleAccessToken;
+    let accessToken = decryptedAccessToken;
     if (user.googleTokenExpiry && new Date() > user.googleTokenExpiry) {
-      if (!user.googleRefreshToken) {
+      if (!decryptedRefreshToken) {
         return res.status(401).json({ error: 'Token expired and no refresh token available' });
       }
 
-      const newTokens = await googleCalendarService.refreshAccessToken(user.googleRefreshToken);
+      const newTokens = await googleCalendarService.refreshAccessToken(decryptedRefreshToken);
       accessToken = newTokens.access_token!;
 
-      // Mettre à jour les tokens dans la base de données
+      // Chiffrer et mettre à jour les tokens dans la base de données
       const newExpiry = newTokens.expiry_date 
         ? new Date(newTokens.expiry_date) 
         : new Date(Date.now() + 3600000);
@@ -210,7 +215,7 @@ router.post('/sync-task/:taskId', async (req: Request, res: Response) => {
       await db
         .update(users)
         .set({
-          googleAccessToken: accessToken,
+          googleAccessToken: encryptToken(accessToken),
           googleTokenExpiry: newExpiry,
         })
         .where(eq(users.id, req.user.id));
@@ -220,7 +225,7 @@ router.post('/sync-task/:taskId', async (req: Request, res: Response) => {
     const eventId = await googleCalendarService.syncTaskToGoogleCalendar(
       taskId,
       accessToken,
-      user.googleRefreshToken || undefined
+      decryptedRefreshToken || undefined
     );
 
     res.json({ success: true, eventId });
@@ -250,23 +255,27 @@ router.post('/sync-all', async (req: Request, res: Response) => {
       .where(eq(users.id, req.user.id))
       .limit(1);
 
-    if (!user?.googleAccessToken) {
+    // Déchiffrer les tokens
+    const decryptedAccessToken = decryptToken(user?.googleAccessToken);
+    const decryptedRefreshToken = decryptToken(user?.googleRefreshToken);
+
+    if (!decryptedAccessToken) {
       return res.status(400).json({ error: 'Google Calendar not connected' });
     }
 
     const googleCalendarService = getGoogleCalendarService();
 
     // Vérifier si le token a expiré et le rafraîchir si nécessaire
-    let accessToken = user.googleAccessToken;
+    let accessToken = decryptedAccessToken;
     if (user.googleTokenExpiry && new Date() > user.googleTokenExpiry) {
-      if (!user.googleRefreshToken) {
+      if (!decryptedRefreshToken) {
         return res.status(401).json({ error: 'Token expired and no refresh token available' });
       }
 
-      const newTokens = await googleCalendarService.refreshAccessToken(user.googleRefreshToken);
+      const newTokens = await googleCalendarService.refreshAccessToken(decryptedRefreshToken);
       accessToken = newTokens.access_token!;
 
-      // Mettre à jour les tokens dans la base de données
+      // Chiffrer et mettre à jour les tokens dans la base de données
       const newExpiry = newTokens.expiry_date 
         ? new Date(newTokens.expiry_date) 
         : new Date(Date.now() + 3600000);
@@ -274,7 +283,7 @@ router.post('/sync-all', async (req: Request, res: Response) => {
       await db
         .update(users)
         .set({
-          googleAccessToken: accessToken,
+          googleAccessToken: encryptToken(accessToken),
           googleTokenExpiry: newExpiry,
         })
         .where(eq(users.id, req.user.id));
@@ -284,7 +293,7 @@ router.post('/sync-all', async (req: Request, res: Response) => {
     const syncedCount = await googleCalendarService.syncAllTasksToGoogleCalendar(
       req.user.id,
       accessToken,
-      user.googleRefreshToken || undefined
+      decryptedRefreshToken || undefined
     );
 
     res.json({ success: true, syncedCount });

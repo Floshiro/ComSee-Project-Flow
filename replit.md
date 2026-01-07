@@ -11,7 +11,15 @@ Product management: Products do not need price fields
 Client management: Clients represent enterprises/companies, not individual users
 ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
 
-## Recent Implementation Updates (Dec 23, 2025)
+## Recent Implementation Updates (Jan 7, 2026)
+- **Chiffrement des tokens Google**: Les tokens Google OAuth (access/refresh) sont maintenant chiffrés avec AES-256-GCM avant stockage en base de données. Protection contre double-chiffrement et rétro-compatibilité avec tokens existants.
+- **Système de file d'attente (Job Queue)**: File d'attente en mémoire avec retry automatique pour les opérations asynchrones (sync Google Calendar, envoi emails, notifications Google Chat). Handlers enregistrés au démarrage du serveur.
+- **Backlinks Manager** (`/backlinks`): Suivi complet des backlinks par client avec statistiques (DA, PA, spam score), alertes automatiques (liens perdus/cassés), vérification des liens, et interface de gestion CRUD.
+- **SEO Performance Hub** (`/seo-analytics`): Dashboard analytique avec graphiques Recharts pour clics, impressions, position moyenne, CTR. Intégration des données KPI et backlinks par client.
+- **Workflow Automation Builder** (`/automation`): Interface no-code pour créer des automatisations. Triggers: changement statut tâche/publication, nouvelle tâche, date atteinte, alerte backlink. Actions: email, Google Chat, création tâche, sync calendrier.
+- **Rapports clients PDF** (`/api/client-reports`): Génération automatique de rapports SEO avec PDFKit. Données KPI, backlinks, et statistiques par période (hebdomadaire/mensuel).
+
+## Previous Updates (Dec 23, 2025)
 - **AI Prompts Administration**: New admin page `/admin/ai-prompts` to manage all ChatGPT prompts used throughout the application
   - Categories: SEO, contenu, wireframe, général
   - Configurable system prompts and user prompt templates with variables ({{keyword}}, {{context}}, etc.)

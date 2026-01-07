@@ -8,6 +8,7 @@ import seoRoutes from "./seoRoutes";
 import { createEmailIntegrationRoutes } from "./emailIntegrationRoutes";
 import googleCalendarRoutes from "./googleCalendarRoutes";
 import { syncTaskToAssigneeCalendarAsync } from "./services/googleCalendarService";
+import { queueGoogleCalendarSync } from "./services/jobHandlers";
 import dynamicRoutes from "./dynamicRoutes";
 import menuRoutes from "./menuRoutes";
 import sparkTrafficRoutes from "./sparkTrafficRoutes";
@@ -19,6 +20,10 @@ import wireframeRoutes from "./wireframeRoutes";
 import keywordStrategyRoutes from "./keywordStrategyRoutes";
 import publicationRoutes from "./publicationRoutes";
 import aiPromptsRoutes from "./aiPromptsRoutes";
+import backlinksRoutes from "./backlinksRoutes";
+import automationRoutes from "./automationRoutes";
+import clientReportsRoutes from "./clientReportsRoutes";
+import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
 import { requireAuth, requireRole, requireAdmin } from "./auth";
 import * as schema from "@shared/schema";
@@ -182,6 +187,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/keyword-strategy', keywordStrategyRoutes);
   app.use('/api/publications', publicationRoutes);
   app.use('/api/ai-prompts', aiPromptsRoutes);
+  app.use('/api/backlinks', backlinksRoutes);
+  app.use('/api/automation', automationRoutes);
+  app.use('/api/client-reports', clientReportsRoutes);
+  
+  // SEO KPI Snapshots
+  app.get('/api/seo-kpi-snapshots', async (req, res) => {
+    try {
+      const { clientId } = req.query;
+      let snapshots;
+      if (clientId) {
+        snapshots = await db
+          .select()
+          .from(schema.seoKpiSnapshots)
+          .where(eq(schema.seoKpiSnapshots.clientId, parseInt(clientId as string)))
+          .orderBy(schema.seoKpiSnapshots.date);
+      } else {
+        snapshots = await db
+          .select()
+          .from(schema.seoKpiSnapshots)
+          .orderBy(schema.seoKpiSnapshots.date);
+      }
+      res.json(snapshots);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Job Queue status endpoint
+  app.get('/api/job-queue/status', (req, res) => {
+    res.json(jobQueue.getStatus());
+  });
 
   // Documentation routes
   app.get('/MAKE_EMAIL_INTEGRATION.md', (req, res) => {
