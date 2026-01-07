@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { randomBytes } from 'crypto';
 import { db } from './db';
 import { users, tasks } from '@shared/schema';
 import { eq } from 'drizzle-orm';
@@ -41,8 +42,7 @@ router.get('/auth', (req: any, res: Response) => {
     }
 
     // Générer un state token aléatoire et le stocker dans la session
-    const crypto = require('crypto');
-    const stateToken = crypto.randomBytes(32).toString('hex');
+    const stateToken = randomBytes(32).toString('hex');
     req.session.googleOAuthState = stateToken;
     req.session.googleOAuthUserId = req.user.id;
 
