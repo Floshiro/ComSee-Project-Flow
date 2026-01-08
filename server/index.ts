@@ -7,6 +7,7 @@ import { storage } from "./storage";
 import { startImapEmailJob } from "./jobs/imapEmailJob";
 import { jobQueue } from "./services/jobQueue";
 import { registerAllJobHandlers } from "./services/jobHandlers";
+import { seedMenuItems } from "./seedMenuItems";
 
 const app = express();
 
@@ -75,8 +76,11 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     port,
     host: "0.0.0.0",
     reusePort: true,
-  }, () => {
+  }, async () => {
     log(`serving on port ${port}`);
+    
+    // Seed essential menu items (ensures they exist in production)
+    await seedMenuItems();
     
     // Initialize job queue with handlers and start processing
     registerAllJobHandlers();
