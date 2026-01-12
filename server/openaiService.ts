@@ -819,32 +819,44 @@ Génère des suggestions pertinentes en JSON.`
             role: "system",
             content: `Tu es un expert en gestion de projet et découverte client. Tu analyses des résumés textuels de clients (notes de réunion, emails, briefs) pour en extraire les informations structurées.
 
-RÈGLES:
-1. Extrais UNIQUEMENT les informations explicitement présentes ou fortement implicites dans le texte
+RÈGLES IMPORTANTES:
+1. Sois TRÈS FLEXIBLE dans l'interprétation - cherche des informations liées même si elles ne correspondent pas exactement à la description
 2. Réponds en français
-3. Pour chaque champ, fournis une valeur concise et exploitable
-4. Si une information n'est pas présente, mets null
+3. Pour chaque champ, fournis une valeur concise et exploitable (2-3 phrases max)
+4. Si une information n'est pas du tout présente, mets null
 5. Ne fabrique JAMAIS d'informations non présentes dans le texte
-6. Garde le ton professionnel et factuel
+6. Regroupe les informations pertinentes même si elles sont dispersées dans le texte
 
-CHAMPS À EXTRAIRE avec leur description:
+CHAMPS À REMPLIR (sois flexible dans l'interprétation):
 ${Object.entries(fieldsToExtract).map(([key, desc]) => `- ${key}: ${desc}`).join('\n')}
 
-Réponds en JSON avec le format: { "fields": { "fieldKey": "valeur extraite ou null" }, "confidence": 0.0-1.0, "summary": "résumé de ce qui a été extrait" }`
+EXEMPLES D'ASSOCIATIONS FLEXIBLES:
+- "companyPresentation" peut inclure: histoire de l'entreprise, ancienneté, contexte de création
+- "businessObjectives" peut inclure: taille de l'équipe, objectifs de croissance, nombre d'employés
+- "currentProblem" peut inclure: chiffre d'affaires, données financières, budget
+- "client" peut inclure: type de clientèle, profil des clients, segments ciblés
+- "choix_client" peut inclure: avantages concurrentiels, différenciateurs, pourquoi les clients viennent
+- "currentWebsite" peut inclure: canaux de communication actuels, comment les clients trouvent l'entreprise
+- "existingBrandingAssets" peut inclure: concurrents, positionnement marché
+- "decisionMaker" peut inclure: supports de communication, outils marketing utilisés
+
+Réponds en JSON: { "fields": { "fieldKey": "valeur extraite ou null" }, "confidence": 0.0-1.0, "summary": "résumé de ce qui a été extrait" }`
           },
           {
             role: "user",
-            content: `Analyse ce résumé client et extrais les informations pour la phase "${stage === 'discovery' ? 'Découverte Client' : 'Onboarding'}":
+            content: `Analyse ce résumé de réunion/notes client et extrais TOUTES les informations que tu peux associer aux champs de découverte, même de manière indirecte.
 
-=== RÉSUMÉ CLIENT ===
+Phase: "${stage === 'discovery' ? 'Découverte Client' : 'Onboarding'}"
+
+=== CONTENU À ANALYSER ===
 ${summary}
-=== FIN DU RÉSUMÉ ===
+=== FIN DU CONTENU ===
 
-Extrais les informations pertinentes et structure-les en JSON.`
+Sois généreux dans l'extraction - si une information peut correspondre à un champ, extrais-la. Réponds en JSON.`
           }
         ],
         response_format: { type: "json_object" },
-        temperature: 0.3,
+        temperature: 0.4,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
