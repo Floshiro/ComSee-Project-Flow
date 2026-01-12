@@ -755,59 +755,49 @@ Génère des suggestions pertinentes en JSON.`
     }
 
     const discoveryFields = {
-      // Contexte & Objectifs
-      companyPresentation: "Présentation de l'entreprise, son histoire, son positionnement",
-      businessObjectives: "Objectifs business à court et moyen terme",
-      currentProblem: "Problème ou besoin actuel à résoudre",
-      longTermVision: "Vision à long terme du client",
-      budgetRange: "Fourchette budgétaire (ex: 5000-10000€)",
-      timelineExpected: "Délais attendus pour le projet",
-      // Cible & Personas
-      mainTargets: "Cibles principales (B2B, B2C, particuliers, entreprises...)",
-      prioritySegments: "Segments prioritaires à adresser",
-      clientPainPoints: "Points de douleur des clients du client",
-      buyingMotivations: "Motivations d'achat des clients",
-      customerJourney: "Parcours client type",
-      // Offre & Produits
-      mainProductsServices: "Produits ou services principaux",
-      uniqueDifferentiators: "Éléments différenciateurs, avantages concurrentiels",
-      identifiedCompetitors: "Concurrents identifiés",
-      competitiveBenchmark: "Benchmark concurrentiel",
-      // Communication & Branding
-      existingBrandingAssets: "Assets de marque existants (logo, charte...)",
-      communicationTone: "Ton de communication souhaité (formel, décontracté...)",
-      visualUniverse: "Univers visuel, couleurs, style",
-      existingContent: "Contenu existant (photos, textes, vidéos)",
-      socialProof: "Preuves sociales (avis, témoignages, certifications)",
-      // Site Web / Digital
-      currentWebState: "État actuel du site web ou présence digitale",
-      expectedFeatures: "Fonctionnalités attendues",
-      desiredStructure: "Structure souhaitée (pages, rubriques)",
-      currentSeo: "État SEO actuel, positionnements",
-      trackingAnalytics: "Outils de tracking/analytics en place",
-      thirdPartyTools: "Outils tiers à intégrer (CRM, ERP, etc.)",
-      // Marketing & Acquisition
-      usedChannels: "Canaux marketing utilisés actuellement",
-      campaignHistory: "Historique des campagnes",
-      acquisitionObjectives: "Objectifs d'acquisition",
-      advertisingTargets: "Cibles publicitaires",
-      retargetingStrategy: "Stratégie de retargeting",
-      // Organisation & Process
-      mainContactPerson: "Contact principal (nom, fonction, email)",
-      involvedTeam: "Équipe impliquée dans le projet",
-      validationWorkflow: "Workflow de validation",
-      clientAvailability: "Disponibilité du client",
-      expectedInvolvement: "Implication attendue du client",
-      // Contraintes & Risques
-      legalConstraints: "Contraintes légales ou réglementaires",
-      technicalConstraints: "Contraintes techniques",
-      identifiedRisks: "Risques identifiés",
-      planB: "Plan B ou solutions alternatives",
-      // Livrables & Suivi
-      expectedDeliverables: "Livrables attendus",
-      successIndicators: "Indicateurs de succès",
-      postProjectMaintenance: "Maintenance post-projet",
-      futureEvolution: "Évolutions futures envisagées"
+      // Onglet Context (Qui êtes-vous)
+      companyPresentation: "Depuis combien de temps existe l'entreprise",
+      businessObjectives: "Combien de personnes travaillent dans l'équipe",
+      currentProblem: "Chiffre d'affaires N-1",
+      longTermVision: "Ce qui rend le plus fier dans l'activité",
+      autres_qui: "Autres informations sur le contexte",
+      // Onglet Target (Services/Produits)
+      mainTargets: "Services principaux",
+      prioritySegments: "Services secondaires",
+      clientPainPoints: "Service représentant la plus grosse part du CA",
+      buyingMotivations: "Service représentant la plus grosse partie des clients",
+      customerJourney: "Service à développer",
+      mainProductsServices: "Service à arrêter ou réduire",
+      // Onglet Targets (Ventes)
+      service_develop: "Service à développer en particulier",
+      pourcentage_activite: "Service représentant le plus de % dans l'activité",
+      services_principaux: "Principaux services/produits actuels",
+      services_rentables: "Service le plus rentable",
+      autres_ventes: "Autres informations sur les ventes",
+      // Onglet Products (Clients)
+      client_zones: "D'où viennent les clients (zones géographiques)",
+      choix_client: "Pourquoi les clients choisissent cette entreprise",
+      client: "Types de clients servis le plus souvent",
+      autres_clients: "Autres informations sur les clients",
+      // Onglet Digital (Communication)
+      currentWebsite: "Comment les clients entendent parler de l'entreprise",
+      websiteLikes: "Comment les prospects trouvent l'entreprise",
+      websiteDislikes: "Informations recherchées par un client avant contact",
+      requiredFeatures: "Délai moyen entre premier contact et signature",
+      autres_communication: "Autres informations sur la communication",
+      // Onglet Branding (Concurrence)
+      print_web: "Print et Web",
+      existingBrandingAssets: "Principaux concurrents",
+      socialProof: "Les clients investissent plus ou moins que l'entreprise",
+      socialMediaPresence: "Comment les avis sont récoltés",
+      autres_pourquoi: "Autres informations sur la concurrence",
+      marketingTools: "Comment les clients sont fidélisés",
+      // Onglet Validation (Supports de com)
+      decisionMaker: "Supports de com actuels",
+      validationProcess: "Support le plus utile",
+      projectTeam: "Support pas assez exploité",
+      internalResources: "Objectif de la communication",
+      expectedDeliverables: "Difficultés rencontrées dans la communication"
     };
 
     const onboardingFields = {
