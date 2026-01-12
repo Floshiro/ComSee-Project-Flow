@@ -744,6 +744,142 @@ Génère des suggestions pertinentes en JSON.`
       throw new Error("Impossible de générer les suggestions");
     }
   }
+
+  // AI Prefill for Discovery/Onboarding fields
+  async prefillClientLifecycleFields(
+    summary: string,
+    stage: 'discovery' | 'onboarding'
+  ): Promise<ClientLifecyclePrefillResult> {
+    if (!openai) {
+      throw new Error("OpenAI API key not configured");
+    }
+
+    const discoveryFields = {
+      // Contexte & Objectifs
+      companyPresentation: "Présentation de l'entreprise, son histoire, son positionnement",
+      businessObjectives: "Objectifs business à court et moyen terme",
+      currentProblem: "Problème ou besoin actuel à résoudre",
+      longTermVision: "Vision à long terme du client",
+      budgetRange: "Fourchette budgétaire (ex: 5000-10000€)",
+      timelineExpected: "Délais attendus pour le projet",
+      // Cible & Personas
+      mainTargets: "Cibles principales (B2B, B2C, particuliers, entreprises...)",
+      prioritySegments: "Segments prioritaires à adresser",
+      clientPainPoints: "Points de douleur des clients du client",
+      buyingMotivations: "Motivations d'achat des clients",
+      customerJourney: "Parcours client type",
+      // Offre & Produits
+      mainProductsServices: "Produits ou services principaux",
+      uniqueDifferentiators: "Éléments différenciateurs, avantages concurrentiels",
+      identifiedCompetitors: "Concurrents identifiés",
+      competitiveBenchmark: "Benchmark concurrentiel",
+      // Communication & Branding
+      existingBrandingAssets: "Assets de marque existants (logo, charte...)",
+      communicationTone: "Ton de communication souhaité (formel, décontracté...)",
+      visualUniverse: "Univers visuel, couleurs, style",
+      existingContent: "Contenu existant (photos, textes, vidéos)",
+      socialProof: "Preuves sociales (avis, témoignages, certifications)",
+      // Site Web / Digital
+      currentWebState: "État actuel du site web ou présence digitale",
+      expectedFeatures: "Fonctionnalités attendues",
+      desiredStructure: "Structure souhaitée (pages, rubriques)",
+      currentSeo: "État SEO actuel, positionnements",
+      trackingAnalytics: "Outils de tracking/analytics en place",
+      thirdPartyTools: "Outils tiers à intégrer (CRM, ERP, etc.)",
+      // Marketing & Acquisition
+      usedChannels: "Canaux marketing utilisés actuellement",
+      campaignHistory: "Historique des campagnes",
+      acquisitionObjectives: "Objectifs d'acquisition",
+      advertisingTargets: "Cibles publicitaires",
+      retargetingStrategy: "Stratégie de retargeting",
+      // Organisation & Process
+      mainContactPerson: "Contact principal (nom, fonction, email)",
+      involvedTeam: "Équipe impliquée dans le projet",
+      validationWorkflow: "Workflow de validation",
+      clientAvailability: "Disponibilité du client",
+      expectedInvolvement: "Implication attendue du client",
+      // Contraintes & Risques
+      legalConstraints: "Contraintes légales ou réglementaires",
+      technicalConstraints: "Contraintes techniques",
+      identifiedRisks: "Risques identifiés",
+      planB: "Plan B ou solutions alternatives",
+      // Livrables & Suivi
+      expectedDeliverables: "Livrables attendus",
+      successIndicators: "Indicateurs de succès",
+      postProjectMaintenance: "Maintenance post-projet",
+      futureEvolution: "Évolutions futures envisagées"
+    };
+
+    const onboardingFields = {
+      kickoffDate: "Date de kickoff ou démarrage",
+      teamAssignment: "Équipe assignée au projet",
+      communicationPlan: "Plan de communication avec le client",
+      milestones: "Jalons et étapes clés du projet",
+      riskAssessment: "Évaluation des risques",
+      contingencyPlan: "Plan de contingence"
+    };
+
+    const fieldsToExtract = stage === 'discovery' ? discoveryFields : onboardingFields;
+
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un expert en gestion de projet et découverte client. Tu analyses des résumés textuels de clients (notes de réunion, emails, briefs) pour en extraire les informations structurées.
+
+RÈGLES:
+1. Extrais UNIQUEMENT les informations explicitement présentes ou fortement implicites dans le texte
+2. Réponds en français
+3. Pour chaque champ, fournis une valeur concise et exploitable
+4. Si une information n'est pas présente, mets null
+5. Ne fabrique JAMAIS d'informations non présentes dans le texte
+6. Garde le ton professionnel et factuel
+
+CHAMPS À EXTRAIRE avec leur description:
+${Object.entries(fieldsToExtract).map(([key, desc]) => `- ${key}: ${desc}`).join('\n')}
+
+Réponds en JSON avec le format: { "fields": { "fieldKey": "valeur extraite ou null" }, "confidence": 0.0-1.0, "summary": "résumé de ce qui a été extrait" }`
+          },
+          {
+            role: "user",
+            content: `Analyse ce résumé client et extrais les informations pour la phase "${stage === 'discovery' ? 'Découverte Client' : 'Onboarding'}":
+
+=== RÉSUMÉ CLIENT ===
+${summary}
+=== FIN DU RÉSUMÉ ===
+
+Extrais les informations pertinentes et structure-les en JSON.`
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.3,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      
+      // Filter out null values
+      const extractedFields: Record<string, string> = {};
+      if (result.fields) {
+        for (const [key, value] of Object.entries(result.fields)) {
+          if (value !== null && value !== undefined && value !== '') {
+            extractedFields[key] = String(value);
+          }
+        }
+      }
+
+      return {
+        fields: extractedFields,
+        confidence: result.confidence || 0.5,
+        summary: result.summary || "Extraction effectuée",
+        fieldsCount: Object.keys(extractedFields).length
+      };
+    } catch (error) {
+      console.error("Error prefilling client lifecycle fields:", error);
+      throw new Error("Impossible d'analyser le résumé client");
+    }
+  }
 }
 
 // Type for workflow suggestion input
@@ -845,6 +981,14 @@ export interface SparkTrafficCampaignConfig {
   timezone: string;
   httpAcceptLanguage: string;
   reasoning: string;
+}
+
+// Type for client lifecycle AI prefill result
+export interface ClientLifecyclePrefillResult {
+  fields: Record<string, string>;
+  confidence: number;
+  summary: string;
+  fieldsCount: number;
 }
 
 export const openaiService = new OpenAIService();

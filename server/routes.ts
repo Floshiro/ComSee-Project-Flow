@@ -2221,6 +2221,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Prefill for client lifecycle discovery/onboarding fields
+  app.post("/api/client-lifecycle/ai-prefill", simulateDemoSession, async (req: any, res) => {
+    try {
+      const { summary, stage } = req.body;
+      
+      if (!summary || typeof summary !== 'string' || summary.trim().length < 10) {
+        return res.status(400).json({ 
+          message: "Le résumé client est requis (minimum 10 caractères)" 
+        });
+      }
+      
+      if (!stage || !['discovery', 'onboarding'].includes(stage)) {
+        return res.status(400).json({ 
+          message: "L'étape doit être 'discovery' ou 'onboarding'" 
+        });
+      }
+      
+      const { openaiService } = await import("./openaiService");
+      const result = await openaiService.prefillClientLifecycleFields(summary.trim(), stage);
+      
+      res.json(result);
+    } catch (error: any) {
+      console.error("Error in AI prefill:", error);
+      res.status(500).json({ 
+        message: error.message || "Erreur lors de l'analyse IA" 
+      });
+    }
+  });
+
   // Client contacts routes
   app.get("/api/client-contacts/:clientId", async (req, res) => {
     try {

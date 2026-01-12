@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search, X } from "lucide-react";
+import { Plus, Edit, Trash2, ArrowRight, Users, FileText, Handshake, ClipboardList, Search, X, Sparkles, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -224,6 +224,12 @@ export default function ClientLifecycle() {
   // États pour l'édition des prix
   const [editingPrices, setEditingPrices] = useState(false);
   const [tempPrices, setTempPrices] = useState<{[key: number]: string}>({});
+  
+  // États pour le préremplissage IA
+  const [isAiPrefillModalOpen, setIsAiPrefillModalOpen] = useState(false);
+  const [aiPrefillSummary, setAiPrefillSummary] = useState("");
+  const [aiPrefillStage, setAiPrefillStage] = useState<"discovery" | "onboarding">("discovery");
+  const [highlightedFields, setHighlightedFields] = useState<string[]>([]);
 
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
@@ -465,6 +471,76 @@ export default function ClientLifecycle() {
       });
     },
   });
+
+  // Mutation pour le préremplissage IA
+  const aiPrefillMutation = useMutation({
+    mutationFn: async ({ summary, stage }: { summary: string; stage: "discovery" | "onboarding" }) => {
+      const response = await apiRequest("POST", "/api/client-lifecycle/ai-prefill", { summary, stage });
+      return response.json();
+    },
+    onSuccess: (data: { fields: Record<string, string>; confidence: number; summary: string; fieldsCount: number }) => {
+      // Vérifier si des champs ont été extraits
+      if (data.fieldsCount === 0) {
+        toast({
+          title: "Aucune information extraite",
+          description: "L'IA n'a pas trouvé d'informations à extraire du texte fourni. Essayez avec un résumé plus détaillé.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Appliquer les champs extraits au formulaire
+      const fieldKeys = Object.keys(data.fields);
+      let appliedCount = 0;
+      fieldKeys.forEach((key) => {
+        const value = data.fields[key];
+        if (value) {
+          form.setValue(key as any, value, { shouldDirty: true });
+          appliedCount++;
+        }
+      });
+      
+      // Mettre en évidence les champs modifiés
+      setHighlightedFields(fieldKeys);
+      
+      // Supprimer la mise en évidence après 8 secondes
+      const timeoutId = setTimeout(() => setHighlightedFields([]), 8000);
+      
+      setIsAiPrefillModalOpen(false);
+      setAiPrefillSummary("");
+      
+      toast({
+        title: "Préremplissage réussi",
+        description: `${appliedCount} champs ont été remplis automatiquement (confiance: ${Math.round(data.confidence * 100)}%). Les champs modifiés sont surlignés en vert.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erreur",
+        description: error.message || "Erreur lors de l'analyse IA",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAiPrefill = () => {
+    if (aiPrefillSummary.trim().length < 10) {
+      toast({
+        title: "Texte trop court",
+        description: "Veuillez entrer au moins 10 caractères",
+        variant: "destructive",
+      });
+      return;
+    }
+    aiPrefillMutation.mutate({ summary: aiPrefillSummary, stage: aiPrefillStage });
+  };
+
+  // Fonction pour obtenir le style de mise en évidence IA
+  const getHighlightClass = (fieldName: string) => {
+    return highlightedFields.includes(fieldName) 
+      ? "ring-2 ring-green-500 ring-offset-2 bg-green-50 dark:bg-green-950/30 transition-all duration-300" 
+      : "";
+  };
 
   const onSubmit = (data: ClientLifecycleForm) => {
     if (editingLifecycle) {
@@ -996,9 +1072,24 @@ export default function ClientLifecycle() {
       }}>
         <DialogContent className="max-w-[100vw] w-[100vw] h-[100vh] max-h-[100vh] overflow-y-auto m-0 p-8">
           <DialogHeader>
-            <DialogTitle>
-              {editingLifecycle ? "Modifier le dossier" : "Créer un nouveau dossier"}
-            </DialogTitle>
+            <div className="flex items-center justify-between">
+              <DialogTitle>
+                {editingLifecycle ? "Modifier le dossier" : "Créer un nouveau dossier"}
+              </DialogTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAiPrefillStage(form.getValues("stage") === "onboarding" ? "onboarding" : "discovery");
+                  setIsAiPrefillModalOpen(true);
+                }}
+                className="flex items-center gap-2"
+              >
+                <Sparkles className="h-4 w-4" />
+                Préremplir via IA
+              </Button>
+            </div>
           </DialogHeader>
           
           <Form {...form}>
@@ -1271,7 +1362,7 @@ export default function ClientLifecycle() {
                                   control={form.control}
                                   name={fieldConfig.fieldKey as any}
                                   render={({ field }) => (
-                                    <FormItem>
+                                    <FormItem className={getHighlightClass(fieldConfig.fieldKey)}>
                                       <FormLabel>
                                         {fieldConfig.label}
                                         {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
@@ -1443,7 +1534,7 @@ export default function ClientLifecycle() {
                                   control={form.control}
                                   name={fieldConfig.fieldKey as any}
                                   render={({ field }) => (
-                                    <FormItem>
+                                    <FormItem className={getHighlightClass(fieldConfig.fieldKey)}>
                                       <FormLabel>
                                         {fieldConfig.label}
                                         {fieldConfig.required && <span className="text-red-500 ml-1">*</span>}
@@ -2223,6 +2314,88 @@ export default function ClientLifecycle() {
               </DialogFooter>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de préremplissage IA */}
+      <Dialog open={isAiPrefillModalOpen} onOpenChange={setIsAiPrefillModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Préremplir via IA
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="ai-stage">Étape à remplir</Label>
+              <Select 
+                value={aiPrefillStage} 
+                onValueChange={(value: "discovery" | "onboarding") => setAiPrefillStage(value)}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="discovery">Découverte Client</SelectItem>
+                  <SelectItem value="onboarding">Onboarding</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground mt-1">
+                {aiPrefillStage === "discovery" 
+                  ? "Analyse le contexte, cible, offre, branding, digital, marketing..." 
+                  : "Analyse le planning, équipe, risques, jalons..."}
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="ai-summary">Résumé client</Label>
+              <Textarea
+                id="ai-summary"
+                value={aiPrefillSummary}
+                onChange={(e) => setAiPrefillSummary(e.target.value)}
+                placeholder="Collez ici vos notes de réunion, emails, briefs client ou tout texte décrivant le projet...
+
+Exemple:
+L'entreprise XYZ est une PME de 50 salariés dans le secteur du BTP, basée à Lyon. Leur budget est de 15-20k€ pour refonte complète du site. Cible principale: artisans et particuliers. Ils ont un logo mais pas de charte graphique. Site actuel obsolète sous WordPress..."
+                className="mt-1 min-h-[200px]"
+              />
+              <p className="text-sm text-muted-foreground mt-1">
+                Minimum 10 caractères. L'IA analysera le texte et extraira les informations pertinentes.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsAiPrefillModalOpen(false);
+                setAiPrefillSummary("");
+              }}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              onClick={handleAiPrefill}
+              disabled={aiPrefillMutation.isPending || aiPrefillSummary.trim().length < 10}
+            >
+              {aiPrefillMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Analyse en cours...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Analyser et préremplir
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
