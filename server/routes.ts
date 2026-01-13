@@ -3463,6 +3463,169 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============================================
+  // WordPress Multi-Sites Manager
+  // ============================================
+  
+  const { wordpressService } = await import("./services/wordpressService");
+  
+  // Get all WordPress sites (with optional client filter)
+  app.get("/api/wordpress-sites", simulateDemoSession, async (req: any, res) => {
+    try {
+      const clientId = req.query.clientId ? parseInt(req.query.clientId) : undefined;
+      const sites = await wordpressService.getSites(clientId);
+      // Don't send application password to client
+      const safeSites = sites.map(s => ({ ...s, applicationPassword: s.applicationPassword ? '***' : null }));
+      res.json(safeSites);
+    } catch (error) {
+      console.error("Error fetching WordPress sites:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération des sites" });
+    }
+  });
+
+  // Get single WordPress site
+  app.get("/api/wordpress-sites/:id", simulateDemoSession, async (req: any, res) => {
+    try {
+      const site = await wordpressService.getSiteById(parseInt(req.params.id));
+      if (!site) {
+        return res.status(404).json({ message: "Site non trouvé" });
+      }
+      res.json({ ...site, applicationPassword: site.applicationPassword ? '***' : null });
+    } catch (error) {
+      console.error("Error fetching WordPress site:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération du site" });
+    }
+  });
+
+  // Test WordPress connection
+  app.post("/api/wordpress-sites/test-connection", simulateDemoSession, async (req: any, res) => {
+    try {
+      const { siteUrl, username, applicationPassword } = req.body;
+      const result = await wordpressService.testConnection(siteUrl, username, applicationPassword);
+      res.json(result);
+    } catch (error) {
+      console.error("Error testing WordPress connection:", error);
+      res.status(500).json({ success: false, message: "Erreur de test de connexion" });
+    }
+  });
+
+  // Create WordPress site
+  app.post("/api/wordpress-sites", simulateDemoSession, async (req: any, res) => {
+    try {
+      const site = await wordpressService.createSite(req.body);
+      res.status(201).json({ ...site, applicationPassword: '***' });
+    } catch (error) {
+      console.error("Error creating WordPress site:", error);
+      res.status(500).json({ message: "Erreur lors de la création du site" });
+    }
+  });
+
+  // Update WordPress site
+  app.put("/api/wordpress-sites/:id", simulateDemoSession, async (req: any, res) => {
+    try {
+      const site = await wordpressService.updateSite(parseInt(req.params.id), req.body);
+      res.json({ ...site, applicationPassword: site.applicationPassword ? '***' : null });
+    } catch (error) {
+      console.error("Error updating WordPress site:", error);
+      res.status(500).json({ message: "Erreur lors de la mise à jour du site" });
+    }
+  });
+
+  // Delete WordPress site
+  app.delete("/api/wordpress-sites/:id", simulateDemoSession, async (req: any, res) => {
+    try {
+      await wordpressService.deleteSite(parseInt(req.params.id));
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting WordPress site:", error);
+      res.status(500).json({ message: "Erreur lors de la suppression du site" });
+    }
+  });
+
+  // Sync WordPress site content
+  app.post("/api/wordpress-sites/:id/sync", simulateDemoSession, async (req: any, res) => {
+    try {
+      const result = await wordpressService.syncSiteContent(parseInt(req.params.id));
+      res.json(result);
+    } catch (error) {
+      console.error("Error syncing WordPress site:", error);
+      res.status(500).json({ success: false, message: "Erreur de synchronisation" });
+    }
+  });
+
+  // Get post types for a site
+  app.get("/api/wordpress-sites/:id/post-types", simulateDemoSession, async (req: any, res) => {
+    try {
+      const postTypes = await wordpressService.getPostTypes(parseInt(req.params.id));
+      res.json(postTypes);
+    } catch (error) {
+      console.error("Error fetching post types:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération des types de contenu" });
+    }
+  });
+
+  // Get content for a site
+  app.get("/api/wordpress-sites/:id/content", simulateDemoSession, async (req: any, res) => {
+    try {
+      const postType = req.query.postType as string | undefined;
+      const content = await wordpressService.getContent(parseInt(req.params.id), postType);
+      res.json(content);
+    } catch (error) {
+      console.error("Error fetching WordPress content:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération du contenu" });
+    }
+  });
+
+  // Get single content item
+  app.get("/api/wordpress-content/:id", simulateDemoSession, async (req: any, res) => {
+    try {
+      const content = await wordpressService.getContentById(parseInt(req.params.id));
+      if (!content) {
+        return res.status(404).json({ message: "Contenu non trouvé" });
+      }
+      res.json(content);
+    } catch (error) {
+      console.error("Error fetching WordPress content:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération du contenu" });
+    }
+  });
+
+  // Update content ACF fields locally
+  app.put("/api/wordpress-content/:id", simulateDemoSession, async (req: any, res) => {
+    try {
+      const userId = req.session?.userId || 'admin-user';
+      const { acfFields } = req.body;
+      const result = await wordpressService.updateContent(parseInt(req.params.id), userId, acfFields);
+      res.json(result);
+    } catch (error) {
+      console.error("Error updating WordPress content:", error);
+      res.status(500).json({ success: false, message: "Erreur lors de la mise à jour du contenu" });
+    }
+  });
+
+  // Push content to WordPress
+  app.post("/api/wordpress-content/:id/push", simulateDemoSession, async (req: any, res) => {
+    try {
+      const userId = req.session?.userId || 'admin-user';
+      const result = await wordpressService.pushContentToWordPress(parseInt(req.params.id), userId);
+      res.json(result);
+    } catch (error) {
+      console.error("Error pushing content to WordPress:", error);
+      res.status(500).json({ success: false, message: "Erreur lors de la publication" });
+    }
+  });
+
+  // Get content history
+  app.get("/api/wordpress-content/:id/history", simulateDemoSession, async (req: any, res) => {
+    try {
+      const history = await wordpressService.getContentHistory(parseInt(req.params.id));
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching content history:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération de l'historique" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

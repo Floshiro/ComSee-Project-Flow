@@ -2464,3 +2464,101 @@ export const insertClientReportSchema = createInsertSchema(clientReports).omit({
 
 export type InsertClientReport = z.infer<typeof insertClientReportSchema>;
 export type ClientReport = typeof clientReports.$inferSelect;
+
+// ============================================
+// WordPress Multi-Sites Manager
+// ============================================
+
+// Configuration des sites WordPress par client
+export const wordpressSites = pgTable("wordpress_sites", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id"), // Nullable pour sites globaux
+  name: varchar("name").notNull(), // Nom du site
+  siteUrl: varchar("site_url").notNull(), // URL du site WordPress
+  apiUrl: varchar("api_url").notNull(), // URL de l'API REST (généralement /wp-json/wp/v2)
+  username: varchar("username"), // Utilisateur WordPress (Application Password)
+  applicationPassword: text("application_password"), // Mot de passe d'application (chiffré)
+  isActive: boolean("is_active").default(true),
+  lastSyncAt: timestamp("last_sync_at"),
+  syncStatus: varchar("sync_status").default("pending"), // pending, syncing, success, error
+  syncError: text("sync_error"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Cache du contenu WordPress (pages, articles, CPT)
+export const wordpressContent = pgTable("wordpress_content", {
+  id: serial("id").primaryKey(),
+  siteId: integer("site_id").notNull(), // Référence au site WordPress
+  wpId: integer("wp_id").notNull(), // ID WordPress original
+  postType: varchar("post_type").notNull(), // page, post, ou nom du CPT
+  title: varchar("title").notNull(),
+  slug: varchar("slug"),
+  status: varchar("status").default("publish"), // publish, draft, pending, private
+  wpModified: timestamp("wp_modified"), // Date de modification sur WordPress
+  acfFields: jsonb("acf_fields"), // Champs ACF récupérés
+  acfSchema: jsonb("acf_schema"), // Structure des champs ACF (types, labels)
+  rawContent: text("raw_content"), // Contenu brut WordPress
+  lastSyncAt: timestamp("last_sync_at"),
+  syncStatus: varchar("sync_status").default("synced"), // synced, modified, pending_push, error
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Historique des modifications de contenu WordPress
+export const wordpressContentHistory = pgTable("wordpress_content_history", {
+  id: serial("id").primaryKey(),
+  contentId: integer("content_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  action: varchar("action").notNull(), // update, sync_from_wp, push_to_wp
+  previousData: jsonb("previous_data"),
+  newData: jsonb("new_data"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Types de contenu personnalisés découverts par site
+export const wordpressPostTypes = pgTable("wordpress_post_types", {
+  id: serial("id").primaryKey(),
+  siteId: integer("site_id").notNull(),
+  slug: varchar("slug").notNull(), // post, page, ou slug du CPT
+  name: varchar("name").notNull(), // Nom affiché
+  isBuiltin: boolean("is_builtin").default(false), // true pour post/page
+  restBase: varchar("rest_base"), // Base de l'API REST
+  supportsAcf: boolean("supports_acf").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWordpressSiteSchema = createInsertSchema(wordpressSites).omit({
+  id: true,
+  lastSyncAt: true,
+  syncStatus: true,
+  syncError: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWordpressContentSchema = createInsertSchema(wordpressContent).omit({
+  id: true,
+  lastSyncAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWordpressContentHistorySchema = createInsertSchema(wordpressContentHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWordpressPostTypeSchema = createInsertSchema(wordpressPostTypes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertWordpressSite = z.infer<typeof insertWordpressSiteSchema>;
+export type WordpressSite = typeof wordpressSites.$inferSelect;
+export type InsertWordpressContent = z.infer<typeof insertWordpressContentSchema>;
+export type WordpressContent = typeof wordpressContent.$inferSelect;
+export type InsertWordpressContentHistory = z.infer<typeof insertWordpressContentHistorySchema>;
+export type WordpressContentHistory = typeof wordpressContentHistory.$inferSelect;
+export type InsertWordpressPostType = z.infer<typeof insertWordpressPostTypeSchema>;
+export type WordpressPostType = typeof wordpressPostTypes.$inferSelect;
