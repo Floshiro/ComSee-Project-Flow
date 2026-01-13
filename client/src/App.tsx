@@ -56,6 +56,7 @@ import SavEmailAdmin from "@/pages/SavEmailAdmin";
 import BacklinksManager from "@/pages/BacklinksManager";
 import AutomationBuilder from "@/pages/AutomationBuilder";
 import SeoAnalytics from "@/pages/SeoAnalytics";
+import WordPressManager from "@/pages/WordPressManager";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -135,6 +136,7 @@ function Router() {
         <Route path="/backlinks" component={BacklinksManager} />
         <Route path="/automation" component={AutomationBuilder} />
         <Route path="/seo-analytics" component={SeoAnalytics} />
+        <Route path="/wordpress-manager" component={WordPressManager} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
