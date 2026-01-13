@@ -718,14 +718,14 @@ export default function WordPressManager() {
             <div>
               <Label>Client associé</Label>
               <Select 
-                value={siteForm.clientId} 
-                onValueChange={(v) => setSiteForm(prev => ({ ...prev, clientId: v }))}
+                value={siteForm.clientId || "none"} 
+                onValueChange={(v) => setSiteForm(prev => ({ ...prev, clientId: v === "none" ? "" : v }))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Aucun client" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Aucun client</SelectItem>
+                  <SelectItem value="none">Aucun client</SelectItem>
                   {clients.map(client => (
                     <SelectItem key={client.id} value={client.id.toString()}>
                       {client.name}
