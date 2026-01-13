@@ -622,7 +622,7 @@ export default function WordPressManager() {
                             </div>
                           )}
                         </div>
-                        <ScrollArea className="h-[400px] p-4">
+                        <ScrollArea className="h-[500px] p-4">
                           {selectedContent ? (
                             (() => {
                               const schemaFields: Array<{name: string; label: string; type: string; groupTitle: string; subFields?: any[]}> = [];
@@ -658,6 +658,166 @@ export default function WordPressManager() {
                               
                               let currentGroup = '';
                               
+                              const renderSubField = (subField: any, parentValue: any, parentPath: string) => {
+                                const subValue = parentValue?.[subField.name];
+                                const fullPath = `${parentPath}.${subField.name}`;
+                                
+                                return (
+                                  <div key={fullPath} className="space-y-1">
+                                    <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                                      {subField.label || subField.name}
+                                      <Badge variant="outline" className="text-[9px] px-0.5">{subField.type}</Badge>
+                                    </Label>
+                                    {subField.type === 'wysiwyg' || subField.type === 'textarea' ? (
+                                      <Textarea
+                                        value={typeof subValue === 'string' ? subValue : ''}
+                                        onChange={(e) => {
+                                          const pathParts = fullPath.split('.');
+                                          setEditedAcfFields(prev => {
+                                            const newFields = { ...prev };
+                                            let current: any = newFields;
+                                            for (let i = 0; i < pathParts.length - 1; i++) {
+                                              if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                              current = current[pathParts[i]];
+                                            }
+                                            current[pathParts[pathParts.length - 1]] = e.target.value;
+                                            return newFields;
+                                          });
+                                        }}
+                                        rows={3}
+                                        className="text-sm"
+                                      />
+                                    ) : subField.type === 'image' ? (
+                                      <div className="flex items-center gap-2">
+                                        <Input
+                                          value={typeof subValue === 'string' ? subValue : (subValue?.url || '')}
+                                          className="text-sm flex-1"
+                                          readOnly
+                                        />
+                                        {(subValue?.url || (typeof subValue === 'string' && subValue.startsWith('http'))) && (
+                                          <img 
+                                            src={typeof subValue === 'string' ? subValue : subValue.url} 
+                                            alt="" 
+                                            className="w-10 h-10 object-cover rounded"
+                                          />
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <Input
+                                        value={typeof subValue === 'string' || typeof subValue === 'number' ? String(subValue) : ''}
+                                        onChange={(e) => {
+                                          const pathParts = fullPath.split('.');
+                                          setEditedAcfFields(prev => {
+                                            const newFields = { ...prev };
+                                            let current: any = newFields;
+                                            for (let i = 0; i < pathParts.length - 1; i++) {
+                                              if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                              current = current[pathParts[i]];
+                                            }
+                                            current[pathParts[pathParts.length - 1]] = e.target.value;
+                                            return newFields;
+                                          });
+                                        }}
+                                        className="text-sm"
+                                      />
+                                    )}
+                                  </div>
+                                );
+                              };
+                              
+                              const renderGroupField = (field: any, value: any) => {
+                                if (!field.subFields?.length) {
+                                  return (
+                                    <Textarea
+                                      value={value ? JSON.stringify(value, null, 2) : ''}
+                                      onChange={(e) => {
+                                        try {
+                                          const parsed = JSON.parse(e.target.value);
+                                          setEditedAcfFields(prev => ({ ...prev, [field.name]: parsed }));
+                                        } catch {}
+                                      }}
+                                      className="font-mono text-xs"
+                                      rows={4}
+                                    />
+                                  );
+                                }
+                                
+                                return (
+                                  <div className="border rounded-lg p-3 bg-muted/30 space-y-3">
+                                    {field.subFields.map((sf: any) => renderSubField(sf, value, field.name))}
+                                  </div>
+                                );
+                              };
+                              
+                              const renderRepeaterField = (field: any, value: any) => {
+                                const rows = Array.isArray(value) ? value : [];
+                                
+                                if (!field.subFields?.length) {
+                                  return (
+                                    <Textarea
+                                      value={value ? JSON.stringify(value, null, 2) : '[]'}
+                                      onChange={(e) => {
+                                        try {
+                                          const parsed = JSON.parse(e.target.value);
+                                          setEditedAcfFields(prev => ({ ...prev, [field.name]: parsed }));
+                                        } catch {}
+                                      }}
+                                      className="font-mono text-xs"
+                                      rows={4}
+                                    />
+                                  );
+                                }
+                                
+                                return (
+                                  <div className="space-y-2">
+                                    {rows.length === 0 ? (
+                                      <div className="text-xs text-muted-foreground italic p-2 border rounded bg-muted/20">
+                                        Aucun élément
+                                      </div>
+                                    ) : (
+                                      rows.map((row: any, index: number) => (
+                                        <div key={index} className="border rounded-lg p-3 bg-muted/20">
+                                          <div className="flex items-center justify-between mb-2">
+                                            <Badge variant="secondary" className="text-xs">
+                                              Élément {index + 1}
+                                            </Badge>
+                                          </div>
+                                          <div className="grid grid-cols-2 gap-2">
+                                            {field.subFields.map((sf: any) => {
+                                              const sfValue = row[sf.name];
+                                              return (
+                                                <div key={sf.key || sf.name} className="space-y-1">
+                                                  <Label className="text-[10px] text-muted-foreground">
+                                                    {sf.label || sf.name}
+                                                  </Label>
+                                                  <Input
+                                                    value={typeof sfValue === 'string' || typeof sfValue === 'number' ? String(sfValue) : ''}
+                                                    onChange={(e) => {
+                                                      setEditedAcfFields(prev => {
+                                                        const newFields = { ...prev };
+                                                        if (!Array.isArray(newFields[field.name])) {
+                                                          newFields[field.name] = [...rows];
+                                                        }
+                                                        if (!newFields[field.name][index]) {
+                                                          newFields[field.name][index] = { ...row };
+                                                        }
+                                                        newFields[field.name][index][sf.name] = e.target.value;
+                                                        return newFields;
+                                                      });
+                                                    }}
+                                                    className="text-xs h-8"
+                                                  />
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                        </div>
+                                      ))
+                                    )}
+                                  </div>
+                                );
+                              };
+                              
                               return (
                                 <div className="space-y-4">
                                   {fieldsToRender.map((field) => {
@@ -677,7 +837,12 @@ export default function WordPressManager() {
                                             {field.label}
                                             <Badge variant="outline" className="text-[10px] px-1">{field.type}</Badge>
                                           </Label>
-                                          {field.type === 'wysiwyg' || field.type === 'textarea' || (typeof value === 'string' && value.length > 100) ? (
+                                          
+                                          {field.type === 'group' ? (
+                                            renderGroupField(field, value)
+                                          ) : field.type === 'repeater' ? (
+                                            renderRepeaterField(field, value)
+                                          ) : field.type === 'wysiwyg' || field.type === 'textarea' || (typeof value === 'string' && value.length > 100) ? (
                                             <Textarea
                                               value={typeof value === 'string' ? value : ''}
                                               onChange={(e) => setEditedAcfFields(prev => ({
@@ -704,9 +869,9 @@ export default function WordPressManager() {
                                                 <SelectItem value="false">Non</SelectItem>
                                               </SelectContent>
                                             </Select>
-                                          ) : field.type === 'group' || field.type === 'repeater' || typeof value === 'object' ? (
+                                          ) : typeof value === 'object' && value !== null ? (
                                             <Textarea
-                                              value={value ? JSON.stringify(value, null, 2) : ''}
+                                              value={JSON.stringify(value, null, 2)}
                                               onChange={(e) => {
                                                 try {
                                                   const parsed = JSON.parse(e.target.value);
@@ -714,8 +879,7 @@ export default function WordPressManager() {
                                                 } catch {}
                                               }}
                                               className="font-mono text-xs"
-                                              rows={6}
-                                              placeholder={`JSON pour ${field.label}...`}
+                                              rows={4}
                                             />
                                           ) : field.type === 'url' ? (
                                             <Input
@@ -738,17 +902,22 @@ export default function WordPressManager() {
                                               placeholder="0"
                                             />
                                           ) : field.type === 'image' ? (
-                                            <div className="space-y-2">
+                                            <div className="flex items-center gap-2">
                                               <Input
-                                                value={String(value || '')}
+                                                value={typeof value === 'string' ? value : (value?.url || '')}
                                                 onChange={(e) => setEditedAcfFields(prev => ({
                                                   ...prev,
                                                   [field.name]: e.target.value
                                                 }))}
-                                                placeholder="URL de l'image ou ID média"
+                                                placeholder="URL de l'image"
+                                                className="flex-1"
                                               />
-                                              {value && typeof value === 'string' && value.startsWith('http') && (
-                                                <img src={value} alt="" className="w-20 h-20 object-cover rounded" />
+                                              {(value?.url || (typeof value === 'string' && value.startsWith('http'))) && (
+                                                <img 
+                                                  src={typeof value === 'string' ? value : value.url} 
+                                                  alt="" 
+                                                  className="w-12 h-12 object-cover rounded"
+                                                />
                                               )}
                                             </div>
                                           ) : (
