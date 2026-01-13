@@ -2478,6 +2478,7 @@ export const wordpressSites = pgTable("wordpress_sites", {
   apiUrl: varchar("api_url").notNull(), // URL de l'API REST (généralement /wp-json/wp/v2)
   username: varchar("username"), // Utilisateur WordPress (Application Password)
   applicationPassword: text("application_password"), // Mot de passe d'application (chiffré)
+  acfSchema: jsonb("acf_schema"), // Schéma ACF importé (JSON export ACF)
   isActive: boolean("is_active").default(true),
   lastSyncAt: timestamp("last_sync_at"),
   syncStatus: varchar("sync_status").default("pending"), // pending, syncing, success, error

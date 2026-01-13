@@ -3626,6 +3626,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import ACF schema for a site
+  app.post("/api/wordpress-sites/:id/import-acf-schema", simulateDemoSession, async (req: any, res) => {
+    try {
+      const { schema } = req.body;
+      const result = await wordpressService.importAcfSchema(parseInt(req.params.id), schema);
+      res.json(result);
+    } catch (error) {
+      console.error("Error importing ACF schema:", error);
+      res.status(500).json({ success: false, message: "Erreur lors de l'importation du schéma ACF" });
+    }
+  });
+
+  // Get ACF schema for a site
+  app.get("/api/wordpress-sites/:id/acf-schema", simulateDemoSession, async (req: any, res) => {
+    try {
+      const schema = await wordpressService.getAcfSchema(parseInt(req.params.id));
+      res.json(schema);
+    } catch (error) {
+      console.error("Error fetching ACF schema:", error);
+      res.status(500).json({ message: "Erreur lors de la récupération du schéma ACF" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -417,6 +417,133 @@ export class WordPressService {
       .where(eq(wordpressContentHistory.contentId, contentId))
       .orderBy(desc(wordpressContentHistory.createdAt));
   }
+
+  // Parse ACF export JSON and extract field definitions
+  parseAcfSchema(acfExportJson: any[]): Record<string, any> {
+    const parsedSchema: Record<string, any> = {};
+    
+    const parseField = (field: any): any => {
+      const fieldDef: any = {
+        key: field.key,
+        name: field.name,
+        label: field.label,
+        type: field.type,
+        instructions: field.instructions || '',
+        required: field.required || false,
+      };
+      
+      // Handle grouped fields
+      if (field.sub_fields && Array.isArray(field.sub_fields)) {
+        fieldDef.subFields = field.sub_fields.map(parseField);
+      }
+      
+      // Handle repeater fields
+      if (field.type === 'repeater' && field.sub_fields) {
+        fieldDef.subFields = field.sub_fields.map(parseField);
+        fieldDef.min = field.min || 0;
+        fieldDef.max = field.max || 0;
+        fieldDef.buttonLabel = field.button_label || 'Ajouter';
+      }
+      
+      // Handle select/checkbox/radio choices
+      if (field.choices) {
+        fieldDef.choices = field.choices;
+      }
+      
+      return fieldDef;
+    };
+    
+    for (const group of acfExportJson) {
+      if (!group.key || !group.fields) continue;
+      
+      const groupKey = group.key;
+      parsedSchema[groupKey] = {
+        title: group.title || groupKey,
+        fields: [],
+        location: group.location || [],
+      };
+      
+      for (const field of group.fields) {
+        // Skip tab fields (they're just for UI organization)
+        if (field.type === 'tab') continue;
+        
+        const parsedField = parseField(field);
+        if (parsedField.name) {
+          parsedSchema[groupKey].fields.push(parsedField);
+        }
+      }
+    }
+    
+    return parsedSchema;
+  }
+
+  async importAcfSchema(siteId: number, acfExportJson: any[]): Promise<{ success: boolean; message: string; fieldCount?: number }> {
+    const site = await this.getSiteById(siteId);
+    if (!site) {
+      return { success: false, message: "Site non trouvé" };
+    }
+
+    try {
+      const parsedSchema = this.parseAcfSchema(acfExportJson);
+      
+      // Count total fields
+      let fieldCount = 0;
+      for (const groupKey of Object.keys(parsedSchema)) {
+        fieldCount += parsedSchema[groupKey].fields.length;
+        for (const field of parsedSchema[groupKey].fields) {
+          if (field.subFields) {
+            fieldCount += field.subFields.length;
+          }
+        }
+      }
+      
+      await db.update(wordpressSites)
+        .set({ 
+          acfSchema: parsedSchema,
+          updatedAt: new Date()
+        })
+        .where(eq(wordpressSites.id, siteId));
+
+      console.log(`[WordPress] ACF schema imported for site ${siteId}: ${Object.keys(parsedSchema).length} groups, ${fieldCount} fields`);
+      
+      return { 
+        success: true, 
+        message: `Schéma ACF importé: ${Object.keys(parsedSchema).length} groupe(s), ${fieldCount} champ(s)`,
+        fieldCount
+      };
+    } catch (error) {
+      const errorMessage = (error as Error).message;
+      console.error(`[WordPress] Error importing ACF schema:`, error);
+      return { success: false, message: `Erreur d'importation: ${errorMessage}` };
+    }
+  }
+
+  async getAcfSchema(siteId: number): Promise<Record<string, any> | null> {
+    const site = await this.getSiteById(siteId);
+    return site?.acfSchema as Record<string, any> | null;
+  }
+
+  // Get flattened field list for UI rendering
+  getFlattenedFields(schema: Record<string, any> | null): Array<{ name: string; label: string; type: string; groupTitle: string; subFields?: any[] }> {
+    if (!schema) return [];
+    
+    const fields: Array<{ name: string; label: string; type: string; groupTitle: string; subFields?: any[] }> = [];
+    
+    for (const groupKey of Object.keys(schema)) {
+      const group = schema[groupKey];
+      for (const field of group.fields || []) {
+        fields.push({
+          name: field.name,
+          label: field.label,
+          type: field.type,
+          groupTitle: group.title,
+          subFields: field.subFields,
+        });
+      }
+    }
+    
+    return fields;
+  }
 }
 
 export const wordpressService = new WordPressService();

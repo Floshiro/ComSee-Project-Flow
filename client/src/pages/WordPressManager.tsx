@@ -32,7 +32,9 @@ import {
   Save,
   ChevronRight,
   Building2,
-  Search
+  Search,
+  FileJson,
+  Database
 } from "lucide-react";
 
 interface WordPressSite {
@@ -246,6 +248,49 @@ export default function WordPressManager() {
       toast({ variant: "destructive", title: "Erreur", description: "Impossible de publier sur WordPress" });
     }
   });
+
+  // ACF Schema query and import
+  const { data: acfSchema } = useQuery<Record<string, any>>({
+    queryKey: ["/api/wordpress-sites", selectedSite?.id, "acf-schema"],
+    queryFn: async () => {
+      if (!selectedSite) return null;
+      const res = await fetch(`/api/wordpress-sites/${selectedSite.id}/acf-schema`, { credentials: "include" });
+      return res.json();
+    },
+    enabled: !!selectedSite
+  });
+
+  const importAcfSchemaMutation = useMutation({
+    mutationFn: async ({ siteId, schema }: { siteId: number; schema: any }) => {
+      const res = await apiRequest("POST", `/api/wordpress-sites/${siteId}/import-acf-schema`, { schema });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wordpress-sites", selectedSite?.id, "acf-schema"] });
+      toast({ 
+        title: data.success ? "Schéma ACF importé" : "Erreur", 
+        description: data.message,
+        variant: data.success ? "default" : "destructive"
+      });
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible d'importer le schéma ACF" });
+    }
+  });
+
+  const handleAcfSchemaImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedSite) return;
+    
+    try {
+      const text = await file.text();
+      const schema = JSON.parse(text);
+      importAcfSchemaMutation.mutate({ siteId: selectedSite.id, schema });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Erreur", description: "Fichier JSON invalide" });
+    }
+    e.target.value = '';
+  };
 
   const openSiteModal = (site?: WordPressSite) => {
     if (site) {
@@ -480,6 +525,15 @@ export default function WordPressManager() {
                       <Layers className="w-4 h-4" />
                       Types de contenu
                     </TabsTrigger>
+                    <TabsTrigger value="acf-schema" className="flex items-center gap-2">
+                      <Database className="w-4 h-4" />
+                      Schéma ACF
+                      {acfSchema && Object.keys(acfSchema).length > 0 && (
+                        <Badge variant="secondary" className="ml-1 px-1.5 py-0">
+                          {Object.keys(acfSchema).length}
+                        </Badge>
+                      )}
+                    </TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="content" className="mt-4">
@@ -570,69 +624,150 @@ export default function WordPressManager() {
                         </div>
                         <ScrollArea className="h-[400px] p-4">
                           {selectedContent ? (
-                            Object.keys(editedAcfFields).length > 0 ? (
-                              <div className="space-y-4">
-                                {Object.entries(editedAcfFields).map(([key, value]) => (
-                                  <div key={key}>
-                                    <Label className="text-xs font-medium text-muted-foreground uppercase">
-                                      {key.replace(/_/g, ' ')}
-                                    </Label>
-                                    {typeof value === 'string' && value.length > 100 ? (
-                                      <Textarea
-                                        value={value}
-                                        onChange={(e) => setEditedAcfFields(prev => ({
-                                          ...prev,
-                                          [key]: e.target.value
-                                        }))}
-                                        className="mt-1"
-                                        rows={4}
-                                      />
-                                    ) : typeof value === 'boolean' ? (
-                                      <Select
-                                        value={value ? "true" : "false"}
-                                        onValueChange={(v) => setEditedAcfFields(prev => ({
-                                          ...prev,
-                                          [key]: v === "true"
-                                        }))}
-                                      >
-                                        <SelectTrigger className="mt-1">
-                                          <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="true">Oui</SelectItem>
-                                          <SelectItem value="false">Non</SelectItem>
-                                        </SelectContent>
-                                      </Select>
-                                    ) : typeof value === 'object' ? (
-                                      <Textarea
-                                        value={JSON.stringify(value, null, 2)}
-                                        onChange={(e) => {
-                                          try {
-                                            const parsed = JSON.parse(e.target.value);
-                                            setEditedAcfFields(prev => ({ ...prev, [key]: parsed }));
-                                          } catch {}
-                                        }}
-                                        className="mt-1 font-mono text-xs"
-                                        rows={4}
-                                      />
-                                    ) : (
-                                      <Input
-                                        value={String(value || '')}
-                                        onChange={(e) => setEditedAcfFields(prev => ({
-                                          ...prev,
-                                          [key]: e.target.value
-                                        }))}
-                                        className="mt-1"
-                                      />
-                                    )}
+                            (() => {
+                              const schemaFields: Array<{name: string; label: string; type: string; groupTitle: string; subFields?: any[]}> = [];
+                              if (acfSchema && Object.keys(acfSchema).length > 0) {
+                                for (const groupKey of Object.keys(acfSchema)) {
+                                  const group = acfSchema[groupKey];
+                                  for (const field of group.fields || []) {
+                                    schemaFields.push({
+                                      name: field.name,
+                                      label: field.label || field.name,
+                                      type: field.type,
+                                      groupTitle: group.title,
+                                      subFields: field.subFields
+                                    });
+                                  }
+                                }
+                              }
+                              
+                              const hasSchemaFields = schemaFields.length > 0;
+                              const hasApiFields = Object.keys(editedAcfFields).length > 0;
+                              
+                              if (!hasSchemaFields && !hasApiFields) {
+                                return (
+                                  <div className="text-center text-muted-foreground py-8">
+                                    <p>Aucun champ ACF trouvé</p>
+                                    <p className="text-sm mt-2">Importez un schéma ACF dans l'onglet "Schéma ACF" pour définir les champs attendus</p>
                                   </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="text-center text-muted-foreground py-8">
-                                Aucun champ ACF trouvé pour ce contenu
-                              </div>
-                            )
+                                );
+                              }
+                              
+                              const fieldsToRender = hasSchemaFields ? schemaFields : 
+                                Object.keys(editedAcfFields).map(k => ({ name: k, label: k.replace(/_/g, ' '), type: 'text', groupTitle: '' }));
+                              
+                              let currentGroup = '';
+                              
+                              return (
+                                <div className="space-y-4">
+                                  {fieldsToRender.map((field) => {
+                                    const value = editedAcfFields[field.name];
+                                    const showGroupHeader = hasSchemaFields && field.groupTitle !== currentGroup;
+                                    if (showGroupHeader) currentGroup = field.groupTitle;
+                                    
+                                    return (
+                                      <div key={field.name}>
+                                        {showGroupHeader && (
+                                          <div className="border-b pb-2 mb-3 mt-4 first:mt-0">
+                                            <span className="text-xs font-semibold text-primary uppercase">{field.groupTitle}</span>
+                                          </div>
+                                        )}
+                                        <div className="space-y-1">
+                                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-2">
+                                            {field.label}
+                                            <Badge variant="outline" className="text-[10px] px-1">{field.type}</Badge>
+                                          </Label>
+                                          {field.type === 'wysiwyg' || field.type === 'textarea' || (typeof value === 'string' && value.length > 100) ? (
+                                            <Textarea
+                                              value={typeof value === 'string' ? value : ''}
+                                              onChange={(e) => setEditedAcfFields(prev => ({
+                                                ...prev,
+                                                [field.name]: e.target.value
+                                              }))}
+                                              rows={4}
+                                              placeholder={`Entrez ${field.label}...`}
+                                            />
+                                          ) : field.type === 'true_false' || typeof value === 'boolean' ? (
+                                            <Select
+                                              value={value === true ? "true" : value === false ? "false" : "empty"}
+                                              onValueChange={(v) => setEditedAcfFields(prev => ({
+                                                ...prev,
+                                                [field.name]: v === "empty" ? null : v === "true"
+                                              }))}
+                                            >
+                                              <SelectTrigger>
+                                                <SelectValue placeholder="Sélectionner..." />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                <SelectItem value="empty">Non défini</SelectItem>
+                                                <SelectItem value="true">Oui</SelectItem>
+                                                <SelectItem value="false">Non</SelectItem>
+                                              </SelectContent>
+                                            </Select>
+                                          ) : field.type === 'group' || field.type === 'repeater' || typeof value === 'object' ? (
+                                            <Textarea
+                                              value={value ? JSON.stringify(value, null, 2) : ''}
+                                              onChange={(e) => {
+                                                try {
+                                                  const parsed = JSON.parse(e.target.value);
+                                                  setEditedAcfFields(prev => ({ ...prev, [field.name]: parsed }));
+                                                } catch {}
+                                              }}
+                                              className="font-mono text-xs"
+                                              rows={6}
+                                              placeholder={`JSON pour ${field.label}...`}
+                                            />
+                                          ) : field.type === 'url' ? (
+                                            <Input
+                                              type="url"
+                                              value={String(value || '')}
+                                              onChange={(e) => setEditedAcfFields(prev => ({
+                                                ...prev,
+                                                [field.name]: e.target.value
+                                              }))}
+                                              placeholder="https://..."
+                                            />
+                                          ) : field.type === 'number' ? (
+                                            <Input
+                                              type="number"
+                                              value={String(value || '')}
+                                              onChange={(e) => setEditedAcfFields(prev => ({
+                                                ...prev,
+                                                [field.name]: e.target.value ? Number(e.target.value) : ''
+                                              }))}
+                                              placeholder="0"
+                                            />
+                                          ) : field.type === 'image' ? (
+                                            <div className="space-y-2">
+                                              <Input
+                                                value={String(value || '')}
+                                                onChange={(e) => setEditedAcfFields(prev => ({
+                                                  ...prev,
+                                                  [field.name]: e.target.value
+                                                }))}
+                                                placeholder="URL de l'image ou ID média"
+                                              />
+                                              {value && typeof value === 'string' && value.startsWith('http') && (
+                                                <img src={value} alt="" className="w-20 h-20 object-cover rounded" />
+                                              )}
+                                            </div>
+                                          ) : (
+                                            <Input
+                                              value={String(value || '')}
+                                              onChange={(e) => setEditedAcfFields(prev => ({
+                                                ...prev,
+                                                [field.name]: e.target.value
+                                              }))}
+                                              placeholder={`Entrez ${field.label}...`}
+                                            />
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })()
                           ) : (
                             <div className="text-center text-muted-foreground py-8">
                               Sélectionnez un contenu pour modifier ses champs ACF
@@ -664,6 +799,90 @@ export default function WordPressManager() {
                       {postTypes.length === 0 && (
                         <div className="col-span-3 text-center text-muted-foreground py-8">
                           Synchronisez le site pour découvrir les types de contenu
+                        </div>
+                      )}
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="acf-schema" className="mt-4">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/30">
+                        <div>
+                          <h4 className="font-medium flex items-center gap-2">
+                            <FileJson className="w-4 h-4" />
+                            Importer un schéma ACF
+                          </h4>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Importez le fichier JSON exporté depuis ACF → Outils → Exporter les groupes de champs
+                          </p>
+                        </div>
+                        <div>
+                          <input
+                            type="file"
+                            id="acf-schema-import"
+                            accept=".json"
+                            className="hidden"
+                            onChange={handleAcfSchemaImport}
+                          />
+                          <Button
+                            variant="outline"
+                            onClick={() => document.getElementById('acf-schema-import')?.click()}
+                            disabled={importAcfSchemaMutation.isPending}
+                          >
+                            <Upload className="w-4 h-4 mr-2" />
+                            {importAcfSchemaMutation.isPending ? 'Import...' : 'Importer JSON'}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {acfSchema && Object.keys(acfSchema).length > 0 ? (
+                        <div className="space-y-4">
+                          <h4 className="font-medium">Groupes de champs importés</h4>
+                          {Object.entries(acfSchema).map(([groupKey, group]: [string, any]) => (
+                            <Card key={groupKey} className="p-4">
+                              <div className="flex items-center gap-2 mb-3">
+                                <Database className="w-4 h-4 text-primary" />
+                                <span className="font-medium">{group.title}</span>
+                                <Badge variant="secondary">{group.fields?.length || 0} champs</Badge>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                {(group.fields || []).map((field: any) => (
+                                  <div key={field.key} className="text-xs p-2 bg-muted/50 rounded flex items-center justify-between">
+                                    <div>
+                                      <span className="font-medium">{field.label || field.name}</span>
+                                      <span className="text-muted-foreground ml-2">({field.name})</span>
+                                    </div>
+                                    <Badge variant="outline" className="text-[10px]">{field.type}</Badge>
+                                  </div>
+                                ))}
+                              </div>
+                              {(group.fields || []).some((f: any) => f.subFields?.length > 0) && (
+                                <div className="mt-3 pt-3 border-t">
+                                  <span className="text-xs text-muted-foreground">Sous-champs (groupes/repeaters):</span>
+                                  {(group.fields || []).filter((f: any) => f.subFields?.length > 0).map((field: any) => (
+                                    <div key={field.key} className="mt-2 ml-4">
+                                      <span className="text-xs font-medium">{field.label}:</span>
+                                      <div className="grid grid-cols-3 gap-1 mt-1">
+                                        {field.subFields.map((sf: any) => (
+                                          <div key={sf.key} className="text-[10px] p-1 bg-muted rounded">
+                                            {sf.label || sf.name}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12 text-muted-foreground">
+                          <FileJson className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                          <p>Aucun schéma ACF importé</p>
+                          <p className="text-sm mt-2">
+                            Importez un fichier JSON pour définir les champs attendus
+                          </p>
                         </div>
                       )}
                     </div>
