@@ -182,15 +182,63 @@ export class WordPressService {
 
       for (const [, typeData] of validTypes) {
         const restBase = typeData.rest_base || typeData.slug;
-        const postsUrl = `${site.apiUrl}/${restBase}?per_page=100&_fields=id,title,slug,status,modified,acf`;
         
         try {
+          // Fetch posts with all fields first (including ACF if plugin exposes them)
+          const postsUrl = `${site.apiUrl}/${restBase}?per_page=100`;
           const postsResponse = await fetch(postsUrl, { headers });
           if (!postsResponse.ok) continue;
 
           const posts = await postsResponse.json() as WPPost[];
           
           for (const post of posts) {
+            // Try multiple approaches to get ACF fields
+            let acfFields: Record<string, any> = {};
+            
+            // Method 1: ACF fields directly on post (if ACF to REST API is enabled)
+            if (post.acf && Object.keys(post.acf).length > 0) {
+              acfFields = post.acf;
+            }
+            
+            // Method 2: Try fetching individual post with acf_format parameter
+            if (Object.keys(acfFields).length === 0) {
+              try {
+                const singlePostUrl = `${site.apiUrl}/${restBase}/${post.id}?acf_format=standard`;
+                const singleResponse = await fetch(singlePostUrl, { headers });
+                if (singleResponse.ok) {
+                  const singlePost = await singleResponse.json() as WPPost;
+                  if (singlePost.acf && Object.keys(singlePost.acf).length > 0) {
+                    acfFields = singlePost.acf;
+                  }
+                }
+              } catch (e) {
+                // Silently continue if this method fails
+              }
+            }
+            
+            // Method 3: Try ACF REST API v3 endpoint
+            if (Object.keys(acfFields).length === 0) {
+              try {
+                const acfUrl = `${site.siteUrl}/wp-json/acf/v3/${restBase}/${post.id}`;
+                const acfResponse = await fetch(acfUrl, { headers });
+                if (acfResponse.ok) {
+                  const acfData = await acfResponse.json();
+                  if (acfData.acf && Object.keys(acfData.acf).length > 0) {
+                    acfFields = acfData.acf;
+                  }
+                }
+              } catch (e) {
+                // Silently continue if this method fails
+              }
+            }
+            
+            // Method 4: Check meta fields as fallback
+            if (Object.keys(acfFields).length === 0 && (post as any).meta) {
+              acfFields = (post as any).meta;
+            }
+            
+            console.log(`[WordPress] ${typeData.slug}/${post.id}: ${Object.keys(acfFields).length} ACF fields found`);
+            
             const existingContent = await db.select()
               .from(wordpressContent)
               .where(and(
@@ -207,7 +255,7 @@ export class WordPressService {
               slug: post.slug,
               status: post.status,
               wpModified: new Date(post.modified),
-              acfFields: post.acf || {},
+              acfFields,
               lastSyncAt: new Date(),
               syncStatus: 'synced' as const,
             };
