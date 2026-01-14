@@ -760,6 +760,9 @@ export default function WordPressManager() {
                                             }}
                                             placeholder="ID média"
                                           />
+                                          {typeof subValue === 'number' && (
+                                            <Badge variant="outline" className="text-xs">ID: {subValue}</Badge>
+                                          )}
                                           {(subValue?.url || (typeof subValue === 'string' && subValue.startsWith('http'))) && (
                                             <img 
                                               src={typeof subValue === 'string' ? subValue : subValue.url} 
@@ -773,18 +776,21 @@ export default function WordPressManager() {
                                             type="file"
                                             accept="image/*"
                                             className="hidden"
-                                            onChange={(e) => {
+                                            disabled={uploadingField === fullPath}
+                                            onChange={async (e) => {
                                               const file = e.target.files?.[0];
                                               if (file && selectedSite) {
-                                                const formData = new FormData();
-                                                formData.append('file', file);
-                                                fetch(`/api/wordpress-sites/${selectedSite.id}/upload-media`, {
-                                                  method: 'POST',
-                                                  body: formData,
-                                                  credentials: 'include',
-                                                })
-                                                .then(res => res.json())
-                                                .then(data => {
+                                                setUploadingField(fullPath);
+                                                try {
+                                                  const formData = new FormData();
+                                                  formData.append('file', file);
+                                                  const res = await fetch(`/api/wordpress-sites/${selectedSite.id}/upload-media`, {
+                                                    method: 'POST',
+                                                    body: formData,
+                                                    credentials: 'include',
+                                                  });
+                                                  if (!res.ok) throw new Error('Upload failed');
+                                                  const data = await res.json();
                                                   if (data.success && data.mediaId) {
                                                     const pathParts = fullPath.split('.');
                                                     setEditedAcfFields(prev => {
@@ -799,14 +805,24 @@ export default function WordPressManager() {
                                                     });
                                                     toast({ title: "Image uploadée", description: `ID: ${data.mediaId}` });
                                                   } else {
-                                                    toast({ variant: "destructive", title: "Erreur", description: data.message });
+                                                    toast({ variant: "destructive", title: "Erreur", description: data.message || "Erreur d'upload" });
                                                   }
-                                                });
+                                                } catch (err) {
+                                                  toast({ variant: "destructive", title: "Erreur", description: "Impossible d'uploader l'image" });
+                                                } finally {
+                                                  setUploadingField(null);
+                                                }
                                               }
                                             }}
                                           />
-                                          <Button type="button" variant="outline" size="sm" asChild>
-                                            <span><Upload className="w-3 h-3 mr-1" /> Upload</span>
+                                          <Button type="button" variant="outline" size="sm" disabled={uploadingField === fullPath} asChild>
+                                            <span>
+                                              {uploadingField === fullPath ? (
+                                                <><RefreshCw className="w-3 h-3 mr-1 animate-spin" /> Upload...</>
+                                              ) : (
+                                                <><Upload className="w-3 h-3 mr-1" /> Upload</>
+                                              )}
+                                            </span>
                                           </Button>
                                         </label>
                                       </div>
