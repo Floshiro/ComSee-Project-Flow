@@ -579,6 +579,57 @@ export class WordPressService {
     return site?.acfSchema as Record<string, any> | null;
   }
 
+  async uploadMedia(siteId: number, file: { buffer: Buffer; filename: string; mimetype: string }): Promise<{ success: boolean; mediaId?: number; url?: string; message: string }> {
+    const site = await this.getSiteById(siteId);
+    if (!site) {
+      return { success: false, message: "Site non trouvé" };
+    }
+
+    if (!site.username || !site.applicationPassword) {
+      return { success: false, message: "Identifiants WordPress requis pour l'upload" };
+    }
+
+    try {
+      const decryptedPassword = decryptPassword(site.applicationPassword);
+      const credentials = Buffer.from(`${site.username}:${decryptedPassword}`).toString('base64');
+      
+      const formData = new FormData();
+      const blob = new Blob([file.buffer], { type: file.mimetype });
+      formData.append('file', blob, file.filename);
+
+      const response = await fetch(`${site.apiUrl}/media`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Disposition': `attachment; filename="${file.filename}"`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`[WordPress] Media upload error:`, errorText);
+        return { 
+          success: false, 
+          message: `Erreur d'upload: ${response.status} - ${response.statusText}` 
+        };
+      }
+
+      const media = await response.json() as { id: number; source_url: string };
+      console.log(`[WordPress] Media uploaded: ID ${media.id}, URL: ${media.source_url}`);
+      
+      return { 
+        success: true, 
+        mediaId: media.id, 
+        url: media.source_url,
+        message: "Image uploadée avec succès" 
+      };
+    } catch (error) {
+      console.error(`[WordPress] Media upload error:`, error);
+      return { success: false, message: `Erreur d'upload: ${(error as Error).message}` };
+    }
+  }
+
   // Get flattened field list for UI rendering
   getFlattenedFields(schema: Record<string, any> | null): Array<{ name: string; label: string; type: string; groupTitle: string; subFields?: any[] }> {
     if (!schema) return [];

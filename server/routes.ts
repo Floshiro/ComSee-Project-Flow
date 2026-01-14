@@ -3651,6 +3651,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Upload media to WordPress site
+  app.post("/api/wordpress-sites/:id/upload-media", simulateDemoSession, upload.single('file'), async (req: any, res) => {
+    try {
+      const siteId = parseInt(req.params.id);
+      const file = req.file;
+      
+      if (!file) {
+        return res.status(400).json({ success: false, message: "Aucun fichier fourni" });
+      }
+
+      const result = await wordpressService.uploadMedia(siteId, {
+        buffer: file.buffer || require('fs').readFileSync(file.path),
+        filename: file.originalname,
+        mimetype: file.mimetype,
+      });
+
+      // Clean up temp file if exists
+      if (file.path) {
+        try {
+          require('fs').unlinkSync(file.path);
+        } catch (e) {}
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error uploading media to WordPress:", error);
+      res.status(500).json({ success: false, message: "Erreur lors de l'upload du média" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
