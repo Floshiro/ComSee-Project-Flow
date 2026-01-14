@@ -8,6 +8,7 @@ import { startImapEmailJob } from "./jobs/imapEmailJob";
 import { jobQueue } from "./services/jobQueue";
 import { registerAllJobHandlers } from "./services/jobHandlers";
 import { seedMenuItems } from "./seedMenuItems";
+import { seedAiPrompts } from "./seedAiPrompts";
 
 const app = express();
 
@@ -81,6 +82,9 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     
     // Seed essential menu items (ensures they exist in production)
     await seedMenuItems();
+    
+    // Seed AI prompts (ensures default prompts exist in production)
+    await seedAiPrompts();
     
     // Initialize job queue with handlers and start processing
     registerAllJobHandlers();
