@@ -23,6 +23,7 @@ import aiPromptsRoutes from "./aiPromptsRoutes";
 import backlinksRoutes from "./backlinksRoutes";
 import automationRoutes from "./automationRoutes";
 import clientReportsRoutes from "./clientReportsRoutes";
+import drvRoutes from "./drvRoutes";
 import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
 import { requireAuth, requireRole, requireAdmin } from "./auth";
@@ -190,6 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/backlinks', backlinksRoutes);
   app.use('/api/automation', automationRoutes);
   app.use('/api/client-reports', clientReportsRoutes);
+  app.use('/api/drv', drvRoutes);
   
   // SEO KPI Snapshots
   app.get('/api/seo-kpi-snapshots', async (req, res) => {

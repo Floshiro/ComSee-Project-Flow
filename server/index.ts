@@ -9,6 +9,7 @@ import { jobQueue } from "./services/jobQueue";
 import { registerAllJobHandlers } from "./services/jobHandlers";
 import { seedMenuItems } from "./seedMenuItems";
 import { seedAiPrompts } from "./seedAiPrompts";
+import { startDrvJob } from "./jobs/drvJob";
 
 const app = express();
 
@@ -93,5 +94,8 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     
     // Start the IMAP email job for automatic email-to-task conversion
     startImapEmailJob();
+    
+    // Start the DRV job for automatic monthly meeting tasks
+    startDrvJob();
   });
 })();
