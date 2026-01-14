@@ -107,6 +107,68 @@ export default function Calendar() {
 
   const isGoogleConnected = googleStatus?.isConnected || false;
 
+  // Calculer la plage de dates en fonction de la vue actuelle
+  const { timeMin, timeMax } = useMemo(() => {
+    const d = new Date(currentDate);
+    let min: Date, max: Date;
+    
+    if (currentView === 'month') {
+      min = new Date(d.getFullYear(), d.getMonth(), 1);
+      max = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    } else if (currentView === 'week') {
+      const day = d.getDay();
+      min = new Date(d);
+      min.setDate(d.getDate() - day);
+      max = new Date(min);
+      max.setDate(min.getDate() + 6);
+    } else if (currentView === 'day') {
+      min = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      max = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);
+    } else {
+      min = new Date(d.getFullYear(), d.getMonth(), 1);
+      max = new Date(d.getFullYear(), d.getMonth() + 2, 0);
+    }
+    
+    return { timeMin: min.toISOString(), timeMax: max.toISOString() };
+  }, [currentDate, currentView]);
+
+  // Récupérer les événements depuis Google Calendar
+  const { data: googleEventsData, refetch: refetchGoogleEvents, isLoading: isLoadingGoogleEvents } = useQuery<{
+    events: Array<{
+      id: string;
+      title: string;
+      description?: string;
+      start: string;
+      end: string;
+      colorId?: string;
+      isGoogleEvent: boolean;
+      htmlLink?: string;
+    }>;
+    connected: boolean;
+  }>({
+    queryKey: ['/api/google/events', timeMin, timeMax],
+    queryFn: async () => {
+      const response = await fetch(`/api/google/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`);
+      if (!response.ok) throw new Error('Failed to fetch Google events');
+      return response.json();
+    },
+    enabled: !!user && isGoogleConnected,
+    refetchInterval: 60000, // Rafraîchir toutes les minutes
+  });
+
+  const googleEvents: CalendarEvent[] = useMemo(() => {
+    if (!googleEventsData?.events) return [];
+    return googleEventsData.events.map(e => ({
+      id: `google-${e.id}`,
+      title: e.title,
+      start: new Date(e.start),
+      end: new Date(e.end),
+      description: e.description,
+      source: "google" as const,
+      googleEventId: e.id,
+    }));
+  }, [googleEventsData]);
+
   // Gérer le callback OAuth2 de Google
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -141,8 +203,17 @@ export default function Calendar() {
   
   // Fusionner tous les événements (tâches + événements locaux + Google)
   const allEvents = useMemo(() => {
-    return [...taskEvents, ...localEvents];
-  }, [taskEvents, localEvents]);
+    // Exclure les événements Google qui correspondent à des tâches déjà synchronisées
+    const taskGoogleIds = new Set<string>(
+      tasks
+        .filter(t => t.calendarEventId)
+        .map(t => t.calendarEventId!)
+    );
+    const filteredGoogleEvents = googleEvents.filter(
+      ge => !ge.googleEventId || !taskGoogleIds.has(ge.googleEventId)
+    );
+    return [...taskEvents, ...localEvents, ...filteredGoogleEvents];
+  }, [taskEvents, localEvents, googleEvents, tasks]);
 
   const handleGoogleAuth = async () => {
     try {
@@ -195,6 +266,9 @@ export default function Calendar() {
         title: "Synchronisation terminée",
         description: `${data.syncedCount} tâche(s) synchronisée(s) avec Google Calendar`,
       });
+      
+      // Rafraîchir les événements Google après la sync
+      refetchGoogleEvents();
     } catch (error: any) {
       toast({
         title: "Erreur de synchronisation",
@@ -306,6 +380,9 @@ export default function Calendar() {
                 <span className="text-sm text-green-700">
                   Google Calendar est synchronisé avec votre compte
                 </span>
+                {isLoadingGoogleEvents && (
+                  <RefreshCw className="w-4 h-4 text-green-600 animate-spin" />
+                )}
               </div>
             </CardContent>
           </Card>
@@ -354,7 +431,7 @@ export default function Calendar() {
               </div>
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 bg-blue-500 rounded"></div>
-                <span className="text-sm">Google Calendar</span>
+                <span className="text-sm">Google Calendar ({googleEvents.length})</span>
               </div>
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 bg-violet-500 rounded"></div>
