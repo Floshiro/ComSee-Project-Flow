@@ -278,6 +278,56 @@ export default function WordPressManager() {
     }
   });
 
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+  
+  const uploadImageMutation = useMutation({
+    mutationFn: async ({ siteId, file, fieldName }: { siteId: number; file: File; fieldName: string }) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const res = await fetch(`/api/wordpress-sites/${siteId}/upload-media`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+      
+      if (!res.ok) {
+        throw new Error('Upload failed');
+      }
+      
+      return { fieldName, data: await res.json() };
+    },
+    onSuccess: ({ fieldName, data }) => {
+      if (data.success && data.mediaId) {
+        setEditedAcfFields(prev => ({
+          ...prev,
+          [fieldName]: data.mediaId
+        }));
+        toast({ 
+          title: "Image uploadée", 
+          description: `ID média: ${data.mediaId}` 
+        });
+      } else {
+        toast({ 
+          variant: "destructive", 
+          title: "Erreur", 
+          description: data.message || "Erreur d'upload" 
+        });
+      }
+      setUploadingField(null);
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible d'uploader l'image" });
+      setUploadingField(null);
+    }
+  });
+
+  const handleImageUpload = (fieldName: string, file: File) => {
+    if (!selectedSite) return;
+    setUploadingField(fieldName);
+    uploadImageMutation.mutate({ siteId: selectedSite.id, file, fieldName });
+  };
+
   const handleAcfSchemaImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selectedSite) return;
@@ -688,19 +738,77 @@ export default function WordPressManager() {
                                         className="text-sm"
                                       />
                                     ) : subField.type === 'image' ? (
-                                      <div className="flex items-center gap-2">
-                                        <Input
-                                          value={typeof subValue === 'string' ? subValue : (subValue?.url || '')}
-                                          className="text-sm flex-1"
-                                          readOnly
-                                        />
-                                        {(subValue?.url || (typeof subValue === 'string' && subValue.startsWith('http'))) && (
-                                          <img 
-                                            src={typeof subValue === 'string' ? subValue : subValue.url} 
-                                            alt="" 
-                                            className="w-10 h-10 object-cover rounded"
+                                      <div className="space-y-2">
+                                        <div className="flex items-center gap-2">
+                                          <Input
+                                            value={typeof subValue === 'number' ? `ID: ${subValue}` : (typeof subValue === 'string' ? subValue : (subValue?.id ? `ID: ${subValue.id}` : ''))}
+                                            className="text-sm flex-1"
+                                            onChange={(e) => {
+                                              const inputVal = e.target.value.replace(/^ID:\s*/, '');
+                                              const numVal = parseInt(inputVal);
+                                              const pathParts = fullPath.split('.');
+                                              setEditedAcfFields(prev => {
+                                                const newFields = { ...prev };
+                                                let current: any = newFields;
+                                                for (let i = 0; i < pathParts.length - 1; i++) {
+                                                  if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                                  current = current[pathParts[i]];
+                                                }
+                                                current[pathParts[pathParts.length - 1]] = !isNaN(numVal) ? numVal : inputVal;
+                                                return newFields;
+                                              });
+                                            }}
+                                            placeholder="ID média"
                                           />
-                                        )}
+                                          {(subValue?.url || (typeof subValue === 'string' && subValue.startsWith('http'))) && (
+                                            <img 
+                                              src={typeof subValue === 'string' ? subValue : subValue.url} 
+                                              alt="" 
+                                              className="w-10 h-10 object-cover rounded"
+                                            />
+                                          )}
+                                        </div>
+                                        <label className="cursor-pointer inline-block">
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              if (file && selectedSite) {
+                                                const formData = new FormData();
+                                                formData.append('file', file);
+                                                fetch(`/api/wordpress-sites/${selectedSite.id}/upload-media`, {
+                                                  method: 'POST',
+                                                  body: formData,
+                                                  credentials: 'include',
+                                                })
+                                                .then(res => res.json())
+                                                .then(data => {
+                                                  if (data.success && data.mediaId) {
+                                                    const pathParts = fullPath.split('.');
+                                                    setEditedAcfFields(prev => {
+                                                      const newFields = { ...prev };
+                                                      let current: any = newFields;
+                                                      for (let i = 0; i < pathParts.length - 1; i++) {
+                                                        if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                                        current = current[pathParts[i]];
+                                                      }
+                                                      current[pathParts[pathParts.length - 1]] = data.mediaId;
+                                                      return newFields;
+                                                    });
+                                                    toast({ title: "Image uploadée", description: `ID: ${data.mediaId}` });
+                                                  } else {
+                                                    toast({ variant: "destructive", title: "Erreur", description: data.message });
+                                                  }
+                                                });
+                                              }
+                                            }}
+                                          />
+                                          <Button type="button" variant="outline" size="sm" asChild>
+                                            <span><Upload className="w-3 h-3 mr-1" /> Upload</span>
+                                          </Button>
+                                        </label>
                                       </div>
                                     ) : (
                                       <Input
@@ -902,23 +1010,61 @@ export default function WordPressManager() {
                                               placeholder="0"
                                             />
                                           ) : field.type === 'image' ? (
-                                            <div className="flex items-center gap-2">
-                                              <Input
-                                                value={typeof value === 'string' ? value : (value?.url || '')}
-                                                onChange={(e) => setEditedAcfFields(prev => ({
-                                                  ...prev,
-                                                  [field.name]: e.target.value
-                                                }))}
-                                                placeholder="URL de l'image"
-                                                className="flex-1"
-                                              />
-                                              {(value?.url || (typeof value === 'string' && value.startsWith('http'))) && (
-                                                <img 
-                                                  src={typeof value === 'string' ? value : value.url} 
-                                                  alt="" 
-                                                  className="w-12 h-12 object-cover rounded"
+                                            <div className="space-y-2">
+                                              <div className="flex items-center gap-2">
+                                                <Input
+                                                  value={typeof value === 'number' ? `ID: ${value}` : (typeof value === 'string' ? value : (value?.id ? `ID: ${value.id}` : ''))}
+                                                  onChange={(e) => {
+                                                    const inputVal = e.target.value.replace(/^ID:\s*/, '');
+                                                    const numVal = parseInt(inputVal);
+                                                    setEditedAcfFields(prev => ({
+                                                      ...prev,
+                                                      [field.name]: !isNaN(numVal) ? numVal : inputVal
+                                                    }));
+                                                  }}
+                                                  placeholder="ID média ou URL"
+                                                  className="flex-1"
                                                 />
-                                              )}
+                                                {(value?.url || (typeof value === 'string' && value.startsWith('http'))) && (
+                                                  <img 
+                                                    src={typeof value === 'string' ? value : value.url} 
+                                                    alt="" 
+                                                    className="w-12 h-12 object-cover rounded"
+                                                  />
+                                                )}
+                                              </div>
+                                              <div className="flex items-center gap-2">
+                                                <label className="cursor-pointer">
+                                                  <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                      const file = e.target.files?.[0];
+                                                      if (file) handleImageUpload(field.name, file);
+                                                    }}
+                                                    disabled={uploadingField === field.name}
+                                                  />
+                                                  <Button 
+                                                    type="button" 
+                                                    variant="outline" 
+                                                    size="sm"
+                                                    disabled={uploadingField === field.name}
+                                                    asChild
+                                                  >
+                                                    <span>
+                                                      {uploadingField === field.name ? (
+                                                        <><RefreshCw className="w-3 h-3 mr-1 animate-spin" /> Upload...</>
+                                                      ) : (
+                                                        <><Upload className="w-3 h-3 mr-1" /> Uploader une image</>
+                                                      )}
+                                                    </span>
+                                                  </Button>
+                                                </label>
+                                                <span className="text-xs text-muted-foreground">
+                                                  L'image sera uploadée vers WordPress
+                                                </span>
+                                              </div>
                                             </div>
                                           ) : (
                                             <Input
