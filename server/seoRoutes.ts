@@ -3000,9 +3000,10 @@ router.post("/create-task-with-pdf", async (req, res) => {
       message: mode === "create" ? "Tâche créée avec le PDF attaché" : "Tâche mise à jour avec le PDF attaché"
     });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating task with PDF:", error);
-    res.status(500).json({ error: "Erreur lors de la création de la tâche" });
+    console.error("Error stack:", error?.stack);
+    res.status(500).json({ error: error?.message || "Erreur lors de la création de la tâche" });
   }
 });
 
