@@ -33,6 +33,17 @@ router.get("/platinum-clients", async (req, res) => {
   }
 });
 
+router.get("/schedules", async (req, res) => {
+  try {
+    const year = new Date().getFullYear();
+    const schedules = await drvService.getAllSchedules(year);
+    res.json(schedules);
+  } catch (error) {
+    console.error("Error fetching DRV schedules:", error);
+    res.status(500).json({ error: "Erreur lors de la récupération des plannings DRV" });
+  }
+});
+
 router.get("/schedules/:year", async (req, res) => {
   try {
     const year = parseInt(req.params.year);
@@ -59,6 +70,20 @@ router.get("/schedules/:year/:month", async (req, res) => {
   } catch (error) {
     console.error("Error fetching DRV schedules for month:", error);
     res.status(500).json({ error: "Erreur lors de la récupération des plannings DRV" });
+  }
+});
+
+router.post("/run-now", async (req, res) => {
+  try {
+    const result = await drvService.generateMonthlyDrvTasks();
+    res.json({ 
+      success: true, 
+      message: `${result.created} tâche(s) créée(s), ${result.skipped} ignorée(s)`,
+      ...result 
+    });
+  } catch (error) {
+    console.error("Error running DRV generation:", error);
+    res.status(500).json({ error: "Erreur lors de la génération des tâches DRV" });
   }
 });
 
