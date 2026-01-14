@@ -2563,3 +2563,58 @@ export type InsertWordpressContentHistory = z.infer<typeof insertWordpressConten
 export type WordpressContentHistory = typeof wordpressContentHistory.$inferSelect;
 export type InsertWordpressPostType = z.infer<typeof insertWordpressPostTypeSchema>;
 export type WordpressPostType = typeof wordpressPostTypes.$inferSelect;
+
+// ============================================
+// DRV (Demande de Rendez-vous) - Monthly Client Meetings
+// ============================================
+
+// Configuration globale DRV
+export const drvSettings = pgTable("drv_settings", {
+  id: serial("id").primaryKey(),
+  isEnabled: boolean("is_enabled").default(true),
+  assigneeEmail: varchar("assignee_email").notNull().default("johana@com-see.com"), // Commercial assigné
+  defaultDayOfMonth: integer("default_day_of_month").default(15), // Jour par défaut du mois (1-28)
+  reminderDaysBefore: integer("reminder_days_before").default(7), // Rappel X jours avant
+  secondReminderDaysBefore: integer("second_reminder_days_before").default(1), // 2ème rappel
+  taskTitleTemplate: varchar("task_title_template").default("DRV Mensuel - {{clientName}}"),
+  taskDescriptionTemplate: text("task_description_template").default("Rendez-vous mensuel avec le client {{clientName}} (abonnement Platinum).\n\nObjectifs:\n- Point sur les performances\n- Suivi des projets en cours\n- Nouvelles opportunités"),
+  subscriptionType: varchar("subscription_type").default("platinum"), // Type d'abonnement ciblé
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Suivi des DRV par client par mois
+export const drvSchedule = pgTable("drv_schedule", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  year: integer("year").notNull(),
+  month: integer("month").notNull(), // 1-12
+  scheduledDate: timestamp("scheduled_date").notNull(), // Date prévue du DRV
+  taskId: integer("task_id"), // Référence à la tâche créée
+  status: varchar("status").default("pending"), // pending, scheduled, completed, cancelled
+  reminderSentAt: timestamp("reminder_sent_at"), // 1er rappel envoyé
+  secondReminderSentAt: timestamp("second_reminder_sent_at"), // 2ème rappel envoyé
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.clientId, table.year, table.month),
+]);
+
+export const insertDrvSettingsSchema = createInsertSchema(drvSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDrvScheduleSchema = createInsertSchema(drvSchedule).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertDrvSettings = z.infer<typeof insertDrvSettingsSchema>;
+export type DrvSettings = typeof drvSettings.$inferSelect;
+export type InsertDrvSchedule = z.infer<typeof insertDrvScheduleSchema>;
+export type DrvSchedule = typeof drvSchedule.$inferSelect;
