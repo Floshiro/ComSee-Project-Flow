@@ -21,6 +21,39 @@ interface WPPostType {
 }
 
 export class WordPressService {
+  
+  private sanitizeAcfFieldsForUpdate(fields: Record<string, any>): Record<string, any> {
+    const sanitize = (value: any): any => {
+      if (value === null || value === undefined) {
+        return null;
+      }
+      
+      if (Array.isArray(value)) {
+        return value.map(item => sanitize(item));
+      }
+      
+      if (typeof value === 'object') {
+        if ('id' in value && ('url' in value || 'sizes' in value || 'filename' in value)) {
+          return value.id;
+        }
+        
+        if ('ID' in value && ('url' in value || 'sizes' in value || 'filename' in value)) {
+          return value.ID;
+        }
+        
+        const sanitizedObj: Record<string, any> = {};
+        for (const key of Object.keys(value)) {
+          sanitizedObj[key] = sanitize(value[key]);
+        }
+        return sanitizedObj;
+      }
+      
+      return value;
+    };
+    
+    return sanitize(fields) as Record<string, any>;
+  }
+
   private async getAuthHeaders(site: { username: string | null; applicationPassword: string | null }): Promise<HeadersInit> {
     if (!site.username || !site.applicationPassword) {
       return {};
@@ -371,11 +404,13 @@ export class WordPressService {
       const postType = postTypes.find(pt => pt.slug === content.postType);
       const restBase = postType?.restBase || content.postType;
 
+      const sanitizedAcf = this.sanitizeAcfFieldsForUpdate(content.acfFields as Record<string, any> || {});
+      
       const response = await fetch(`${site.apiUrl}/${restBase}/${content.wpId}`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          acf: content.acfFields,
+          acf: sanitizedAcf,
         }),
       });
 
