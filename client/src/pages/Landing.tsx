@@ -64,14 +64,9 @@ export default function Landing() {
     <div className="min-h-screen bg-gradient-to-br from-background to-accent flex items-center justify-center p-4">
       <Card className="w-full max-w-sm border-border shadow-lg">
         <CardHeader className="text-center pb-2">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <img src={comseeLogo} alt="Comsee" className="h-12 w-12 object-contain" />
-            <span className="text-2xl font-bold text-foreground">Comsee</span>
+          <div className="flex items-center justify-center mb-4">
+            <img src={comseeLogo} alt="Comsee" className="h-16 w-16 object-contain" />
           </div>
-          <CardTitle className="text-xl">Connexion</CardTitle>
-          <CardDescription>
-            Accédez à votre espace de travail
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
