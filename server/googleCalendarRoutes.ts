@@ -310,6 +310,82 @@ router.post('/sync-all', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/google/events
+ * Récupère les événements depuis Google Calendar (synchronisation bidirectionnelle)
+ */
+router.get('/events', async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { timeMin, timeMax } = req.query;
+
+    // Récupérer les tokens de l'utilisateur
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, req.user.id))
+      .limit(1);
+
+    // Déchiffrer les tokens
+    const decryptedAccessToken = decryptToken(user?.googleAccessToken);
+    const decryptedRefreshToken = decryptToken(user?.googleRefreshToken);
+
+    if (!decryptedAccessToken) {
+      return res.json({ events: [], connected: false });
+    }
+
+    const googleCalendarService = getGoogleCalendarService();
+
+    // Vérifier si le token a expiré et le rafraîchir si nécessaire
+    let accessToken = decryptedAccessToken;
+    if (user.googleTokenExpiry && new Date() > user.googleTokenExpiry) {
+      if (!decryptedRefreshToken) {
+        return res.json({ events: [], connected: false, error: 'Token expired' });
+      }
+
+      try {
+        const newTokens = await googleCalendarService.refreshAccessToken(decryptedRefreshToken);
+        accessToken = newTokens.access_token!;
+
+        // Chiffrer et mettre à jour les tokens dans la base de données
+        const newExpiry = newTokens.expiry_date 
+          ? new Date(newTokens.expiry_date) 
+          : new Date(Date.now() + 3600000);
+
+        await db
+          .update(users)
+          .set({
+            googleAccessToken: encryptToken(accessToken),
+            googleTokenExpiry: newExpiry,
+          })
+          .where(eq(users.id, req.user.id));
+      } catch (refreshError) {
+        console.error('[Google Calendar] Token refresh failed:', refreshError);
+        return res.json({ events: [], connected: false, error: 'Token refresh failed' });
+      }
+    }
+
+    // Récupérer les événements
+    const events = await googleCalendarService.fetchEventsFromGoogle(
+      accessToken,
+      decryptedRefreshToken || undefined,
+      timeMin ? new Date(timeMin as string) : undefined,
+      timeMax ? new Date(timeMax as string) : undefined
+    );
+
+    res.json({ events, connected: true });
+  } catch (error: any) {
+    console.error('Error fetching Google Calendar events:', error);
+    res.status(500).json({ 
+      error: 'Failed to fetch events',
+      details: error.message 
+    });
+  }
+});
+
+/**
  * POST /api/google/disconnect
  * Déconnecte Google Calendar
  */

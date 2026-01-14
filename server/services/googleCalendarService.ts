@@ -210,6 +210,61 @@ export class GoogleCalendarService {
   }
 
   /**
+   * Récupère les événements depuis Google Calendar
+   */
+  async fetchEventsFromGoogle(
+    accessToken: string,
+    refreshToken?: string,
+    timeMin?: Date,
+    timeMax?: Date
+  ): Promise<Array<{
+    id: string;
+    title: string;
+    description?: string;
+    start: Date;
+    end: Date;
+    colorId?: string;
+    isGoogleEvent: boolean;
+    htmlLink?: string;
+  }>> {
+    this.setCredentials(accessToken, refreshToken);
+    
+    const calendar = google.calendar({ version: 'v3', auth: this.oauth2Client });
+    
+    // Par défaut, récupérer les événements du mois en cours
+    const now = new Date();
+    const defaultTimeMin = timeMin || new Date(now.getFullYear(), now.getMonth(), 1);
+    const defaultTimeMax = timeMax || new Date(now.getFullYear(), now.getMonth() + 2, 0);
+
+    try {
+      const response = await calendar.events.list({
+        calendarId: 'primary',
+        timeMin: defaultTimeMin.toISOString(),
+        timeMax: defaultTimeMax.toISOString(),
+        singleEvents: true,
+        orderBy: 'startTime',
+        maxResults: 250,
+      });
+
+      const events = response.data.items || [];
+      
+      return events.map(event => ({
+        id: event.id!,
+        title: event.summary || 'Sans titre',
+        description: event.description || undefined,
+        start: new Date(event.start?.dateTime || event.start?.date || now),
+        end: new Date(event.end?.dateTime || event.end?.date || now),
+        colorId: event.colorId || undefined,
+        isGoogleEvent: true,
+        htmlLink: event.htmlLink || undefined,
+      }));
+    } catch (error: any) {
+      console.error('[Google Calendar] Error fetching events:', error.message);
+      throw error;
+    }
+  }
+
+  /**
    * Synchronise une tâche vers le calendrier Google de l'assigné
    * Cette fonction récupère automatiquement les tokens de l'assigné
    */
