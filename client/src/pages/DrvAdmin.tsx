@@ -316,12 +316,13 @@ export default function DrvAdmin() {
                     onValueChange={(value) => setSettings({ ...settings, assigneeEmail: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner un commercial" />
+                      <SelectValue placeholder="Sélectionner un membre de l'équipe" />
                     </SelectTrigger>
                     <SelectContent>
                       {users.map((user) => (
                         <SelectItem key={user.id} value={user.email || user.id}>
-                          {user.firstName} {user.lastName} ({user.email})
+                          {user.firstName || user.username} {user.lastName || ""} 
+                          {user.email ? ` (${user.email})` : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>
