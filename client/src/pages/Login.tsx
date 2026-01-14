@@ -5,8 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Eye, EyeOff, LogIn, User, Lock } from 'lucide-react';
+import { Eye, EyeOff, User, Lock } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import comseeLogo from '@assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1768378802663.png';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -40,11 +41,13 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 bg-blue-600 rounded-lg flex items-center justify-center">
-            <LogIn className="h-6 w-6 text-white" />
-          </div>
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
-            Connexion à ProjectFlow
+          <img 
+            src={comseeLogo} 
+            alt="Comsee Logo" 
+            className="mx-auto h-20 w-20 object-contain"
+          />
+          <h2 className="mt-4 text-3xl font-extrabold text-gray-900">
+            Connexion à Comsee
           </h2>
           <p className="mt-2 text-sm text-gray-600">
             Connectez-vous à votre compte pour accéder à l'application
