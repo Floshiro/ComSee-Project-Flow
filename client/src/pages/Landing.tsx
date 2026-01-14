@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FolderOpen, LogIn, Loader2 } from "lucide-react";
+import { LogIn, Loader2 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import comseeLogo from '@assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1768378802663.png';
 
 interface LoginResponse {
   success: boolean;
@@ -64,8 +65,8 @@ export default function Landing() {
       <Card className="w-full max-w-sm border-border shadow-lg">
         <CardHeader className="text-center pb-2">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <FolderOpen className="h-8 w-8 text-primary" />
-            <span className="text-2xl font-bold text-foreground">ProjectFlow</span>
+            <img src={comseeLogo} alt="Comsee" className="h-12 w-12 object-contain" />
+            <span className="text-2xl font-bold text-foreground">Comsee</span>
           </div>
           <CardTitle className="text-xl">Connexion</CardTitle>
           <CardDescription>
