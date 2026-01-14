@@ -22,30 +22,49 @@ interface WPPostType {
 
 export class WordPressService {
   
-  private sanitizeAcfFieldsForUpdate(fields: Record<string, any>): Record<string, any> {
-    const sanitize = (value: any): any => {
+  private sanitizeAcfFieldsForUpdate(fields: Record<string, any>, parentKey: string = ''): Record<string, any> {
+    const imageFieldPatterns = ['image', 'icon', 'photo', 'logo', 'background', 'thumbnail', 'avatar', 'picture', 'banner', 'cover'];
+    
+    const isLikelyImageField = (key: string): boolean => {
+      const lowerKey = key.toLowerCase();
+      return imageFieldPatterns.some(pattern => lowerKey.includes(pattern));
+    };
+    
+    const sanitize = (value: any, key: string = ''): any => {
       if (value === null || value === undefined) {
         return null;
       }
       
+      // Convert empty strings to null for image fields
+      if (value === '' && isLikelyImageField(key)) {
+        return null;
+      }
+      
       if (Array.isArray(value)) {
-        return value.map(item => sanitize(item));
+        return value.map((item, idx) => sanitize(item, key));
       }
       
       if (typeof value === 'object') {
+        // Convert image objects to their ID
         if ('id' in value && ('url' in value || 'sizes' in value || 'filename' in value)) {
-          return value.id;
+          return typeof value.id === 'number' ? value.id : parseInt(value.id, 10) || null;
         }
         
         if ('ID' in value && ('url' in value || 'sizes' in value || 'filename' in value)) {
-          return value.ID;
+          return typeof value.ID === 'number' ? value.ID : parseInt(value.ID, 10) || null;
         }
         
         const sanitizedObj: Record<string, any> = {};
-        for (const key of Object.keys(value)) {
-          sanitizedObj[key] = sanitize(value[key]);
+        for (const objKey of Object.keys(value)) {
+          sanitizedObj[objKey] = sanitize(value[objKey], objKey);
         }
         return sanitizedObj;
+      }
+      
+      // Ensure integers for image fields that might be strings
+      if (isLikelyImageField(key) && typeof value === 'string' && value !== '') {
+        const parsed = parseInt(value, 10);
+        return isNaN(parsed) ? null : parsed;
       }
       
       return value;
@@ -405,6 +424,8 @@ export class WordPressService {
       const restBase = postType?.restBase || content.postType;
 
       const sanitizedAcf = this.sanitizeAcfFieldsForUpdate(content.acfFields as Record<string, any> || {});
+      
+      console.log('[WordPress] Pushing sanitized ACF to WP:', JSON.stringify(sanitizedAcf).substring(0, 500));
       
       const response = await fetch(`${site.apiUrl}/${restBase}/${content.wpId}`, {
         method: 'POST',
