@@ -876,6 +876,43 @@ export default function WordPressManager() {
                               const renderRepeaterField = (field: any, value: any) => {
                                 const rows = Array.isArray(value) ? value : [];
                                 
+                                const addRow = () => {
+                                  const emptyRow: Record<string, any> = {};
+                                  if (field.subFields?.length) {
+                                    field.subFields.forEach((sf: any) => {
+                                      emptyRow[sf.name] = sf.type === 'image' ? null : '';
+                                    });
+                                  }
+                                  setEditedAcfFields(prev => ({
+                                    ...prev,
+                                    [field.name]: [...rows, emptyRow]
+                                  }));
+                                };
+                                
+                                const deleteRow = (index: number) => {
+                                  setEditedAcfFields(prev => ({
+                                    ...prev,
+                                    [field.name]: rows.filter((_: any, i: number) => i !== index)
+                                  }));
+                                };
+                                
+                                const updateRowField = (index: number, sfName: string, newValue: any) => {
+                                  setEditedAcfFields(prev => {
+                                    const newFields = { ...prev };
+                                    if (!Array.isArray(newFields[field.name])) {
+                                      newFields[field.name] = [...rows];
+                                    }
+                                    if (!newFields[field.name][index]) {
+                                      newFields[field.name][index] = { ...rows[index] };
+                                    }
+                                    newFields[field.name][index] = {
+                                      ...newFields[field.name][index],
+                                      [sfName]: newValue
+                                    };
+                                    return newFields;
+                                  });
+                                };
+                                
                                 if (!field.subFields?.length) {
                                   return (
                                     <Textarea
@@ -900,37 +937,146 @@ export default function WordPressManager() {
                                       </div>
                                     ) : (
                                       rows.map((row: any, index: number) => (
-                                        <div key={index} className="border rounded-lg p-3 bg-muted/20">
+                                        <div key={index} className="border rounded-lg p-3 bg-muted/20 relative">
                                           <div className="flex items-center justify-between mb-2">
                                             <Badge variant="secondary" className="text-xs">
                                               Élément {index + 1}
                                             </Badge>
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                              onClick={() => deleteRow(index)}
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </Button>
                                           </div>
                                           <div className="grid grid-cols-2 gap-2">
                                             {field.subFields.map((sf: any) => {
                                               const sfValue = row[sf.name];
+                                              const fieldPath = `${field.name}.${index}.${sf.name}`;
+                                              
                                               return (
-                                                <div key={sf.key || sf.name} className="space-y-1">
-                                                  <Label className="text-[10px] text-muted-foreground">
+                                                <div key={sf.key || sf.name} className={`space-y-1 ${sf.type === 'image' || sf.type === 'textarea' || sf.type === 'wysiwyg' ? 'col-span-2' : ''}`}>
+                                                  <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
                                                     {sf.label || sf.name}
+                                                    <span className="text-[8px] opacity-50">({sf.type})</span>
                                                   </Label>
-                                                  <Input
-                                                    value={typeof sfValue === 'string' || typeof sfValue === 'number' ? String(sfValue) : ''}
-                                                    onChange={(e) => {
-                                                      setEditedAcfFields(prev => {
-                                                        const newFields = { ...prev };
-                                                        if (!Array.isArray(newFields[field.name])) {
-                                                          newFields[field.name] = [...rows];
-                                                        }
-                                                        if (!newFields[field.name][index]) {
-                                                          newFields[field.name][index] = { ...row };
-                                                        }
-                                                        newFields[field.name][index][sf.name] = e.target.value;
-                                                        return newFields;
-                                                      });
-                                                    }}
-                                                    className="text-xs h-8"
-                                                  />
+                                                  
+                                                  {sf.type === 'image' ? (
+                                                    <div className="flex items-center gap-2">
+                                                      <Input
+                                                        value={typeof sfValue === 'number' ? `ID: ${sfValue}` : (typeof sfValue === 'string' ? sfValue : (sfValue?.id ? `ID: ${sfValue.id}` : ''))}
+                                                        className="text-xs h-8 flex-1"
+                                                        onChange={(e) => {
+                                                          const inputVal = e.target.value.replace(/^ID:\s*/, '');
+                                                          const numVal = parseInt(inputVal);
+                                                          updateRowField(index, sf.name, !isNaN(numVal) ? numVal : inputVal);
+                                                        }}
+                                                        placeholder="ID média ou URL"
+                                                      />
+                                                      {typeof sfValue === 'number' && (
+                                                        <Badge variant="outline" className="text-[10px]">ID: {sfValue}</Badge>
+                                                      )}
+                                                      {(sfValue?.url || (typeof sfValue === 'string' && sfValue.startsWith('http'))) && (
+                                                        <img 
+                                                          src={typeof sfValue === 'string' ? sfValue : sfValue.url} 
+                                                          alt="" 
+                                                          className="w-8 h-8 object-cover rounded"
+                                                        />
+                                                      )}
+                                                      <label className="cursor-pointer">
+                                                        <input
+                                                          type="file"
+                                                          accept="image/*"
+                                                          className="hidden"
+                                                          disabled={uploadingField === fieldPath}
+                                                          onChange={async (e) => {
+                                                            const file = e.target.files?.[0];
+                                                            if (file && selectedSite) {
+                                                              setUploadingField(fieldPath);
+                                                              try {
+                                                                const formData = new FormData();
+                                                                formData.append('file', file);
+                                                                const res = await fetch(`/api/wordpress-sites/${selectedSite.id}/upload-media`, {
+                                                                  method: 'POST',
+                                                                  body: formData,
+                                                                  credentials: 'include',
+                                                                });
+                                                                if (!res.ok) throw new Error('Upload failed');
+                                                                const data = await res.json();
+                                                                if (data.success && data.mediaId) {
+                                                                  updateRowField(index, sf.name, data.mediaId);
+                                                                  toast({ title: "Image uploadée", description: `ID: ${data.mediaId}` });
+                                                                } else {
+                                                                  toast({ variant: "destructive", title: "Erreur", description: data.message || "Erreur d'upload" });
+                                                                }
+                                                              } catch (err) {
+                                                                toast({ variant: "destructive", title: "Erreur", description: "Impossible d'uploader l'image" });
+                                                              } finally {
+                                                                setUploadingField(null);
+                                                              }
+                                                            }
+                                                          }}
+                                                        />
+                                                        <Button type="button" variant="outline" size="sm" className="h-8" disabled={uploadingField === fieldPath} asChild>
+                                                          <span>
+                                                            {uploadingField === fieldPath ? (
+                                                              <RefreshCw className="w-3 h-3 animate-spin" />
+                                                            ) : (
+                                                              <Upload className="w-3 h-3" />
+                                                            )}
+                                                          </span>
+                                                        </Button>
+                                                      </label>
+                                                    </div>
+                                                  ) : sf.type === 'textarea' || sf.type === 'wysiwyg' ? (
+                                                    <Textarea
+                                                      value={typeof sfValue === 'string' ? sfValue : ''}
+                                                      onChange={(e) => updateRowField(index, sf.name, e.target.value)}
+                                                      className="text-xs"
+                                                      rows={2}
+                                                    />
+                                                  ) : sf.type === 'true_false' ? (
+                                                    <Select
+                                                      value={sfValue === true ? "true" : sfValue === false ? "false" : "empty"}
+                                                      onValueChange={(v) => updateRowField(index, sf.name, v === "empty" ? null : v === "true")}
+                                                    >
+                                                      <SelectTrigger className="h-8 text-xs">
+                                                        <SelectValue placeholder="..." />
+                                                      </SelectTrigger>
+                                                      <SelectContent>
+                                                        <SelectItem value="empty">Non défini</SelectItem>
+                                                        <SelectItem value="true">Oui</SelectItem>
+                                                        <SelectItem value="false">Non</SelectItem>
+                                                      </SelectContent>
+                                                    </Select>
+                                                  ) : sf.type === 'number' ? (
+                                                    <Input
+                                                      type="number"
+                                                      value={typeof sfValue === 'number' ? sfValue : (typeof sfValue === 'string' ? sfValue : '')}
+                                                      onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        updateRowField(index, sf.name, val === '' ? '' : Number(val));
+                                                      }}
+                                                      className="text-xs h-8"
+                                                    />
+                                                  ) : sf.type === 'url' ? (
+                                                    <Input
+                                                      type="url"
+                                                      value={typeof sfValue === 'string' ? sfValue : ''}
+                                                      onChange={(e) => updateRowField(index, sf.name, e.target.value)}
+                                                      className="text-xs h-8"
+                                                      placeholder="https://..."
+                                                    />
+                                                  ) : (
+                                                    <Input
+                                                      value={typeof sfValue === 'string' || typeof sfValue === 'number' ? String(sfValue) : ''}
+                                                      onChange={(e) => updateRowField(index, sf.name, e.target.value)}
+                                                      className="text-xs h-8"
+                                                    />
+                                                  )}
                                                 </div>
                                               );
                                             })}
@@ -938,6 +1084,15 @@ export default function WordPressManager() {
                                         </div>
                                       ))
                                     )}
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      className="w-full mt-2"
+                                      onClick={addRow}
+                                    >
+                                      <Plus className="w-3 h-3 mr-1" /> Ajouter un élément
+                                    </Button>
                                   </div>
                                 );
                               };
