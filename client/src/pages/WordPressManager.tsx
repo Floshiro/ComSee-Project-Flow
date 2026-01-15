@@ -704,7 +704,20 @@ export default function WordPressManager() {
                               }
                               
                               const fieldsToRender = hasSchemaFields ? schemaFields : 
-                                Object.keys(editedAcfFields).map(k => ({ name: k, label: k.replace(/_/g, ' '), type: 'text', groupTitle: '' }));
+                                Object.keys(editedAcfFields).map(k => {
+                                  const val = editedAcfFields[k];
+                                  let inferredType = 'text';
+                                  if (Array.isArray(val)) {
+                                    inferredType = 'repeater';
+                                  } else if (typeof val === 'object' && val !== null) {
+                                    inferredType = 'group';
+                                  } else if (typeof val === 'boolean') {
+                                    inferredType = 'true_false';
+                                  } else if (typeof val === 'number') {
+                                    inferredType = 'number';
+                                  }
+                                  return { name: k, label: k.replace(/_/g, ' '), type: inferredType, groupTitle: '' };
+                                });
                               
                               let currentGroup = '';
                               
@@ -1174,6 +1187,8 @@ export default function WordPressManager() {
                                                 <SelectItem value="false">Non</SelectItem>
                                               </SelectContent>
                                             </Select>
+                                          ) : Array.isArray(value) ? (
+                                            renderRepeaterField(field, value)
                                           ) : typeof value === 'object' && value !== null ? (
                                             <Textarea
                                               value={JSON.stringify(value, null, 2)}
