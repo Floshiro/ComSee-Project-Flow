@@ -362,11 +362,20 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
             <div className="grid grid-cols-2 gap-2 p-2 bg-muted/20 rounded-md">
               {selectedFiles.map((file, index) => (
                 <div key={index} className="relative group">
-                  <img
-                    src={URL.createObjectURL(file)}
-                    alt={file.name}
-                    className="w-full h-24 object-cover rounded border"
-                  />
+                  {file.type.startsWith('image/') ? (
+                    <img
+                      src={URL.createObjectURL(file)}
+                      alt={file.name}
+                      className="w-full h-24 object-cover rounded border"
+                    />
+                  ) : (
+                    <div className="w-full h-24 flex flex-col items-center justify-center bg-muted rounded border">
+                      <Paperclip className="h-8 w-8 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground mt-1">
+                        {file.type.split('/')[1]?.toUpperCase() || 'FICHIER'}
+                      </span>
+                    </div>
+                  )}
                   <button
                     onClick={() => removeFile(index)}
                     className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -390,12 +399,12 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
                 onClick={openFileDialog}
                 disabled={uploading}
               >
-                <Image className="h-4 w-4 mr-1" />
-                Images
+                <Paperclip className="h-4 w-4 mr-1" />
+                Pièces jointes
               </Button>
               {selectedFiles.length > 0 && (
                 <span className="text-sm text-muted-foreground">
-                  {selectedFiles.length} image{selectedFiles.length > 1 ? 's' : ''} sélectionnée{selectedFiles.length > 1 ? 's' : ''}
+                  {selectedFiles.length} fichier{selectedFiles.length > 1 ? 's' : ''} sélectionné{selectedFiles.length > 1 ? 's' : ''}
                 </span>
               )}
             </div>
@@ -411,12 +420,11 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
             </Button>
           </div>
           
-          {/* Hidden file input */}
+          {/* Hidden file input - accepts all file types */}
           <input
             ref={fileInputRef}
             type="file"
             multiple
-            accept="image/*"
             onChange={handleFileSelect}
             className="hidden"
           />
