@@ -913,21 +913,7 @@ export default function WordPressManager() {
                                   });
                                 };
                                 
-                                if (!field.subFields?.length) {
-                                  return (
-                                    <Textarea
-                                      value={value ? JSON.stringify(value, null, 2) : '[]'}
-                                      onChange={(e) => {
-                                        try {
-                                          const parsed = JSON.parse(e.target.value);
-                                          setEditedAcfFields(prev => ({ ...prev, [field.name]: parsed }));
-                                        } catch {}
-                                      }}
-                                      className="font-mono text-xs"
-                                      rows={4}
-                                    />
-                                  );
-                                }
+                                const hasSubFields = field.subFields?.length > 0;
                                 
                                 return (
                                   <div className="space-y-2">
@@ -935,6 +921,46 @@ export default function WordPressManager() {
                                       <div className="text-xs text-muted-foreground italic p-2 border rounded bg-muted/20">
                                         Aucun élément
                                       </div>
+                                    ) : !hasSubFields ? (
+                                      rows.map((row: any, index: number) => (
+                                        <div key={index} className="border rounded-lg p-3 bg-muted/20 relative">
+                                          <div className="flex items-center justify-between mb-2">
+                                            <Badge variant="secondary" className="text-xs">
+                                              Élément {index + 1}
+                                            </Badge>
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                              onClick={() => deleteRow(index)}
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </Button>
+                                          </div>
+                                          <Textarea
+                                            value={typeof row === 'object' ? JSON.stringify(row, null, 2) : String(row)}
+                                            onChange={(e) => {
+                                              try {
+                                                const parsed = JSON.parse(e.target.value);
+                                                setEditedAcfFields(prev => {
+                                                  const newRows = [...rows];
+                                                  newRows[index] = parsed;
+                                                  return { ...prev, [field.name]: newRows };
+                                                });
+                                              } catch {
+                                                setEditedAcfFields(prev => {
+                                                  const newRows = [...rows];
+                                                  newRows[index] = e.target.value;
+                                                  return { ...prev, [field.name]: newRows };
+                                                });
+                                              }
+                                            }}
+                                            className="font-mono text-xs"
+                                            rows={3}
+                                          />
+                                        </div>
+                                      ))
                                     ) : (
                                       rows.map((row: any, index: number) => (
                                         <div key={index} className="border rounded-lg p-3 bg-muted/20 relative">
