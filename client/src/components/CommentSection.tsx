@@ -141,8 +141,8 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
-    const imageFiles = files.filter(file => file.type.startsWith('image/'));
-    setSelectedFiles(prev => [...prev, ...imageFiles]);
+    // Accept all file types
+    setSelectedFiles(prev => [...prev, ...files]);
   };
 
   const removeFile = (indexToRemove: number) => {

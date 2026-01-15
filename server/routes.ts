@@ -1809,6 +1809,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete file
+  app.delete('/api/files/:fileId', simulateDemoSession, async (req: any, res) => {
+    try {
+      const fileId = parseInt(req.params.fileId);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const userRole = req.user?.claims?.role || "admin";
+      
+      // Get file to check permissions and get filename for deletion
+      const file = await db.select().from(schema.files).where(eq(schema.files.id, fileId)).limit(1);
+      if (file.length === 0) {
+        return res.status(404).json({ message: "File not found" });
+      }
+      
+      // Authorization: only uploader or admin can delete
+      if (file[0].uploadedBy !== userId && userRole !== "admin") {
+        return res.status(403).json({ message: "Permission denied. Only the uploader or admin can delete this file." });
+      }
+      
+      // Delete physical file
+      const filePath = path.join(process.cwd(), 'uploads', file[0].filename);
+      try {
+        fs.unlinkSync(filePath);
+      } catch (e) {
+        // File might not exist on disk, continue with DB deletion
+      }
+      
+      // Delete from database
+      await db.delete(schema.files).where(eq(schema.files.id, fileId));
+      
+      res.json({ message: "File deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting file:", error);
+      res.status(500).json({ message: "Failed to delete file" });
+    }
+  });
+
   // Comment attachment upload
   app.post('/api/comments/:commentId/attachments', simulateDemoSession, upload.single('file'), async (req: any, res) => {
     try {
@@ -1820,21 +1856,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      // Validation MIME : accepter seulement les images
-      const allowedMimeTypes = [
-        'image/jpeg', 
-        'image/jpg', 
-        'image/png', 
-        'image/gif', 
-        'image/webp', 
-        'image/svg+xml'
-      ];
-
-      if (!allowedMimeTypes.includes(file.mimetype)) {
-        return res.status(415).json({ 
-          message: `Type de fichier non supporté. Types acceptés: ${allowedMimeTypes.join(', ')}` 
-        });
-      }
+      // All file types are now accepted (no MIME type restriction)
 
       // Validation de la taille (10MB max déjà géré par multer, mais vérification supplémentaire)
       const maxSize = 10 * 1024 * 1024; // 10MB

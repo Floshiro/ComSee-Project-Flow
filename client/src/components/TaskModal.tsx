@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +13,7 @@ import { insertTaskSchema, type InsertTask, type TaskWithDetails } from "@shared
 import { CommentSection } from "@/components/CommentSection";
 import { TimeTracker, TimeEntriesList } from "@/components/TimeTracker";
 import { z } from "zod";
-import { Plus, X, Upload, Trash2, Paperclip, Download, Clock } from "lucide-react";
+import { Plus, X, Upload, Trash2, Paperclip, Download, Clock, Loader2 } from "lucide-react";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -39,8 +39,13 @@ const taskSchema = insertTaskSchema.extend({
   listId: true, // Enlever listId complètement du schéma
 });
 
-// Composant pour afficher les fichiers de la tâche
+// Composant pour afficher et uploader les fichiers de la tâche
 function TaskFilesSection({ taskId }: { taskId: number }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  
   const { data: files = [], isLoading } = useQuery<Array<{
     id: number;
     filename: string;
@@ -51,52 +56,143 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
     queryKey: [`/api/tasks/${taskId}/files`],
   });
 
-  console.log("[TaskFilesSection] taskId:", taskId, "files:", files, "isLoading:", isLoading);
+  const deleteMutation = useMutation({
+    mutationFn: async (fileId: number) => {
+      const res = await fetch(`/api/files/${fileId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Delete failed');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/files`] });
+      toast({ title: "Fichier supprimé" });
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible de supprimer le fichier" });
+    }
+  });
 
-  if (isLoading) {
-    return (
-      <div>
-        <FormLabel>Pièces Jointes</FormLabel>
-        <div className="mt-2 p-3 bg-muted/20 rounded border text-sm text-muted-foreground">
-          Chargement...
-        </div>
-      </div>
-    );
-  }
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = e.target.files;
+    if (!selectedFiles || selectedFiles.length === 0) return;
 
-  if (files.length === 0) {
-    return null;
-  }
+    setUploading(true);
+    try {
+      for (const file of Array.from(selectedFiles)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const res = await fetch(`/api/tasks/${taskId}/files`, {
+          method: 'POST',
+          body: formData,
+          credentials: 'include',
+        });
+        
+        if (!res.ok) {
+          throw new Error('Upload failed');
+        }
+      }
+      
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/files`] });
+      toast({ title: "Fichier(s) uploadé(s)", description: `${selectedFiles.length} fichier(s) ajouté(s)` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible d'uploader le fichier" });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const getFileIcon = (mimeType: string) => {
+    if (mimeType.startsWith('image/')) return '🖼️';
+    if (mimeType.includes('pdf')) return '📄';
+    if (mimeType.includes('word') || mimeType.includes('document')) return '📝';
+    if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return '📊';
+    if (mimeType.includes('zip') || mimeType.includes('compressed')) return '📦';
+    return '📎';
+  };
 
   return (
     <div>
-      <FormLabel>Pièces Jointes ({files.length})</FormLabel>
-      <div className="mt-2 space-y-2">
-        {files.map((file) => (
-          <div key={file.id} className="flex items-center justify-between p-3 bg-muted/20 rounded border">
-            <div className="flex items-center space-x-3 flex-1 min-w-0">
-              <Paperclip className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate" title={file.originalName}>
-                  {file.originalName}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {(file.size / 1024).toFixed(1)} KB
-                </p>
+      <div className="flex items-center justify-between mb-2">
+        <FormLabel>Pièces Jointes {files.length > 0 && `(${files.length})`}</FormLabel>
+        <div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? (
+              <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Upload...</>
+            ) : (
+              <><Upload className="h-4 w-4 mr-1" /> Ajouter</>
+            )}
+          </Button>
+        </div>
+      </div>
+      
+      {isLoading ? (
+        <div className="p-3 bg-muted/20 rounded border text-sm text-muted-foreground">
+          Chargement...
+        </div>
+      ) : files.length === 0 ? (
+        <div className="p-3 bg-muted/20 rounded border text-sm text-muted-foreground text-center">
+          Aucune pièce jointe. Cliquez sur "Ajouter" pour uploader des fichiers.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {files.map((file) => (
+            <div key={file.id} className="flex items-center justify-between p-3 bg-muted/20 rounded border">
+              <div className="flex items-center space-x-3 flex-1 min-w-0">
+                <span className="text-lg">{getFileIcon(file.mimeType)}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate" title={file.originalName}>
+                    {file.originalName}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {file.size < 1024 * 1024 
+                      ? `${(file.size / 1024).toFixed(1)} KB`
+                      : `${(file.size / 1024 / 1024).toFixed(1)} MB`
+                    }
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <a 
+                  href={`/api/files/${file.filename}`}
+                  download={file.originalName}
+                >
+                  <Button variant="ghost" size="sm" type="button">
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </a>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  type="button"
+                  onClick={() => deleteMutation.mutate(file.id)}
+                  disabled={deleteMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
               </div>
             </div>
-            <a 
-              href={`/api/files/${file.filename}`}
-              download={file.originalName}
-              className="ml-2 flex-shrink-0"
-            >
-              <Button variant="ghost" size="sm" type="button">
-                <Download className="h-4 w-4" />
-              </Button>
-            </a>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
