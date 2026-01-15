@@ -272,10 +272,25 @@ router.patch("/:id", async (req, res) => {
       );
     }
     
+    // Track if status is changing
+    const statusChanged = updateData.statut && updateData.statut !== existing.statut;
+    const newStatut = updateData.statut;
+    
     const [updated] = await db.update(publications)
       .set(updateData)
       .where(eq(publications.id, parseInt(id)))
       .returning();
+    
+    // Send notifications if status changed (async, completely detached from response)
+    if (statusChanged && newStatut) {
+      void (async () => {
+        try {
+          await sendPublicationNotifications(parseInt(id), newStatut);
+        } catch (err) {
+          console.error("[Publication Notification] Error sending notifications:", err);
+        }
+      })();
+    }
     
     res.json(updated);
   } catch (error: any) {

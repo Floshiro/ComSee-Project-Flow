@@ -162,6 +162,7 @@ export async function sendPublicationNotifications(
   publicationId: number,
   newStatus: string
 ): Promise<void> {
+  console.log(`[Publication Notification] Triggered for publication ${publicationId}, status: ${newStatus}`);
   try {
     const configs = await db
       .select()
