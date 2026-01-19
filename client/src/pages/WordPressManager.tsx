@@ -394,7 +394,35 @@ export default function WordPressManager() {
 
   const selectContent = (content: WordPressContent) => {
     setSelectedContent(content);
-    setEditedAcfFields(content.acfFields || {});
+    const acfFields = content.acfFields || {};
+    
+    // Initialize repeater/group fields from schema with empty values if missing
+    const siteSchema = (selectedSite as any)?.acfSchema;
+    if (siteSchema) {
+      try {
+        const schema = typeof siteSchema === 'string' 
+          ? JSON.parse(siteSchema) 
+          : siteSchema;
+        
+        if (Array.isArray(schema)) {
+          schema.forEach((group: any) => {
+            if (group.fields && Array.isArray(group.fields)) {
+              group.fields.forEach((field: any) => {
+                if (field.type === 'repeater' && !(field.name in acfFields)) {
+                  acfFields[field.name] = [];
+                } else if (field.type === 'group' && !(field.name in acfFields)) {
+                  acfFields[field.name] = {};
+                }
+              });
+            }
+          });
+        }
+      } catch (e) {
+        console.error('Error parsing ACF schema for field initialization:', e);
+      }
+    }
+    
+    setEditedAcfFields(acfFields);
   };
 
   const saveAcfFields = () => {
