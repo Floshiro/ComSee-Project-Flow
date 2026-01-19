@@ -167,6 +167,7 @@ export default function ContentWorkflow() {
   const [taskMode, setTaskMode] = useState<"create" | "update">("create");
   const [selectedProjectForTask, setSelectedProjectForTask] = useState<number | null>(null);
   const [selectedTaskForUpdate, setSelectedTaskForUpdate] = useState<number | null>(null);
+  const [selectedParentTask, setSelectedParentTask] = useState<number | null>(null);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDescription, setTaskDescription] = useState("");
   const [isCreatingTask, setIsCreatingTask] = useState(false);
@@ -889,6 +890,7 @@ export default function ContentWorkflow() {
           mode: taskMode,
           taskId: taskMode === "update" ? selectedTaskForUpdate : undefined,
           projectId: taskMode === "create" ? selectedProjectForTask : undefined,
+          parentTaskId: taskMode === "create" && selectedParentTask ? selectedParentTask : undefined,
           taskTitle: taskTitle || `Contenu Page ${selectedAudit?.keyword}`,
           taskDescription: taskDescription || `Contenu généré pour le mot-clé: ${selectedAudit?.keyword}`,
         }),
@@ -929,6 +931,7 @@ export default function ContentWorkflow() {
       setTaskMode("create");
       setSelectedProjectForTask(selectedAudit?.projectId || null);
       setSelectedTaskForUpdate(null);
+      setSelectedParentTask(null);
       setTaskTitle(`Contenu Page ${selectedAudit?.keyword || ""}`);
       setTaskDescription(`Contenu généré pour le mot-clé: ${selectedAudit?.keyword || ""}`);
     }
@@ -2037,6 +2040,32 @@ export default function ContentWorkflow() {
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Tâche parente (optionnel)</Label>
+                        <Select
+                          value={selectedParentTask?.toString() || "none"}
+                          onValueChange={(v) => setSelectedParentTask(v === "none" ? null : parseInt(v))}
+                          disabled={!selectedProjectForTask}
+                        >
+                          <SelectTrigger data-testid="select-parent-task">
+                            <SelectValue placeholder="Aucune (tâche principale)" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">Aucune (tâche principale)</SelectItem>
+                            {tasksForSelectedProject
+                              ?.filter(t => !t.parentTaskId)
+                              .map((task) => (
+                              <SelectItem key={task.id} value={task.id.toString()}>
+                                {task.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Créer comme sous-tâche d'une tâche existante
+                        </p>
                       </div>
                       
                       <div className="space-y-2">

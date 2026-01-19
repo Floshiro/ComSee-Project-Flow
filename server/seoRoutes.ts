@@ -2680,6 +2680,7 @@ router.post("/create-task-with-pdf", async (req, res) => {
       mode, // "create" or "update"
       taskId, // for update mode
       projectId, // for create mode
+      parentTaskId, // optional: create as subtask
       taskTitle, // optional override
       taskDescription,
       taskStatus,
@@ -2930,6 +2931,7 @@ router.post("/create-task-with-pdf", async (req, res) => {
         priority: taskPriority || "medium",
         projectId: projectId,
         clientId: audit.clientId || null,
+        parentTaskId: parentTaskId || null,
         position: 0,
       });
 
