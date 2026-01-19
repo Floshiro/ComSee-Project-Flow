@@ -11,7 +11,16 @@ Product management: Products do not need price fields
 Client management: Clients represent enterprises/companies, not individual users
 ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
 
-## Recent Implementation Updates (Jan 7, 2026)
+## Recent Implementation Updates (Jan 19, 2026)
+- **Image Prompt Templates** (`/admin/image-prompts`): Système de création de prompts variables pour la génération d'images IA
+  - Templates avec variables dynamiques ({{sujet}}, {{style}}, {{couleurs}}, {{ambiance}}, etc.)
+  - Catégories: Logo, Illustration, Photo produit, Bannière, Réseaux sociaux, Infographie
+  - Configuration du format (1:1, 16:9, 9:16, 4:3, 3:4), style prédéfini, et prompt négatif
+  - Détection automatique des variables dans le template
+  - Composant ImageGenerator pour utiliser les templates avec remplissage des variables
+  - Validation côté client et serveur avec schéma Zod
+
+## Previous Updates (Jan 7, 2026)
 - **Chiffrement des tokens Google**: Les tokens Google OAuth (access/refresh) sont maintenant chiffrés avec AES-256-GCM avant stockage en base de données. Protection contre double-chiffrement et rétro-compatibilité avec tokens existants.
 - **Système de file d'attente (Job Queue)**: File d'attente en mémoire avec retry automatique pour les opérations asynchrones (sync Google Calendar, envoi emails, notifications Google Chat). Handlers enregistrés au démarrage du serveur.
 - **Backlinks Manager** (`/backlinks`): Suivi complet des backlinks par client avec statistiques (DA, PA, spam score), alertes automatiques (liens perdus/cassés), vérification des liens, et interface de gestion CRUD.
