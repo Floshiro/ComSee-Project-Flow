@@ -99,6 +99,13 @@ if (!process.env.DATABASE_URL) {
 }
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+// Handle pool errors to prevent crashes from transient database connection issues
+pool.on('error', (err) => {
+  console.error('[Database Pool] Unexpected error on idle client:', err.message);
+  // Don't crash the process - the pool will handle reconnection
+});
+
 export const db = drizzle({ client: pool, schema });
 
 export class DatabaseStorage implements IStorage {
