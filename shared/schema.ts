@@ -2618,3 +2618,53 @@ export type InsertDrvSettings = z.infer<typeof insertDrvSettingsSchema>;
 export type DrvSettings = typeof drvSettings.$inferSelect;
 export type InsertDrvSchedule = z.infer<typeof insertDrvScheduleSchema>;
 export type DrvSchedule = typeof drvSchedule.$inferSelect;
+
+// ============================================
+// Image Prompt Templates - AI Image Generation
+// ============================================
+
+export const imagePromptTemplates = pgTable("image_prompt_templates", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(), // Nom du template (ex: "Logo moderne")
+  category: varchar("category").notNull().default("general"), // Catégorie: logo, illustration, photo, banner, etc.
+  description: text("description"), // Description de l'utilisation
+  promptTemplate: text("prompt_template").notNull(), // Template avec variables {{sujet}}, {{style}}, etc.
+  negativePrompt: text("negative_prompt"), // Prompt négatif par défaut
+  aspectRatio: varchar("aspect_ratio").default("1:1"), // Ratio: 1:1, 16:9, 9:16, 4:3, 3:4
+  style: varchar("style"), // Style prédéfini (realistic, cartoon, etc.)
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertImagePromptTemplateSchema = createInsertSchema(imagePromptTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertImagePromptTemplate = z.infer<typeof insertImagePromptTemplateSchema>;
+export type ImagePromptTemplate = typeof imagePromptTemplates.$inferSelect;
+
+// Variables disponibles pour les templates d'images
+export const IMAGE_PROMPT_VARIABLES = [
+  { key: "{{sujet}}", label: "Sujet", description: "Le sujet principal de l'image" },
+  { key: "{{style}}", label: "Style", description: "Style artistique (réaliste, cartoon, etc.)" },
+  { key: "{{couleurs}}", label: "Couleurs", description: "Palette de couleurs souhaitée" },
+  { key: "{{ambiance}}", label: "Ambiance", description: "Ambiance générale (lumineux, sombre, etc.)" },
+  { key: "{{arriere_plan}}", label: "Arrière-plan", description: "Description de l'arrière-plan" },
+  { key: "{{format}}", label: "Format", description: "Type de format (portrait, paysage, etc.)" },
+  { key: "{{client}}", label: "Client", description: "Nom du client" },
+  { key: "{{marque}}", label: "Marque", description: "Nom de la marque" },
+] as const;
+
+// Catégories de templates d'images
+export const IMAGE_PROMPT_CATEGORIES = [
+  { value: "logo", label: "Logo" },
+  { value: "illustration", label: "Illustration" },
+  { value: "photo", label: "Photo produit" },
+  { value: "banner", label: "Bannière" },
+  { value: "social", label: "Réseaux sociaux" },
+  { value: "infographic", label: "Infographie" },
+  { value: "general", label: "Général" },
+] as const;

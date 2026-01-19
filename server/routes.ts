@@ -20,6 +20,7 @@ import wireframeRoutes from "./wireframeRoutes";
 import keywordStrategyRoutes from "./keywordStrategyRoutes";
 import publicationRoutes from "./publicationRoutes";
 import aiPromptsRoutes from "./aiPromptsRoutes";
+import imagePromptsRoutes from "./imagePromptsRoutes";
 import backlinksRoutes from "./backlinksRoutes";
 import automationRoutes from "./automationRoutes";
 import clientReportsRoutes from "./clientReportsRoutes";
@@ -188,6 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/keyword-strategy', keywordStrategyRoutes);
   app.use('/api/publications', publicationRoutes);
   app.use('/api/ai-prompts', aiPromptsRoutes);
+  app.use('/api/image-prompts', imagePromptsRoutes);
   app.use('/api/backlinks', backlinksRoutes);
   app.use('/api/automation', automationRoutes);
   app.use('/api/client-reports', clientReportsRoutes);
