@@ -396,6 +396,25 @@ export default function WordPressManager() {
     setSelectedContent(content);
     const acfFields = content.acfFields || {};
     
+    // Recursive function to initialize repeater/group fields
+    const initializeFields = (fields: any[], target: Record<string, any>) => {
+      fields.forEach((field: any) => {
+        if (field.type === 'repeater') {
+          if (!(field.name in target)) {
+            target[field.name] = [];
+          }
+        } else if (field.type === 'group') {
+          if (!(field.name in target)) {
+            target[field.name] = {};
+          }
+          // Recursively initialize subFields within groups
+          if (field.subFields && Array.isArray(field.subFields)) {
+            initializeFields(field.subFields, target[field.name]);
+          }
+        }
+      });
+    };
+    
     // Initialize repeater/group fields from schema with empty values if missing
     const siteSchema = (selectedSite as any)?.acfSchema;
     if (siteSchema) {
@@ -407,13 +426,14 @@ export default function WordPressManager() {
         if (Array.isArray(schema)) {
           schema.forEach((group: any) => {
             if (group.fields && Array.isArray(group.fields)) {
-              group.fields.forEach((field: any) => {
-                if (field.type === 'repeater' && !(field.name in acfFields)) {
-                  acfFields[field.name] = [];
-                } else if (field.type === 'group' && !(field.name in acfFields)) {
-                  acfFields[field.name] = {};
-                }
-              });
+              initializeFields(group.fields, acfFields);
+            }
+          });
+        } else if (typeof schema === 'object') {
+          // Handle schema as object with group keys
+          Object.values(schema).forEach((group: any) => {
+            if (group.fields && Array.isArray(group.fields)) {
+              initializeFields(group.fields, acfFields);
             }
           });
         }
@@ -749,9 +769,181 @@ export default function WordPressManager() {
                               
                               let currentGroup = '';
                               
+                              const renderNestedRepeater = (subField: any, parentValue: any, parentPath: string) => {
+                                const fullPath = `${parentPath}.${subField.name}`;
+                                const rows = Array.isArray(parentValue?.[subField.name]) ? parentValue[subField.name] : [];
+                                
+                                const addNestedRow = () => {
+                                  const emptyRow: Record<string, any> = {};
+                                  if (subField.subFields?.length) {
+                                    subField.subFields.forEach((sf: any) => {
+                                      emptyRow[sf.name] = sf.type === 'image' ? null : '';
+                                    });
+                                  }
+                                  const pathParts = fullPath.split('.');
+                                  setEditedAcfFields(prev => {
+                                    const newFields = JSON.parse(JSON.stringify(prev));
+                                    let current: any = newFields;
+                                    for (let i = 0; i < pathParts.length - 1; i++) {
+                                      if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                      current = current[pathParts[i]];
+                                    }
+                                    const currentArray = Array.isArray(current[pathParts[pathParts.length - 1]]) 
+                                      ? current[pathParts[pathParts.length - 1]] 
+                                      : [];
+                                    current[pathParts[pathParts.length - 1]] = [...currentArray, emptyRow];
+                                    return newFields;
+                                  });
+                                };
+                                
+                                const deleteNestedRow = (index: number) => {
+                                  const pathParts = fullPath.split('.');
+                                  setEditedAcfFields(prev => {
+                                    const newFields = JSON.parse(JSON.stringify(prev));
+                                    let current: any = newFields;
+                                    for (let i = 0; i < pathParts.length - 1; i++) {
+                                      if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                      current = current[pathParts[i]];
+                                    }
+                                    const currentArray = Array.isArray(current[pathParts[pathParts.length - 1]]) 
+                                      ? current[pathParts[pathParts.length - 1]] 
+                                      : [];
+                                    current[pathParts[pathParts.length - 1]] = currentArray.filter((_: any, i: number) => i !== index);
+                                    return newFields;
+                                  });
+                                };
+                                
+                                const updateNestedRowField = (rowIndex: number, fieldName: string, newValue: any) => {
+                                  const pathParts = fullPath.split('.');
+                                  setEditedAcfFields(prev => {
+                                    const newFields = JSON.parse(JSON.stringify(prev));
+                                    let current: any = newFields;
+                                    for (let i = 0; i < pathParts.length - 1; i++) {
+                                      if (!current[pathParts[i]]) current[pathParts[i]] = {};
+                                      current = current[pathParts[i]];
+                                    }
+                                    if (!Array.isArray(current[pathParts[pathParts.length - 1]])) {
+                                      current[pathParts[pathParts.length - 1]] = [];
+                                    }
+                                    if (!current[pathParts[pathParts.length - 1]][rowIndex]) {
+                                      current[pathParts[pathParts.length - 1]][rowIndex] = {};
+                                    }
+                                    current[pathParts[pathParts.length - 1]][rowIndex][fieldName] = newValue;
+                                    return newFields;
+                                  });
+                                };
+                                
+                                return (
+                                  <div className="space-y-2 border-l-2 border-primary/20 pl-3">
+                                    {rows.length === 0 ? (
+                                      <div className="text-xs text-muted-foreground italic p-2 border rounded bg-muted/20">
+                                        Aucun élément
+                                      </div>
+                                    ) : (
+                                      rows.map((row: any, index: number) => (
+                                        <div key={index} className="border rounded-lg p-3 bg-muted/20 relative">
+                                          <div className="flex items-center justify-between mb-2">
+                                            <Badge variant="secondary" className="text-xs">
+                                              Élément {index + 1}
+                                            </Badge>
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="sm"
+                                              className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                              onClick={() => deleteNestedRow(index)}
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </Button>
+                                          </div>
+                                          {subField.subFields?.length ? (
+                                            <div className="grid grid-cols-2 gap-2">
+                                              {subField.subFields.map((sf: any) => {
+                                                const sfValue = row[sf.name];
+                                                return (
+                                                  <div key={sf.key || sf.name} className={`space-y-1 ${sf.type === 'image' || sf.type === 'textarea' || sf.type === 'wysiwyg' ? 'col-span-2' : ''}`}>
+                                                    <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                                      {sf.label || sf.name}
+                                                      <span className="text-[8px] opacity-50">({sf.type})</span>
+                                                    </Label>
+                                                    {sf.type === 'textarea' || sf.type === 'wysiwyg' ? (
+                                                      <Textarea
+                                                        value={typeof sfValue === 'string' ? sfValue : ''}
+                                                        onChange={(e) => updateNestedRowField(index, sf.name, e.target.value)}
+                                                        className="text-xs"
+                                                        rows={2}
+                                                      />
+                                                    ) : sf.type === 'image' ? (
+                                                      <div className="flex items-center gap-2">
+                                                        <Input
+                                                          value={typeof sfValue === 'number' ? `ID: ${sfValue}` : (typeof sfValue === 'string' ? sfValue : '')}
+                                                          className="text-xs h-8 flex-1"
+                                                          onChange={(e) => {
+                                                            const inputVal = e.target.value.replace(/^ID:\s*/, '');
+                                                            const numVal = parseInt(inputVal);
+                                                            updateNestedRowField(index, sf.name, !isNaN(numVal) ? numVal : inputVal);
+                                                          }}
+                                                          placeholder="ID média ou URL"
+                                                        />
+                                                      </div>
+                                                    ) : (
+                                                      <Input
+                                                        value={typeof sfValue === 'string' || typeof sfValue === 'number' ? String(sfValue) : ''}
+                                                        onChange={(e) => updateNestedRowField(index, sf.name, e.target.value)}
+                                                        className="text-xs h-8"
+                                                      />
+                                                    )}
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
+                                          ) : (
+                                            <Textarea
+                                              value={typeof row === 'object' ? JSON.stringify(row, null, 2) : String(row)}
+                                              onChange={(e) => {
+                                                try {
+                                                  const parsed = JSON.parse(e.target.value);
+                                                  updateNestedRowField(index, '', parsed);
+                                                } catch {
+                                                  // Keep as string if not valid JSON
+                                                }
+                                              }}
+                                              className="font-mono text-xs"
+                                              rows={3}
+                                            />
+                                          )}
+                                        </div>
+                                      ))
+                                    )}
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      className="w-full mt-2"
+                                      onClick={addNestedRow}
+                                    >
+                                      <Plus className="w-3 h-3 mr-1" /> Ajouter un élément
+                                    </Button>
+                                  </div>
+                                );
+                              };
+                              
                               const renderSubField = (subField: any, parentValue: any, parentPath: string) => {
                                 const subValue = parentValue?.[subField.name];
                                 const fullPath = `${parentPath}.${subField.name}`;
+                                
+                                // Handle nested repeater fields
+                                if (subField.type === 'repeater') {
+                                  return (
+                                    <div key={fullPath} className="space-y-1 col-span-2">
+                                      <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                                        {subField.label || subField.name}
+                                        <Badge variant="outline" className="text-[9px] px-0.5">{subField.type}</Badge>
+                                      </Label>
+                                      {renderNestedRepeater(subField, parentValue, parentPath)}
+                                    </div>
+                                  );
+                                }
                                 
                                 return (
                                   <div key={fullPath} className="space-y-1">
