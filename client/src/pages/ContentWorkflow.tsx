@@ -383,28 +383,20 @@ export default function ContentWorkflow() {
     return labels[type] || type;
   };
 
-  // Fetch tasks for update mode
-  const { data: allTasks, isLoading: tasksLoading } = useQuery<Task[]>({
-    queryKey: ["/api/tasks"],
+  // Fetch tasks for the selected project (for parent task selection)
+  const { data: projectTasks, isLoading: tasksLoading } = useQuery<Task[]>({
+    queryKey: ["/api/projects", selectedProjectForTask, "tasks"],
+    queryFn: async () => {
+      if (!selectedProjectForTask) return [];
+      const res = await fetch(`/api/projects/${selectedProjectForTask}/tasks`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!selectedProjectForTask,
   });
-
-  // Filter tasks by selected project
-  const tasksForSelectedProject = allTasks?.filter(t => 
-    selectedProjectForTask ? t.projectId === selectedProjectForTask : true
-  ) || [];
   
   // Get parent tasks (tasks that are not subtasks) for the selected project
-  const parentTasksForProject = tasksForSelectedProject.filter(t => !t.parentTaskId);
-  
-  // Debug log for parent task selector
-  console.log("[ContentWorkflow] Parent task debug:", {
-    selectedProjectForTask,
-    allTasksCount: allTasks?.length,
-    tasksLoading,
-    tasksForSelectedProjectCount: tasksForSelectedProject.length,
-    parentTasksForProjectCount: parentTasksForProject.length,
-    parentTasks: parentTasksForProject.map(t => ({ id: t.id, title: t.title, projectId: t.projectId }))
-  });
+  const parentTasksForProject = (projectTasks || []).filter(t => !t.parentTaskId);
 
   // Load existing workflow when audit is selected
   useEffect(() => {
@@ -2136,7 +2128,7 @@ export default function ContentWorkflow() {
                         <Select
                           value={selectedTaskForUpdate?.toString() || ""}
                           onValueChange={(v) => {
-                            const task = allTasks?.find(t => t.id === parseInt(v));
+                            const task = projectTasks?.find((t: Task) => t.id === parseInt(v));
                             setSelectedTaskForUpdate(parseInt(v));
                             if (task) {
                               setTaskTitle(task.title);
@@ -2148,7 +2140,7 @@ export default function ContentWorkflow() {
                             <SelectValue placeholder="Sélectionner une tâche" />
                           </SelectTrigger>
                           <SelectContent>
-                            {tasksForSelectedProject.map((task) => (
+                            {(projectTasks || []).map((task: Task) => (
                               <SelectItem key={task.id} value={task.id.toString()}>
                                 {task.title}
                               </SelectItem>
