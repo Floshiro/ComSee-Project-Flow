@@ -395,6 +395,16 @@ export default function ContentWorkflow() {
   
   // Get parent tasks (tasks that are not subtasks) for the selected project
   const parentTasksForProject = tasksForSelectedProject.filter(t => !t.parentTaskId);
+  
+  // Debug log for parent task selector
+  console.log("[ContentWorkflow] Parent task debug:", {
+    selectedProjectForTask,
+    allTasksCount: allTasks?.length,
+    tasksLoading,
+    tasksForSelectedProjectCount: tasksForSelectedProject.length,
+    parentTasksForProjectCount: parentTasksForProject.length,
+    parentTasks: parentTasksForProject.map(t => ({ id: t.id, title: t.title, projectId: t.projectId }))
+  });
 
   // Load existing workflow when audit is selected
   useEffect(() => {
