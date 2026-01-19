@@ -52,6 +52,7 @@ import KeywordStrategy from "@/pages/KeywordStrategy";
 import PublicationManager from "@/pages/PublicationManager";
 import PublicationNotifications from "@/pages/PublicationNotifications";
 import AiPromptsAdmin from "@/pages/AiPromptsAdmin";
+import ImagePromptsAdmin from "@/pages/ImagePromptsAdmin";
 import SavEmailAdmin from "@/pages/SavEmailAdmin";
 import BacklinksManager from "@/pages/BacklinksManager";
 import AutomationBuilder from "@/pages/AutomationBuilder";
@@ -133,6 +134,7 @@ function Router() {
         <Route path="/publication-manager" component={PublicationManager} />
         <Route path="/publication-notifications" component={PublicationNotifications} />
         <Route path="/admin/ai-prompts" component={AiPromptsAdmin} />
+        <Route path="/admin/image-prompts" component={ImagePromptsAdmin} />
         <Route path="/admin/sav-emails" component={SavEmailAdmin} />
         <Route path="/backlinks" component={BacklinksManager} />
         <Route path="/automation" component={AutomationBuilder} />
