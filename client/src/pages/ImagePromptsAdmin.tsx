@@ -146,8 +146,21 @@ export default function ImagePromptsAdmin() {
   };
 
   const handleSave = () => {
-    if (!formData.name || !formData.promptTemplate) {
-      toast({ title: "Erreur", description: "Le nom et le template sont obligatoires", variant: "destructive" });
+    if (!formData.name.trim()) {
+      toast({ title: "Erreur", description: "Le nom est obligatoire", variant: "destructive" });
+      return;
+    }
+    if (!formData.promptTemplate.trim()) {
+      toast({ title: "Erreur", description: "Le template de prompt est obligatoire", variant: "destructive" });
+      return;
+    }
+    if (!formData.category) {
+      toast({ title: "Erreur", description: "La catégorie est obligatoire", variant: "destructive" });
+      return;
+    }
+    const validRatios = ["1:1", "16:9", "9:16", "4:3", "3:4"];
+    if (!validRatios.includes(formData.aspectRatio)) {
+      toast({ title: "Erreur", description: "Format invalide", variant: "destructive" });
       return;
     }
 

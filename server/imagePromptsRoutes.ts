@@ -53,12 +53,12 @@ router.post("/", async (req: Request, res: Response) => {
 router.put("/:id", async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id);
-    const data = req.body;
+    const validated = insertImagePromptTemplateSchema.partial().parse(req.body);
     
     const [template] = await db
       .update(imagePromptTemplates)
       .set({
-        ...data,
+        ...validated,
         updatedAt: new Date(),
       })
       .where(eq(imagePromptTemplates.id, id))
