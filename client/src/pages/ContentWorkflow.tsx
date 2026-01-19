@@ -384,7 +384,7 @@ export default function ContentWorkflow() {
   };
 
   // Fetch tasks for update mode
-  const { data: allTasks } = useQuery<Task[]>({
+  const { data: allTasks, isLoading: tasksLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
 
@@ -392,6 +392,9 @@ export default function ContentWorkflow() {
   const tasksForSelectedProject = allTasks?.filter(t => 
     selectedProjectForTask ? t.projectId === selectedProjectForTask : true
   ) || [];
+  
+  // Get parent tasks (tasks that are not subtasks) for the selected project
+  const parentTasksForProject = tasksForSelectedProject.filter(t => !t.parentTaskId);
 
   // Load existing workflow when audit is selected
   useEffect(() => {
@@ -2047,24 +2050,31 @@ export default function ContentWorkflow() {
                         <Select
                           value={selectedParentTask?.toString() || "none"}
                           onValueChange={(v) => setSelectedParentTask(v === "none" ? null : parseInt(v))}
-                          disabled={!selectedProjectForTask}
+                          disabled={!selectedProjectForTask || tasksLoading}
                         >
                           <SelectTrigger data-testid="select-parent-task">
-                            <SelectValue placeholder="Aucune (tâche principale)" />
+                            <SelectValue placeholder={tasksLoading ? "Chargement..." : "Aucune (tâche principale)"} />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="none">Aucune (tâche principale)</SelectItem>
-                            {tasksForSelectedProject
-                              ?.filter(t => !t.parentTaskId)
-                              .map((task) => (
-                              <SelectItem key={task.id} value={task.id.toString()}>
-                                {task.title}
-                              </SelectItem>
-                            ))}
+                            {parentTasksForProject.length === 0 && !tasksLoading && selectedProjectForTask ? (
+                              <div className="px-2 py-1.5 text-xs text-muted-foreground italic">
+                                Aucune tâche parente dans ce projet
+                              </div>
+                            ) : (
+                              parentTasksForProject.map((task) => (
+                                <SelectItem key={task.id} value={task.id.toString()}>
+                                  {task.title}
+                                </SelectItem>
+                              ))
+                            )}
                           </SelectContent>
                         </Select>
                         <p className="text-xs text-muted-foreground">
                           Créer comme sous-tâche d'une tâche existante
+                          {selectedProjectForTask && !tasksLoading && (
+                            <span className="ml-1">({parentTasksForProject.length} disponible{parentTasksForProject.length !== 1 ? 's' : ''})</span>
+                          )}
                         </p>
                       </div>
                       
