@@ -30,7 +30,7 @@ const ASPECT_RATIOS = [
 ];
 
 const STYLES = [
-  { value: "", label: "Aucun (par défaut)" },
+  { value: "none", label: "Aucun (par défaut)" },
   { value: "realistic", label: "Réaliste" },
   { value: "cartoon", label: "Cartoon" },
   { value: "illustration", label: "Illustration" },
@@ -53,7 +53,7 @@ export default function ImagePromptsAdmin() {
     promptTemplate: "",
     negativePrompt: "",
     aspectRatio: "1:1",
-    style: "",
+    style: "none",
     isActive: true,
   });
 
@@ -121,7 +121,7 @@ export default function ImagePromptsAdmin() {
       promptTemplate: "",
       negativePrompt: "",
       aspectRatio: "1:1",
-      style: "",
+      style: "none",
       isActive: true,
     });
     setIsEditing(false);
@@ -138,7 +138,7 @@ export default function ImagePromptsAdmin() {
       promptTemplate: template.promptTemplate,
       negativePrompt: template.negativePrompt || "",
       aspectRatio: template.aspectRatio || "1:1",
-      style: template.style || "",
+      style: template.style || "none",
       isActive: template.isActive ?? true,
     });
     setIsEditing(true);
