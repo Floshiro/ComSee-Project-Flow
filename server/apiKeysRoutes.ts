@@ -3,8 +3,23 @@ import { db } from './db';
 import { apiKeys } from '@shared/schema';
 import { eq, desc, and, isNull } from 'drizzle-orm';
 import crypto from 'crypto';
+import { z } from 'zod';
+import { requireAdmin } from './auth';
 
 const router = Router();
+
+const createApiKeySchema = z.object({
+  name: z.string().min(1, "Le nom est requis").max(100),
+  description: z.string().max(500).optional().nullable(),
+  permissions: z.array(z.enum(['read', 'write', 'admin'])).min(1, "Au moins une permission requise"),
+  expiresAt: z.string().datetime().optional().nullable(),
+});
+
+const updateApiKeySchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional().nullable(),
+  permissions: z.array(z.enum(['read', 'write', 'admin'])).optional(),
+});
 
 function generateApiKey(): { key: string; prefix: string } {
   const prefix = 'pk_' + crypto.randomBytes(4).toString('hex');
@@ -19,12 +34,8 @@ function hashApiKey(key: string): string {
   return crypto.createHash('sha256').update(key).digest('hex');
 }
 
-router.get('/', async (req: any, res: Response) => {
+router.get('/', requireAdmin, async (req: any, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Non autorisé' });
-    }
-
     const keys = await db.select({
       id: apiKeys.id,
       name: apiKeys.name,
@@ -47,17 +58,17 @@ router.get('/', async (req: any, res: Response) => {
   }
 });
 
-router.post('/', async (req: any, res: Response) => {
+router.post('/', requireAdmin, async (req: any, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Non autorisé' });
+    const validation = createApiKeySchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({ 
+        error: 'Données invalides', 
+        details: validation.error.errors 
+      });
     }
 
-    const { name, description, permissions = ['read'], expiresAt } = req.body;
-
-    if (!name) {
-      return res.status(400).json({ error: 'Le nom est requis' });
-    }
+    const { name, description, permissions, expiresAt } = validation.data;
 
     const { key, prefix } = generateApiKey();
     const hashedKey = hashApiKey(key);
@@ -66,7 +77,7 @@ router.post('/', async (req: any, res: Response) => {
       name,
       key: hashedKey,
       keyPrefix: prefix,
-      description,
+      description: description || null,
       createdById: req.user.id,
       permissions,
       expiresAt: expiresAt ? new Date(expiresAt) : null,
@@ -90,13 +101,13 @@ router.post('/', async (req: any, res: Response) => {
   }
 });
 
-router.delete('/:id', async (req: any, res: Response) => {
+router.delete('/:id', requireAdmin, async (req: any, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Non autorisé' });
-    }
-
     const id = parseInt(req.params.id);
+    
+    if (isNaN(id)) {
+      return res.status(400).json({ error: 'ID invalide' });
+    }
 
     await db.update(apiKeys)
       .set({ 
@@ -112,14 +123,23 @@ router.delete('/:id', async (req: any, res: Response) => {
   }
 });
 
-router.patch('/:id', async (req: any, res: Response) => {
+router.patch('/:id', requireAdmin, async (req: any, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Non autorisé' });
+    const id = parseInt(req.params.id);
+    
+    if (isNaN(id)) {
+      return res.status(400).json({ error: 'ID invalide' });
     }
 
-    const id = parseInt(req.params.id);
-    const { name, description, permissions } = req.body;
+    const validation = updateApiKeySchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({ 
+        error: 'Données invalides', 
+        details: validation.error.errors 
+      });
+    }
+
+    const { name, description, permissions } = validation.data;
 
     const updateData: any = {};
     if (name !== undefined) updateData.name = name;

@@ -60,6 +60,7 @@ import SeoAnalytics from "@/pages/SeoAnalytics";
 import WordPressManager from "@/pages/WordPressManager";
 import DrvAdmin from "@/pages/DrvAdmin";
 import BatchImageGenerator from "@/pages/BatchImageGenerator";
+import ApiKeysAdmin from "@/pages/ApiKeysAdmin";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -142,6 +143,7 @@ function Router() {
         <Route path="/seo-analytics" component={SeoAnalytics} />
         <Route path="/wordpress-manager" component={WordPressManager} />
         <Route path="/admin/drv" component={DrvAdmin} />
+        <Route path="/admin/api-keys" component={ApiKeysAdmin} />
         <Route path="/batch-image-generator" component={BatchImageGenerator} />
         <Route path="/image-prompts" component={BatchImageGenerator} />
         <Route component={NotFound} />
