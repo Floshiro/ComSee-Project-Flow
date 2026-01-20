@@ -11,7 +11,17 @@ Product management: Products do not need price fields
 Client management: Clients represent enterprises/companies, not individual users
 ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
 
-## Recent Implementation Updates (Jan 19, 2026)
+## Recent Implementation Updates (Jan 20, 2026)
+- **Batch Image Generator** (`/batch-image-generator` ou `/image-prompts`): Outil de génération en lot de prompts d'images IA
+  - Import de fichiers Excel avec structure spécifique (Config, Actes, Compositions)
+  - Configuration globale: prompt de base, prompt négatif, format d'image
+  - Gestion des actes avec zone, sujet, template et notes
+  - Compositions/variations multiples (4 par défaut) pour chaque acte
+  - Génération automatique de tous les prompts combinés (actes × compositions)
+  - Export CSV et Excel avec métadonnées complètes
+  - Structure basée sur le modèle "4 photos par acte" pour cliniques esthétiques
+
+## Previous Updates (Jan 19, 2026)
 - **Image Prompt Templates** (`/admin/image-prompts`): Système de création de prompts variables pour la génération d'images IA
   - Templates avec variables dynamiques ({{sujet}}, {{style}}, {{couleurs}}, {{ambiance}}, etc.)
   - Catégories: Logo, Illustration, Photo produit, Bannière, Réseaux sociaux, Infographie
