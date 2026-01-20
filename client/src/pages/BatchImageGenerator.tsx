@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,11 +12,19 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { 
   Image, Plus, Trash2, Copy, Check, Wand2, RefreshCw, Download, Upload,
-  FileSpreadsheet, Eye, List, Grid, Settings, Layers, ChevronDown, ChevronUp
+  FileSpreadsheet, Eye, List, Grid, Settings, Layers, ChevronDown, ChevronUp,
+  Users, Share2, Link, UserPlus, Loader2, Circle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import * as XLSX from "xlsx";
 
 interface ConfigParams {
@@ -98,8 +106,36 @@ const DEFAULT_CONFIG: ConfigParams = {
   negativePrompt: "no Text, no watermark, no copyright, no painting, no illustration, no cartoon, no low quality, no blurry, no noise, no grain, no distorted features, no bad anatomy, no bad hands, no dark shadows, no harsh contrast",
 };
 
+interface Participant {
+  userId: string;
+  username?: string;
+  isOnline?: boolean;
+}
+
+interface CollabSession {
+  id: string;
+  name: string;
+  ownerId: string;
+  config: ConfigParams;
+  templates: TemplateConfig[];
+  themes: Theme[];
+  compositions: Composition[];
+  generatedPrompts?: GeneratedPrompt[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export default function BatchImageGenerator() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const [location, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  
+  // Extract session ID from URL if present
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const sessionIdFromUrl = urlParams.get('session');
+  
   const [activeTab, setActiveTab] = useState("config");
   const [config, setConfig] = useState<ConfigParams>(DEFAULT_CONFIG);
   const [templates, setTemplates] = useState<TemplateConfig[]>(DEFAULT_TEMPLATES);
@@ -108,6 +144,227 @@ export default function BatchImageGenerator() {
   const [generatedPrompts, setGeneratedPrompts] = useState<GeneratedPrompt[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [expandedTemplate, setExpandedTemplate] = useState<string | null>(null);
+  
+  // Collaboration state
+  const [isCollabMode, setIsCollabMode] = useState(!!sessionIdFromUrl);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(sessionIdFromUrl);
+  const [showSessionDialog, setShowSessionDialog] = useState(false);
+  const [showJoinDialog, setShowJoinDialog] = useState(false);
+  const [joinSessionId, setJoinSessionId] = useState("");
+  const [sessionName, setSessionName] = useState("");
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Fetch user sessions
+  const { data: userSessions = [], isLoading: loadingSessions } = useQuery<CollabSession[]>({
+    queryKey: ['/api/batch-image-collab/sessions'],
+    enabled: isCollabMode,
+  });
+
+  // Create session mutation
+  const createSessionMutation = useMutation({
+    mutationFn: async (data: { name: string }) => {
+      const res = await apiRequest('POST', '/api/batch-image-collab/sessions', {
+        name: data.name,
+        config,
+        templates,
+        themes,
+        compositions,
+      });
+      return res.json();
+    },
+    onSuccess: (session) => {
+      setCurrentSessionId(session.id);
+      setIsCollabMode(true);
+      setShowSessionDialog(false);
+      setLocation(`/batch-image-generator?session=${session.id}`);
+      connectWebSocket(session.id);
+      toast({ title: "Session créée", description: `Partagez le lien pour collaborer` });
+      queryClient.invalidateQueries({ queryKey: ['/api/batch-image-collab/sessions'] });
+    },
+    onError: () => {
+      toast({ title: "Erreur", description: "Impossible de créer la session", variant: "destructive" });
+    },
+  });
+
+  // Join session mutation
+  const joinSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const res = await apiRequest('POST', `/api/batch-image-collab/sessions/${sessionId}/join`, {});
+      return res.json();
+    },
+    onSuccess: (_, sessionId) => {
+      setCurrentSessionId(sessionId);
+      setIsCollabMode(true);
+      setShowJoinDialog(false);
+      setLocation(`/batch-image-generator?session=${sessionId}`);
+      loadSession(sessionId);
+      connectWebSocket(sessionId);
+      toast({ title: "Session rejointe" });
+    },
+    onError: () => {
+      toast({ title: "Erreur", description: "Session introuvable", variant: "destructive" });
+    },
+  });
+
+  // Load session data
+  const loadSession = async (sessionId: string) => {
+    try {
+      const res = await fetch(`/api/batch-image-collab/sessions/${sessionId}`);
+      if (res.ok) {
+        const { session } = await res.json();
+        if (session) {
+          setConfig(session.config || DEFAULT_CONFIG);
+          setTemplates(session.templates || DEFAULT_TEMPLATES);
+          setThemes(session.themes || []);
+          setCompositions(session.compositions || DEFAULT_COMPOSITIONS);
+          if (session.generatedPrompts) {
+            setGeneratedPrompts(session.generatedPrompts);
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error loading session:", error);
+    }
+  };
+
+  // WebSocket connection
+  const connectWebSocket = useCallback((sessionId: string) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.close();
+    }
+
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/batch-image`);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      setIsConnected(true);
+      ws.send(JSON.stringify({
+        type: 'join',
+        sessionId,
+        userId: user?.id || 'anonymous',
+        username: user?.username || user?.firstName || 'Utilisateur',
+      }));
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        handleWebSocketMessage(msg);
+      } catch (error) {
+        console.error("WS message error:", error);
+      }
+    };
+
+    ws.onclose = () => {
+      setIsConnected(false);
+      // Reconnect after 3 seconds
+      if (currentSessionId) {
+        reconnectTimeoutRef.current = setTimeout(() => {
+          connectWebSocket(sessionId);
+        }, 3000);
+      }
+    };
+
+    ws.onerror = () => {
+      setIsConnected(false);
+    };
+  }, [currentSessionId]);
+
+  const handleWebSocketMessage = (msg: any) => {
+    switch (msg.type) {
+      case 'presence':
+        if (msg.data?.participants) {
+          setParticipants(msg.data.participants.map((p: any) => ({
+            ...p,
+            isOnline: true,
+          })));
+        }
+        break;
+      case 'update':
+        if (msg.data?.field && msg.data?.value !== undefined) {
+          switch (msg.data.field) {
+            case 'config':
+              setConfig(msg.data.value);
+              break;
+            case 'templates':
+              setTemplates(msg.data.value);
+              break;
+            case 'themes':
+              setThemes(msg.data.value);
+              break;
+            case 'compositions':
+              setCompositions(msg.data.value);
+              break;
+            case 'generatedPrompts':
+              setGeneratedPrompts(msg.data.value);
+              break;
+          }
+        }
+        break;
+      case 'sync':
+        if (msg.data) {
+          setConfig(msg.data.config || DEFAULT_CONFIG);
+          setTemplates(msg.data.templates || DEFAULT_TEMPLATES);
+          setThemes(msg.data.themes || []);
+          setCompositions(msg.data.compositions || DEFAULT_COMPOSITIONS);
+          if (msg.data.generatedPrompts) {
+            setGeneratedPrompts(msg.data.generatedPrompts);
+          }
+        }
+        break;
+    }
+  };
+
+  // Broadcast updates via WebSocket
+  const broadcastUpdate = useCallback((field: string, value: any) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN && currentSessionId) {
+      wsRef.current.send(JSON.stringify({
+        type: 'update',
+        sessionId: currentSessionId,
+        data: { field, value },
+      }));
+    }
+  }, [currentSessionId]);
+
+  // Load session on mount if session ID in URL
+  useEffect(() => {
+    if (sessionIdFromUrl) {
+      loadSession(sessionIdFromUrl);
+      connectWebSocket(sessionIdFromUrl);
+    }
+    return () => {
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, [sessionIdFromUrl]);
+
+  // Copy session link
+  const copySessionLink = () => {
+    if (currentSessionId) {
+      const link = `${window.location.origin}/batch-image-generator?session=${currentSessionId}`;
+      navigator.clipboard.writeText(link);
+      toast({ title: "Lien copié", description: "Partagez ce lien pour inviter des collaborateurs" });
+    }
+  };
+
+  // Leave collaboration mode
+  const leaveCollabMode = () => {
+    setIsCollabMode(false);
+    setCurrentSessionId(null);
+    setParticipants([]);
+    setLocation('/batch-image-generator');
+    if (wsRef.current) {
+      wsRef.current.close();
+    }
+  };
 
   const updateTemplate = (id: string, field: keyof TemplateConfig, value: string) => {
     setTemplates(templates.map(t => t.id === id ? { ...t, [field]: value } : t));
@@ -360,6 +617,7 @@ Composition: ${comp.description}`;
   const totalPrompts = selectedCount * compositions.length;
 
   return (
+    <TooltipProvider>
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -368,10 +626,63 @@ Composition: ${comp.description}`;
           </div>
           <div>
             <h1 className="text-2xl font-bold">Génération d'images en lot</h1>
-            <p className="text-muted-foreground">Créez plusieurs prompts uniques à partir de vos configurations</p>
+            <p className="text-muted-foreground">
+              {isCollabMode && currentSessionId ? (
+                <span className="flex items-center gap-2">
+                  <Circle className={`h-2 w-2 ${isConnected ? 'fill-green-500 text-green-500' : 'fill-yellow-500 text-yellow-500'}`} />
+                  Session collaborative
+                </span>
+              ) : (
+                "Créez plusieurs prompts uniques à partir de vos configurations"
+              )}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {/* Collaboration controls */}
+          {isCollabMode && currentSessionId ? (
+            <>
+              {/* Online participants */}
+              <div className="flex items-center -space-x-2 mr-2">
+                {participants.slice(0, 5).map((p, idx) => (
+                  <Tooltip key={p.userId}>
+                    <TooltipTrigger asChild>
+                      <Avatar className="h-8 w-8 border-2 border-background">
+                        <AvatarFallback className="text-xs bg-gradient-to-br from-blue-500 to-purple-500 text-white">
+                          {(p.username || p.userId).slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {p.username || p.userId} {p.isOnline ? '(en ligne)' : ''}
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+                {participants.length > 5 && (
+                  <Badge variant="secondary" className="ml-2">+{participants.length - 5}</Badge>
+                )}
+              </div>
+              <Button variant="outline" size="sm" onClick={copySessionLink}>
+                <Link className="h-4 w-4 mr-2" />
+                Copier le lien
+              </Button>
+              <Button variant="ghost" size="sm" onClick={leaveCollabMode}>
+                Quitter
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setShowSessionDialog(true)}>
+                <Share2 className="h-4 w-4 mr-2" />
+                Collaborer
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setShowJoinDialog(true)}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Rejoindre
+              </Button>
+            </>
+          )}
+          <Separator orientation="vertical" className="h-8" />
           <label className="cursor-pointer">
             <input 
               type="file" 
@@ -388,6 +699,87 @@ Composition: ${comp.description}`;
           </label>
         </div>
       </div>
+
+      {/* Create Session Dialog */}
+      <Dialog open={showSessionDialog} onOpenChange={setShowSessionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Créer une session collaborative</DialogTitle>
+            <DialogDescription>
+              Créez une session pour travailler à plusieurs sur cette génération de prompts.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Nom de la session</Label>
+              <Input 
+                value={sessionName}
+                onChange={(e) => setSessionName(e.target.value)}
+                placeholder="Ex: Campagne clinique janvier 2026"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSessionDialog(false)}>
+              Annuler
+            </Button>
+            <Button 
+              onClick={() => createSessionMutation.mutate({ name: sessionName || `Session ${new Date().toLocaleDateString('fr-FR')}` })}
+              disabled={createSessionMutation.isPending}
+            >
+              {createSessionMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Users className="h-4 w-4 mr-2" />
+              )}
+              Créer la session
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Join Session Dialog */}
+      <Dialog open={showJoinDialog} onOpenChange={setShowJoinDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rejoindre une session</DialogTitle>
+            <DialogDescription>
+              Entrez l'ID de session ou collez le lien partagé.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>ID ou lien de session</Label>
+              <Input 
+                value={joinSessionId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  // Extract session ID from URL if pasted
+                  const match = val.match(/session=([a-zA-Z0-9_-]+)/);
+                  setJoinSessionId(match ? match[1] : val);
+                }}
+                placeholder="Ex: abc123xyz ou coller le lien"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowJoinDialog(false)}>
+              Annuler
+            </Button>
+            <Button 
+              onClick={() => joinSessionMutation.mutate(joinSessionId)}
+              disabled={!joinSessionId || joinSessionMutation.isPending}
+            >
+              {joinSessionMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <UserPlus className="h-4 w-4 mr-2" />
+              )}
+              Rejoindre
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-5">
@@ -720,7 +1112,7 @@ Composition: ${comp.description}`;
                 <div className="text-center py-12 text-muted-foreground">
                   <Image className="h-12 w-12 mx-auto mb-4 opacity-30" />
                   <p>Aucun prompt généré</p>
-                  <p className="text-sm">Configurez vos actes et compositions, puis cliquez sur "Générer"</p>
+                  <p className="text-sm">Configurez vos thèmes et compositions, puis cliquez sur "Générer"</p>
                 </div>
               ) : (
                 <ScrollArea className="h-[600px]">
@@ -763,5 +1155,6 @@ Composition: ${comp.description}`;
         </TabsContent>
       </Tabs>
     </div>
+    </TooltipProvider>
   );
 }
