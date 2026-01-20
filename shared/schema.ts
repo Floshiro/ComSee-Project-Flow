@@ -2668,3 +2668,48 @@ export const IMAGE_PROMPT_CATEGORIES = [
   { value: "infographic", label: "Infographie" },
   { value: "general", label: "Général" },
 ] as const;
+
+// ============================================
+// Batch Image Collaboration Sessions
+// ============================================
+
+export const batchImageSessions = pgTable("batch_image_sessions", {
+  id: varchar("id").primaryKey(), // UUID unique pour la session
+  name: varchar("name").notNull(),
+  ownerId: varchar("owner_id").notNull(),
+  config: jsonb("config").notNull(), // ConfigParams (format, basePrompt, negativePrompt)
+  templates: jsonb("templates").notNull(), // TemplateConfig[]
+  themes: jsonb("themes").notNull(), // Theme[]
+  compositions: jsonb("compositions").notNull(), // Composition[]
+  generatedPrompts: jsonb("generated_prompts"), // GeneratedPrompt[]
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const batchImageSessionParticipants = pgTable("batch_image_session_participants", {
+  id: serial("id").primaryKey(),
+  sessionId: varchar("session_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  role: varchar("role").notNull().default("editor"), // owner, editor, viewer
+  joinedAt: timestamp("joined_at").defaultNow(),
+  lastActiveAt: timestamp("last_active_at").defaultNow(),
+}, (table) => [
+  unique().on(table.sessionId, table.userId),
+]);
+
+export const insertBatchImageSessionSchema = createInsertSchema(batchImageSessions).omit({
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBatchImageSessionParticipantSchema = createInsertSchema(batchImageSessionParticipants).omit({
+  id: true,
+  joinedAt: true,
+  lastActiveAt: true,
+});
+
+export type InsertBatchImageSession = z.infer<typeof insertBatchImageSessionSchema>;
+export type BatchImageSession = typeof batchImageSessions.$inferSelect;
+export type InsertBatchImageSessionParticipant = z.infer<typeof insertBatchImageSessionParticipantSchema>;
+export type BatchImageSessionParticipant = typeof batchImageSessionParticipants.$inferSelect;
