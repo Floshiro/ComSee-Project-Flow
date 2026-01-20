@@ -354,7 +354,7 @@ router.post('/batch-generate', async (req: any, res: Response) => {
 
 /**
  * GET /api/image-generation/drive-status
- * Vérifie si l'utilisateur est connecté à Google Drive
+ * Vérifie si l'utilisateur est connecté à Google Drive avec des tokens valides
  */
 router.get('/drive-status', async (req: any, res: Response) => {
   try {
@@ -364,11 +364,23 @@ router.get('/drive-status', async (req: any, res: Response) => {
 
     const [user] = await db.select().from(users).where(eq(users.id, req.user.id));
     
-    const isConnected = !!(user?.googleAccessToken && user?.googleRefreshToken);
+    // Vérifier si les tokens existent
+    if (!user?.googleAccessToken || !user?.googleRefreshToken) {
+      return res.json({ connected: false, reason: 'no_tokens' });
+    }
     
-    res.json({
-      connected: isConnected
-    });
+    // Vérifier si les tokens peuvent être déchiffrés correctement
+    const accessToken = decryptToken(user.googleAccessToken);
+    const refreshToken = decryptToken(user.googleRefreshToken);
+    
+    // Si les tokens contiennent toujours le format chiffré, ils sont corrompus
+    if (!accessToken || !refreshToken || 
+        (accessToken.includes(':') && accessToken.length > 100) ||
+        (refreshToken.includes(':') && refreshToken.length > 100)) {
+      return res.json({ connected: false, reason: 'corrupted_tokens' });
+    }
+    
+    res.json({ connected: true });
   } catch (error: any) {
     console.error('Error checking Drive status:', error);
     res.status(500).json({ error: 'Erreur serveur' });
