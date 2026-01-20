@@ -64,7 +64,7 @@ interface Composition {
   description: string;
 }
 
-interface Acte {
+interface Theme {
   id: string;
   name: string;
   template: string;
@@ -76,7 +76,7 @@ interface Acte {
 
 interface GeneratedPrompt {
   id: string;
-  acte: string;
+  theme: string;
   variante: number;
   composition: string;
   zone: string;
@@ -104,7 +104,7 @@ export default function BatchImageGenerator() {
   const [config, setConfig] = useState<ConfigParams>(DEFAULT_CONFIG);
   const [templates, setTemplates] = useState<TemplateConfig[]>(DEFAULT_TEMPLATES);
   const [compositions, setCompositions] = useState<Composition[]>(DEFAULT_COMPOSITIONS);
-  const [actes, setActes] = useState<Acte[]>([]);
+  const [themes, setThemes] = useState<Theme[]>([]);
   const [generatedPrompts, setGeneratedPrompts] = useState<GeneratedPrompt[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [expandedTemplate, setExpandedTemplate] = useState<string | null>(null);
@@ -126,7 +126,7 @@ export default function BatchImageGenerator() {
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
 
-      let importedActesCount = 0;
+      let importedThemesCount = 0;
       let importedCompositionsCount = 0;
       let importedTemplatesCount = 0;
 
@@ -199,14 +199,14 @@ export default function BatchImageGenerator() {
         }
       }
 
-      if (workbook.SheetNames.includes("Actes")) {
-        const actesSheet = workbook.Sheets["Actes"];
-        const actesData = XLSX.utils.sheet_to_json<any[]>(actesSheet, { header: 1 });
-        const newActes: Acte[] = [];
-        actesData.slice(1).forEach((row: any[], idx) => {
+      if (workbook.SheetNames.includes("Themes") || workbook.SheetNames.includes("Thèmes")) {
+        const themesSheet = workbook.Sheets["Themes"] || workbook.Sheets["Thèmes"];
+        const themesData = XLSX.utils.sheet_to_json<any[]>(themesSheet, { header: 1 });
+        const newThemes: Theme[] = [];
+        themesData.slice(1).forEach((row: any[], idx) => {
           if (row[0]) {
-            newActes.push({
-              id: `acte-${idx + 1}`,
+            newThemes.push({
+              id: `theme-${idx + 1}`,
               name: row[0],
               template: row[1] || "A",
               zone: row[2] || "",
@@ -216,12 +216,12 @@ export default function BatchImageGenerator() {
             });
           }
         });
-        setActes(newActes);
-        importedActesCount = newActes.length;
+        setThemes(newThemes);
+        importedThemesCount = newThemes.length;
       }
 
       const parts = [];
-      if (importedActesCount > 0) parts.push(`${importedActesCount} actes`);
+      if (importedThemesCount > 0) parts.push(`${importedThemesCount} thèmes`);
       if (importedCompositionsCount > 0) parts.push(`${importedCompositionsCount} compositions`);
       if (importedTemplatesCount > 0) parts.push(`${importedTemplatesCount} templates`);
       
@@ -239,9 +239,9 @@ export default function BatchImageGenerator() {
     }
   };
 
-  const addActe = () => {
-    const newId = `acte-${Date.now()}`;
-    setActes([...actes, {
+  const addTheme = () => {
+    const newId = `theme-${Date.now()}`;
+    setThemes([...themes, {
       id: newId,
       name: "",
       template: "A",
@@ -252,12 +252,12 @@ export default function BatchImageGenerator() {
     }]);
   };
 
-  const updateActe = (id: string, field: keyof Acte, value: string | boolean) => {
-    setActes(actes.map(a => a.id === id ? { ...a, [field]: value } : a));
+  const updateTheme = (id: string, field: keyof Theme, value: string | boolean) => {
+    setThemes(themes.map(t => t.id === id ? { ...t, [field]: value } : t));
   };
 
-  const deleteActe = (id: string) => {
-    setActes(actes.filter(a => a.id !== id));
+  const deleteTheme = (id: string) => {
+    setThemes(themes.filter(t => t.id !== id));
   };
 
   const addComposition = () => {
@@ -274,31 +274,31 @@ export default function BatchImageGenerator() {
   };
 
   const generatePrompts = () => {
-    const selectedActes = actes.filter(a => a.selected && a.name.trim());
+    const selectedThemes = themes.filter(t => t.selected && t.name.trim());
     const prompts: GeneratedPrompt[] = [];
 
-    selectedActes.forEach((acte, acteIdx) => {
+    selectedThemes.forEach((theme, themeIdx) => {
       compositions.forEach((comp, compIdx) => {
-        const id = String((acteIdx * compositions.length) + compIdx + 1).padStart(3, "0");
-        const templatePrompt = getTemplatePrompt(acte.template);
+        const id = String((themeIdx * compositions.length) + compIdx + 1).padStart(3, "0");
+        const templatePrompt = getTemplatePrompt(theme.template);
         let promptText = `${templatePrompt}
-Acte: ${acte.name}
-Template: ${acte.template}
-Zone: ${acte.zone}
-Sujet: ${acte.subject}
+Thème: ${theme.name}
+Template: ${theme.template}
+Zone: ${theme.zone}
+Sujet: ${theme.subject}
 Composition: ${comp.description}`;
-        if (acte.notes) {
-          promptText += `\nNotes: ${acte.notes}`;
+        if (theme.notes) {
+          promptText += `\nNotes: ${theme.notes}`;
         }
         promptText += `\n${config.negativePrompt}`;
 
         prompts.push({
           id,
-          acte: acte.name,
+          theme: theme.name,
           variante: comp.id,
           composition: comp.description,
-          zone: acte.zone,
-          subject: acte.subject,
+          zone: theme.zone,
+          subject: theme.subject,
           prompt: promptText,
           status: "pending",
         });
@@ -310,7 +310,7 @@ Composition: ${comp.description}`;
 
     toast({
       title: "Prompts générés",
-      description: `${prompts.length} prompts créés (${selectedActes.length} actes × ${compositions.length} compositions)`,
+      description: `${prompts.length} prompts créés (${selectedThemes.length} thèmes × ${compositions.length} compositions)`,
     });
   };
 
@@ -321,9 +321,9 @@ Composition: ${comp.description}`;
   };
 
   const exportToCSV = () => {
-    const headers = ["ID", "Acte", "Variante", "Composition", "Zone", "Sujet", "Format", "Prompt", "Status"];
+    const headers = ["ID", "Thème", "Variante", "Composition", "Zone", "Sujet", "Format", "Prompt", "Status"];
     const rows = generatedPrompts.map(p => [
-      p.id, p.acte, p.variante, p.composition, p.zone, p.subject, config.format, p.prompt, p.status
+      p.id, p.theme, p.variante, p.composition, p.zone, p.subject, config.format, p.prompt, p.status
     ]);
     
     const csvContent = [headers, ...rows]
@@ -342,7 +342,7 @@ Composition: ${comp.description}`;
   const exportToExcel = () => {
     const ws = XLSX.utils.json_to_sheet(generatedPrompts.map(p => ({
       ID: p.id,
-      Acte: p.acte,
+      Thème: p.theme,
       Variante: p.variante,
       Composition: p.composition,
       Zone: p.zone,
@@ -357,7 +357,7 @@ Composition: ${comp.description}`;
     XLSX.writeFile(wb, `prompts_batch_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
-  const selectedCount = actes.filter(a => a.selected && a.name.trim()).length;
+  const selectedCount = themes.filter(t => t.selected && t.name.trim()).length;
   const totalPrompts = selectedCount * compositions.length;
 
   return (
@@ -400,9 +400,9 @@ Composition: ${comp.description}`;
             <Layers className="h-4 w-4" />
             Templates ({templates.length})
           </TabsTrigger>
-          <TabsTrigger value="actes" className="flex items-center gap-2">
+          <TabsTrigger value="themes" className="flex items-center gap-2">
             <List className="h-4 w-4" />
-            Actes ({actes.length})
+            Thèmes ({themes.length})
           </TabsTrigger>
           <TabsTrigger value="compositions" className="flex items-center gap-2">
             <Grid className="h-4 w-4" />
@@ -468,7 +468,7 @@ Composition: ${comp.description}`;
               <CardTitle>Prompts par Template</CardTitle>
               <CardDescription>
                 Chaque template (A, B, C, D) peut avoir son propre style de base. 
-                Les actes utiliseront le prompt de leur template assigné.
+                Les thèmes utiliseront le prompt de leur template assigné.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -528,26 +528,26 @@ Composition: ${comp.description}`;
           </Card>
         </TabsContent>
 
-        <TabsContent value="actes" className="space-y-4">
+        <TabsContent value="themes" className="space-y-4">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Liste des actes</CardTitle>
-                  <CardDescription>Chaque acte génèrera {compositions.length} images (une par composition)</CardDescription>
+                  <CardTitle>Liste des thèmes</CardTitle>
+                  <CardDescription>Chaque thème génèrera {compositions.length} images (une par composition)</CardDescription>
                 </div>
-                <Button onClick={addActe} size="sm">
+                <Button onClick={addTheme} size="sm">
                   <Plus className="h-4 w-4 mr-2" />
-                  Ajouter un acte
+                  Ajouter un thème
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
-              {actes.length === 0 ? (
+              {themes.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   <FileSpreadsheet className="h-12 w-12 mx-auto mb-4 opacity-30" />
-                  <p>Aucun acte configuré</p>
-                  <p className="text-sm">Importez un fichier Excel ou ajoutez des actes manuellement</p>
+                  <p>Aucun thème configuré</p>
+                  <p className="text-sm">Importez un fichier Excel ou ajoutez des thèmes manuellement</p>
                 </div>
               ) : (
                 <ScrollArea className="h-[500px]">
@@ -556,13 +556,13 @@ Composition: ${comp.description}`;
                       <TableRow>
                         <TableHead className="w-10">
                           <Checkbox 
-                            checked={actes.every(a => a.selected)}
+                            checked={themes.every(t => t.selected)}
                             onCheckedChange={(checked) => {
-                              setActes(actes.map(a => ({ ...a, selected: !!checked })));
+                              setThemes(themes.map(t => ({ ...t, selected: !!checked })));
                             }}
                           />
                         </TableHead>
-                        <TableHead>Nom de l'acte</TableHead>
+                        <TableHead>Nom du thème</TableHead>
                         <TableHead className="w-20">Template</TableHead>
                         <TableHead>Zone</TableHead>
                         <TableHead>Sujet</TableHead>
@@ -571,24 +571,24 @@ Composition: ${comp.description}`;
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {actes.map((acte) => (
-                        <TableRow key={acte.id} className={!acte.selected ? "opacity-50" : ""}>
+                      {themes.map((theme) => (
+                        <TableRow key={theme.id} className={!theme.selected ? "opacity-50" : ""}>
                           <TableCell>
                             <Checkbox 
-                              checked={acte.selected}
-                              onCheckedChange={(checked) => updateActe(acte.id, "selected", !!checked)}
+                              checked={theme.selected}
+                              onCheckedChange={(checked) => updateTheme(theme.id, "selected", !!checked)}
                             />
                           </TableCell>
                           <TableCell>
                             <Input 
-                              value={acte.name}
-                              onChange={e => updateActe(acte.id, "name", e.target.value)}
+                              value={theme.name}
+                              onChange={e => updateTheme(theme.id, "name", e.target.value)}
                               placeholder="Ex: Hydrafacial"
                               className="h-8"
                             />
                           </TableCell>
                           <TableCell>
-                            <Select value={acte.template} onValueChange={v => updateActe(acte.id, "template", v)}>
+                            <Select value={theme.template} onValueChange={v => updateTheme(theme.id, "template", v)}>
                               <SelectTrigger className="h-8">
                                 <SelectValue />
                               </SelectTrigger>
@@ -602,24 +602,24 @@ Composition: ${comp.description}`;
                           </TableCell>
                           <TableCell>
                             <Input 
-                              value={acte.zone}
-                              onChange={e => updateActe(acte.id, "zone", e.target.value)}
+                              value={theme.zone}
+                              onChange={e => updateTheme(theme.id, "zone", e.target.value)}
                               placeholder="Ex: Visage"
                               className="h-8"
                             />
                           </TableCell>
                           <TableCell>
                             <Input 
-                              value={acte.subject}
-                              onChange={e => updateActe(acte.id, "subject", e.target.value)}
+                              value={theme.subject}
+                              onChange={e => updateTheme(theme.id, "subject", e.target.value)}
                               placeholder="Ex: Femme 30-40 ans"
                               className="h-8"
                             />
                           </TableCell>
                           <TableCell>
                             <Input 
-                              value={acte.notes}
-                              onChange={e => updateActe(acte.id, "notes", e.target.value)}
+                              value={theme.notes}
+                              onChange={e => updateTheme(theme.id, "notes", e.target.value)}
                               placeholder="Notes..."
                               className="h-8"
                             />
@@ -629,7 +629,7 @@ Composition: ${comp.description}`;
                               variant="ghost" 
                               size="icon"
                               className="h-8 w-8 text-destructive"
-                              onClick={() => deleteActe(acte.id)}
+                              onClick={() => deleteTheme(theme.id)}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -643,7 +643,7 @@ Composition: ${comp.description}`;
             </CardContent>
             <CardFooter className="justify-between border-t pt-4">
               <div className="text-sm text-muted-foreground">
-                {selectedCount} acte(s) sélectionné(s) × {compositions.length} compositions = <strong>{totalPrompts} prompts</strong>
+                {selectedCount} thème(s) sélectionné(s) × {compositions.length} compositions = <strong>{totalPrompts} prompts</strong>
               </div>
               <Button onClick={generatePrompts} disabled={selectedCount === 0}>
                 <Wand2 className="h-4 w-4 mr-2" />
@@ -659,7 +659,7 @@ Composition: ${comp.description}`;
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle>Compositions / Variations</CardTitle>
-                  <CardDescription>Chaque acte sera décliné selon ces compositions</CardDescription>
+                  <CardDescription>Chaque thème sera décliné selon ces compositions</CardDescription>
                 </div>
                 <Button onClick={addComposition} size="sm">
                   <Plus className="h-4 w-4 mr-2" />
@@ -731,7 +731,7 @@ Composition: ${comp.description}`;
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <Badge>{p.id}</Badge>
-                            <span className="font-medium">{p.acte}</span>
+                            <span className="font-medium">{p.theme}</span>
                             <Badge variant="outline">Variante {p.variante}</Badge>
                           </div>
                           <Button 
