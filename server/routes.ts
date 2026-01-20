@@ -27,6 +27,7 @@ import clientReportsRoutes from "./clientReportsRoutes";
 import drvRoutes from "./drvRoutes";
 import batchImageCollabRoutes from "./batchImageCollabRoutes";
 import imageGenerationRoutes from "./imageGenerationRoutes";
+import apiKeysRoutes from "./apiKeysRoutes";
 import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
 import { requireAuth, requireRole, requireAdmin } from "./auth";
@@ -200,6 +201,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Image generation routes (DALL-E + Google Drive)
   app.use('/api/image-generation', imageGenerationRoutes);
+  
+  // API Keys management
+  app.use('/api/api-keys', apiKeysRoutes);
   
   // SEO KPI Snapshots
   app.get('/api/seo-kpi-snapshots', async (req, res) => {
