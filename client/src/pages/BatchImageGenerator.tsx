@@ -283,7 +283,6 @@ export default function BatchImageGenerator() {
         const templatePrompt = getTemplatePrompt(theme.template);
         let promptText = `${templatePrompt}
 Thème: ${theme.name}
-Template: ${theme.template}
 Zone: ${theme.zone}
 Sujet: ${theme.subject}
 Composition: ${comp.description}`;
