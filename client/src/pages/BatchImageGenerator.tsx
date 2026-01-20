@@ -25,6 +25,40 @@ interface ConfigParams {
   negativePrompt: string;
 }
 
+interface TemplateConfig {
+  id: string;
+  name: string;
+  description: string;
+  basePrompt: string;
+}
+
+const DEFAULT_TEMPLATES: TemplateConfig[] = [
+  { 
+    id: "A", 
+    name: "Soins visage non invasifs",
+    description: "Hydrafacial, Peeling, LED, Microneedling",
+    basePrompt: "Portrait of a beautiful elegant woman in a premium aesthetic clinic, natural glowing skin, minimal makeup, serene expression. Non-invasive facial treatment atmosphere, gentle and relaxing. The environment is luxurious, minimalist interior, soft lighting. Cinematic photography, 8k, masterpiece."
+  },
+  { 
+    id: "B", 
+    name: "Injections et soins ciblés",
+    description: "Acide hyaluronique, Skinbooster, Lèvres",
+    basePrompt: "Portrait of a beautiful elegant woman in a premium aesthetic clinic, natural glowing skin, minimal makeup, serene expression. Focus on targeted treatment areas without visible needles or syringes. Luxurious clinical environment, soft white and warm beige tones. Professional medical aesthetics photography, 8k, masterpiece."
+  },
+  { 
+    id: "C", 
+    name: "Traitements technologiques",
+    description: "Laser, HIFU, Radiofréquence, Fils tenseurs",
+    basePrompt: "Portrait of a beautiful elegant woman in a premium aesthetic clinic receiving advanced technology treatment. Medical device visible but non-threatening, professional and modern. High-tech clinical environment, sleek and premium. Professional medical photography, 8k, masterpiece."
+  },
+  { 
+    id: "D", 
+    name: "Soins corps",
+    description: "Emsculpt, HIFU corps, Remodelage",
+    basePrompt: "Professional body treatment photography in a premium aesthetic clinic. Patient in neutral athletic wear, tasteful and non-suggestive. Focus on treatment area (abdomen, arms, legs). Modern clinical environment, luxury spa atmosphere. Professional medical photography, 8k, masterpiece."
+  },
+];
+
 interface Composition {
   id: number;
   description: string;
@@ -68,10 +102,21 @@ export default function BatchImageGenerator() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("config");
   const [config, setConfig] = useState<ConfigParams>(DEFAULT_CONFIG);
+  const [templates, setTemplates] = useState<TemplateConfig[]>(DEFAULT_TEMPLATES);
   const [compositions, setCompositions] = useState<Composition[]>(DEFAULT_COMPOSITIONS);
   const [actes, setActes] = useState<Acte[]>([]);
   const [generatedPrompts, setGeneratedPrompts] = useState<GeneratedPrompt[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
+  const [expandedTemplate, setExpandedTemplate] = useState<string | null>(null);
+
+  const updateTemplate = (id: string, field: keyof TemplateConfig, value: string) => {
+    setTemplates(templates.map(t => t.id === id ? { ...t, [field]: value } : t));
+  };
+
+  const getTemplatePrompt = (templateId: string): string => {
+    const template = templates.find(t => t.id === templateId);
+    return template?.basePrompt || config.basePrompt;
+  };
 
   const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -83,6 +128,32 @@ export default function BatchImageGenerator() {
 
       let importedActesCount = 0;
       let importedCompositionsCount = 0;
+      let importedTemplatesCount = 0;
+
+      if (workbook.SheetNames.includes("Templates")) {
+        const templatesSheet = workbook.Sheets["Templates"];
+        const templatesData = XLSX.utils.sheet_to_json<any[]>(templatesSheet, { header: 1 });
+        const newTemplates: TemplateConfig[] = [...templates];
+        templatesData.slice(1).forEach((row: any[]) => {
+          if (row[0]) {
+            const templateId = String(row[0]).toUpperCase();
+            const existingIdx = newTemplates.findIndex(t => t.id === templateId);
+            const templateData: TemplateConfig = {
+              id: templateId,
+              name: row[1] || `Template ${templateId}`,
+              description: row[2] || "",
+              basePrompt: row[3] || "",
+            };
+            if (existingIdx >= 0) {
+              newTemplates[existingIdx] = templateData;
+            } else {
+              newTemplates.push(templateData);
+            }
+            importedTemplatesCount++;
+          }
+        });
+        setTemplates(newTemplates);
+      }
 
       if (workbook.SheetNames.includes("Config")) {
         const configSheet = workbook.Sheets["Config"];
@@ -149,9 +220,14 @@ export default function BatchImageGenerator() {
         importedActesCount = newActes.length;
       }
 
+      const parts = [];
+      if (importedActesCount > 0) parts.push(`${importedActesCount} actes`);
+      if (importedCompositionsCount > 0) parts.push(`${importedCompositionsCount} compositions`);
+      if (importedTemplatesCount > 0) parts.push(`${importedTemplatesCount} templates`);
+      
       toast({
         title: "Import réussi",
-        description: `${importedActesCount} actes importés avec ${importedCompositionsCount || compositions.length} compositions`,
+        description: parts.length > 0 ? parts.join(", ") + " importés" : "Fichier traité",
       });
     } catch (error) {
       console.error("Error importing Excel:", error);
@@ -204,7 +280,8 @@ export default function BatchImageGenerator() {
     selectedActes.forEach((acte, acteIdx) => {
       compositions.forEach((comp, compIdx) => {
         const id = String((acteIdx * compositions.length) + compIdx + 1).padStart(3, "0");
-        let promptText = `${config.basePrompt}
+        const templatePrompt = getTemplatePrompt(acte.template);
+        let promptText = `${templatePrompt}
 Acte: ${acte.name}
 Template: ${acte.template}
 Zone: ${acte.zone}
@@ -314,10 +391,14 @@ Composition: ${comp.description}`;
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="config" className="flex items-center gap-2">
             <Settings className="h-4 w-4" />
             Configuration
+          </TabsTrigger>
+          <TabsTrigger value="templates" className="flex items-center gap-2">
+            <Layers className="h-4 w-4" />
+            Templates ({templates.length})
           </TabsTrigger>
           <TabsTrigger value="actes" className="flex items-center gap-2">
             <List className="h-4 w-4" />
@@ -377,6 +458,72 @@ Composition: ${comp.description}`;
                   placeholder="no watermark, no text, no blurry..."
                 />
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="templates" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Prompts par Template</CardTitle>
+              <CardDescription>
+                Chaque template (A, B, C, D) peut avoir son propre style de base. 
+                Les actes utiliseront le prompt de leur template assigné.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {templates.map((template) => (
+                <div key={template.id} className="border rounded-lg overflow-hidden">
+                  <div 
+                    className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50"
+                    onClick={() => setExpandedTemplate(expandedTemplate === template.id ? null : template.id)}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Badge variant="outline" className="text-lg font-bold px-3 py-1">
+                        {template.id}
+                      </Badge>
+                      <div>
+                        <div className="font-medium">{template.name}</div>
+                        <div className="text-sm text-muted-foreground">{template.description}</div>
+                      </div>
+                    </div>
+                    {expandedTemplate === template.id ? (
+                      <ChevronUp className="h-5 w-5 text-muted-foreground" />
+                    ) : (
+                      <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                    )}
+                  </div>
+                  {expandedTemplate === template.id && (
+                    <div className="p-4 pt-0 space-y-3 border-t bg-muted/30">
+                      <div className="space-y-2">
+                        <Label>Nom du template</Label>
+                        <Input
+                          value={template.name}
+                          onChange={(e) => updateTemplate(template.id, "name", e.target.value)}
+                          placeholder="Ex: Soins visage non invasifs"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Input
+                          value={template.description}
+                          onChange={(e) => updateTemplate(template.id, "description", e.target.value)}
+                          placeholder="Ex: Hydrafacial, Peeling, LED..."
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Prompt de base spécifique à ce template</Label>
+                        <Textarea
+                          value={template.basePrompt}
+                          onChange={(e) => updateTemplate(template.id, "basePrompt", e.target.value)}
+                          className="min-h-[150px] font-mono text-sm"
+                          placeholder="Décrivez le style spécifique pour ce type de traitement..."
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
             </CardContent>
           </Card>
         </TabsContent>
