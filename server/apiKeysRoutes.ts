@@ -78,7 +78,7 @@ router.post('/', requireAdmin, async (req: any, res: Response) => {
       key: hashedKey,
       keyPrefix: prefix,
       description: description || null,
-      createdById: req.user.id,
+      createdById: req.session.userId,
       permissions,
       expiresAt: expiresAt ? new Date(expiresAt) : null,
       isActive: true,
