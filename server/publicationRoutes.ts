@@ -341,8 +341,9 @@ router.patch("/:id/status", async (req, res) => {
       .returning();
     
     // Si le statut passe à VALIDER, dupliquer pour le mois suivant
+    // SAUF si c'est une publication Pack Wedoor (pas de récurrence)
     let duplicated = null;
-    if (newStatus === "VALIDER") {
+    if (newStatus === "VALIDER" && !existing.packWedoor) {
       // Calculer le mois suivant
       let nextMonth = existing.periodMonth + 1;
       let nextYear = existing.periodYear;
