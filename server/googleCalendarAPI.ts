@@ -10,10 +10,11 @@ const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/google/callback'
 );
 
-// Scopes requis pour Google Calendar
+// Scopes requis pour Google Calendar et Google Drive
 const SCOPES = [
   'https://www.googleapis.com/auth/calendar',
-  'https://www.googleapis.com/auth/calendar.events'
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/drive.file' // Pour upload d'images sur Drive
 ];
 
 export function setupGoogleCalendarRoutes(app: Express) {

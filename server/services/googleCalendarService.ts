@@ -5,7 +5,10 @@ import { tasks, users } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { encryptToken, decryptToken } from '../encryption';
 
-const SCOPES = ['https://www.googleapis.com/auth/calendar'];
+const SCOPES = [
+  'https://www.googleapis.com/auth/calendar',
+  'https://www.googleapis.com/auth/drive.file' // Pour upload d'images sur Drive
+];
 
 interface GoogleCalendarConfig {
   clientId: string;
