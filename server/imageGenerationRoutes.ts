@@ -120,6 +120,17 @@ router.post('/generate-and-upload', async (req: any, res: Response) => {
       const accessToken = decryptToken(user.googleAccessToken);
       const refreshToken = decryptToken(user.googleRefreshToken);
       
+      // Vérifier que les tokens ont bien été déchiffrés (ne contiennent pas le format chiffré)
+      if (!accessToken || !refreshToken || 
+          accessToken.includes(':') && accessToken.length > 100 ||
+          refreshToken.includes(':') && refreshToken.length > 100) {
+        console.error('Tokens appear to still be encrypted or invalid');
+        return res.status(401).json({ 
+          error: 'Tokens Google corrompus, veuillez reconnecter votre compte Google',
+          needsGoogleAuth: true 
+        });
+      }
+      
       oauth2Client.setCredentials({
         access_token: accessToken,
         refresh_token: refreshToken
@@ -238,6 +249,16 @@ router.post('/batch-generate', async (req: any, res: Response) => {
       try {
         const accessToken = decryptToken(user.googleAccessToken);
         const refreshToken = decryptToken(user.googleRefreshToken);
+        
+        // Vérifier que les tokens ont bien été déchiffrés
+        if (!accessToken || !refreshToken || 
+            accessToken.includes(':') && accessToken.length > 100 ||
+            refreshToken.includes(':') && refreshToken.length > 100) {
+          return res.status(401).json({ 
+            error: 'Tokens Google corrompus, veuillez reconnecter votre compte Google',
+            needsGoogleAuth: true 
+          });
+        }
         
         oauth2Client.setCredentials({
           access_token: accessToken,
