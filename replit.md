@@ -12,14 +12,20 @@ Client management: Clients represent enterprises/companies, not individual users
 ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
 
 ## Recent Implementation Updates (Jan 20, 2026)
-- **Batch Image Generator** (`/batch-image-generator` ou `/image-prompts`): Outil de génération en lot de prompts d'images IA
-  - Import de fichiers Excel avec structure spécifique (Config, Actes, Compositions)
-  - Configuration globale: prompt de base, prompt négatif, format d'image
-  - Gestion des actes avec zone, sujet, template et notes
-  - Compositions/variations multiples (4 par défaut) pour chaque acte
-  - Génération automatique de tous les prompts combinés (actes × compositions)
+- **Batch Image Generator avec DALL-E 3 et Google Drive** (`/batch-image-generator` ou `/image-prompts`): Outil complet de génération en lot
+  - Import de fichiers Excel avec structure spécifique (Config, Thèmes, Compositions, Templates)
+  - Configuration globale: prompt de base, prompt négatif, format d'image (1:1, 16:9, 9:16)
+  - Gestion des thèmes avec zone, sujet, template (A/B/C/D) et notes
+  - Compositions/variations multiples (4 par défaut) pour chaque thème
+  - **Génération d'images DALL-E 3**: Génération automatique via API OpenAI
+  - **Upload Google Drive**: Stockage automatique des images générées sur Drive avec liens de partage
+  - Indicateurs de statut par prompt (en attente, génération, terminé, erreur)
+  - Génération individuelle ou en batch avec barre de progression
   - Export CSV et Excel avec métadonnées complètes
+  - **Collaboration temps réel**: Sessions partagées avec WebSocket pour travail multi-utilisateurs
   - Structure basée sur le modèle "4 photos par acte" pour cliniques esthétiques
+  - Routes API: `/api/image-generation/generate`, `/api/image-generation/generate-and-upload`, `/api/image-generation/batch-generate`
+  - Services: `GoogleDriveService` pour upload et gestion de dossiers Drive
 
 ## Previous Updates (Jan 19, 2026)
 - **Image Prompt Templates** (`/admin/image-prompts`): Système de création de prompts variables pour la génération d'images IA

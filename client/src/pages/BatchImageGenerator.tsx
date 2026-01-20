@@ -18,8 +18,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { 
   Image, Plus, Trash2, Copy, Check, Wand2, RefreshCw, Download, Upload,
   FileSpreadsheet, Eye, List, Grid, Settings, Layers, ChevronDown, ChevronUp,
-  Users, Share2, Link, UserPlus, Loader2, Circle
+  Users, Share2, Link, UserPlus, Loader2, Circle, CloudUpload, ExternalLink,
+  PlayCircle, Pause, AlertCircle
 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -156,6 +158,24 @@ export default function BatchImageGenerator() {
   const [isConnected, setIsConnected] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Image generation state
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [generationCurrent, setGenerationCurrent] = useState(0);
+  const [generationTotal, setGenerationTotal] = useState(0);
+  const [showGenerationDialog, setShowGenerationDialog] = useState(false);
+  const [generatedImages, setGeneratedImages] = useState<Array<{
+    promptId: string;
+    driveLink?: string;
+    error?: string;
+  }>>([]);
+  const generationAbortRef = useRef(false);
+
+  // Check Google Drive connection status
+  const { data: driveStatus, refetch: refetchDriveStatus } = useQuery<{ connected: boolean }>({
+    queryKey: ['/api/image-generation/drive-status'],
+  });
 
   // Fetch user sessions
   const { data: userSessions = [], isLoading: loadingSessions } = useQuery<CollabSession[]>({
@@ -568,6 +588,156 @@ Composition: ${comp.description}`;
       title: "Prompts générés",
       description: `${prompts.length} prompts créés (${selectedThemes.length} thèmes × ${compositions.length} compositions)`,
     });
+  };
+
+  // Generate single image with DALL-E and upload to Google Drive
+  const generateSingleImage = async (promptData: GeneratedPrompt) => {
+    try {
+      // Update status to generating
+      setGeneratedPrompts(prev => prev.map(p => 
+        p.id === promptData.id ? { ...p, status: "generating" as const } : p
+      ));
+
+      const response = await apiRequest('POST', '/api/image-generation/generate-and-upload', {
+        prompt: promptData.prompt,
+        fileName: `${promptData.id}_${promptData.theme}_v${promptData.variante}.png`,
+        folderName: `Batch Images - ${new Date().toLocaleDateString('fr-FR')}`,
+        size: config.format === "1:1" ? "1024x1024" : 
+              config.format === "16:9" ? "1792x1024" : 
+              config.format === "9:16" ? "1024x1792" : "1024x1024",
+        quality: "standard",
+        style: "vivid"
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Update status to done
+        setGeneratedPrompts(prev => prev.map(p => 
+          p.id === promptData.id ? { ...p, status: "done" as const } : p
+        ));
+        setGeneratedImages(prev => [...prev, {
+          promptId: promptData.id,
+          driveLink: result.image.driveFile.webViewLink
+        }]);
+        return { success: true, driveLink: result.image.driveFile.webViewLink };
+      } else if (result.needsGoogleAuth) {
+        toast({
+          title: "Connexion Google requise",
+          description: "Veuillez vous connecter à Google Drive d'abord",
+          variant: "destructive"
+        });
+        return { success: false, error: "Google auth required" };
+      } else {
+        throw new Error(result.error || "Erreur inconnue");
+      }
+    } catch (error: any) {
+      console.error("Error generating image:", error);
+      setGeneratedPrompts(prev => prev.map(p => 
+        p.id === promptData.id ? { ...p, status: "error" as const } : p
+      ));
+      setGeneratedImages(prev => [...prev, {
+        promptId: promptData.id,
+        error: error.message
+      }]);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Generate all images in batch
+  const generateAllImages = async () => {
+    if (!driveStatus?.connected) {
+      toast({
+        title: "Connexion Google requise",
+        description: "Veuillez d'abord vous connecter à Google Drive",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const pendingPrompts = generatedPrompts.filter(p => p.status === "pending");
+    if (pendingPrompts.length === 0) {
+      toast({
+        title: "Aucun prompt à générer",
+        description: "Tous les prompts ont déjà été générés",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    setShowGenerationDialog(true);
+    setGenerationProgress(0);
+    setGenerationCurrent(0);
+    setGenerationTotal(pendingPrompts.length);
+    setGeneratedImages([]);
+    generationAbortRef.current = false;
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (let i = 0; i < pendingPrompts.length; i++) {
+      if (generationAbortRef.current) {
+        toast({ title: "Génération interrompue", description: `${i} images traitées` });
+        break;
+      }
+
+      const prompt = pendingPrompts[i];
+      setGenerationCurrent(i + 1);
+      setGenerationProgress(((i + 1) / pendingPrompts.length) * 100);
+
+      const result = await generateSingleImage(prompt);
+      if (result.success) {
+        successCount++;
+      } else {
+        errorCount++;
+        if (result.error === "Google auth required") {
+          break;
+        }
+      }
+
+      // Delay between generations to avoid rate limiting
+      if (i < pendingPrompts.length - 1 && !generationAbortRef.current) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    }
+
+    setIsGenerating(false);
+    
+    if (!generationAbortRef.current) {
+      toast({
+        title: "Génération terminée",
+        description: `${successCount} images créées, ${errorCount} erreurs`,
+      });
+    }
+  };
+
+  // Abort generation
+  const abortGeneration = () => {
+    generationAbortRef.current = true;
+    setIsGenerating(false);
+  };
+
+  // Connect to Google Drive
+  const connectGoogleDrive = async () => {
+    try {
+      const response = await apiRequest('GET', '/api/google/auth', undefined);
+      const data = await response.json();
+      if (data.authUrl) {
+        window.location.href = data.authUrl;
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de se connecter à Google",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Get drive link for a prompt
+  const getDriveLink = (promptId: string) => {
+    const image = generatedImages.find(i => i.promptId === promptId);
+    return image?.driveLink;
   };
 
   const copyPrompt = async (prompt: string, id: string) => {
@@ -1095,7 +1265,33 @@ Composition: ${comp.description}`;
                   <CardTitle>Aperçu des prompts générés</CardTitle>
                   <CardDescription>{generatedPrompts.length} prompts prêts à l'export</CardDescription>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {/* Google Drive connection status */}
+                  {driveStatus?.connected ? (
+                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                      <Check className="h-3 w-3 mr-1" />
+                      Google Drive connecté
+                    </Badge>
+                  ) : (
+                    <Button variant="outline" size="sm" onClick={connectGoogleDrive}>
+                      <CloudUpload className="h-4 w-4 mr-2" />
+                      Connecter Google Drive
+                    </Button>
+                  )}
+                  
+                  {/* Generate all button */}
+                  <Button 
+                    onClick={generateAllImages} 
+                    disabled={generatedPrompts.length === 0 || isGenerating || !driveStatus?.connected}
+                  >
+                    {isGenerating ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <PlayCircle className="h-4 w-4 mr-2" />
+                    )}
+                    Générer toutes les images
+                  </Button>
+                  
                   <Button variant="outline" onClick={exportToCSV} disabled={generatedPrompts.length === 0}>
                     <Download className="h-4 w-4 mr-2" />
                     Exporter CSV
@@ -1118,24 +1314,70 @@ Composition: ${comp.description}`;
                 <ScrollArea className="h-[600px]">
                   <div className="space-y-4">
                     {generatedPrompts.map((p) => (
-                      <div key={p.id} className="border rounded-lg p-4 space-y-3">
+                      <div key={p.id} className={`border rounded-lg p-4 space-y-3 ${
+                        p.status === "done" ? "border-green-200 bg-green-50/50" :
+                        p.status === "generating" ? "border-blue-200 bg-blue-50/50" :
+                        p.status === "error" ? "border-red-200 bg-red-50/50" : ""
+                      }`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <Badge>{p.id}</Badge>
                             <span className="font-medium">{p.theme}</span>
                             <Badge variant="outline">Variante {p.variante}</Badge>
-                          </div>
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => copyPrompt(p.prompt, p.id)}
-                          >
-                            {copied === p.id ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4" />
+                            {/* Status indicator */}
+                            {p.status === "generating" && (
+                              <Badge className="bg-blue-100 text-blue-700">
+                                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                                Génération...
+                              </Badge>
                             )}
-                          </Button>
+                            {p.status === "done" && (
+                              <Badge className="bg-green-100 text-green-700">
+                                <Check className="h-3 w-3 mr-1" />
+                                Généré
+                              </Badge>
+                            )}
+                            {p.status === "error" && (
+                              <Badge className="bg-red-100 text-red-700">
+                                <AlertCircle className="h-3 w-3 mr-1" />
+                                Erreur
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {/* View on Drive button */}
+                            {getDriveLink(p.id) && (
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => window.open(getDriveLink(p.id), '_blank')}
+                              >
+                                <ExternalLink className="h-4 w-4 text-blue-500" />
+                              </Button>
+                            )}
+                            {/* Generate single image button */}
+                            {p.status === "pending" && driveStatus?.connected && (
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => generateSingleImage(p)}
+                                disabled={isGenerating}
+                              >
+                                <Wand2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => copyPrompt(p.prompt, p.id)}
+                            >
+                              {copied === p.id ? (
+                                <Check className="h-4 w-4 text-green-500" />
+                              ) : (
+                                <Copy className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
                         </div>
                         <div className="flex gap-2 text-sm text-muted-foreground">
                           <span>Zone: {p.zone}</span>
@@ -1154,6 +1396,57 @@ Composition: ${comp.description}`;
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Generation Progress Dialog */}
+      <Dialog open={showGenerationDialog} onOpenChange={setShowGenerationDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {isGenerating ? "Génération en cours..." : "Génération terminée"}
+            </DialogTitle>
+            <DialogDescription>
+              {isGenerating 
+                ? `Image ${generationCurrent} sur ${generationTotal}`
+                : `${generatedImages.filter(i => i.driveLink).length} images générées avec succès`
+              }
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <Progress value={generationProgress} className="w-full" />
+            <div className="text-sm text-muted-foreground text-center">
+              {isGenerating ? (
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Génération et upload vers Google Drive...</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-green-600">
+                    {generatedImages.filter(i => i.driveLink).length} images uploadées sur Drive
+                  </p>
+                  {generatedImages.filter(i => i.error).length > 0 && (
+                    <p className="text-red-600">
+                      {generatedImages.filter(i => i.error).length} erreurs
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            {isGenerating ? (
+              <Button variant="destructive" onClick={abortGeneration}>
+                <Pause className="h-4 w-4 mr-2" />
+                Arrêter
+              </Button>
+            ) : (
+              <Button onClick={() => setShowGenerationDialog(false)}>
+                Fermer
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
     </TooltipProvider>
   );
