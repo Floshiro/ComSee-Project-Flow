@@ -2713,3 +2713,29 @@ export type InsertBatchImageSession = z.infer<typeof insertBatchImageSessionSche
 export type BatchImageSession = typeof batchImageSessions.$inferSelect;
 export type InsertBatchImageSessionParticipant = z.infer<typeof insertBatchImageSessionParticipantSchema>;
 export type BatchImageSessionParticipant = typeof batchImageSessionParticipants.$inferSelect;
+
+// API Keys for external integrations
+export const apiKeys = pgTable("api_keys", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  key: varchar("key").notNull().unique(),
+  keyPrefix: varchar("key_prefix").notNull(), // Premiers caractères pour identification
+  description: text("description"),
+  createdById: varchar("created_by_id").notNull(),
+  permissions: jsonb("permissions").default([]), // ['read', 'write', 'admin']
+  lastUsedAt: timestamp("last_used_at"),
+  expiresAt: timestamp("expires_at"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  revokedAt: timestamp("revoked_at"),
+});
+
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
+  id: true,
+  createdAt: true,
+  lastUsedAt: true,
+  revokedAt: true,
+});
+
+export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
+export type ApiKey = typeof apiKeys.$inferSelect;
