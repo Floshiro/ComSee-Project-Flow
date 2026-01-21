@@ -52,16 +52,32 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
     const { clientName, period } = queryValidation.data;
     console.log('[Integration] Searching for client:', clientName, 'period:', period);
 
-    const client = await db.select()
-      .from(clients)
-      .where(ilike(clients.name, `%${clientName}%`))
-      .limit(1);
+    const words = clientName.trim().split(/\s+/).filter(w => w.length >= 3);
+    const searchTerms = words.slice(0, 2);
+    
+    console.log('[Integration] Search terms extracted:', searchTerms);
+
+    let client: any[] = [];
+    
+    for (const term of searchTerms) {
+      client = await db.select()
+        .from(clients)
+        .where(ilike(clients.name, `%${term}%`))
+        .limit(1);
+      
+      if (client.length > 0) {
+        console.log('[Integration] Client found with term:', term);
+        break;
+      }
+    }
 
     if (client.length === 0) {
-      console.log('[Integration] Client not found:', clientName);
+      console.log('[Integration] Client not found with terms:', searchTerms);
       return res.status(404).json({ 
         error: 'Client non trouvé',
-        clientName 
+        clientName,
+        searchTerms,
+        hint: 'Aucun client ne correspond aux premiers mots du nom'
       });
     }
 
