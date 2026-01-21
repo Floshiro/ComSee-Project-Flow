@@ -10,6 +10,7 @@ const router = Router();
 const findTaskQuerySchema = z.object({
   clientName: z.string().min(1, "clientName est requis"),
   period: z.string().min(1, "period est requis"),
+  packWedoor: z.enum(['true', 'false']).optional(),
 });
 
 const addIdeaSchema = z.object({
@@ -21,6 +22,7 @@ const addIdeaSchema = z.object({
   status: z.enum(['TO_VERIFY', 'APPROVED', 'REJECTED']).default('TO_VERIFY'),
   source: z.string().default('CM_COMSEE'),
   createdAt: z.string().datetime().optional(),
+  packWedoor: z.boolean().optional().default(false),
 });
 
 const ALLOWED_SOURCE_APPS = ['CM_COMSEE'];
@@ -39,6 +41,7 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
     const queryValidation = findTaskQuerySchema.safeParse({
       clientName: typeof req.query.clientName === 'string' ? req.query.clientName : undefined,
       period: typeof req.query.period === 'string' ? req.query.period : undefined,
+      packWedoor: typeof req.query.packWedoor === 'string' ? req.query.packWedoor : undefined,
     });
 
     if (!queryValidation.success) {
@@ -49,7 +52,8 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
       });
     }
 
-    const { clientName, period } = queryValidation.data;
+    const { clientName, period, packWedoor } = queryValidation.data;
+    const isPackWedoor = packWedoor === 'true';
     console.log('[Integration] Searching for client:', clientName, 'period:', period);
 
     const words = clientName.trim().split(/\s+/).filter(w => w.length >= 3);
@@ -119,7 +123,7 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
       }
     }
 
-    console.log('[Integration] Parsed period:', periodMonth, '/', periodYear);
+    console.log('[Integration] Parsed period:', periodMonth, '/', periodYear, 'packWedoor:', isPackWedoor);
 
     const publication = await db.select({
       id: publications.id,
@@ -129,26 +133,31 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
       canal: publications.canal,
       statut: publications.statut,
       idees: publications.idees,
+      packWedoor: publications.packWedoor,
     })
     .from(publications)
     .where(and(
       eq(publications.clientId, client[0].id),
       eq(publications.periodMonth, periodMonth),
-      eq(publications.periodYear, periodYear)
+      eq(publications.periodYear, periodYear),
+      eq(publications.packWedoor, isPackWedoor)
     ))
     .limit(1);
 
     if (publication.length === 0) {
-      console.log('[Integration] Publication not found for client:', client[0].id, 'period:', periodMonth, '/', periodYear);
+      console.log('[Integration] Publication not found for client:', client[0].id, 'period:', periodMonth, '/', periodYear, 'packWedoor:', isPackWedoor);
       return res.status(404).json({ 
         error: 'Publication non trouvée pour cette période',
         clientName: client[0].name,
         period: `${periodYear}-${String(periodMonth).padStart(2, '0')}`,
-        hint: 'Assurez-vous qu\'une publication existe pour ce client et cette période'
+        packWedoor: isPackWedoor,
+        hint: isPackWedoor 
+          ? 'Aucune publication Pack Wedoor trouvée pour ce client et cette période'
+          : 'Aucune publication classique trouvée pour ce client et cette période'
       });
     }
 
-    console.log('[Integration] Publication found:', publication[0].id, 'canal:', publication[0].canal);
+    console.log('[Integration] Publication found:', publication[0].id, 'canal:', publication[0].canal, 'packWedoor:', publication[0].packWedoor);
 
     const statusMap: Record<string, string> = {
       'IDEES_A_FAIRE': 'IDEES_A_FAIRE',
@@ -165,7 +174,8 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
         clientName: client[0].name,
         period: `${periodYear}-${String(periodMonth).padStart(2, '0')}`,
         canal: publication[0].canal,
-        status: statusMap[publication[0].statut] || publication[0].statut
+        status: statusMap[publication[0].statut] || publication[0].statut,
+        packWedoor: publication[0].packWedoor
       }
     });
   } catch (error: any) {
@@ -199,7 +209,7 @@ router.post('/publications/:publicationId/ideas', requireApiKey, requireApiKeyPe
       });
     }
 
-    const { ideaId, title, content, clientName, assignedMonth, status } = validation.data;
+    const { ideaId, title, content, clientName, assignedMonth, status, packWedoor: ideaPackWedoor } = validation.data;
 
     const [publication] = await db.select()
       .from(publications)
@@ -210,7 +220,8 @@ router.post('/publications/:publicationId/ideas', requireApiKey, requireApiKeyPe
       return res.status(404).json({ error: 'Publication non trouvée' });
     }
 
-    const ideaContent = `## ${title}\n\n${content}\n\n---\n*Source: ${sourceApp} | ID: ${ideaId} | Mois: ${assignedMonth} | Statut: ${status}*`;
+    const packWedoorLabel = ideaPackWedoor ? ' | Type: Pack Wedoor' : '';
+    const ideaContent = `## ${title}\n\n${content}\n\n---\n*Source: ${sourceApp} | ID: ${ideaId} | Mois: ${assignedMonth} | Statut: ${status}${packWedoorLabel}*`;
     
     const currentIdees = publication.idees || '';
     const newIdees = currentIdees 
