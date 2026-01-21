@@ -63,14 +63,31 @@ router.get('/publications/find', requireApiKey, async (req: Request, res: Respon
 
     let client: any[] = [];
     
+    // Stratégie de recherche: 
+    // 1. D'abord chercher un nom qui COMMENCE par le terme (plus précis)
+    // 2. Ensuite chercher un mot qui COMMENCE par le terme (ex: "% Forma%")
+    // 3. Éviter les correspondances partielles comme "Formation" pour "Forma"
+    
     for (const term of searchTerms) {
+      // Essayer d'abord: nom commence par le terme
       client = await db.select()
         .from(clients)
-        .where(ilike(clients.name, `%${term}%`))
+        .where(ilike(clients.name, `${term}%`))
         .limit(1);
       
       if (client.length > 0) {
-        console.log('[Integration] Client found with term:', term);
+        console.log('[Integration] Client found (starts with):', term);
+        break;
+      }
+      
+      // Sinon: un mot dans le nom commence par le terme (après un espace)
+      client = await db.select()
+        .from(clients)
+        .where(ilike(clients.name, `% ${term}%`))
+        .limit(1);
+      
+      if (client.length > 0) {
+        console.log('[Integration] Client found (word starts with):', term);
         break;
       }
     }
