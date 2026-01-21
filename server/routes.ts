@@ -1126,6 +1126,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Auto-populate planningPeriod from startDate
+      if (taskData.startDate && !taskData.planningPeriod) {
+        const date = new Date(taskData.startDate);
+        taskData.planningPeriod = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
+      
       const task = await storage.createTask(taskData);
       
       // Create activity
@@ -1427,6 +1433,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = parseInt(req.params.id);
       const userId = req.session?.userId || "demo-user";
       const taskData = insertTaskSchema.partial().parse(req.body);
+      
+      // Auto-populate planningPeriod from startDate when startDate is updated
+      if (taskData.startDate && !taskData.planningPeriod) {
+        const date = new Date(taskData.startDate);
+        taskData.planningPeriod = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
       
       // Get old task to detect status change
       const oldTask = await storage.getTask(id);
