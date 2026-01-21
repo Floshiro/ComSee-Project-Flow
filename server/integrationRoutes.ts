@@ -27,12 +27,22 @@ const ALLOWED_SOURCE_APPS = ['CM_COMSEE'];
 
 router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => {
   try {
+    console.log('[Integration] /tasks/find called with:', { 
+      clientName: req.query.clientName, 
+      period: req.query.period,
+      headers: {
+        'x-api-key': req.headers['x-api-key'] ? 'present' : 'missing',
+        'authorization': req.headers.authorization ? 'present' : 'missing'
+      }
+    });
+
     const queryValidation = findTaskQuerySchema.safeParse({
       clientName: typeof req.query.clientName === 'string' ? req.query.clientName : undefined,
       period: typeof req.query.period === 'string' ? req.query.period : undefined,
     });
 
     if (!queryValidation.success) {
+      console.log('[Integration] Validation failed:', queryValidation.error.errors);
       return res.status(400).json({ 
         error: 'Paramètres invalides', 
         details: queryValidation.error.errors 
@@ -40,6 +50,7 @@ router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => 
     }
 
     const { clientName, period } = queryValidation.data;
+    console.log('[Integration] Searching for client:', clientName, 'period:', period);
 
     const client = await db.select()
       .from(clients)
