@@ -78,6 +78,7 @@ export default function AuditSeo() {
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const [pollingAuditId, setPollingAuditId] = useState<number | null>(null);
+  const [filterClientId, setFilterClientId] = useState<number | null>(null);
 
   const { data: clients } = useQuery<{ id: number; name: string }[]>({
     queryKey: ["/api/clients"],
@@ -94,6 +95,10 @@ export default function AuditSeo() {
   const { data: audits, isLoading: auditsLoading } = useQuery<SeoAudit[]>({
     queryKey: ["/api/audit/list"],
   });
+
+  const filteredAudits = filterClientId
+    ? audits?.filter(a => a.clientId === filterClientId)
+    : audits;
 
   const { data: selectedAudit, isLoading: auditLoading } = useQuery<AuditWithResults>({
     queryKey: ["/api/audit", selectedAuditId],
@@ -369,6 +374,24 @@ export default function AuditSeo() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Historique</CardTitle>
+              <div className="mt-2">
+                <Select
+                  value={filterClientId?.toString() || "all"}
+                  onValueChange={(value) => setFilterClientId(value === "all" ? null : parseInt(value))}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Filtrer par client" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les clients</SelectItem>
+                    {clients?.map((client) => (
+                      <SelectItem key={client.id} value={client.id.toString()}>
+                        {client.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </CardHeader>
             <CardContent className="space-y-2">
               {auditsLoading ? (
@@ -377,10 +400,10 @@ export default function AuditSeo() {
                     <Skeleton key={i} className="h-12 w-full" />
                   ))}
                 </div>
-              ) : audits?.length === 0 ? (
+              ) : filteredAudits?.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Aucun audit réalisé</p>
               ) : (
-                audits?.slice(0, 10).map((audit) => (
+                filteredAudits?.slice(0, 10).map((audit) => (
                   <div
                     key={audit.id}
                     className={`p-3 rounded-lg border cursor-pointer transition-colors ${

@@ -85,10 +85,15 @@ export default function WireframeBuilder() {
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [wireframeName, setWireframeName] = useState("");
   const [isExporting, setIsExporting] = useState(false);
+  const [filterClientId, setFilterClientId] = useState<number | null>(null);
 
   const { data: wireframes } = useQuery<Wireframe[]>({
     queryKey: ["/api/wireframes"],
   });
+
+  const filteredWireframes = filterClientId
+    ? wireframes?.filter(wf => wf.clientId === filterClientId)
+    : wireframes;
 
   const { data: wireframe, isLoading } = useQuery<WireframeWithPages>({
     queryKey: [`/api/wireframes/${wireframeId}`],
@@ -540,8 +545,27 @@ export default function WireframeBuilder() {
             </Button>
           </div>
 
+          <div className="mb-4">
+            <Select
+              value={filterClientId?.toString() || "all"}
+              onValueChange={(value) => setFilterClientId(value === "all" ? null : parseInt(value))}
+            >
+              <SelectTrigger className="w-64">
+                <SelectValue placeholder="Filtrer par client" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tous les clients</SelectItem>
+                {clients?.map((client) => (
+                  <SelectItem key={client.id} value={client.id.toString()}>
+                    {client.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {wireframes?.map((wf) => (
+            {filteredWireframes?.map((wf) => (
               <Card 
                 key={wf.id} 
                 className="cursor-pointer hover:border-primary transition-colors relative group"
