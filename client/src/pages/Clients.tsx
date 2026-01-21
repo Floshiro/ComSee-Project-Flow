@@ -487,9 +487,22 @@ export default function Clients() {
             </DialogHeader>
             <Form {...editForm}>
               <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
-                {/* Hidden fields for required values */}
-                <input type="hidden" {...editForm.register("name")} />
+                {/* Hidden field for ownerId */}
                 <input type="hidden" {...editForm.register("ownerId")} />
+                
+                <FormField
+                  control={editForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nom du client</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Nom du client" {...field} value={field.value || ""} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 
                 <FormField
                   control={editForm.control}
