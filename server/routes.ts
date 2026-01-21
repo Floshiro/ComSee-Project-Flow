@@ -104,7 +104,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // But allow users to login individually (no auto-login)
     app.use('/api', (req: any, res: any, next: any) => {
       // Skip auth for public endpoints (req.path is relative to mount point /api)
-      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me'];
+      // Integration routes use API key authentication instead of session
+      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me', '/integration'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
@@ -123,7 +124,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Except for public authentication endpoints
     app.use('/api', async (req: any, res: any, next: any) => {
       // Skip auth for public endpoints (req.path is relative to mount point /api)
-      const publicPaths = ['/login', '/callback', '/logout', '/auth'];
+      // Integration routes use API key authentication instead of session
+      const publicPaths = ['/login', '/callback', '/logout', '/auth', '/integration'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
