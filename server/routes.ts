@@ -28,6 +28,7 @@ import drvRoutes from "./drvRoutes";
 import batchImageCollabRoutes from "./batchImageCollabRoutes";
 import imageGenerationRoutes from "./imageGenerationRoutes";
 import apiKeysRoutes from "./apiKeysRoutes";
+import integrationRoutes from "./integrationRoutes";
 import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
 import { requireAuth, requireRole, requireAdmin } from "./auth";
@@ -204,6 +205,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // API Keys management
   app.use('/api/api-keys', apiKeysRoutes);
+  
+  // External integration API (CM Comsee, etc.)
+  app.use('/api/integration', integrationRoutes);
   
   // SEO KPI Snapshots
   app.get('/api/seo-kpi-snapshots', async (req, res) => {
