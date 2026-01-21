@@ -1,7 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { db } from './db';
-import { tasks, clients } from '@shared/schema';
-import { eq, and, ilike, sql } from 'drizzle-orm';
+import { tasks, clients, publications } from '@shared/schema';
+import { eq, and, ilike } from 'drizzle-orm';
 import { requireApiKey, requireApiKeyPermission } from './apiKeyMiddleware';
 import { z } from 'zod';
 
@@ -68,10 +68,13 @@ router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => 
     console.log('[Integration] Client found:', client[0].name, 'ID:', client[0].id);
 
     const periodStr = String(period);
-    let normalizedPeriod: string;
+    let periodMonth: number;
+    let periodYear: number;
 
     if (periodStr.match(/^\d{4}-\d{2}$/)) {
-      normalizedPeriod = periodStr;
+      const [year, month] = periodStr.split('-').map(Number);
+      periodYear = year;
+      periodMonth = month;
     } else {
       const frenchMonths: Record<string, number> = {
         'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4,
@@ -82,9 +85,10 @@ router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => 
       const match = periodStr.toLowerCase().match(/(\w+)\s+(\d{4})/);
       if (match) {
         const monthNum = frenchMonths[match[1]];
-        const year = match[2];
+        const year = parseInt(match[2]);
         if (monthNum !== undefined) {
-          normalizedPeriod = `${year}-${String(monthNum).padStart(2, '0')}`;
+          periodMonth = monthNum;
+          periodYear = year;
         } else {
           return res.status(400).json({ 
             error: 'Format de période invalide',
@@ -99,56 +103,62 @@ router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => 
       }
     }
 
-    console.log('[Integration] Normalized period:', normalizedPeriod);
+    console.log('[Integration] Parsed period:', periodMonth, '/', periodYear);
 
-    const task = await db.select({
-      id: tasks.id,
-      title: tasks.title,
-      status: tasks.status,
-      planningPeriod: tasks.planningPeriod,
-      clientId: tasks.clientId,
+    const publication = await db.select({
+      id: publications.id,
+      clientId: publications.clientId,
+      periodMonth: publications.periodMonth,
+      periodYear: publications.periodYear,
+      canal: publications.canal,
+      statut: publications.statut,
+      idees: publications.idees,
     })
-    .from(tasks)
+    .from(publications)
     .where(and(
-      eq(tasks.clientId, client[0].id),
-      eq(tasks.planningPeriod, normalizedPeriod)
+      eq(publications.clientId, client[0].id),
+      eq(publications.periodMonth, periodMonth),
+      eq(publications.periodYear, periodYear)
     ))
     .limit(1);
 
-    if (task.length === 0) {
-      console.log('[Integration] Task not found for client:', client[0].id, 'period:', normalizedPeriod);
+    if (publication.length === 0) {
+      console.log('[Integration] Publication not found for client:', client[0].id, 'period:', periodMonth, '/', periodYear);
       return res.status(404).json({ 
-        error: 'Tâche non trouvée pour cette période',
+        error: 'Publication non trouvée pour cette période',
         clientName: client[0].name,
-        period: normalizedPeriod,
-        hint: 'Assurez-vous que la tâche a un champ planningPeriod défini au format YYYY-MM'
+        period: `${periodYear}-${String(periodMonth).padStart(2, '0')}`,
+        hint: 'Assurez-vous qu\'une publication existe pour ce client et cette période'
       });
     }
 
-    console.log('[Integration] Task found:', task[0].id, task[0].title);
+    console.log('[Integration] Publication found:', publication[0].id, 'canal:', publication[0].canal);
 
     const statusMap: Record<string, string> = {
-      'todo': 'A_FAIRE',
-      'in_progress': 'EN_COURS',
-      'done': 'TERMINE',
-      'review': 'EN_REVISION',
+      'IDEES_A_FAIRE': 'IDEES_A_FAIRE',
+      'IDEES_A_VALIDER': 'IDEES_A_VALIDER',
+      'EN_ATTENTE_VALIDATION': 'EN_ATTENTE_VALIDATION',
+      'A_PRODUIRE': 'A_PRODUIRE',
+      'EN_PRODUCTION': 'EN_PRODUCTION',
+      'PUBLIE': 'PUBLIE',
     };
 
     res.json({
-      task: {
-        id: task[0].id,
+      publication: {
+        id: publication[0].id,
         clientName: client[0].name,
-        period: periodStr,
-        status: statusMap[task[0].status] || task[0].status.toUpperCase()
+        period: `${periodYear}-${String(periodMonth).padStart(2, '0')}`,
+        canal: publication[0].canal,
+        status: statusMap[publication[0].statut] || publication[0].statut
       }
     });
   } catch (error: any) {
-    console.error('Error finding task:', error);
+    console.error('Error finding publication:', error);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 
-router.post('/tasks/:taskId/ideas', requireApiKey, requireApiKeyPermission('write'), async (req: Request, res: Response) => {
+router.post('/publications/:publicationId/ideas', requireApiKey, requireApiKeyPermission('write'), async (req: Request, res: Response) => {
   try {
     const sourceApp = req.headers['x-source-app'] as string;
     
@@ -159,10 +169,10 @@ router.post('/tasks/:taskId/ideas', requireApiKey, requireApiKeyPermission('writ
       });
     }
 
-    const taskId = parseInt(req.params.taskId);
+    const publicationId = parseInt(req.params.publicationId);
     
-    if (isNaN(taskId)) {
-      return res.status(400).json({ error: 'ID de tâche invalide' });
+    if (isNaN(publicationId)) {
+      return res.status(400).json({ error: 'ID de publication invalide' });
     }
 
     const validation = addIdeaSchema.safeParse(req.body);
@@ -173,41 +183,42 @@ router.post('/tasks/:taskId/ideas', requireApiKey, requireApiKeyPermission('writ
       });
     }
 
-    const { ideaId, title, content, clientName, assignedMonth, status, createdAt } = validation.data;
+    const { ideaId, title, content, clientName, assignedMonth, status } = validation.data;
 
-    const [task] = await db.select()
-      .from(tasks)
-      .where(eq(tasks.id, taskId))
+    const [publication] = await db.select()
+      .from(publications)
+      .where(eq(publications.id, publicationId))
       .limit(1);
 
-    if (!task) {
-      return res.status(404).json({ error: 'Tâche non trouvée' });
+    if (!publication) {
+      return res.status(404).json({ error: 'Publication non trouvée' });
     }
 
     const ideaContent = `## ${title}\n\n${content}\n\n---\n*Source: ${sourceApp} | ID: ${ideaId} | Mois: ${assignedMonth} | Statut: ${status}*`;
     
-    const currentDescription = task.description || '';
-    const newDescription = currentDescription 
-      ? `${currentDescription}\n\n---\n\n### Idée ajoutée le ${new Date().toLocaleDateString('fr-FR')}\n\n${ideaContent}`
+    const currentIdees = publication.idees || '';
+    const newIdees = currentIdees 
+      ? `${currentIdees}\n\n---\n\n### Idée ajoutée le ${new Date().toLocaleDateString('fr-FR')}\n\n${ideaContent}`
       : `### Idée ajoutée le ${new Date().toLocaleDateString('fr-FR')}\n\n${ideaContent}`;
 
-    await db.update(tasks)
+    await db.update(publications)
       .set({ 
-        description: newDescription,
+        idees: newIdees,
+        dateDerniereAction: new Date(),
         updatedAt: new Date()
       })
-      .where(eq(tasks.id, taskId));
+      .where(eq(publications.id, publicationId));
 
-    console.log(`[Integration] Idée ${ideaId} ajoutée à la tâche ${taskId} depuis ${sourceApp}`);
+    console.log(`[Integration] Idée ${ideaId} ajoutée à la publication ${publicationId} depuis ${sourceApp}`);
 
     res.json({
       success: true,
       message: 'Idée ajoutée avec succès',
-      taskId,
+      publicationId,
       ideaId
     });
   } catch (error: any) {
-    console.error('Error adding idea to task:', error);
+    console.error('Error adding idea to publication:', error);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
