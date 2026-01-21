@@ -25,9 +25,9 @@ const addIdeaSchema = z.object({
 
 const ALLOWED_SOURCE_APPS = ['CM_COMSEE'];
 
-router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => {
+router.get('/publications/find', requireApiKey, async (req: Request, res: Response) => {
   try {
-    console.log('[Integration] /tasks/find called with:', { 
+    console.log('[Integration] /publications/find called with:', { 
       clientName: req.query.clientName, 
       period: req.query.period,
       headers: {
