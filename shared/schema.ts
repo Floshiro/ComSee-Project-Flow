@@ -101,6 +101,7 @@ export const tasks = pgTable("tasks", {
   sourceName: varchar("source_name"), // Nom de l'expéditeur
   sourceMessageId: varchar("source_message_id"), // Message-ID de l'email original
   sourceConfigId: integer("source_config_id"), // ID de la config IMAP d'origine
+  planningPeriod: varchar("planning_period"), // Période de planification format "YYYY-MM" (ex: "2026-01")
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

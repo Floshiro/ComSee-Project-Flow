@@ -58,34 +58,33 @@ router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => 
       .limit(1);
 
     if (client.length === 0) {
+      console.log('[Integration] Client not found:', clientName);
       return res.status(404).json({ 
         error: 'Client non trouvé',
         clientName 
       });
     }
 
+    console.log('[Integration] Client found:', client[0].name, 'ID:', client[0].id);
+
     const periodStr = String(period);
-    let startDate: Date;
-    let endDate: Date;
+    let normalizedPeriod: string;
 
     if (periodStr.match(/^\d{4}-\d{2}$/)) {
-      const [year, month] = periodStr.split('-').map(Number);
-      startDate = new Date(year, month - 1, 1);
-      endDate = new Date(year, month, 0);
+      normalizedPeriod = periodStr;
     } else {
       const frenchMonths: Record<string, number> = {
-        'janvier': 0, 'février': 1, 'mars': 2, 'avril': 3,
-        'mai': 4, 'juin': 5, 'juillet': 6, 'août': 7,
-        'septembre': 8, 'octobre': 9, 'novembre': 10, 'décembre': 11
+        'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4,
+        'mai': 5, 'juin': 6, 'juillet': 7, 'août': 8,
+        'septembre': 9, 'octobre': 10, 'novembre': 11, 'décembre': 12
       };
       
       const match = periodStr.toLowerCase().match(/(\w+)\s+(\d{4})/);
       if (match) {
-        const monthIndex = frenchMonths[match[1]];
-        const year = parseInt(match[2]);
-        if (monthIndex !== undefined) {
-          startDate = new Date(year, monthIndex, 1);
-          endDate = new Date(year, monthIndex + 1, 0);
+        const monthNum = frenchMonths[match[1]];
+        const year = match[2];
+        if (monthNum !== undefined) {
+          normalizedPeriod = `${year}-${String(monthNum).padStart(2, '0')}`;
         } else {
           return res.status(400).json({ 
             error: 'Format de période invalide',
@@ -100,28 +99,33 @@ router.get('/tasks/find', requireApiKey, async (req: Request, res: Response) => 
       }
     }
 
+    console.log('[Integration] Normalized period:', normalizedPeriod);
+
     const task = await db.select({
       id: tasks.id,
       title: tasks.title,
       status: tasks.status,
-      startDate: tasks.startDate,
+      planningPeriod: tasks.planningPeriod,
       clientId: tasks.clientId,
     })
     .from(tasks)
     .where(and(
       eq(tasks.clientId, client[0].id),
-      sql`${tasks.startDate} >= ${startDate}`,
-      sql`${tasks.startDate} <= ${endDate}`
+      eq(tasks.planningPeriod, normalizedPeriod)
     ))
     .limit(1);
 
     if (task.length === 0) {
+      console.log('[Integration] Task not found for client:', client[0].id, 'period:', normalizedPeriod);
       return res.status(404).json({ 
         error: 'Tâche non trouvée pour cette période',
         clientName: client[0].name,
-        period: periodStr
+        period: normalizedPeriod,
+        hint: 'Assurez-vous que la tâche a un champ planningPeriod défini au format YYYY-MM'
       });
     }
+
+    console.log('[Integration] Task found:', task[0].id, task[0].title);
 
     const statusMap: Record<string, string> = {
       'todo': 'A_FAIRE',
