@@ -398,7 +398,7 @@ export default function ContentWorkflow() {
   // Get parent tasks (tasks that are not subtasks) for the selected project
   const parentTasksForProject = (projectTasks || []).filter(t => !t.parentTaskId);
 
-  // Load existing workflow when audit is selected
+  // Load existing workflow when audit is selected (don't auto-navigate, stay on step 1 to show details)
   useEffect(() => {
     if (selectedAuditId) {
       fetch(`/api/seo/workflows/by-audit/${selectedAuditId}`)
@@ -410,7 +410,8 @@ export default function ContentWorkflow() {
           if (existingWorkflow) {
             setWorkflowId(existingWorkflow.id);
             setWorkflowName(existingWorkflow.name || "");
-            setCurrentStep(existingWorkflow.currentStep || 1);
+            // Don't auto-navigate - let user see audit details first
+            // Store the saved step for reference but stay on current step
             setContentDraft({
               title: existingWorkflow.contentTitle || "",
               metaTitle: existingWorkflow.contentMetaTitle || "",
@@ -423,7 +424,7 @@ export default function ContentWorkflow() {
             }
             toast({ 
               title: "Workflow chargé", 
-              description: "Le workflow existant a été restauré" 
+              description: `Progression restaurée (étape ${existingWorkflow.currentStep || 1})` 
             });
           } else {
             // Reset for new audit without existing workflow
