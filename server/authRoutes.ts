@@ -15,10 +15,11 @@ export const sessionConfig = {
   secret: process.env.SESSION_SECRET || 'your-secret-key-here',
   resave: false,
   saveUninitialized: false,
+  rolling: true, // Reset session expiration on each request (keeps user logged in while active)
   cookie: {
     secure: false, // true en production avec HTTPS
     httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000, // 24 heures
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 jours (au lieu de 24h)
   },
 };
 
