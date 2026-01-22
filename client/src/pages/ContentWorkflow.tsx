@@ -34,7 +34,11 @@ interface WireframeWithPages extends Wireframe {
   pages?: Array<{ id: number; name: string; elements?: any[] }>;
 }
 
-function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithPages; previewRef: React.RefObject<HTMLDivElement> }) {
+function WireframePreview({ wireframe, previewRef, recurringElements = [] }: { 
+  wireframe: WireframeWithPages; 
+  previewRef: React.RefObject<HTMLDivElement>;
+  recurringElements?: string[];
+}) {
   const wfWidth = wireframe.width || 800;
   const wfHeight = wireframe.height || 600;
   const maxPreviewWidth = 1000; // Larger for landscape PDF export
@@ -52,6 +56,10 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
       case 'footer': return <LayoutGrid className="w-4 h-4" />;
       case 'list': return <ListIcon className="w-4 h-4" />;
       case 'menu': return <Menu className="w-4 h-4" />;
+      case 'faq': return <ListIcon className="w-4 h-4" />;
+      case 'testimonial': return <FileText className="w-4 h-4" />;
+      case 'gallery': return <ImageIcon className="w-4 h-4" />;
+      case 'map': return <Square className="w-4 h-4" />;
       default: return <Square className="w-4 h-4" />;
     }
   };
@@ -66,6 +74,10 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
       case 'footer': return '#f5f5f5';
       case 'hero': return '#fff3e0';
       case 'section': return '#e8eaf6';
+      case 'faq': return '#fff8e1';
+      case 'testimonial': return '#e1f5fe';
+      case 'gallery': return '#fce4ec';
+      case 'map': return '#e8f5e9';
       default: return '#f5f5f5';
     }
   };
@@ -80,13 +92,39 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
       case 'footer': return '#9e9e9e';
       case 'hero': return '#ff9800';
       case 'section': return '#3f51b5';
+      case 'faq': return '#ffc107';
+      case 'testimonial': return '#03a9f4';
+      case 'gallery': return '#e91e63';
+      case 'map': return '#4caf50';
       default: return '#9e9e9e';
     }
+  };
+
+  // Check if element matches any recurring element
+  const isRecurringElement = (el: any): boolean => {
+    if (!recurringElements || recurringElements.length === 0) return false;
+    const label = (el.label || el.type || '').toLowerCase();
+    const type = (el.type || '').toLowerCase();
+    const notes = (el.notes || '').toLowerCase();
+    
+    return recurringElements.some(recurring => {
+      const recurringLower = recurring.toLowerCase();
+      return label.includes(recurringLower) || 
+             type.includes(recurringLower) || 
+             notes.includes(recurringLower) ||
+             recurringLower.includes(type);
+    });
   };
 
   return (
     <div className="mt-4">
       <Label className="text-sm font-medium mb-2 block">Aperçu du Wireframe (utilisé pour le PDF)</Label>
+      {recurringElements && recurringElements.length > 0 && (
+        <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="inline-block w-3 h-3 bg-amber-400 border-2 border-amber-600 rounded"></span>
+          <span>= Élément récurrent identifié dans l'audit</span>
+        </div>
+      )}
       <div 
         ref={previewRef}
         className="relative bg-white border rounded-lg overflow-hidden"
@@ -106,35 +144,44 @@ function WireframePreview({ wireframe, previewRef }: { wireframe: WireframeWithP
             left: 0,
           }}
         >
-          {elements.map((el: any) => (
-            <div
-              key={el.id}
-              className="absolute flex flex-col items-center justify-center text-center p-2"
-              style={{
-                left: el.x,
-                top: el.y,
-                width: el.width,
-                height: el.height,
-                backgroundColor: el.backgroundColor || getBgColor(el.type),
-                border: `2px solid ${el.borderColor || getBorderColor(el.type)}`,
-                borderRadius: el.borderRadius || 4,
-                fontSize: Math.max(12, Math.min(el.fontSize || 14, 16)),
-              }}
-            >
-              {getIcon(el.type)}
-              <span 
-                className="w-full mt-1 text-center leading-tight"
-                style={{ 
-                  color: el.textColor || '#333',
-                  fontSize: 'inherit',
-                  wordBreak: 'break-word',
-                  hyphens: 'auto',
+          {elements.map((el: any) => {
+            const isRecurring = isRecurringElement(el);
+            return (
+              <div
+                key={el.id}
+                className={`absolute flex flex-col items-center justify-center text-center p-2 ${isRecurring ? 'ring-4 ring-amber-400 ring-offset-1' : ''}`}
+                style={{
+                  left: el.x,
+                  top: el.y,
+                  width: el.width,
+                  height: el.height,
+                  backgroundColor: isRecurring ? '#fef3c7' : (el.backgroundColor || getBgColor(el.type)),
+                  border: `2px solid ${isRecurring ? '#f59e0b' : (el.borderColor || getBorderColor(el.type))}`,
+                  borderRadius: el.borderRadius || 4,
+                  fontSize: Math.max(12, Math.min(el.fontSize || 14, 16)),
+                  zIndex: el.zIndex || 1,
                 }}
               >
-                {el.label || el.type}
-              </span>
-            </div>
-          ))}
+                {isRecurring && (
+                  <span className="absolute -top-2 -right-2 bg-amber-500 text-white text-[8px] px-1 rounded-full font-bold">
+                    REC
+                  </span>
+                )}
+                {getIcon(el.type)}
+                <span 
+                  className="w-full mt-1 text-center leading-tight"
+                  style={{ 
+                    color: el.textColor || '#333',
+                    fontSize: 'inherit',
+                    wordBreak: 'break-word',
+                    hyphens: 'auto',
+                  }}
+                >
+                  {el.label || el.type}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -358,6 +405,18 @@ export default function ContentWorkflow() {
       return !excludedElements.has(elementId);
     });
   };
+
+  // Compute recurring elements from audit for wireframe highlighting
+  const auditRecurringElements = useMemo(() => {
+    if (!selectedAudit?.summaryInsights) return [];
+    const insights = selectedAudit.summaryInsights as any;
+    const elements = [
+      ...(insights?.recurringElements || []),
+      ...(insights?.commonFeatures || []),
+      ...(insights?.pageConstructionRecommendations?.suggestedContentTypes || []),
+    ];
+    return [...new Set(elements)] as string[];
+  }, [selectedAudit?.summaryInsights]);
 
   // Get display label for wireframe element type
   const getElementLabel = (type: string) => {
@@ -1587,7 +1646,8 @@ export default function ContentWorkflow() {
                         >
                           <WireframePreview 
                             wireframe={generatedWireframe} 
-                            previewRef={wireframePreviewRef} 
+                            previewRef={wireframePreviewRef}
+                            recurringElements={auditRecurringElements}
                           />
                         </div>
                         
@@ -1606,7 +1666,8 @@ export default function ContentWorkflow() {
                             <AccordionContent className="px-4 pb-4">
                               <WireframePreview 
                                 wireframe={generatedWireframe} 
-                                previewRef={null as any} 
+                                previewRef={null as any}
+                                recurringElements={auditRecurringElements}
                               />
                             </AccordionContent>
                           </AccordionItem>
@@ -2099,7 +2160,7 @@ export default function ContentWorkflow() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <WireframePreview wireframe={generatedWireframe} previewRef={wireframePreviewRef} />
+                  <WireframePreview wireframe={generatedWireframe} previewRef={wireframePreviewRef} recurringElements={auditRecurringElements} />
                 </CardContent>
               </Card>
             )}
