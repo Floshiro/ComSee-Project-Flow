@@ -415,7 +415,7 @@ export default function ContentWorkflow() {
       ...(insights?.commonFeatures || []),
       ...(insights?.pageConstructionRecommendations?.suggestedContentTypes || []),
     ];
-    return [...new Set(elements)] as string[];
+    return Array.from(new Set(elements)) as string[];
   }, [selectedAudit?.summaryInsights]);
 
   // Get display label for wireframe element type
@@ -1203,7 +1203,7 @@ export default function ContentWorkflow() {
                         ...(auditInsights?.commonFeatures || []),
                         ...(auditInsights?.pageConstructionRecommendations?.suggestedContentTypes || []),
                       ];
-                      const uniqueElements = [...new Set(recurringElements)];
+                      const uniqueElements = Array.from(new Set(recurringElements));
                       
                       if (uniqueElements.length === 0) return null;
                       
