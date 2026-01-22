@@ -1114,4 +1114,108 @@ export interface ClientLifecyclePrefillResult {
   fieldsCount: number;
 }
 
+// Type for AI-generated wireframe structure
+export interface AIWireframeElement {
+  type: string;
+  content: string;
+  description: string;
+  priority: "high" | "medium" | "low";
+  suggestedWidth: number;
+  suggestedHeight: number;
+  children?: AIWireframeElement[];
+}
+
+export interface AIWireframeStructure {
+  pageName: string;
+  pageDescription: string;
+  sections: AIWireframeElement[];
+  seoRecommendations: string[];
+}
+
+// Generate intelligent wireframe structure from consolidated audit data
+export async function generateAIWireframeStructure(
+  keywords: string[],
+  recurringTags: Array<{ tag: string; count: number; percentage: number }>,
+  prioritizedElements: Array<{ element: string; priority: string; reason: string }>,
+  structureSummary: string,
+  keyRecommendations: string[]
+): Promise<AIWireframeStructure> {
+  if (!openai) {
+    throw new Error("OpenAI API key not configured");
+  }
+
+  const prompt = `Tu es un expert UX/UI designer spécialisé dans la création de wireframes SEO-optimisés.
+
+Basé sur l'analyse consolidée suivante de plusieurs audits SEO concurrentiels, génère une structure de wireframe optimale pour une page web.
+
+## MOTS-CLÉS CIBLES:
+${keywords.join(", ")}
+
+## ÉLÉMENTS RÉCURRENTS CHEZ LES CONCURRENTS:
+${recurringTags.map(t => `- ${t.tag} (présent sur ${t.percentage}% des pages)`).join("\n")}
+
+## ÉLÉMENTS PRIORITAIRES IDENTIFIÉS:
+${prioritizedElements.map(e => `- ${e.element} (${e.priority}) : ${e.reason}`).join("\n")}
+
+## RÉSUMÉ STRUCTURE RECOMMANDÉE:
+${structureSummary}
+
+## RECOMMANDATIONS CLÉS:
+${keyRecommendations.join("\n")}
+
+Génère une structure de wireframe complète avec les sections suivantes. Chaque section doit avoir un type parmi: header, menu, section, card, heading, paragraph, button, image, list, footer.
+
+Réponds UNIQUEMENT en JSON valide avec cette structure exacte:
+{
+  "pageName": "Nom descriptif de la page",
+  "pageDescription": "Description courte de l'objectif de la page",
+  "sections": [
+    {
+      "type": "header|menu|section|card|heading|paragraph|button|image|list|footer",
+      "content": "Texte/titre de l'élément",
+      "description": "Ce que contient cette section",
+      "priority": "high|medium|low",
+      "suggestedWidth": 800,
+      "suggestedHeight": 100
+    }
+  ],
+  "seoRecommendations": ["Recommandation 1", "Recommandation 2"]
+}`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: "Tu es un expert UX/UI designer. Tu réponds UNIQUEMENT en JSON valide, sans markdown, sans code blocks." },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
+
+    const content = response.choices[0]?.message?.content || "{}";
+    // Clean potential markdown formatting
+    const cleanedContent = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+    
+    const parsed = JSON.parse(cleanedContent) as AIWireframeStructure;
+    return parsed;
+  } catch (error) {
+    console.error("Error generating AI wireframe structure:", error);
+    // Return a default structure if AI fails
+    return {
+      pageName: `Page ${keywords[0] || "Optimisée"}`,
+      pageDescription: "Structure générée par défaut",
+      sections: [
+        { type: "header", content: keywords[0] || "Titre Principal", description: "En-tête avec titre H1", priority: "high", suggestedWidth: 800, suggestedHeight: 80 },
+        { type: "menu", content: "Navigation", description: "Menu de navigation principal", priority: "high", suggestedWidth: 800, suggestedHeight: 50 },
+        { type: "section", content: "Section Hero", description: "Section d'introduction avec CTA", priority: "high", suggestedWidth: 760, suggestedHeight: 200 },
+        { type: "section", content: "Services", description: "Présentation des services", priority: "medium", suggestedWidth: 760, suggestedHeight: 150 },
+        { type: "section", content: "Témoignages", description: "Avis clients", priority: "medium", suggestedWidth: 760, suggestedHeight: 120 },
+        { type: "footer", content: "Footer", description: "Pied de page avec contact", priority: "low", suggestedWidth: 800, suggestedHeight: 60 }
+      ],
+      seoRecommendations: ["Ajouter un H1 avec le mot-clé principal", "Inclure des CTAs visibles"]
+    };
+  }
+}
+
 export const openaiService = new OpenAIService();

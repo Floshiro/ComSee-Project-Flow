@@ -12,7 +12,7 @@ import {
 } from "@shared/schema";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod";
-import { openaiService, PageConstructionRecommendations } from "./openaiService";
+import { openaiService, PageConstructionRecommendations, generateAIWireframeStructure } from "./openaiService";
 
 const router = Router();
 
@@ -425,7 +425,7 @@ router.post("/wireframes/generate-from-audit", async (req, res) => {
   }
 });
 
-// Generate wireframe from consolidated audit data
+// Generate wireframe from consolidated audit data using AI
 router.post("/wireframes/generate-from-consolidated", async (req, res) => {
   try {
     const { name, keywords, recurringTags, structureRecommendations, contentTypes, aiSummary, clientId, projectId } = req.body;
@@ -439,97 +439,50 @@ router.post("/wireframes/generate-from-consolidated", async (req, res) => {
     const keyRecommendations = aiSummary.keyRecommendations || [];
     const structureSummary = aiSummary.structureSummary || "";
     
-    // Build elements from consolidated analysis
+    // Generate AI-powered wireframe structure
+    console.log("[Wireframe AI] Generating intelligent wireframe structure...");
+    const aiStructure = await generateAIWireframeStructure(
+      keywords || [],
+      recurringTags || [],
+      prioritizedElements,
+      structureSummary,
+      keyRecommendations
+    );
+    console.log("[Wireframe AI] Generated structure with", aiStructure.sections.length, "sections");
+
+    // Convert AI structure to wireframe elements with positions
     const generatedElements: any[] = [];
     let yPosition = 0;
     const pageWidth = 800;
 
-    // Header with keywords
-    generatedElements.push({
-      type: "header",
-      content: keywords?.join(" | ") || "Page Title",
-      x: 0,
-      y: yPosition,
-      width: pageWidth,
-      height: 80,
-    });
-    yPosition += 100;
-
-    // Menu/Navigation
-    generatedElements.push({
-      type: "menu",
-      content: "Navigation principale",
-      x: 0,
-      y: yPosition,
-      width: pageWidth,
-      height: 50,
-    });
-    yPosition += 70;
-
-    // Add sections based on prioritized elements
-    for (const element of prioritizedElements.slice(0, 8)) {
-      const elementType = normalizeElementType(element.element || "section");
+    for (const section of aiStructure.sections) {
+      const elementType = normalizeElementType(section.type);
+      const isFullWidth = ["header", "footer", "menu"].includes(elementType);
+      
       generatedElements.push({
         type: elementType,
-        content: element.element || "Section",
-        x: 20,
+        content: section.content,
+        x: isFullWidth ? 0 : 20,
         y: yPosition,
-        width: pageWidth - 40,
-        height: element.priority === "haute" ? 200 : 150,
+        width: isFullWidth ? pageWidth : section.suggestedWidth || (pageWidth - 40),
+        height: section.suggestedHeight || (section.priority === "high" ? 150 : 100),
       });
-      yPosition += element.priority === "haute" ? 220 : 170;
+      
+      yPosition += (section.suggestedHeight || (section.priority === "high" ? 150 : 100)) + 20;
     }
-
-    // Add recurring tags as buttons/CTAs
-    const highFrequencyTags = (recurringTags || []).filter((t: any) => t.percentage >= 50);
-    if (highFrequencyTags.length > 0) {
-      generatedElements.push({
-        type: "section",
-        content: "Éléments récurrents détectés",
-        x: 20,
-        y: yPosition,
-        width: pageWidth - 40,
-        height: 100,
-      });
-      yPosition += 120;
-
-      let xPos = 30;
-      for (const tag of highFrequencyTags.slice(0, 4)) {
-        generatedElements.push({
-          type: "button",
-          content: tag.tag,
-          x: xPos,
-          y: yPosition,
-          width: 150,
-          height: 40,
-        });
-        xPos += 170;
-      }
-      yPosition += 60;
-    }
-
-    // Footer
-    generatedElements.push({
-      type: "footer",
-      content: "Footer - Contact & Liens",
-      x: 0,
-      y: yPosition,
-      width: pageWidth,
-      height: 60,
-    });
 
     // Create the wireframe in database
     const result = await db.transaction(async (tx) => {
       const [newWireframe] = await tx.insert(wireframes).values({
-        name: name || `Wireframe Consolidé - ${keywords?.[0] || 'Page'}`,
-        description: `Généré depuis ${keywords?.length || 0} mots-clés analysés. ${structureSummary}`,
+        name: name || aiStructure.pageName || `Wireframe Consolidé - ${keywords?.[0] || 'Page'}`,
+        description: aiStructure.pageDescription || `Généré depuis ${keywords?.length || 0} mots-clés analysés. ${structureSummary}`,
         clientId: clientId || null,
         projectId: projectId || null,
       }).returning();
 
       const [defaultPage] = await tx.insert(wireframePages).values({
         wireframeId: newWireframe.id,
-        name: "Page principale",
+        name: aiStructure.pageName || "Page principale",
         position: 0,
         width: pageWidth,
         height: Math.max(yPosition + 100, 800),
