@@ -1136,35 +1136,98 @@ export default function ContentWorkflow() {
                       </div>
                     </div>
 
-                    {/* Top Results Preview */}
+                    {/* Recurring Elements - Priority Display */}
+                    {(() => {
+                      const auditInsights = selectedAudit.summaryInsights as any;
+                      const recurringElements = [
+                        ...(auditInsights?.recurringElements || []),
+                        ...(auditInsights?.commonFeatures || []),
+                        ...(auditInsights?.pageConstructionRecommendations?.suggestedContentTypes || []),
+                      ];
+                      const uniqueElements = [...new Set(recurringElements)];
+                      
+                      if (uniqueElements.length === 0) return null;
+                      
+                      return (
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium flex items-center gap-2">
+                            <span className="text-lg">🔄</span>
+                            Éléments récurrents identifiés
+                          </Label>
+                          <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
+                            <div className="flex flex-wrap gap-2">
+                              {uniqueElements.slice(0, 12).map((element: string, index: number) => (
+                                <Badge 
+                                  key={index} 
+                                  variant="outline"
+                                  className="bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200"
+                                >
+                                  {element}
+                                </Badge>
+                              ))}
+                            </div>
+                            {uniqueElements.length > 12 && (
+                              <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+                                +{uniqueElements.length - 12} autres éléments
+                              </p>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Ces éléments sont présents sur les pages concurrentes les mieux classées.
+                          </p>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Suggested Sections */}
+                    {(() => {
+                      const auditInsights = selectedAudit.summaryInsights as any;
+                      const suggestedSections = auditInsights?.pageConstructionRecommendations?.suggestedSections || [];
+                      
+                      if (suggestedSections.length === 0) return null;
+                      
+                      return (
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium flex items-center gap-2">
+                            <span className="text-lg">📑</span>
+                            Sections suggérées
+                          </Label>
+                          <div className="max-h-[120px] overflow-y-auto space-y-1">
+                            {suggestedSections.slice(0, 8).map((section: string, index: number) => (
+                              <div 
+                                key={index}
+                                className="p-2 bg-blue-50 dark:bg-blue-950/30 rounded border border-blue-200 dark:border-blue-800 text-sm"
+                              >
+                                <span className="text-blue-800 dark:text-blue-200">{section}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Top Results Preview - Compact */}
                     {selectedAudit.results && selectedAudit.results.length > 0 && (
                       <div className="space-y-2">
                         <Label className="text-sm font-medium">Top résultats analysés</Label>
-                        <div className="max-h-[180px] overflow-y-auto space-y-2">
-                          {selectedAudit.results.slice(0, 5).map((result: any, index: number) => (
+                        <div className="max-h-[100px] overflow-y-auto space-y-1">
+                          {selectedAudit.results.slice(0, 3).map((result: any, index: number) => (
                             <div 
                               key={index}
-                              className="p-2 bg-muted/30 rounded border text-sm"
+                              className="p-2 bg-muted/30 rounded border text-sm flex items-center gap-2"
                             >
-                              <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="text-xs shrink-0">
-                                  #{index + 1}
-                                </Badge>
-                                <span className="font-medium truncate">
-                                  {result.title || result.url || `Résultat ${index + 1}`}
-                                </span>
-                              </div>
-                              {result.url && (
-                                <p className="text-xs text-muted-foreground truncate mt-1 ml-8">
-                                  {result.url}
-                                </p>
-                              )}
+                              <Badge variant="outline" className="text-xs shrink-0">
+                                #{index + 1}
+                              </Badge>
+                              <span className="font-medium truncate text-xs">
+                                {result.title || result.url || `Résultat ${index + 1}`}
+                              </span>
                             </div>
                           ))}
                         </div>
-                        {selectedAudit.results.length > 5 && (
+                        {selectedAudit.results.length > 3 && (
                           <p className="text-xs text-muted-foreground text-center">
-                            +{selectedAudit.results.length - 5} autres résultats
+                            +{selectedAudit.results.length - 3} autres résultats
                           </p>
                         )}
                       </div>
