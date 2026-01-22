@@ -596,15 +596,42 @@ JSON uniquement.`
   // Generate wireframe elements from page construction recommendations
   async generateWireframeFromRecommendations(
     keyword: string,
-    recommendations: PageConstructionRecommendations
+    recommendations: PageConstructionRecommendations,
+    contentDraft?: { title?: string; metaTitle?: string; metaDescription?: string; content?: string },
+    recurringElements?: string[]
   ): Promise<WireframeGenerationResult> {
     try {
+      // Build content section for the prompt
+      let contentSection = '';
+      if (contentDraft?.title || contentDraft?.content) {
+        contentSection = `
+CONTENU RÉDACTIONNEL À INTÉGRER:
+${contentDraft.title ? `Titre H1: "${contentDraft.title}"` : ''}
+${contentDraft.metaTitle ? `Meta Title: "${contentDraft.metaTitle}"` : ''}
+${contentDraft.metaDescription ? `Meta Description: "${contentDraft.metaDescription}"` : ''}
+${contentDraft.content ? `Contenu principal (extrait des premiers 500 caractères): "${contentDraft.content.substring(0, 500)}..."` : ''}
+
+IMPORTANT: Le wireframe doit refléter ce contenu rédigé. Utilise le titre H1 fourni, et structure les sections pour correspondre au contenu.
+`;
+      }
+
+      // Build recurring elements section
+      let recurringSection = '';
+      if (recurringElements && recurringElements.length > 0) {
+        recurringSection = `
+ÉLÉMENTS RÉCURRENTS IDENTIFIÉS DANS L'AUDIT (à inclure obligatoirement):
+${recurringElements.map(el => `- ${el}`).join('\n')}
+
+Ces éléments sont présents sur les pages concurrentes les mieux classées. Assure-toi de les intégrer dans le wireframe.
+`;
+      }
+
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `Tu es un expert en conception de pages web et UX/UI. Tu génères des structures de wireframe basées sur des recommandations SEO.
+            content: `Tu es un expert en conception de pages web et UX/UI. Tu génères des structures de wireframe basées sur des recommandations SEO, du contenu rédactionnel fourni, et des éléments récurrents identifiés lors d'un audit concurrentiel.
 
 Tu dois créer des éléments de wireframe positionnés de manière logique sur une page de 1200px de large.
 
@@ -622,6 +649,11 @@ TYPES D'ÉLÉMENTS DISPONIBLES:
 - video: Vidéo intégrée (largeur: 800, hauteur: 450)
 - form: Formulaire (largeur: 500, hauteur: 300)
 - icon: Icône (largeur: 48, hauteur: 48)
+- faq: Section FAQ (largeur: 1000, hauteur: 300)
+- testimonial: Témoignage client (largeur: 800, hauteur: 200)
+- gallery: Galerie d'images (largeur: 1100, hauteur: 350)
+- map: Carte/Localisation (largeur: 600, hauteur: 400)
+- cta: Call-to-action (largeur: 1100, hauteur: 150)
 
 RÈGLES DE POSITIONNEMENT:
 1. Les éléments commencent à y=0 et s'empilent verticalement
@@ -629,6 +661,7 @@ RÈGLES DE POSITIONNEMENT:
 3. Espacer les sections de 40-60px verticalement
 4. Les sections doivent contenir visuellement leurs sous-éléments
 5. Créer une structure de page complète et cohérente
+6. IMPORTANT: Intégrer le contenu rédactionnel fourni dans les labels des éléments
 
 Format de sortie JSON:
 {
@@ -652,7 +685,8 @@ Format de sortie JSON:
           {
             role: "user",
             content: `Génère un wireframe complet pour une page ciblant le mot-clé "${keyword}".
-
+${contentSection}
+${recurringSection}
 RECOMMANDATIONS DE CONSTRUCTION DE PAGE:
 ${recommendations.suggestedStructure?.length ? `Structure H1/H2/H3 suggérée:\n${recommendations.suggestedStructure.map(s => `- ${s}`).join('\n')}` : ''}
 
@@ -665,7 +699,9 @@ ${recommendations.keyDifferentiators?.length ? `Éléments différenciateurs:\n$
 ${recommendations.seoTips?.length ? `Conseils SEO:\n${recommendations.seoTips.map(s => `- ${s}`).join('\n')}` : ''}
 
 Crée un wireframe avec 15-25 éléments qui représente une page optimisée selon ces recommandations.
+${contentDraft?.title ? `Utilise "${contentDraft.title}" comme titre H1 principal.` : ''}
 Inclus: header, navigation, sections de contenu avec titres, paragraphes, images, CTAs, et footer.
+${recurringElements?.length ? 'Assure-toi d\'inclure tous les éléments récurrents identifiés.' : ''}
 
 JSON uniquement.`
           },

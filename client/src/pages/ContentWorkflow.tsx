@@ -442,11 +442,19 @@ export default function ContentWorkflow() {
 
   const generateWireframeMutation = useMutation({
     mutationFn: async (auditId: number) => {
-      const response = await apiRequest("POST", "/api/wireframes/generate-from-audit", { auditId });
+      const response = await apiRequest("POST", "/api/wireframes/generate-from-audit", { 
+        auditId,
+        contentDraft: {
+          title: contentDraft.title,
+          metaTitle: contentDraft.metaTitle,
+          metaDescription: contentDraft.metaDescription,
+          content: contentDraft.content,
+        },
+      });
       return response.json();
     },
     onSuccess: (data) => {
-      toast({ title: "Wireframe généré", description: "Structure créée avec succès" });
+      toast({ title: "Wireframe généré", description: "Structure créée avec le contenu et éléments récurrents" });
       setGeneratedWireframeId(data.id);
     },
     onError: (error: Error) => {

@@ -294,7 +294,7 @@ function normalizeElementType(aiType: string): string {
 // Generate wireframe from SEO audit recommendations using AI
 router.post("/wireframes/generate-from-audit", async (req, res) => {
   try {
-    const { auditId } = req.body;
+    const { auditId, contentDraft } = req.body;
     
     if (!auditId) {
       return res.status(400).json({ error: "L'identifiant de l'audit est requis" });
@@ -307,21 +307,32 @@ router.post("/wireframes/generate-from-audit", async (req, res) => {
       return res.status(404).json({ error: "Audit non trouvé" });
     }
 
-    // Extract page construction recommendations from summaryInsights
+    // Extract page construction recommendations and recurring elements from summaryInsights
     const insights = audit.summaryInsights as {
       pageConstructionRecommendations?: PageConstructionRecommendations;
+      recurringElements?: string[];
+      commonFeatures?: string[];
+      recommendations?: string[];
     } | null;
 
     if (!insights?.pageConstructionRecommendations) {
       return res.status(400).json({ error: "Aucune recommandation de construction de page trouvée dans cet audit" });
     }
 
-    // Generate wireframe structure using AI
+    // Build recurring elements from insights
+    const recurringElements = [
+      ...(insights.recurringElements || []),
+      ...(insights.commonFeatures || []),
+    ];
+
+    // Generate wireframe structure using AI with content and recurring elements
     let generatedWireframe;
     try {
       generatedWireframe = await openaiService.generateWireframeFromRecommendations(
         audit.keyword,
-        insights.pageConstructionRecommendations
+        insights.pageConstructionRecommendations,
+        contentDraft,
+        recurringElements
       );
     } catch (aiError) {
       console.error("AI generation error:", aiError);
