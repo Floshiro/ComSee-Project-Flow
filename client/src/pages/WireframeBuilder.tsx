@@ -1001,6 +1001,69 @@ export default function WireframeBuilder() {
                 <Separator />
 
                 <div>
+                  <Label className="flex items-center gap-2">
+                    <Layers className="h-4 w-4" />
+                    Index Z (ordre d'empilement)
+                  </Label>
+                  <div className="flex gap-2 mt-2">
+                    <Input
+                      type="number"
+                      value={selectedElement.zIndex || 1}
+                      onChange={(e) => handlePropertyChange("zIndex", parseInt(e.target.value) || 1)}
+                      className="w-20"
+                      min={1}
+                      max={999}
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const maxZ = Math.max(...elements.map(el => el.zIndex || 1));
+                        handlePropertyChange("zIndex", maxZ + 1);
+                      }}
+                      title="Mettre au premier plan"
+                    >
+                      ↑↑
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const currentZ = selectedElement.zIndex || 1;
+                        handlePropertyChange("zIndex", Math.min(currentZ + 1, 999));
+                      }}
+                      title="Monter d'un niveau"
+                    >
+                      ↑
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const currentZ = selectedElement.zIndex || 1;
+                        handlePropertyChange("zIndex", Math.max(currentZ - 1, 1));
+                      }}
+                      title="Descendre d'un niveau"
+                    >
+                      ↓
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePropertyChange("zIndex", 1)}
+                      title="Mettre à l'arrière-plan"
+                    >
+                      ↓↓
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Plus le nombre est élevé, plus l'élément est au premier plan.
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div>
                   <Label>Taille du texte (px)</Label>
                   <Input
                     type="number"
