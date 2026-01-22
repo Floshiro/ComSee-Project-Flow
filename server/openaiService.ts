@@ -918,6 +918,88 @@ Sois généreux dans l'extraction - si une information peut correspondre à un c
       throw new Error("Impossible d'analyser le résumé client");
     }
   }
+
+  async consolidateAudits(consolidatedData: {
+    keywords: string[];
+    auditsCount: number;
+    totalPagesAnalyzed: number;
+    recurringTags: Array<{ tag: string; count: number; percentage: number }>;
+    structureRecommendations: string[];
+    contentTypes: string[];
+    keyDifferentiators: string[];
+    seoTips: string[];
+  }): Promise<{
+    idealPageModel: string;
+    prioritizedElements: Array<{ element: string; priority: string; reason: string }>;
+    structureSummary: string;
+    keyRecommendations: string[];
+  }> {
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `Tu es un expert SEO et UX designer. Tu analyses des audits SEO consolidés pour créer un modèle de page idéal.
+
+Tu dois analyser les données de plusieurs audits et produire:
+1. Un modèle de page idéal qui synthétise les meilleures pratiques observées
+2. Une liste d'éléments prioritaires avec leur importance
+3. Un résumé de la structure recommandée
+4. Des recommandations clés pour le succès
+
+Réponds en français et en JSON avec cette structure:
+{
+  "idealPageModel": "Description détaillée du modèle de page idéal (structure, sections, flow utilisateur)",
+  "prioritizedElements": [
+    { "element": "nom de l'élément", "priority": "haute/moyenne/basse", "reason": "pourquoi inclure cet élément" }
+  ],
+  "structureSummary": "Résumé concis de la structure de page recommandée",
+  "keyRecommendations": ["recommandation 1", "recommandation 2", ...]
+}`
+          },
+          {
+            role: "user",
+            content: `Analyse ces données consolidées de ${consolidatedData.auditsCount} audits SEO pour créer un modèle de page unique idéal.
+
+MOTS-CLÉS ANALYSÉS:
+${consolidatedData.keywords.join(", ")}
+
+ÉLÉMENTS RÉCURRENTS DÉTECTÉS (sur ${consolidatedData.totalPagesAnalyzed} pages):
+${consolidatedData.recurringTags.map(t => `- ${t.tag}: ${t.count} occurrences (${t.percentage}%)`).join("\n")}
+
+STRUCTURES RECOMMANDÉES:
+${consolidatedData.structureRecommendations.slice(0, 10).join("\n")}
+
+TYPES DE CONTENU:
+${consolidatedData.contentTypes.slice(0, 8).join(", ")}
+
+POINTS DE DIFFÉRENCIATION:
+${consolidatedData.keyDifferentiators.slice(0, 6).join("\n")}
+
+CONSEILS SEO:
+${consolidatedData.seoTips.slice(0, 6).join("\n")}
+
+Crée un modèle de page unique qui intègre les éléments les plus importants et récurrents.`
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      
+      return {
+        idealPageModel: result.idealPageModel || "Modèle non disponible",
+        prioritizedElements: result.prioritizedElements || [],
+        structureSummary: result.structureSummary || "Résumé non disponible",
+        keyRecommendations: result.keyRecommendations || [],
+      };
+    } catch (error) {
+      console.error("Error consolidating audits with AI:", error);
+      throw new Error("Impossible de générer le résumé consolidé");
+    }
+  }
 }
 
 // Type for workflow suggestion input

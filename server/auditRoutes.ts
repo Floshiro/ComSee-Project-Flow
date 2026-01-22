@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, inArray } from "drizzle-orm";
 import { seoAudits, serpResults } from "@shared/schema";
 import { serpAuditService } from "./serpAuditService";
+import { openaiService } from "./openaiService";
 
 const router = Router();
 
@@ -245,6 +246,86 @@ router.delete("/:id", async (req, res) => {
   } catch (error) {
     console.error("Error deleting audit:", error);
     res.status(500).json({ error: "Erreur lors de la suppression de l'audit" });
+  }
+});
+
+router.post("/consolidate", async (req, res) => {
+  try {
+    const { auditIds } = req.body;
+
+    if (!auditIds || !Array.isArray(auditIds) || auditIds.length < 2) {
+      return res.status(400).json({ error: "Au moins 2 audits sont requis" });
+    }
+
+    const audits = await db
+      .select()
+      .from(seoAudits)
+      .where(inArray(seoAudits.id, auditIds));
+
+    if (audits.length !== auditIds.length) {
+      return res.status(404).json({ error: "Certains audits n'ont pas été trouvés" });
+    }
+
+    const allResults = await db
+      .select()
+      .from(serpResults)
+      .where(inArray(serpResults.auditId, auditIds));
+
+    const tagCounts: Record<string, number> = {};
+    const structureRecommendations: string[] = [];
+    const contentTypes: string[] = [];
+    const keyDifferentiators: string[] = [];
+    const seoTips: string[] = [];
+    const keywords: string[] = [];
+
+    audits.forEach(audit => {
+      keywords.push(audit.keyword);
+      const insights = audit.summaryInsights as any;
+      if (insights?.pageConstructionRecommendations) {
+        const rec = insights.pageConstructionRecommendations;
+        if (rec.suggestedStructure) structureRecommendations.push(...rec.suggestedStructure);
+        if (rec.suggestedContentTypes) contentTypes.push(...rec.suggestedContentTypes);
+        if (rec.keyDifferentiators) keyDifferentiators.push(...rec.keyDifferentiators);
+        if (rec.seoTips) seoTips.push(...rec.seoTips);
+      }
+    });
+
+    allResults.forEach(result => {
+      (result.contentTags || []).forEach(tag => {
+        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+      });
+    });
+
+    const totalResults = allResults.length;
+    const recurringTags = Object.entries(tagCounts)
+      .filter(([, count]) => count >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .map(([tag, count]) => ({
+        tag,
+        count,
+        percentage: Math.round((count / totalResults) * 100)
+      }));
+
+    const consolidatedData = {
+      keywords,
+      auditsCount: audits.length,
+      totalPagesAnalyzed: totalResults,
+      recurringTags,
+      structureRecommendations: Array.from(new Set(structureRecommendations)),
+      contentTypes: Array.from(new Set(contentTypes)),
+      keyDifferentiators: Array.from(new Set(keyDifferentiators)),
+      seoTips: Array.from(new Set(seoTips)),
+    };
+
+    const aiSummary = await openaiService.consolidateAudits(consolidatedData);
+
+    res.json({
+      ...consolidatedData,
+      aiSummary
+    });
+  } catch (error) {
+    console.error("Error consolidating audits:", error);
+    res.status(500).json({ error: "Erreur lors de la consolidation des audits" });
   }
 });
 

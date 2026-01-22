@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Search, 
@@ -29,7 +30,8 @@ import {
   Sparkles,
   Lightbulb,
   Wand2,
-  ArrowRight
+  ArrowRight,
+  Combine
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -79,6 +81,26 @@ export default function AuditSeo() {
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const [pollingAuditId, setPollingAuditId] = useState<number | null>(null);
   const [filterClientId, setFilterClientId] = useState<number | null>(null);
+  const [selectedAuditIds, setSelectedAuditIds] = useState<Set<number>>(new Set());
+  const [isConsolidating, setIsConsolidating] = useState(false);
+  const [consolidatedSummary, setConsolidatedSummary] = useState<any>(null);
+
+  const toggleAuditSelection = (auditId: number) => {
+    setSelectedAuditIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(auditId)) {
+        newSet.delete(auditId);
+      } else {
+        newSet.add(auditId);
+      }
+      return newSet;
+    });
+  };
+
+  const clearSelection = () => {
+    setSelectedAuditIds(new Set());
+    setConsolidatedSummary(null);
+  };
 
   const { data: clients } = useQuery<{ id: number; name: string }[]>({
     queryKey: ["/api/clients"],
@@ -409,12 +431,21 @@ export default function AuditSeo() {
                     className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                       selectedAuditId === audit.id 
                         ? "bg-primary/10 border-primary" 
+                        : selectedAuditIds.has(audit.id)
+                        ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300"
                         : "hover:bg-muted"
                     }`}
                     onClick={() => setSelectedAuditId(audit.id)}
                     data-testid={`audit-item-${audit.id}`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        checked={selectedAuditIds.has(audit.id)}
+                        onCheckedChange={() => toggleAuditSelection(audit.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        disabled={audit.status !== "completed"}
+                        className="shrink-0"
+                      />
                       <div className="flex-1 min-w-0">
                         <p className="font-medium truncate">{audit.keyword}</p>
                         <div className="flex items-center gap-2 mt-1">
@@ -457,11 +488,188 @@ export default function AuditSeo() {
                 ))
               )}
             </CardContent>
+            
+            {/* Bouton pour résumer plusieurs audits */}
+            {selectedAuditIds.size >= 2 && (
+              <div className="p-4 border-t bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm">
+                    <span className="font-medium text-blue-700 dark:text-blue-300">
+                      {selectedAuditIds.size} audits sélectionnés
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={clearSelection}
+                    >
+                      Annuler
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+                      onClick={async () => {
+                        setIsConsolidating(true);
+                        try {
+                          const response = await apiRequest("POST", "/api/audit/consolidate", {
+                            auditIds: Array.from(selectedAuditIds)
+                          });
+                          const data = await response.json();
+                          setConsolidatedSummary(data);
+                          toast({
+                            title: "Résumé généré",
+                            description: "Le modèle de page consolidé a été créé avec succès",
+                          });
+                        } catch (error) {
+                          toast({
+                            title: "Erreur",
+                            description: "Impossible de générer le résumé consolidé",
+                            variant: "destructive",
+                          });
+                        } finally {
+                          setIsConsolidating(false);
+                        }
+                      }}
+                      disabled={isConsolidating}
+                    >
+                      {isConsolidating ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Combine className="h-4 w-4 mr-2" />
+                      )}
+                      Résumer avec IA
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </Card>
         </div>
 
         <div className="lg:col-span-2 space-y-4">
-          {!selectedAuditId ? (
+          {/* Consolidated Summary Display */}
+          {consolidatedSummary && (
+            <Card className="border-2 border-purple-300 dark:border-purple-700 bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/30 dark:to-blue-950/30">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Combine className="h-5 w-5 text-purple-600" />
+                    <CardTitle className="text-purple-800 dark:text-purple-300">
+                      Modèle de Page Consolidé
+                    </CardTitle>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={clearSelection}>
+                    ✕
+                  </Button>
+                </div>
+                <CardDescription>
+                  Synthèse de {consolidatedSummary.auditsCount} audits • {consolidatedSummary.totalPagesAnalyzed} pages analysées
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Keywords analyzed */}
+                <div>
+                  <Label className="text-sm font-semibold text-purple-700 dark:text-purple-400">Mots-clés analysés</Label>
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {consolidatedSummary.keywords?.map((kw: string, i: number) => (
+                      <Badge key={i} variant="secondary" className="bg-purple-100 dark:bg-purple-900/50">
+                        {kw}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Recurring Tags */}
+                <div>
+                  <Label className="text-sm font-semibold text-blue-700 dark:text-blue-400">Éléments récurrents</Label>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {consolidatedSummary.recurringTags?.map((tag: any, i: number) => (
+                      <Badge 
+                        key={i} 
+                        variant="outline"
+                        className={`${
+                          tag.percentage >= 60 
+                            ? "bg-green-100 border-green-300 text-green-800" 
+                            : tag.percentage >= 40 
+                            ? "bg-yellow-100 border-yellow-300 text-yellow-800"
+                            : "bg-gray-100 border-gray-300 text-gray-800"
+                        }`}
+                      >
+                        {tag.tag} ({tag.count} - {tag.percentage}%)
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                {/* AI Summary */}
+                {consolidatedSummary.aiSummary && (
+                  <>
+                    {/* Ideal Page Model */}
+                    <div className="p-4 bg-white dark:bg-gray-900 rounded-lg border">
+                      <Label className="text-sm font-semibold flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                        <Sparkles className="h-4 w-4" />
+                        Modèle de page idéal
+                      </Label>
+                      <p className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">
+                        {consolidatedSummary.aiSummary.idealPageModel}
+                      </p>
+                    </div>
+
+                    {/* Structure Summary */}
+                    <div className="p-4 bg-white dark:bg-gray-900 rounded-lg border">
+                      <Label className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+                        Structure recommandée
+                      </Label>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {consolidatedSummary.aiSummary.structureSummary}
+                      </p>
+                    </div>
+
+                    {/* Prioritized Elements */}
+                    <div>
+                      <Label className="text-sm font-semibold text-green-700 dark:text-green-400">
+                        Éléments prioritaires
+                      </Label>
+                      <div className="space-y-2 mt-2">
+                        {consolidatedSummary.aiSummary.prioritizedElements?.map((el: any, i: number) => (
+                          <div key={i} className="flex items-start gap-2 p-2 bg-white dark:bg-gray-900 rounded border">
+                            <Badge 
+                              variant={el.priority === "haute" ? "default" : el.priority === "moyenne" ? "secondary" : "outline"}
+                              className={el.priority === "haute" ? "bg-red-500" : ""}
+                            >
+                              {el.priority}
+                            </Badge>
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">{el.element}</p>
+                              <p className="text-xs text-muted-foreground">{el.reason}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Key Recommendations */}
+                    <div>
+                      <Label className="text-sm font-semibold text-purple-700 dark:text-purple-400">
+                        Recommandations clés
+                      </Label>
+                      <ul className="mt-2 space-y-1">
+                        {consolidatedSummary.aiSummary.keyRecommendations?.map((rec: string, i: number) => (
+                          <li key={i} className="flex items-start gap-2 text-sm">
+                            <ArrowRight className="h-4 w-4 text-purple-500 mt-0.5 shrink-0" />
+                            <span>{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {!selectedAuditId && !consolidatedSummary ? (
             <Card className="h-[400px] flex items-center justify-center">
               <div className="text-center text-muted-foreground">
                 <Search className="h-12 w-12 mx-auto mb-4 opacity-50" />
