@@ -1331,12 +1331,12 @@ export default function ContentWorkflow() {
                             Sections suggérées
                           </Label>
                           <div className="max-h-[120px] overflow-y-auto space-y-1">
-                            {suggestedSections.slice(0, 8).map((section: string, index: number) => (
+                            {suggestedSections.slice(0, 8).map((section: any, index: number) => (
                               <div 
                                 key={index}
                                 className="p-2 bg-blue-50 dark:bg-blue-950/30 rounded border border-blue-200 dark:border-blue-800 text-sm"
                               >
-                                <span className="text-blue-800 dark:text-blue-200">{section}</span>
+                                <span className="text-blue-800 dark:text-blue-200">{typeof section === 'object' ? JSON.stringify(section) : String(section)}</span>
                               </div>
                             ))}
                           </div>
@@ -1499,7 +1499,7 @@ export default function ContentWorkflow() {
                       <ul className="space-y-1">
                         {insights.pageConstructionRecommendations.suggestedStructure.map((item, i) => (
                           <li key={i} className="text-xs text-muted-foreground pl-2 border-l-2 border-blue-300">
-                            {item}
+                            {typeof item === 'object' ? JSON.stringify(item) : String(item)}
                           </li>
                         ))}
                       </ul>
@@ -1513,7 +1513,7 @@ export default function ContentWorkflow() {
                       <div className="flex flex-wrap gap-1">
                         {insights.pageConstructionRecommendations.suggestedContentTypes.map((type, i) => (
                           <Badge key={i} variant="secondary" className="text-xs">
-                            {type}
+                            {typeof type === 'object' ? JSON.stringify(type) : String(type)}
                           </Badge>
                         ))}
                       </div>
@@ -1528,7 +1528,7 @@ export default function ContentWorkflow() {
                         {insights.pageConstructionRecommendations.keyDifferentiators.map((item, i) => (
                           <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
                             <Sparkles className="h-3 w-3 mt-0.5 text-amber-500 flex-shrink-0" />
-                            {item}
+                            {typeof item === 'object' ? JSON.stringify(item) : String(item)}
                           </li>
                         ))}
                       </ul>
@@ -1543,7 +1543,7 @@ export default function ContentWorkflow() {
                         {insights.pageConstructionRecommendations.seoTips.slice(0, 4).map((tip, i) => (
                           <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
                             <Check className="h-3 w-3 mt-0.5 text-green-500 flex-shrink-0" />
-                            {tip}
+                            {typeof tip === 'object' ? JSON.stringify(tip) : String(tip)}
                           </li>
                         ))}
                       </ul>
@@ -1557,7 +1557,7 @@ export default function ContentWorkflow() {
                         {insights.recommendations.slice(0, 3).map((rec, i) => (
                           <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
                             <ArrowRight className="h-3 w-3 mt-0.5 text-primary flex-shrink-0" />
-                            {rec}
+                            {typeof rec === 'object' ? JSON.stringify(rec) : String(rec)}
                           </li>
                         ))}
                       </ul>
@@ -1979,7 +1979,7 @@ export default function ContentWorkflow() {
                     <div key={index} className="flex items-start gap-2">
                       <span className="text-muted-foreground mt-2">•</span>
                       <Textarea
-                        value={rec}
+                        value={typeof rec === 'object' ? JSON.stringify(rec) : String(rec)}
                         onChange={(e) => {
                           const newRecs = [...revisionData.recommendations];
                           newRecs[index] = e.target.value;
@@ -2021,7 +2021,7 @@ export default function ContentWorkflow() {
                     <div key={index} className="flex items-center gap-2">
                       <span className="text-muted-foreground">→</span>
                       <Input
-                        value={item}
+                        value={typeof item === 'object' ? JSON.stringify(item) : String(item)}
                         onChange={(e) => {
                           const newItems = [...revisionData.suggestedStructure];
                           newItems[index] = e.target.value;
@@ -2062,7 +2062,7 @@ export default function ContentWorkflow() {
                     <div key={index} className="flex items-center gap-2">
                       <Badge variant="secondary" className="shrink-0">{index + 1}</Badge>
                       <Input
-                        value={item}
+                        value={typeof item === 'object' ? JSON.stringify(item) : String(item)}
                         onChange={(e) => {
                           const newItems = [...revisionData.suggestedContentTypes];
                           newItems[index] = e.target.value;
@@ -2103,7 +2103,7 @@ export default function ContentWorkflow() {
                     <div key={index} className="flex items-start gap-2">
                       <span className="text-yellow-500 mt-2">★</span>
                       <Textarea
-                        value={item}
+                        value={typeof item === 'object' ? JSON.stringify(item) : String(item)}
                         onChange={(e) => {
                           const newItems = [...revisionData.keyDifferentiators];
                           newItems[index] = e.target.value;
@@ -2145,7 +2145,7 @@ export default function ContentWorkflow() {
                     <div key={index} className="flex items-start gap-2">
                       <span className="text-green-500 mt-2">✓</span>
                       <Textarea
-                        value={tip}
+                        value={typeof tip === 'object' ? JSON.stringify(tip) : String(tip)}
                         onChange={(e) => {
                           const newTips = [...revisionData.seoTips];
                           newTips[index] = e.target.value;
