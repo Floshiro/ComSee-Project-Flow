@@ -624,6 +624,7 @@ export default function AuditSeo() {
                       </p>
                       <Button
                         size="sm"
+                        className="bg-green-600 hover:bg-green-700 text-white"
                         onClick={() => {
                           if (selectedAudit) {
                             updateAuditMutation.mutate({ auditId: selectedAudit.id, comments: localComments });
