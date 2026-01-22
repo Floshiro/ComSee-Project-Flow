@@ -1064,6 +1064,113 @@ export default function ContentWorkflow() {
               </CardContent>
             </Card>
 
+            {/* Audit Details Panel */}
+            <Card className={selectedAuditId ? "" : "opacity-50"}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Détails de l'Audit
+                </CardTitle>
+                <CardDescription>
+                  {selectedAuditId 
+                    ? "Informations de l'audit sélectionné" 
+                    : "Sélectionnez un audit pour voir ses détails"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {auditLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                ) : selectedAudit ? (
+                  <div className="space-y-4">
+                    {/* Keyword */}
+                    <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
+                      <Label className="text-xs text-muted-foreground">Mot-clé ciblé</Label>
+                      <p className="font-semibold text-lg">{selectedAudit.keyword}</p>
+                    </div>
+
+                    {/* Client & Project */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3 bg-muted/50 rounded-lg">
+                        <Label className="text-xs text-muted-foreground">Client</Label>
+                        <p className="font-medium">{clientName || "Non assigné"}</p>
+                      </div>
+                      <div className="p-3 bg-muted/50 rounded-lg">
+                        <Label className="text-xs text-muted-foreground">Projet</Label>
+                        <p className="font-medium">{projectName || "Non assigné"}</p>
+                      </div>
+                    </div>
+
+                    {/* Stats */}
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-muted/50 rounded-lg text-center">
+                        <Label className="text-xs text-muted-foreground">Résultats</Label>
+                        <p className="font-bold text-xl">{selectedAudit.totalResults || 0}</p>
+                      </div>
+                      <div className="p-3 bg-muted/50 rounded-lg text-center">
+                        <Label className="text-xs text-muted-foreground">Statut</Label>
+                        <Badge 
+                          variant={selectedAudit.status === "completed" ? "default" : "secondary"}
+                          className="mt-1"
+                        >
+                          {selectedAudit.status === "completed" ? "Terminé" : selectedAudit.status}
+                        </Badge>
+                      </div>
+                      <div className="p-3 bg-muted/50 rounded-lg text-center">
+                        <Label className="text-xs text-muted-foreground">Date</Label>
+                        <p className="text-sm font-medium">
+                          {selectedAudit.createdAt 
+                            ? new Date(selectedAudit.createdAt).toLocaleDateString('fr-FR')
+                            : "-"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Top Results Preview */}
+                    {selectedAudit.results && selectedAudit.results.length > 0 && (
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Top résultats analysés</Label>
+                        <div className="max-h-[180px] overflow-y-auto space-y-2">
+                          {selectedAudit.results.slice(0, 5).map((result: any, index: number) => (
+                            <div 
+                              key={index}
+                              className="p-2 bg-muted/30 rounded border text-sm"
+                            >
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-xs shrink-0">
+                                  #{index + 1}
+                                </Badge>
+                                <span className="font-medium truncate">
+                                  {result.title || result.url || `Résultat ${index + 1}`}
+                                </span>
+                              </div>
+                              {result.url && (
+                                <p className="text-xs text-muted-foreground truncate mt-1 ml-8">
+                                  {result.url}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        {selectedAudit.results.length > 5 && (
+                          <p className="text-xs text-muted-foreground text-center">
+                            +{selectedAudit.results.length - 5} autres résultats
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Search className="h-12 w-12 mx-auto mb-4 opacity-30" />
+                    <p>Aucun audit sélectionné</p>
+                    <p className="text-sm mt-1">Cliquez sur un audit à gauche pour voir ses détails</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
           </div>
         )}
 
