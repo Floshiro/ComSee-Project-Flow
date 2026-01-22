@@ -7,7 +7,7 @@ import {
   Check, Loader2, Lightbulb, List, ArrowRight, Sparkles,
   Save, Eye, Wand2, Download, Square, Type, Image as ImageIcon,
   LayoutGrid, Menu, ListIcon, CheckSquare, Link2, Circle,
-  Minus, FormInput, Film, Plus, RefreshCw, Settings
+  Minus, FormInput, Film, Plus, RefreshCw, Settings, TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -407,16 +407,37 @@ export default function ContentWorkflow() {
   };
 
   // Compute recurring elements from audit for wireframe highlighting
+  // Includes: SERP contentTags (CTA, FAQ, etc.) + AI-detected elements + manual elements
   const auditRecurringElements = useMemo(() => {
-    if (!selectedAudit?.summaryInsights) return [];
-    const insights = selectedAudit.summaryInsights as any;
-    const elements = [
-      ...(insights?.recurringElements || []),
-      ...(insights?.manualRecurringElements || []),
-      ...(insights?.commonStructures || []),
-    ];
+    const elements: string[] = [];
+    
+    // 1. Get SERP contentTags from audit results (CTA, FAQ, Formulaire, etc.)
+    if (selectedAudit?.results && selectedAudit.results.length > 0) {
+      const tagCounts: Record<string, number> = {};
+      selectedAudit.results.forEach((result: any) => {
+        (result.contentTags || []).forEach((tag: string) => {
+          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        });
+      });
+      // Add tags with their frequency (sorted by most common)
+      const serpTags = Object.entries(tagCounts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([tag, count]) => `${tag} (${count}/${selectedAudit.results!.length})`);
+      elements.push(...serpTags);
+    }
+    
+    // 2. Get AI-detected + manual elements from summaryInsights
+    if (selectedAudit?.summaryInsights) {
+      const insights = selectedAudit.summaryInsights as any;
+      elements.push(
+        ...(insights?.recurringElements || []),
+        ...(insights?.manualRecurringElements || []),
+        ...(insights?.commonStructures || []),
+      );
+    }
+    
     return Array.from(new Set(elements)) as string[];
-  }, [selectedAudit?.summaryInsights]);
+  }, [selectedAudit?.summaryInsights, selectedAudit?.results]);
 
   // Get display label for wireframe element type
   const getElementLabel = (type: string) => {
@@ -1216,12 +1237,23 @@ export default function ContentWorkflow() {
                       </div>
                     </div>
 
-                    {/* Recurring Elements - AI + Manual */}
+                    {/* Recurring Elements - SERP Tags + AI + Manual */}
                     {(() => {
                       const auditInsights = selectedAudit.summaryInsights as any;
                       const aiRecurringElements = auditInsights?.recurringElements || [];
                       const manualRecurringElements = auditInsights?.manualRecurringElements || [];
                       const commonStructures = auditInsights?.commonStructures || [];
+                      
+                      // Compute SERP contentTags (CTA, FAQ, Formulaire, etc.) from audit results
+                      const serpTagCounts: Record<string, number> = {};
+                      (selectedAudit.results || []).forEach((result: any) => {
+                        (result.contentTags || []).forEach((tag: string) => {
+                          serpTagCounts[tag] = (serpTagCounts[tag] || 0) + 1;
+                        });
+                      });
+                      const serpRecurringTags = Object.entries(serpTagCounts)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([tag, count]) => ({ tag, count, total: selectedAudit.results?.length || 0 }));
                       
                       return (
                         <div className="space-y-3">
@@ -1229,6 +1261,35 @@ export default function ContentWorkflow() {
                             <span className="text-lg">🔄</span>
                             Éléments récurrents
                           </Label>
+                          
+                          {/* SERP Tags from audit results */}
+                          {serpRecurringTags.length > 0 && (
+                            <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                              <p className="text-xs font-semibold mb-2 text-blue-700 dark:text-blue-400 flex items-center gap-1">
+                                <TrendingUp className="h-3 w-3" />
+                                Basé sur les tags SERP
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {serpRecurringTags.map(({ tag, count, total }, index) => {
+                                  const percent = Math.round((count / total) * 100);
+                                  const colorClass = percent >= 60 
+                                    ? "bg-green-100 dark:bg-green-900/50 border-green-300 dark:border-green-700 text-green-800 dark:text-green-200"
+                                    : percent >= 40
+                                    ? "bg-yellow-100 dark:bg-yellow-900/50 border-yellow-300 dark:border-yellow-700 text-yellow-800 dark:text-yellow-200"
+                                    : "bg-gray-100 dark:bg-gray-900/50 border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-200";
+                                  return (
+                                    <Badge 
+                                      key={`serp-${index}`} 
+                                      variant="outline"
+                                      className={`${colorClass} text-xs`}
+                                    >
+                                      {typeof tag === 'object' ? JSON.stringify(tag) : String(tag)} ({count}/{total} - {percent}%)
+                                    </Badge>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                           
                           {/* AI-detected elements */}
                           {(aiRecurringElements.length > 0 || commonStructures.length > 0) && (
@@ -1244,7 +1305,7 @@ export default function ContentWorkflow() {
                                     variant="outline"
                                     className="bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs"
                                   >
-                                    {element}
+                                    {typeof element === 'object' ? JSON.stringify(element) : String(element)}
                                   </Badge>
                                 ))}
                               </div>

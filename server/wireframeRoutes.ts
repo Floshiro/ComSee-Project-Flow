@@ -5,6 +5,7 @@ import {
   wireframePages, 
   wireframeElements,
   seoAudits,
+  serpResults,
   insertWireframeSchema,
   insertWireframePageSchema,
   insertWireframeElementSchema
@@ -320,8 +321,26 @@ router.post("/wireframes/generate-from-audit", async (req, res) => {
       return res.status(400).json({ error: "Aucune recommandation de construction de page trouvée dans cet audit" });
     }
 
-    // Build recurring elements from insights (AI-detected + manual)
+    // Fetch SERP results to get contentTags (recurring elements from audit)
+    const auditResults = await db.select().from(serpResults).where(eq(serpResults.auditId, auditId));
+    
+    // Compute recurring tags from SERP results contentTags (like CTA, FAQ, Formulaire, etc.)
+    const tagCounts: Record<string, number> = {};
+    auditResults.forEach((result) => {
+      (result.contentTags || []).forEach((tag) => {
+        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+      });
+    });
+    
+    // Get tags that appear on at least 1 result, sorted by frequency
+    const serpRecurringTags = Object.entries(tagCounts)
+      .filter(([, count]) => count >= 1)
+      .sort((a, b) => b[1] - a[1])
+      .map(([tag, count]) => `${tag} (${count}/${auditResults.length})`);
+
+    // Build recurring elements from insights + SERP contentTags
     const recurringElements = [
+      ...serpRecurringTags, // Priority to SERP-tagged elements
       ...(insights.recurringElements || []),
       ...(insights.manualRecurringElements || []),
       ...(insights.commonStructures || []),
