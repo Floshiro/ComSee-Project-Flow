@@ -86,6 +86,8 @@ export default function WireframeBuilder() {
   const [wireframeName, setWireframeName] = useState("");
   const [isExporting, setIsExporting] = useState(false);
   const [filterClientId, setFilterClientId] = useState<number | null>(null);
+  const [consolidatedData, setConsolidatedData] = useState<any>(null);
+  const [isGeneratingFromConsolidated, setIsGeneratingFromConsolidated] = useState(false);
 
   const { data: wireframes } = useQuery<Wireframe[]>({
     queryKey: ["/api/wireframes"],
@@ -133,6 +135,39 @@ export default function WireframeBuilder() {
       setWireframeName(wireframe.name);
     }
   }, [wireframe]);
+
+  // Check for consolidated audit data on mount
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('from') === 'consolidated') {
+      const storedData = localStorage.getItem('consolidatedWireframeData');
+      if (storedData) {
+        try {
+          const parsed = JSON.parse(storedData);
+          setConsolidatedData(parsed);
+          localStorage.removeItem('consolidatedWireframeData');
+        } catch (e) {
+          console.error('Error parsing consolidated data:', e);
+        }
+      }
+    }
+  }, []);
+
+  const generateFromConsolidatedMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/wireframes/generate-from-consolidated", data);
+      return res.json();
+    },
+    onSuccess: (newWireframe: WireframeWithPages) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes"] });
+      navigate(`/wireframe/${newWireframe.id}`);
+      setConsolidatedData(null);
+      toast({ title: "Wireframe généré avec succès", description: "Basé sur l'analyse consolidée de vos audits" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur", description: error.message || "Impossible de générer le wireframe", variant: "destructive" });
+    },
+  });
 
   const createWireframeMutation = useMutation({
     mutationFn: async (data: { name: string }) => {
@@ -530,6 +565,79 @@ export default function WireframeBuilder() {
     return (
       <div className="min-h-screen bg-background p-6">
         <div className="max-w-4xl mx-auto">
+          {/* Consolidated Data Panel */}
+          {consolidatedData && (
+            <Card className="mb-6 border-2 border-purple-300 dark:border-purple-700 bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/30 dark:to-blue-950/30">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-purple-800 dark:text-purple-300">
+                  <LayoutGrid className="h-5 w-5" />
+                  Génération depuis Audit Consolidé
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label className="text-sm font-semibold">Mots-clés analysés</Label>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {consolidatedData.keywords?.map((kw: string, i: number) => (
+                      <Badge key={i} variant="secondary" className="bg-purple-100 dark:bg-purple-900/50">
+                        {kw}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                {consolidatedData.aiSummary?.structureSummary && (
+                  <div>
+                    <Label className="text-sm font-semibold">Structure recommandée</Label>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {consolidatedData.aiSummary.structureSummary}
+                    </p>
+                  </div>
+                )}
+
+                {consolidatedData.aiSummary?.prioritizedElements?.length > 0 && (
+                  <div>
+                    <Label className="text-sm font-semibold">Éléments prioritaires ({consolidatedData.aiSummary.prioritizedElements.length})</Label>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {consolidatedData.aiSummary.prioritizedElements.slice(0, 6).map((el: any, i: number) => (
+                        <Badge 
+                          key={i} 
+                          variant={el.priority === "haute" ? "default" : "secondary"}
+                          className={el.priority === "haute" ? "bg-red-500" : ""}
+                        >
+                          {el.element}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-2">
+                  <Button
+                    className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                    onClick={() => generateFromConsolidatedMutation.mutate(consolidatedData)}
+                    disabled={generateFromConsolidatedMutation.isPending}
+                  >
+                    {generateFromConsolidatedMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Génération en cours...
+                      </>
+                    ) : (
+                      <>
+                        <LayoutGrid className="h-4 w-4 mr-2" />
+                        Générer le Wireframe
+                      </>
+                    )}
+                  </Button>
+                  <Button variant="outline" onClick={() => setConsolidatedData(null)}>
+                    Annuler
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <div className="flex items-center justify-between mb-6">
             <div>
               <h1 className="text-2xl font-bold">Wireframe Builder</h1>

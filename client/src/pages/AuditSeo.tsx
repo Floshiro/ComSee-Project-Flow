@@ -663,6 +663,28 @@ export default function AuditSeo() {
                         ))}
                       </ul>
                     </div>
+
+                    {/* Button to create wireframe from consolidated summary */}
+                    <div className="pt-4 border-t">
+                      <Button 
+                        className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                        onClick={() => {
+                          localStorage.setItem('consolidatedWireframeData', JSON.stringify({
+                            keywords: consolidatedSummary.keywords,
+                            recurringTags: consolidatedSummary.recurringTags,
+                            structureRecommendations: consolidatedSummary.structureRecommendations,
+                            contentTypes: consolidatedSummary.contentTypes,
+                            aiSummary: consolidatedSummary.aiSummary,
+                            auditsCount: consolidatedSummary.auditsCount,
+                            totalPagesAnalyzed: consolidatedSummary.totalPagesAnalyzed
+                          }));
+                          navigate('/wireframe-builder?from=consolidated');
+                        }}
+                      >
+                        <LayoutGrid className="h-4 w-4 mr-2" />
+                        Construire un Wireframe depuis ce modèle
+                      </Button>
+                    </div>
                   </>
                 )}
               </CardContent>

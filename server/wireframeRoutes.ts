@@ -425,4 +425,150 @@ router.post("/wireframes/generate-from-audit", async (req, res) => {
   }
 });
 
+// Generate wireframe from consolidated audit data
+router.post("/wireframes/generate-from-consolidated", async (req, res) => {
+  try {
+    const { name, keywords, recurringTags, structureRecommendations, contentTypes, aiSummary, clientId, projectId } = req.body;
+
+    if (!aiSummary) {
+      return res.status(400).json({ error: "Données consolidées requises" });
+    }
+
+    // Use the AI summary to generate wireframe structure
+    const prioritizedElements = aiSummary.prioritizedElements || [];
+    const keyRecommendations = aiSummary.keyRecommendations || [];
+    const structureSummary = aiSummary.structureSummary || "";
+    
+    // Build elements from consolidated analysis
+    const generatedElements: any[] = [];
+    let yPosition = 0;
+    const pageWidth = 800;
+
+    // Header with keywords
+    generatedElements.push({
+      type: "header",
+      content: keywords?.join(" | ") || "Page Title",
+      x: 0,
+      y: yPosition,
+      width: pageWidth,
+      height: 80,
+    });
+    yPosition += 100;
+
+    // Menu/Navigation
+    generatedElements.push({
+      type: "menu",
+      content: "Navigation principale",
+      x: 0,
+      y: yPosition,
+      width: pageWidth,
+      height: 50,
+    });
+    yPosition += 70;
+
+    // Add sections based on prioritized elements
+    for (const element of prioritizedElements.slice(0, 8)) {
+      const elementType = normalizeElementType(element.element || "section");
+      generatedElements.push({
+        type: elementType,
+        content: element.element || "Section",
+        x: 20,
+        y: yPosition,
+        width: pageWidth - 40,
+        height: element.priority === "haute" ? 200 : 150,
+      });
+      yPosition += element.priority === "haute" ? 220 : 170;
+    }
+
+    // Add recurring tags as buttons/CTAs
+    const highFrequencyTags = (recurringTags || []).filter((t: any) => t.percentage >= 50);
+    if (highFrequencyTags.length > 0) {
+      generatedElements.push({
+        type: "section",
+        content: "Éléments récurrents détectés",
+        x: 20,
+        y: yPosition,
+        width: pageWidth - 40,
+        height: 100,
+      });
+      yPosition += 120;
+
+      let xPos = 30;
+      for (const tag of highFrequencyTags.slice(0, 4)) {
+        generatedElements.push({
+          type: "button",
+          content: tag.tag,
+          x: xPos,
+          y: yPosition,
+          width: 150,
+          height: 40,
+        });
+        xPos += 170;
+      }
+      yPosition += 60;
+    }
+
+    // Footer
+    generatedElements.push({
+      type: "footer",
+      content: "Footer - Contact & Liens",
+      x: 0,
+      y: yPosition,
+      width: pageWidth,
+      height: 60,
+    });
+
+    // Create the wireframe in database
+    const result = await db.transaction(async (tx) => {
+      const [newWireframe] = await tx.insert(wireframes).values({
+        name: name || `Wireframe Consolidé - ${keywords?.[0] || 'Page'}`,
+        description: `Généré depuis ${keywords?.length || 0} mots-clés analysés. ${structureSummary}`,
+        clientId: clientId || null,
+        projectId: projectId || null,
+      }).returning();
+
+      const [defaultPage] = await tx.insert(wireframePages).values({
+        wireframeId: newWireframe.id,
+        name: "Page principale",
+        position: 0,
+        width: pageWidth,
+        height: Math.max(yPosition + 100, 800),
+      }).returning();
+
+      const createdElements = [];
+      for (let i = 0; i < generatedElements.length; i++) {
+        const el = generatedElements[i];
+        const [createdElement] = await tx.insert(wireframeElements).values({
+          pageId: defaultPage.id,
+          type: el.type,
+          content: el.content,
+          x: el.x,
+          y: el.y,
+          width: el.width,
+          height: el.height,
+          backgroundColor: el.type === "header" ? "#3b82f6" : el.type === "footer" ? "#1f2937" : "#e5e7eb",
+          borderColor: "#9ca3af",
+          borderWidth: 1,
+          borderRadius: 4,
+          textColor: el.type === "header" || el.type === "footer" ? "#ffffff" : "#1f2937",
+          fontSize: el.type === "heading" ? 24 : 14,
+          fontWeight: el.type === "heading" ? "bold" : "normal",
+          zIndex: i + 1,
+        }).returning();
+        createdElements.push(createdElement);
+      }
+
+      return {
+        ...newWireframe,
+        pages: [{ ...defaultPage, elements: createdElements }]
+      };
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error generating wireframe from consolidated:", error);
+    res.status(500).json({ error: "Échec de la génération du wireframe consolidé" });
+  }
+});
+
 export default router;
