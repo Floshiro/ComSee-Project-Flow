@@ -678,7 +678,7 @@ export default function AuditSeo() {
                             auditsCount: consolidatedSummary.auditsCount,
                             totalPagesAnalyzed: consolidatedSummary.totalPagesAnalyzed
                           }));
-                          navigate('/wireframe-builder?from=consolidated');
+                          navigate('/wireframe?from=consolidated');
                         }}
                       >
                         <LayoutGrid className="h-4 w-4 mr-2" />
