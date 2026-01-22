@@ -934,8 +934,11 @@ Sois généreux dans l'extraction - si une information peut correspondre à un c
     structureSummary: string;
     keyRecommendations: string[];
   }> {
+    if (!openai) {
+      throw new Error("OpenAI API key not configured");
+    }
     try {
-      const response = await this.openai.chat.completions.create({
+      const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
