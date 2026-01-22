@@ -412,8 +412,8 @@ export default function ContentWorkflow() {
     const insights = selectedAudit.summaryInsights as any;
     const elements = [
       ...(insights?.recurringElements || []),
-      ...(insights?.commonFeatures || []),
-      ...(insights?.pageConstructionRecommendations?.suggestedContentTypes || []),
+      ...(insights?.manualRecurringElements || []),
+      ...(insights?.commonStructures || []),
     ];
     return Array.from(new Set(elements)) as string[];
   }, [selectedAudit?.summaryInsights]);
@@ -601,11 +601,32 @@ export default function ContentWorkflow() {
     saveWorkflowMutation.mutate();
   };
 
+  // Save manual recurring elements
+  const saveManualElementsMutation = useMutation({
+    mutationFn: async (elements: string[]) => {
+      if (!selectedAuditId) throw new Error("Aucun audit sélectionné");
+      const response = await apiRequest("PATCH", `/api/audit/${selectedAuditId}/manual-recurring-elements`, {
+        manualRecurringElements: elements,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Éléments sauvegardés" });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
   const insights = selectedAudit?.summaryInsights as {
     dominantContentTypes?: { type: string; count: number }[];
     averageWordCount?: number;
     averageH2Count?: number;
     recommendations?: string[];
+    recurringElements?: string[];
+    manualRecurringElements?: string[];
+    commonStructures?: string[];
     pageConstructionRecommendations?: {
       suggestedStructure?: string[];
       suggestedSections?: string[];
@@ -1195,44 +1216,102 @@ export default function ContentWorkflow() {
                       </div>
                     </div>
 
-                    {/* Recurring Elements - Priority Display */}
+                    {/* Recurring Elements - AI + Manual */}
                     {(() => {
                       const auditInsights = selectedAudit.summaryInsights as any;
-                      const recurringElements = [
-                        ...(auditInsights?.recurringElements || []),
-                        ...(auditInsights?.commonFeatures || []),
-                        ...(auditInsights?.pageConstructionRecommendations?.suggestedContentTypes || []),
-                      ];
-                      const uniqueElements = Array.from(new Set(recurringElements));
-                      
-                      if (uniqueElements.length === 0) return null;
+                      const aiRecurringElements = auditInsights?.recurringElements || [];
+                      const manualRecurringElements = auditInsights?.manualRecurringElements || [];
+                      const commonStructures = auditInsights?.commonStructures || [];
                       
                       return (
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           <Label className="text-sm font-medium flex items-center gap-2">
                             <span className="text-lg">🔄</span>
-                            Éléments récurrents identifiés
+                            Éléments récurrents
                           </Label>
-                          <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
-                            <div className="flex flex-wrap gap-2">
-                              {uniqueElements.slice(0, 12).map((element: string, index: number) => (
+                          
+                          {/* AI-detected elements */}
+                          {(aiRecurringElements.length > 0 || commonStructures.length > 0) && (
+                            <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
+                              <p className="text-xs font-semibold mb-2 text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                                <Sparkles className="h-3 w-3" />
+                                Détectés par l'IA
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {[...aiRecurringElements, ...commonStructures].map((element: string, index: number) => (
+                                  <Badge 
+                                    key={`ai-${index}`} 
+                                    variant="outline"
+                                    className="bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs"
+                                  >
+                                    {element}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Manual elements */}
+                          <div className="p-3 bg-purple-50 dark:bg-purple-950/30 rounded-lg border border-purple-200 dark:border-purple-800">
+                            <p className="text-xs font-semibold mb-2 text-purple-700 dark:text-purple-400 flex items-center gap-1">
+                              <Plus className="h-3 w-3" />
+                              Ajoutés manuellement
+                            </p>
+                            <div className="flex flex-wrap gap-1.5 mb-2">
+                              {manualRecurringElements.map((element: string, index: number) => (
                                 <Badge 
-                                  key={index} 
+                                  key={`manual-${index}`} 
                                   variant="outline"
-                                  className="bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200"
+                                  className="bg-purple-100 dark:bg-purple-900/50 border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-200 text-xs cursor-pointer hover:bg-purple-200"
+                                  onClick={() => {
+                                    const updated = manualRecurringElements.filter((_: string, i: number) => i !== index);
+                                    saveManualElementsMutation.mutate(updated);
+                                  }}
                                 >
                                   {element}
+                                  <span className="ml-1 text-purple-500">×</span>
                                 </Badge>
                               ))}
+                              {manualRecurringElements.length === 0 && (
+                                <span className="text-xs text-muted-foreground italic">Aucun élément manuel</span>
+                              )}
                             </div>
-                            {uniqueElements.length > 12 && (
-                              <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
-                                +{uniqueElements.length - 12} autres éléments
-                              </p>
-                            )}
+                            <div className="flex gap-2">
+                              <Input
+                                placeholder="Ajouter un élément..."
+                                className="h-7 text-xs"
+                                id="new-recurring-element"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    const input = e.target as HTMLInputElement;
+                                    if (input.value.trim()) {
+                                      const updated = [...manualRecurringElements, input.value.trim()];
+                                      saveManualElementsMutation.mutate(updated);
+                                      input.value = '';
+                                    }
+                                  }
+                                }}
+                              />
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2"
+                                onClick={() => {
+                                  const input = document.getElementById('new-recurring-element') as HTMLInputElement;
+                                  if (input?.value.trim()) {
+                                    const updated = [...manualRecurringElements, input.value.trim()];
+                                    saveManualElementsMutation.mutate(updated);
+                                    input.value = '';
+                                  }
+                                }}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
+                          
                           <p className="text-xs text-muted-foreground">
-                            Ces éléments sont présents sur les pages concurrentes les mieux classées.
+                            Ces éléments seront intégrés dans le wireframe généré.
                           </p>
                         </div>
                       );

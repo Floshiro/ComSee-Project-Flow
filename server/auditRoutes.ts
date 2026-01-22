@@ -187,6 +187,42 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
+router.patch("/:id/manual-recurring-elements", async (req, res) => {
+  try {
+    const auditId = parseInt(req.params.id);
+    const { manualRecurringElements } = req.body;
+
+    if (!Array.isArray(manualRecurringElements)) {
+      return res.status(400).json({ error: "manualRecurringElements doit être un tableau" });
+    }
+
+    const [audit] = await db
+      .select()
+      .from(seoAudits)
+      .where(eq(seoAudits.id, auditId));
+
+    if (!audit) {
+      return res.status(404).json({ error: "Audit introuvable" });
+    }
+
+    const currentInsights = (audit.summaryInsights || {}) as Record<string, any>;
+    const updatedInsights = {
+      ...currentInsights,
+      manualRecurringElements,
+    };
+
+    await db
+      .update(seoAudits)
+      .set({ summaryInsights: updatedInsights })
+      .where(eq(seoAudits.id, auditId));
+
+    res.json({ success: true, manualRecurringElements });
+  } catch (error) {
+    console.error("Error updating manual recurring elements:", error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour des éléments récurrents" });
+  }
+});
+
 router.delete("/result/:resultId", async (req, res) => {
   try {
     const resultId = parseInt(req.params.resultId);

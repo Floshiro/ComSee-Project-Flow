@@ -311,7 +311,8 @@ router.post("/wireframes/generate-from-audit", async (req, res) => {
     const insights = audit.summaryInsights as {
       pageConstructionRecommendations?: PageConstructionRecommendations;
       recurringElements?: string[];
-      commonFeatures?: string[];
+      manualRecurringElements?: string[];
+      commonStructures?: string[];
       recommendations?: string[];
     } | null;
 
@@ -319,10 +320,11 @@ router.post("/wireframes/generate-from-audit", async (req, res) => {
       return res.status(400).json({ error: "Aucune recommandation de construction de page trouvée dans cet audit" });
     }
 
-    // Build recurring elements from insights
+    // Build recurring elements from insights (AI-detected + manual)
     const recurringElements = [
       ...(insights.recurringElements || []),
-      ...(insights.commonFeatures || []),
+      ...(insights.manualRecurringElements || []),
+      ...(insights.commonStructures || []),
     ];
 
     // Generate wireframe structure using AI with content and recurring elements

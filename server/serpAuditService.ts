@@ -49,6 +49,8 @@ export interface AuditInsights {
   averageH2Count: number;
   commonStructures: string[];
   recommendations: string[];
+  recurringElements?: string[];
+  manualRecurringElements?: string[];
   pageConstructionRecommendations?: {
     suggestedStructure: string[];
     suggestedSections: string[];
@@ -328,6 +330,7 @@ Réponds en JSON avec ce format:
     if (results.every(r => r.structureAnalysis.hasSchema)) commonStructures.push("Données structurées");
 
     let recommendations: string[] = [];
+    let recurringElements: string[] = [];
     let pageConstructionRecommendations: AuditInsights["pageConstructionRecommendations"];
     
     try {
@@ -369,6 +372,7 @@ ANGLES DIFFÉRENCIANTS: ${Array.from(new Set(allAngles)).slice(0, 8).join(", ")}
 Génère une réponse JSON COMPLÈTE avec:
 {
   "recommendations": ["5 recommandations SEO générales très concrètes"],
+  "recurringElements": ["Éléments récurrents présents sur PLUSIEURS pages concurrentes (ex: formulaire de contact, témoignages clients, section FAQ, carte/localisation, galerie photos, avis Google, certifications, bouton devis gratuit, numéro de téléphone visible, etc.). Liste uniquement les éléments présents sur 2+ pages."],
   "pageConstruction": {
     "suggestedStructure": ["Structure H1/H2/H3 recommandée avec titres précis"],
     "suggestedSections": ["Sections à inclure obligatoirement avec description"],
@@ -386,6 +390,7 @@ Génère une réponse JSON COMPLÈTE avec:
 
       const aiResult = JSON.parse(aiResponse.choices[0].message.content || "{}");
       recommendations = aiResult.recommendations || [];
+      recurringElements = aiResult.recurringElements || [];
       
       if (aiResult.pageConstruction) {
         pageConstructionRecommendations = {
@@ -411,6 +416,7 @@ Génère une réponse JSON COMPLÈTE avec:
       averageH2Count,
       commonStructures,
       recommendations,
+      recurringElements,
       pageConstructionRecommendations,
     };
   }
