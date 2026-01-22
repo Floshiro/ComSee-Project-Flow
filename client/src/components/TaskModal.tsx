@@ -81,23 +81,57 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
     setUploading(true);
     try {
       for (const file of Array.from(selectedFiles)) {
-        const formData = new FormData();
-        formData.append('file', file);
-        
-        const res = await fetch(`/api/tasks/${taskId}/files`, {
+        // Step 1: Get presigned URL from backend
+        const urlRes = await fetch(`/api/tasks/${taskId}/files/request-url`, {
           method: 'POST',
-          body: formData,
+          headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          body: JSON.stringify({
+            name: file.name,
+            size: file.size,
+            contentType: file.type || 'application/octet-stream',
+          }),
         });
         
-        if (!res.ok) {
-          throw new Error('Upload failed');
+        if (!urlRes.ok) {
+          throw new Error('Failed to get upload URL');
+        }
+        
+        const { uploadURL, objectPath } = await urlRes.json();
+        
+        // Step 2: Upload file directly to cloud storage
+        const uploadRes = await fetch(uploadURL, {
+          method: 'PUT',
+          body: file,
+          headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        });
+        
+        if (!uploadRes.ok) {
+          throw new Error('Upload to cloud storage failed');
+        }
+        
+        // Step 3: Confirm upload and save metadata
+        const confirmRes = await fetch(`/api/tasks/${taskId}/files/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            objectPath,
+            originalName: file.name,
+            size: file.size,
+            mimeType: file.type || 'application/octet-stream',
+          }),
+        });
+        
+        if (!confirmRes.ok) {
+          throw new Error('Failed to confirm upload');
         }
       }
       
       queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/files`] });
       toast({ title: "Fichier(s) uploadé(s)", description: `${selectedFiles.length} fichier(s) ajouté(s)` });
     } catch (error) {
+      console.error("File upload error:", error);
       toast({ variant: "destructive", title: "Erreur", description: "Impossible d'uploader le fichier" });
     } finally {
       setUploading(false);

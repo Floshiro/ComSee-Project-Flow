@@ -29,6 +29,7 @@ import batchImageCollabRoutes from "./batchImageCollabRoutes";
 import imageGenerationRoutes from "./imageGenerationRoutes";
 import apiKeysRoutes from "./apiKeysRoutes";
 import integrationRoutes from "./integrationRoutes";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
 import { requireAuth, requireRole, requireAdmin } from "./auth";
@@ -210,6 +211,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // External integration API (CM Comsee, etc.)
   app.use('/api/integration', integrationRoutes);
+  
+  // Object Storage routes for file uploads (cloud storage in production)
+  registerObjectStorageRoutes(app);
   
   // SEO KPI Snapshots
   app.get('/api/seo-kpi-snapshots', async (req, res) => {
@@ -1801,6 +1805,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Request presigned URL for task file upload (cloud storage)
+  app.post('/api/tasks/:taskId/files/request-url', simulateDemoSession, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const { name, size, contentType } = req.body;
+      
+      if (!name) {
+        return res.status(400).json({ error: "Missing required field: name" });
+      }
+      
+      const { ObjectStorageService } = await import('./replit_integrations/object_storage');
+      const objectStorageService = new ObjectStorageService();
+      
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+      
+      res.json({
+        uploadURL,
+        objectPath,
+        taskId,
+        metadata: { name, size, contentType },
+      });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
+  
+  // Confirm task file upload after cloud upload is complete
+  app.post('/api/tasks/:taskId/files/confirm', simulateDemoSession, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const { objectPath, originalName, size, mimeType } = req.body;
+      
+      if (!objectPath || !originalName) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Save file metadata to database with objectPath as filename
+      const fileData = {
+        filename: objectPath,
+        originalName,
+        size: size || 0,
+        mimeType: mimeType || 'application/octet-stream',
+        taskId,
+        uploadedBy: userId,
+      };
+      
+      const savedFile = await storage.createFile(fileData);
+      
+      // Create activity
+      const task = await storage.getTask(taskId);
+      await storage.createActivity({
+        action: "uploaded",
+        description: `Uploaded file "${originalName}" to task "${task?.title}"`,
+        userId,
+        taskId,
+        projectId: task?.projectId,
+      });
+      
+      res.json(savedFile);
+    } catch (error) {
+      console.error("Error confirming file upload:", error);
+      res.status(500).json({ message: "Failed to confirm file upload" });
+    }
+  });
+
+  // Legacy local file upload (fallback for development)
   app.post('/api/tasks/:taskId/files', isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
@@ -1923,7 +1997,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve uploaded files
+  // Serve uploaded files (checks local storage first, then object storage)
   app.get('/api/files/:filename', simulateDemoSession, async (req: any, res) => {
     try {
       const path = await import('path');
@@ -1931,13 +2005,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filename = req.params.filename;
       const filePath = path.join(process.cwd(), 'uploads', filename);
       
-      // Vérifier que le fichier existe
-      if (!fs.existsSync(filePath)) {
-        return res.status(404).json({ message: "File not found" });
+      // Vérifier d'abord le stockage local
+      if (fs.existsSync(filePath)) {
+        return res.sendFile(filePath);
       }
       
-      // Envoyer le fichier
-      res.sendFile(filePath);
+      // Si le fichier commence par /objects/, c'est un fichier cloud
+      if (filename.startsWith('objects/') || filename.startsWith('/objects/')) {
+        const { ObjectStorageService, ObjectNotFoundError } = await import('./replit_integrations/object_storage');
+        const objectStorageService = new ObjectStorageService();
+        try {
+          const objectPath = filename.startsWith('/') ? filename : `/${filename}`;
+          const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+          return await objectStorageService.downloadObject(objectFile, res);
+        } catch (objError) {
+          if (objError instanceof ObjectNotFoundError) {
+            return res.status(404).json({ message: "File not found" });
+          }
+          throw objError;
+        }
+      }
+      
+      return res.status(404).json({ message: "File not found" });
     } catch (error) {
       console.error("Error serving file:", error);
       res.status(500).json({ message: "Failed to serve file" });
