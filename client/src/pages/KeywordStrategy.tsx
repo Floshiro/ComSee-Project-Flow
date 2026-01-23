@@ -48,6 +48,7 @@ import {
   ArrowRight,
   Edit,
   Settings,
+  Home,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -1301,6 +1302,7 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
   const [editingPage, setEditingPage] = useState<SiteMenuPage | null>(null);
   const [selectedParentId, setSelectedParentId] = useState<string>("root");
   const [viewMode, setViewMode] = useState<'edit' | 'tree'>('tree');
+  const [showHomeDialog, setShowHomeDialog] = useState(false);
 
   const { data: menuPages, isLoading } = useQuery<SiteMenuPage[]>({
     queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`],
@@ -1369,6 +1371,25 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
       toast({ title: "Hiérarchie mise à jour" });
     }
   });
+
+  const setHomePageMutation = useMutation({
+    mutationFn: async (pageId: number) => {
+      return await apiRequest("PUT", `/api/keyword-strategy/projects/${projectId}/menu-pages/${pageId}`, {
+        pageType: 'home',
+        parentId: null,
+        depth: 0,
+        sortOrder: -1
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-tree`] });
+      setShowHomeDialog(false);
+      toast({ title: "Page d'accueil définie" });
+    }
+  });
+
+  const homePage = menuPages?.find(p => p.pageType === 'home');
 
   const getAvailableParents = (currentPage: SiteMenuPage | null): Array<{ id: number; name: string; depth: number }> => {
     if (!menuPages || !currentPage) return [];
@@ -1631,12 +1652,15 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
     const childPrefix = prefix + (isLast ? '    ' : '│   ');
     
     const pageTypeColors: Record<string, string> = {
+      home: 'bg-blue-600',
       category: 'bg-blue-500',
       service: 'bg-green-500',
       product: 'bg-purple-500',
       local: 'bg-orange-500',
       blog: 'bg-pink-500',
     };
+    
+    const isHomePage = page.pageType === 'home';
 
     return (
       <div key={page.id} className="font-mono text-sm">
@@ -1662,7 +1686,8 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
             </div>
           )}
 
-          <span className="font-medium">{page.name}</span>
+          {isHomePage && <Home className="h-4 w-4 text-blue-500" />}
+          <span className={`font-medium ${isHomePage ? 'text-blue-600 dark:text-blue-400' : ''}`}>{page.name}</span>
           
           {page.pageType && (
             <span className={`px-1.5 py-0.5 text-[10px] rounded text-white ${pageTypeColors[page.pageType] || 'bg-gray-500'}`}>
@@ -1787,6 +1812,34 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
           </div>
         )}
 
+        {/* Page d'accueil */}
+        <div className="p-4 border rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-500 rounded-lg">
+                <Home className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <div className="font-medium">Page d'accueil</div>
+                {homePage ? (
+                  <div className="text-sm text-muted-foreground">
+                    {homePage.name} <span className="text-xs">/{homePage.slug}</span>
+                  </div>
+                ) : (
+                  <div className="text-sm text-muted-foreground">Non définie</div>
+                )}
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowHomeDialog(true)}
+            >
+              {homePage ? 'Modifier' : 'Définir'}
+            </Button>
+          </div>
+        </div>
+
         <div className="flex gap-2">
           <Button
             onClick={() => importMutation.mutate()}
@@ -1908,6 +1961,65 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               ) : null}
               Enregistrer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog pour sélectionner la page d'accueil */}
+      <Dialog open={showHomeDialog} onOpenChange={setShowHomeDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Home className="h-5 w-5" />
+              Définir la page d'accueil
+            </DialogTitle>
+            <DialogDescription>
+              La page d'accueil sera placée au niveau 0 et apparaîtra en premier dans l'arborescence.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Sélectionner une page</Label>
+              <Select 
+                value={homePage ? String(homePage.id) : undefined}
+                onValueChange={(value) => setHomePageMutation.mutate(parseInt(value))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choisir la page d'accueil..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {menuPages?.filter(p => p.pageType !== 'home').map(page => (
+                    <SelectItem key={page.id} value={String(page.id)}>
+                      <div className="flex items-center gap-2">
+                        <span>{page.name}</span>
+                        <span className="text-xs text-muted-foreground">/{page.slug}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Cette page deviendra la racine de votre site (niveau 0).
+              </p>
+            </div>
+
+            {homePage && (
+              <div className="p-3 bg-muted rounded-lg">
+                <div className="text-sm font-medium mb-1">Page d'accueil actuelle:</div>
+                <div className="flex items-center gap-2">
+                  <Home className="h-4 w-4 text-blue-500" />
+                  <span>{homePage.name}</span>
+                  <span className="text-xs text-muted-foreground">/{homePage.slug}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowHomeDialog(false)}>
+              Fermer
             </Button>
           </DialogFooter>
         </DialogContent>
