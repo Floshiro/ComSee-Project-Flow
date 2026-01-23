@@ -38,6 +38,11 @@ import {
   Square,
   Wand2,
   Network,
+  Menu,
+  GripVertical,
+  ChevronDown,
+  ChevronUp,
+  FolderTree,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -96,6 +101,22 @@ interface KeywordCluster {
   pageType?: string;
   primaryIntent?: string;
   keywords?: any[];
+}
+
+interface SiteMenuPage {
+  id: number;
+  projectId: number;
+  name: string;
+  slug?: string;
+  pageType?: string;
+  parentId?: number | null;
+  sortOrder: number;
+  keywords: number[];
+  metaTitle?: string;
+  metaDescription?: string;
+  isActive: boolean;
+  depth: number;
+  children?: SiteMenuPage[];
 }
 
 interface RoadmapItem {
@@ -684,7 +705,7 @@ export default function KeywordStrategy() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="keywords" className="flex items-center gap-2">
             <Search className="h-4 w-4" />
             Import
@@ -696,6 +717,10 @@ export default function KeywordStrategy() {
           <TabsTrigger value="pages" className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
             Pages ({keywords?.filter(k => k.assignedPage).length || 0})
+          </TabsTrigger>
+          <TabsTrigger value="menu" className="flex items-center gap-2">
+            <FolderTree className="h-4 w-4" />
+            Menu
           </TabsTrigger>
         </TabsList>
 
@@ -1253,7 +1278,278 @@ export default function KeywordStrategy() {
           </CardContent>
         </Card>
       </TabsContent>
+
+      <TabsContent value="menu">
+        <MenuBuilder projectId={selectedProjectId} keywords={keywords || []} />
+      </TabsContent>
     </Tabs>
     </div>
+  );
+}
+
+function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywords: SeoKeyword[] }) {
+  const { toast } = useToast();
+  const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
+  const [draggedItem, setDraggedItem] = useState<SiteMenuPage | null>(null);
+  const [dragOverItem, setDragOverItem] = useState<number | null>(null);
+  const [dragOverPosition, setDragOverPosition] = useState<'before' | 'after' | 'inside' | null>(null);
+
+  const { data: menuPages, isLoading } = useQuery<SiteMenuPage[]>({
+    queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'],
+    enabled: !!projectId,
+  });
+
+  const { data: menuTree } = useQuery<SiteMenuPage[]>({
+    queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'],
+    enabled: !!projectId,
+  });
+
+  const importMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/keyword-strategy/projects/${projectId}/menu-pages/import-from-assignments`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'] });
+      toast({
+        title: "Import réussi",
+        description: `${data.imported} page(s) importée(s) depuis les attributions.`
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible d'importer les pages.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (updates: Array<{ id: number; parentId: number | null; sortOrder: number; depth: number }>) => {
+      return await apiRequest("PUT", `/api/keyword-strategy/projects/${projectId}/menu-pages/reorder`, { updates });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'] });
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return await apiRequest("DELETE", `/api/keyword-strategy/projects/${projectId}/menu-pages/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'] });
+      toast({ title: "Page supprimée" });
+    }
+  });
+
+  const toggleExpand = (id: number) => {
+    const newExpanded = new Set(expandedItems);
+    if (newExpanded.has(id)) {
+      newExpanded.delete(id);
+    } else {
+      newExpanded.add(id);
+    }
+    setExpandedItems(newExpanded);
+  };
+
+  const handleDragStart = (e: React.DragEvent, page: SiteMenuPage) => {
+    setDraggedItem(page);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, page: SiteMenuPage) => {
+    e.preventDefault();
+    if (!draggedItem || draggedItem.id === page.id) return;
+
+    const rect = (e.target as HTMLElement).getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const height = rect.height;
+
+    if (y < height * 0.25) {
+      setDragOverPosition('before');
+    } else if (y > height * 0.75) {
+      setDragOverPosition('after');
+    } else {
+      setDragOverPosition('inside');
+    }
+    setDragOverItem(page.id);
+  };
+
+  const handleDragEnd = async () => {
+    if (!draggedItem || !dragOverItem || !dragOverPosition || !menuPages) {
+      setDraggedItem(null);
+      setDragOverItem(null);
+      setDragOverPosition(null);
+      return;
+    }
+
+    const targetPage = menuPages.find(p => p.id === dragOverItem);
+    if (!targetPage) return;
+
+    let newParentId: number | null = null;
+    let newSortOrder = 0;
+    let newDepth = 0;
+
+    if (dragOverPosition === 'inside') {
+      newParentId = targetPage.id;
+      newDepth = (targetPage.depth || 0) + 1;
+      const children = menuPages.filter(p => p.parentId === targetPage.id);
+      newSortOrder = children.length;
+    } else {
+      newParentId = targetPage.parentId || null;
+      newDepth = targetPage.depth || 0;
+      const siblings = menuPages.filter(p => p.parentId === targetPage.parentId);
+      const targetIndex = siblings.findIndex(p => p.id === targetPage.id);
+      newSortOrder = dragOverPosition === 'before' ? targetIndex : targetIndex + 1;
+    }
+
+    const updates: Array<{ id: number; parentId: number | null; sortOrder: number; depth: number }> = [
+      { id: draggedItem.id, parentId: newParentId, sortOrder: newSortOrder, depth: newDepth }
+    ];
+
+    const siblings = menuPages.filter(p => p.parentId === newParentId && p.id !== draggedItem.id);
+    siblings.forEach((sibling, index) => {
+      const adjustedOrder = index >= newSortOrder ? index + 1 : index;
+      if (sibling.sortOrder !== adjustedOrder) {
+        updates.push({ id: sibling.id, parentId: sibling.parentId || null, sortOrder: adjustedOrder, depth: sibling.depth || 0 });
+      }
+    });
+
+    await reorderMutation.mutateAsync(updates);
+
+    setDraggedItem(null);
+    setDragOverItem(null);
+    setDragOverPosition(null);
+  };
+
+  const renderMenuItem = (page: SiteMenuPage, level: number = 0): React.ReactNode => {
+    const hasChildren = page.children && page.children.length > 0;
+    const isExpanded = expandedItems.has(page.id);
+    const isDragOver = dragOverItem === page.id;
+    const keywordCount = Array.isArray(page.keywords) ? page.keywords.length : 0;
+
+    return (
+      <div key={page.id}>
+        <div
+          draggable
+          onDragStart={(e) => handleDragStart(e, page)}
+          onDragOver={(e) => handleDragOver(e, page)}
+          onDragEnd={handleDragEnd}
+          className={`
+            flex items-center gap-2 p-3 rounded-lg border cursor-move transition-all
+            ${isDragOver && dragOverPosition === 'before' ? 'border-t-4 border-t-primary' : ''}
+            ${isDragOver && dragOverPosition === 'after' ? 'border-b-4 border-b-primary' : ''}
+            ${isDragOver && dragOverPosition === 'inside' ? 'bg-primary/10 border-primary' : 'bg-card hover:bg-muted/50'}
+          `}
+          style={{ marginLeft: `${level * 24}px` }}
+        >
+          <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+          
+          {hasChildren ? (
+            <Button variant="ghost" size="sm" className="p-0 h-6 w-6" onClick={() => toggleExpand(page.id)}>
+              {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </Button>
+          ) : (
+            <div className="w-6" />
+          )}
+
+          <div className="flex-1">
+            <div className="font-medium">{page.name}</div>
+            {page.slug && <div className="text-xs text-muted-foreground">/{page.slug}</div>}
+          </div>
+
+          {page.pageType && (
+            <Badge variant="outline" className="text-xs">
+              {page.pageType}
+            </Badge>
+          )}
+
+          {keywordCount > 0 && (
+            <Badge variant="secondary" className="text-xs">
+              {keywordCount} mots-clés
+            </Badge>
+          )}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+            onClick={() => deleteMutation.mutate(page.id)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {hasChildren && isExpanded && (
+          <div className="mt-1 space-y-1">
+            {page.children!.map((child) => renderMenuItem(child, level + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  if (!projectId) {
+    return (
+      <Card>
+        <CardContent className="py-8">
+          <div className="text-center text-muted-foreground">
+            <FolderTree className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>Sélectionnez un projet pour construire le menu.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FolderTree className="h-5 w-5" />
+          Constructeur de Menu
+        </CardTitle>
+        <CardDescription>
+          Organisez vos pages en structure hiérarchique. Glissez-déposez pour réorganiser.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex gap-2">
+          <Button
+            onClick={() => importMutation.mutate()}
+            disabled={importMutation.isPending}
+          >
+            {importMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4 mr-2" />
+            )}
+            Importer depuis les attributions
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map(i => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
+        ) : menuTree && menuTree.length > 0 ? (
+          <div className="space-y-1">
+            {menuTree.map(page => renderMenuItem(page))}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg">
+            <FolderTree className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p className="mb-2">Aucune page dans le menu.</p>
+            <p className="text-sm">Cliquez sur "Importer depuis les attributions" pour commencer.</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

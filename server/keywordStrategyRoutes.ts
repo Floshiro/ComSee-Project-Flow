@@ -17,6 +17,10 @@ import {
   insertKeywordPipelineStateSchema,
   insertKeywordStrategyProjectSchema,
   seoKeywords,
+  siteMenuPages,
+  insertSiteMenuPageSchema,
+  type SiteMenuPage,
+  type SiteMenuPageWithChildren,
 } from "@shared/schema";
 import keywordStrategyService from "./services/keywordStrategyService";
 
@@ -1630,6 +1634,223 @@ router.get("/projects/:projectId/pages", async (req, res) => {
   } catch (error) {
     console.error("Error fetching pages:", error);
     res.status(500).json({ message: "Failed to fetch pages" });
+  }
+});
+
+// ========== SITE MENU PAGES - Hierarchical Menu Builder ==========
+
+// Get all menu pages for a project (flat list)
+router.get("/projects/:projectId/menu-pages", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const pages = await db.select().from(siteMenuPages)
+      .where(eq(siteMenuPages.projectId, projectId))
+      .orderBy(siteMenuPages.sortOrder);
+    res.json(pages);
+  } catch (error) {
+    console.error("Error fetching menu pages:", error);
+    res.status(500).json({ message: "Failed to fetch menu pages" });
+  }
+});
+
+// Get hierarchical menu structure
+router.get("/projects/:projectId/menu-tree", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const allPages = await db.select().from(siteMenuPages)
+      .where(eq(siteMenuPages.projectId, projectId))
+      .orderBy(siteMenuPages.sortOrder);
+    
+    // Build tree structure
+    const buildTree = (pages: SiteMenuPage[], parentId: number | null = null): SiteMenuPageWithChildren[] => {
+      return pages
+        .filter(p => p.parentId === parentId)
+        .map(page => ({
+          ...page,
+          children: buildTree(pages, page.id)
+        }));
+    };
+    
+    const tree = buildTree(allPages);
+    res.json(tree);
+  } catch (error) {
+    console.error("Error fetching menu tree:", error);
+    res.status(500).json({ message: "Failed to fetch menu tree" });
+  }
+});
+
+// Create menu page
+router.post("/projects/:projectId/menu-pages", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const data = insertSiteMenuPageSchema.parse({ ...req.body, projectId });
+    
+    // Calculate depth based on parent
+    let depth = 0;
+    if (data.parentId) {
+      const parent = await db.select().from(siteMenuPages)
+        .where(eq(siteMenuPages.id, data.parentId))
+        .limit(1);
+      if (parent[0]) {
+        depth = (parent[0].depth || 0) + 1;
+      }
+    }
+    
+    const [page] = await db.insert(siteMenuPages)
+      .values({ ...data, depth })
+      .returning();
+    res.json(page);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
+    console.error("Error creating menu page:", error);
+    res.status(500).json({ message: "Failed to create menu page" });
+  }
+});
+
+// Bulk create menu pages from assigned keywords
+router.post("/projects/:projectId/menu-pages/import-from-assignments", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    
+    // Get all keywords with assigned pages
+    const keywords = await storage.getSeoKeywords(projectId);
+    const pagesMap = new Map<string, { name: string; type: string | null; keywords: number[] }>();
+    
+    keywords.forEach(kw => {
+      if (kw.assignedPage && kw.selected) {
+        if (!pagesMap.has(kw.assignedPage)) {
+          pagesMap.set(kw.assignedPage, { name: kw.assignedPage, type: kw.pageType, keywords: [] });
+        }
+        pagesMap.get(kw.assignedPage)!.keywords.push(kw.id);
+      }
+    });
+    
+    // Check existing pages to avoid duplicates
+    const existingPages = await db.select().from(siteMenuPages)
+      .where(eq(siteMenuPages.projectId, projectId));
+    const existingNames = new Set(existingPages.map(p => p.name.toLowerCase()));
+    
+    const newPages: typeof siteMenuPages.$inferInsert[] = [];
+    let sortOrder = existingPages.length;
+    
+    pagesMap.forEach((pageData, pageName) => {
+      if (!existingNames.has(pageName.toLowerCase())) {
+        newPages.push({
+          projectId,
+          name: pageName,
+          slug: pageName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
+          pageType: pageData.type,
+          parentId: null,
+          sortOrder: sortOrder++,
+          keywords: pageData.keywords,
+          depth: 0,
+          isActive: true
+        });
+      }
+    });
+    
+    if (newPages.length > 0) {
+      const inserted = await db.insert(siteMenuPages).values(newPages).returning();
+      res.json({ imported: inserted.length, pages: inserted });
+    } else {
+      res.json({ imported: 0, message: "No new pages to import" });
+    }
+  } catch (error) {
+    console.error("Error importing pages:", error);
+    res.status(500).json({ message: "Failed to import pages from assignments" });
+  }
+});
+
+// Update menu page
+router.put("/projects/:projectId/menu-pages/:id", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const id = parseInt(req.params.id);
+    
+    // Calculate new depth if parent changed
+    let depth = req.body.depth;
+    if (req.body.parentId !== undefined) {
+      if (req.body.parentId === null) {
+        depth = 0;
+      } else {
+        const parent = await db.select().from(siteMenuPages)
+          .where(eq(siteMenuPages.id, req.body.parentId))
+          .limit(1);
+        if (parent[0]) {
+          depth = (parent[0].depth || 0) + 1;
+        }
+      }
+    }
+    
+    const [updated] = await db.update(siteMenuPages)
+      .set({ ...req.body, depth, updatedAt: new Date() })
+      .where(and(eq(siteMenuPages.id, id), eq(siteMenuPages.projectId, projectId)))
+      .returning();
+    
+    if (!updated) {
+      return res.status(404).json({ message: "Menu page not found" });
+    }
+    
+    res.json(updated);
+  } catch (error) {
+    console.error("Error updating menu page:", error);
+    res.status(500).json({ message: "Failed to update menu page" });
+  }
+});
+
+// Bulk update sort order and parent relationships
+router.put("/projects/:projectId/menu-pages/reorder", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { updates } = req.body; // Array of { id, parentId, sortOrder, depth }
+    
+    if (!updates || !Array.isArray(updates)) {
+      return res.status(400).json({ message: "Updates array required" });
+    }
+    
+    for (const update of updates) {
+      await db.update(siteMenuPages)
+        .set({ 
+          parentId: update.parentId ?? null, 
+          sortOrder: update.sortOrder, 
+          depth: update.depth ?? 0,
+          updatedAt: new Date() 
+        })
+        .where(and(eq(siteMenuPages.id, update.id), eq(siteMenuPages.projectId, projectId)));
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error reordering menu pages:", error);
+    res.status(500).json({ message: "Failed to reorder menu pages" });
+  }
+});
+
+// Delete menu page
+router.delete("/projects/:projectId/menu-pages/:id", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const id = parseInt(req.params.id);
+    
+    // Also delete children (or orphan them)
+    await db.update(siteMenuPages)
+      .set({ parentId: null, depth: 0 })
+      .where(and(eq(siteMenuPages.parentId, id), eq(siteMenuPages.projectId, projectId)));
+    
+    const [deleted] = await db.delete(siteMenuPages)
+      .where(and(eq(siteMenuPages.id, id), eq(siteMenuPages.projectId, projectId)))
+      .returning();
+    
+    if (!deleted) {
+      return res.status(404).json({ message: "Menu page not found" });
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting menu page:", error);
+    res.status(500).json({ message: "Failed to delete menu page" });
   }
 });
 
