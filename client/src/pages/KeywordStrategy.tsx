@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { 
   Search, 
   Loader2, 
@@ -45,6 +46,8 @@ import {
   FolderTree,
   ArrowLeft,
   ArrowRight,
+  Edit,
+  Settings,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -1295,6 +1298,8 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
   const [draggedItem, setDraggedItem] = useState<SiteMenuPage | null>(null);
   const [dragOverItem, setDragOverItem] = useState<number | null>(null);
   const [dragOverPosition, setDragOverPosition] = useState<'before' | 'after' | 'inside' | null>(null);
+  const [editingPage, setEditingPage] = useState<SiteMenuPage | null>(null);
+  const [selectedParentId, setSelectedParentId] = useState<string>("root");
 
   const { data: menuPages, isLoading } = useQuery<SiteMenuPage[]>({
     queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`],
@@ -1347,6 +1352,58 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
       toast({ title: "Page supprimée" });
     }
   });
+
+  const updateParentMutation = useMutation({
+    mutationFn: async ({ pageId, parentId }: { pageId: number; parentId: number | null }) => {
+      const newDepth = parentId ? (menuPages?.find(p => p.id === parentId)?.depth || 0) + 1 : 0;
+      const siblings = menuPages?.filter(p => p.parentId === parentId) || [];
+      return await apiRequest("PUT", `/api/keyword-strategy/projects/${projectId}/menu-pages/reorder`, {
+        updates: [{ id: pageId, parentId, sortOrder: siblings.length, depth: newDepth }]
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-tree`] });
+      setEditingPage(null);
+      toast({ title: "Hiérarchie mise à jour" });
+    }
+  });
+
+  const getAvailableParents = (currentPage: SiteMenuPage | null): Array<{ id: number; name: string; depth: number }> => {
+    if (!menuPages || !currentPage) return [];
+    
+    const isDescendant = (pageId: number, potentialAncestorId: number): boolean => {
+      const page = menuPages.find(p => p.id === pageId);
+      if (!page || !page.parentId) return false;
+      if (page.parentId === potentialAncestorId) return true;
+      return isDescendant(page.parentId, potentialAncestorId);
+    };
+
+    return menuPages
+      .filter(p => {
+        if (p.id === currentPage.id) return false;
+        if (isDescendant(p.id, currentPage.id)) return false;
+        if ((p.depth || 0) >= 3) return false;
+        return true;
+      })
+      .map(p => ({ id: p.id, name: p.name, depth: p.depth || 0 }))
+      .sort((a, b) => a.depth - b.depth || a.name.localeCompare(b.name));
+  };
+
+  const openEditDialog = (page: SiteMenuPage) => {
+    setEditingPage(page);
+    setSelectedParentId(page.parentId ? String(page.parentId) : "root");
+  };
+
+  const handleSaveParent = () => {
+    if (!editingPage) return;
+    const newParentId = selectedParentId === "root" ? null : parseInt(selectedParentId);
+    if (newParentId === editingPage.parentId) {
+      setEditingPage(null);
+      return;
+    }
+    updateParentMutation.mutate({ pageId: editingPage.id, parentId: newParentId });
+  };
 
   const toggleExpand = (id: number) => {
     const newExpanded = new Set(expandedItems);
@@ -1520,6 +1577,15 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
               variant="ghost"
               size="sm"
               className="h-7 w-7 p-0"
+              onClick={() => openEditDialog(page)}
+              title="Configurer la hiérarchie"
+            >
+              <Settings className="h-3 w-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
               onClick={() => promoteToParent(page)}
               disabled={!canPromote || reorderMutation.isPending}
               title="Promouvoir (remonter d'un niveau)"
@@ -1614,6 +1680,80 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
           </div>
         )}
       </CardContent>
+
+      <Dialog open={!!editingPage} onOpenChange={(open) => !open && setEditingPage(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Configurer la hiérarchie</DialogTitle>
+            <DialogDescription>
+              Définissez si cette page est une page mère (racine) ou une page fille d'une autre page.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {editingPage && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label className="font-medium">Page sélectionnée</Label>
+                <div className="p-3 bg-muted rounded-lg">
+                  <div className="font-medium">{editingPage.name}</div>
+                  <div className="text-sm text-muted-foreground">/{editingPage.slug}</div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Niveau actuel: {editingPage.depth || 0}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Type de page</Label>
+                <Select value={selectedParentId} onValueChange={setSelectedParentId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choisir..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="root">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">Page mère (racine)</span>
+                        <span className="text-xs text-muted-foreground">Niveau 0</span>
+                      </div>
+                    </SelectItem>
+                    {getAvailableParents(editingPage).map(parent => (
+                      <SelectItem key={parent.id} value={String(parent.id)}>
+                        <div className="flex items-center gap-2">
+                          <span style={{ paddingLeft: `${parent.depth * 12}px` }}>
+                            {"└─ ".repeat(parent.depth > 0 ? 1 : 0)}{parent.name}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            → Niveau {parent.depth + 1}
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Choisissez "Page mère" pour une page racine, ou sélectionnez une page parente.
+                  Maximum 4 niveaux de profondeur (0-3).
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingPage(null)}>
+              Annuler
+            </Button>
+            <Button 
+              onClick={handleSaveParent}
+              disabled={updateParentMutation.isPending}
+            >
+              {updateParentMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : null}
+              Enregistrer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
