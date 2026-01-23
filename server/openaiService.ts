@@ -1316,3 +1316,79 @@ Réponds UNIQUEMENT en JSON valide avec cette structure:
     };
   }
 }
+
+// Suggest page assignments for selected keywords
+export async function suggestPageAssignments(
+  keywords: Array<{ id: number; phrase: string; volume: number; difficulty: number; intent: string }>,
+  context: string
+): Promise<{ 
+  assignments: Array<{ keywordId: number; assignedPage: string; pageType: string }>;
+  pages: Array<{ name: string; type: string; description: string }>;
+  reasoning: string;
+}> {
+  if (!openai) {
+    throw new Error("OpenAI API key not configured");
+  }
+
+  const keywordsList = keywords.map(kw => 
+    `ID:${kw.id} | "${kw.phrase}" | Volume:${kw.volume} | Difficulté:${kw.difficulty} | Intent:${kw.intent}`
+  ).join("\n");
+
+  const totalKeywords = keywords.length;
+
+  const prompt = `Tu es un expert SEO spécialisé dans l'architecture de sites web.
+
+## CONTEXTE DU PROJET:
+${context}
+
+## MOTS-CLÉS SÉLECTIONNÉS (${totalKeywords} mots-clés):
+${keywordsList}
+
+## TÂCHE:
+Organise ces ${totalKeywords} mots-clés en pages web concrètes. Chaque mot-clé doit être attribué à une page.
+
+RÈGLES:
+1. Crée des noms de pages réalistes et optimisés SEO (ex: "Réparation toiture ardoise", "Couvreur à Paris")
+2. Regroupe les mots-clés similaires sur la même page (max 5-8 mots-clés par page)
+3. Types de pages possibles: home, service, product, local, blog, landing, category
+4. Chaque page doit avoir un objectif clair (transactionnel, informationnel, local)
+5. TOUS les mots-clés doivent être attribués à une page
+
+Réponds UNIQUEMENT en JSON valide:
+{
+  "assignments": [
+    { "keywordId": 1, "assignedPage": "Nom de la page", "pageType": "service" }
+  ],
+  "pages": [
+    { "name": "Nom de la page", "type": "service", "description": "Description courte de l'objectif de la page" }
+  ],
+  "reasoning": "Explication de la stratégie d'organisation..."
+}`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: "Tu es un expert SEO. Réponds toujours en JSON valide." },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.3,
+      response_format: { type: "json_object" }
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("Empty response from OpenAI");
+    }
+
+    return JSON.parse(content);
+  } catch (error) {
+    console.error("Error suggesting page assignments:", error);
+    // Return default structure on error
+    return {
+      assignments: keywords.map(k => ({ keywordId: k.id, assignedPage: "Page principale", pageType: "service" })),
+      pages: [{ name: "Page principale", type: "service", description: "Page par défaut" }],
+      reasoning: "Attribution par défaut suite à une erreur."
+    };
+  }
+}

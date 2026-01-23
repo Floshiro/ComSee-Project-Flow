@@ -61,6 +61,8 @@ interface SeoKeyword {
   manualDifficulty?: number;
   selected?: boolean;
   selectedFor?: string;
+  assignedPage?: string;
+  pageType?: string;
   isActive: boolean;
   metrics?: {
     volume?: number;
@@ -77,6 +79,12 @@ interface AIKeywordSuggestion {
   selectedIds: number[];
   reasoning: string;
   suggestedStructure: Array<{ category: string; keywords: number[] }>;
+}
+
+interface AIPageAssignment {
+  assignments: Array<{ keywordId: number; assignedPage: string; pageType: string }>;
+  pages: Array<{ name: string; type: string; description: string }>;
+  reasoning: string;
 }
 
 interface KeywordCluster {
@@ -158,6 +166,11 @@ export default function KeywordStrategy() {
   const [activeTab, setActiveTab] = useState("keywords");
   const [aiContext, setAiContext] = useState("");
   const [aiSuggestions, setAiSuggestions] = useState<AIKeywordSuggestion | null>(null);
+  const [pageContext, setPageContext] = useState("");
+  const [pageAssignments, setPageAssignments] = useState<AIPageAssignment | null>(null);
+  const [editingKeywordId, setEditingKeywordId] = useState<number | null>(null);
+  const [editingPageName, setEditingPageName] = useState("");
+  const [editingPageType, setEditingPageType] = useState("");
   const [briefData, setBriefData] = useState({
     offer: "",
     uvp: "",
@@ -426,6 +439,58 @@ export default function KeywordStrategy() {
     },
   });
 
+  // AI suggest page assignments
+  const aiAssignPagesMutation = useMutation({
+    mutationFn: async (context: string) => {
+      const response = await apiRequest("POST", `/api/keyword-strategy/projects/${selectedProjectId}/ai-assign-pages`, { context });
+      return response.json();
+    },
+    onSuccess: (data: AIPageAssignment) => {
+      setPageAssignments(data);
+      toast({ title: `${data.pages.length} pages suggérées` });
+    },
+    onError: () => {
+      toast({ title: "Erreur IA", variant: "destructive" });
+    },
+  });
+
+  // Apply AI page assignments
+  const applyPageAssignmentsMutation = useMutation({
+    mutationFn: async (assignments: Array<{ keywordId: number; assignedPage: string; pageType: string }>) => {
+      const response = await apiRequest("PUT", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/batch-assign-pages`, { 
+        assignments: assignments.map(a => ({ keywordId: a.keywordId, assignedPage: a.assignedPage, pageType: a.pageType }))
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Pages attribuées" });
+      refetchKeywords();
+      setPageAssignments(null);
+    },
+    onError: () => {
+      toast({ title: "Erreur d'attribution", variant: "destructive" });
+    },
+  });
+
+  // Assign single page
+  const assignPageMutation = useMutation({
+    mutationFn: async ({ keywordId, assignedPage, pageType }: { keywordId: number; assignedPage: string; pageType: string }) => {
+      const response = await apiRequest("PUT", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/${keywordId}/assign-page`, { 
+        assignedPage, pageType 
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchKeywords();
+      setEditingKeywordId(null);
+      setEditingPageName("");
+      setEditingPageType("");
+    },
+    onError: () => {
+      toast({ title: "Erreur d'attribution", variant: "destructive" });
+    },
+  });
+
   const classifyIntentsMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", `/api/keyword-strategy/projects/${selectedProjectId}/classify-intents`);
@@ -619,14 +684,18 @@ export default function KeywordStrategy() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="keywords" className="flex items-center gap-2">
             <Search className="h-4 w-4" />
-            Import Mots-clés
+            Import
           </TabsTrigger>
           <TabsTrigger value="selection" className="flex items-center gap-2">
             <CheckSquare className="h-4 w-4" />
             Sélection ({keywords?.filter(k => k.selected).length || 0})
+          </TabsTrigger>
+          <TabsTrigger value="pages" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Pages ({keywords?.filter(k => k.assignedPage).length || 0})
           </TabsTrigger>
         </TabsList>
 
@@ -958,6 +1027,227 @@ export default function KeywordStrategy() {
               <div className="text-center py-8 text-muted-foreground">
                 <Search className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>Aucun mot-clé importé. Allez dans l'onglet "Import" pour ajouter des mots-clés.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* Pages Tab - Page Assignment */}
+      <TabsContent value="pages">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Attribution des Pages
+            </CardTitle>
+            <CardDescription>
+              Attribuez une page à chaque mot-clé sélectionné pour construire l'arborescence du site
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* AI Page Assignment Section */}
+            <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
+              <Label className="text-blue-800 dark:text-blue-300 font-medium flex items-center gap-2">
+                <Wand2 className="h-4 w-4" />
+                Attribution IA des pages
+              </Label>
+              <p className="text-sm text-muted-foreground mb-3">
+                L'IA va organiser vos {keywords?.filter(k => k.selected).length || 0} mots-clés sélectionnés en pages web cohérentes
+              </p>
+              <Textarea
+                value={pageContext}
+                onChange={(e) => setPageContext(e.target.value)}
+                placeholder="Décrivez votre activité et le type de site (ex: entreprise de couverture proposant réparation, rénovation et installation de toitures)..."
+                rows={3}
+                className="mb-3"
+              />
+              <Button
+                onClick={() => pageContext && aiAssignPagesMutation.mutate(pageContext)}
+                disabled={!pageContext || aiAssignPagesMutation.isPending || !keywords?.some(k => k.selected)}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {aiAssignPagesMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Brain className="h-4 w-4 mr-2" />
+                )}
+                Attribuer automatiquement
+              </Button>
+            </div>
+
+            {/* AI Page Assignments Results */}
+            {pageAssignments && (
+              <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800 space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-green-800 dark:text-green-300 font-medium flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4" />
+                    {pageAssignments.pages.length} pages suggérées
+                  </Label>
+                  <Button
+                    size="sm"
+                    onClick={() => applyPageAssignmentsMutation.mutate(pageAssignments.assignments)}
+                    disabled={applyPageAssignmentsMutation.isPending}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    {applyPageAssignmentsMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    ) : (
+                      <CheckSquare className="h-4 w-4 mr-1" />
+                    )}
+                    Appliquer les attributions
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground">{pageAssignments.reasoning}</p>
+                
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Pages suggérées:</Label>
+                  <div className="grid gap-2">
+                    {pageAssignments.pages.map((page, idx) => {
+                      const pageKeywords = pageAssignments.assignments.filter(a => a.assignedPage === page.name);
+                      return (
+                        <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded border">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="font-medium text-sm flex items-center gap-2">
+                              <FileText className="h-3 w-3" />
+                              {page.name}
+                            </span>
+                            <Badge variant="outline">{page.type}</Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground mb-2">{page.description}</p>
+                          <div className="flex flex-wrap gap-1">
+                            {pageKeywords.map(pk => {
+                              const kw = keywords?.find(k => k.id === pk.keywordId);
+                              return kw ? (
+                                <Badge key={pk.keywordId} variant="secondary" className="text-xs">
+                                  {kw.phrase}
+                                </Badge>
+                              ) : null;
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Manual Page Assignment */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Attribution manuelle</Label>
+              <p className="text-sm text-muted-foreground mb-4">
+                Cliquez sur un mot-clé pour lui attribuer une page manuellement
+              </p>
+            </div>
+
+            {keywords && keywords.filter(k => k.selected).length > 0 ? (
+              <ScrollArea className="h-[400px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mot-clé</TableHead>
+                      <TableHead>Volume</TableHead>
+                      <TableHead>Page attribuée</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead className="w-[100px]">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {keywords.filter(k => k.selected).map((kw) => (
+                      <TableRow key={kw.id}>
+                        <TableCell className="font-medium">{kw.phrase}</TableCell>
+                        <TableCell>{kw.metrics?.volume || kw.manualVolume || '-'}</TableCell>
+                        <TableCell>
+                          {editingKeywordId === kw.id ? (
+                            <Input
+                              value={editingPageName}
+                              onChange={(e) => setEditingPageName(e.target.value)}
+                              placeholder="Nom de la page..."
+                              className="h-8"
+                            />
+                          ) : (
+                            <span className={kw.assignedPage ? "" : "text-muted-foreground italic"}>
+                              {kw.assignedPage || "Non attribué"}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {editingKeywordId === kw.id ? (
+                            <Select value={editingPageType} onValueChange={setEditingPageType}>
+                              <SelectTrigger className="h-8 w-[120px]">
+                                <SelectValue placeholder="Type..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="home">Accueil</SelectItem>
+                                <SelectItem value="service">Service</SelectItem>
+                                <SelectItem value="product">Produit</SelectItem>
+                                <SelectItem value="local">Local</SelectItem>
+                                <SelectItem value="blog">Blog</SelectItem>
+                                <SelectItem value="landing">Landing</SelectItem>
+                                <SelectItem value="category">Catégorie</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <Badge variant="outline" className="text-xs">
+                              {kw.pageType || "-"}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {editingKeywordId === kw.id ? (
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  assignPageMutation.mutate({
+                                    keywordId: kw.id,
+                                    assignedPage: editingPageName,
+                                    pageType: editingPageType
+                                  });
+                                }}
+                                disabled={assignPageMutation.isPending}
+                              >
+                                <CheckCircle className="h-4 w-4 text-green-600" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setEditingKeywordId(null);
+                                  setEditingPageName("");
+                                  setEditingPageType("");
+                                }}
+                              >
+                                <AlertCircle className="h-4 w-4 text-red-600" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditingKeywordId(kw.id);
+                                setEditingPageName(kw.assignedPage || "");
+                                setEditingPageType(kw.pageType || "service");
+                              }}
+                            >
+                              <PenTool className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                <CheckSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun mot-clé sélectionné. Allez dans l'onglet "Sélection" pour choisir des mots-clés.</p>
               </div>
             )}
           </CardContent>

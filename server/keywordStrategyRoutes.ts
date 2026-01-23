@@ -1504,4 +1504,117 @@ router.post("/projects/:projectId/ai-suggest-keywords", async (req, res) => {
   }
 });
 
+// Update page assignment for a single keyword
+router.put("/projects/:projectId/keywords/:id/assign-page", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const keywordId = parseInt(req.params.id);
+    const { assignedPage, pageType } = req.body;
+    
+    // Validate keyword belongs to project
+    await db.update(seoKeywords)
+      .set({ 
+        assignedPage: assignedPage || null, 
+        pageType: pageType || null,
+        updatedAt: new Date()
+      })
+      .where(and(eq(seoKeywords.id, keywordId), eq(seoKeywords.projectId, projectId)));
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error assigning page:", error);
+    res.status(500).json({ message: "Failed to assign page" });
+  }
+});
+
+// Batch assign pages to keywords
+router.put("/projects/:projectId/keywords/batch-assign-pages", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { assignments } = req.body; // Array of { keywordId, assignedPage, pageType }
+    
+    if (!assignments || !Array.isArray(assignments)) {
+      return res.status(400).json({ message: "Assignments array required" });
+    }
+    
+    for (const assignment of assignments) {
+      // Validate keyword belongs to project
+      await db.update(seoKeywords)
+        .set({ 
+          assignedPage: assignment.assignedPage || null, 
+          pageType: assignment.pageType || null,
+          updatedAt: new Date()
+        })
+        .where(and(eq(seoKeywords.id, assignment.keywordId), eq(seoKeywords.projectId, projectId)));
+    }
+    
+    res.json({ success: true, count: assignments.length });
+  } catch (error) {
+    console.error("Error batch assigning pages:", error);
+    res.status(500).json({ message: "Failed to batch assign pages" });
+  }
+});
+
+// AI suggest page assignments for selected keywords
+router.post("/projects/:projectId/ai-assign-pages", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { context } = req.body;
+    
+    if (!context) {
+      return res.status(400).json({ message: "Context is required" });
+    }
+    
+    // Get selected keywords for this project
+    const keywords = await storage.getSeoKeywords(projectId);
+    const selectedKeywords = keywords.filter(kw => kw.selected);
+    
+    if (!selectedKeywords || selectedKeywords.length === 0) {
+      return res.status(400).json({ message: "No selected keywords found" });
+    }
+    
+    // Prepare keyword list for AI
+    const keywordList = selectedKeywords.map(kw => ({
+      id: kw.id,
+      phrase: kw.phrase,
+      volume: kw.metrics?.volume || kw.manualVolume || 0,
+      difficulty: kw.metrics?.difficulty || kw.manualDifficulty || 0,
+      intent: kw.intent?.intent || 'unknown'
+    }));
+    
+    // Call OpenAI to suggest page assignments
+    const { suggestPageAssignments } = await import("./openaiService");
+    const suggestions = await suggestPageAssignments(keywordList, context);
+    
+    res.json(suggestions);
+  } catch (error) {
+    console.error("Error AI assigning pages:", error);
+    res.status(500).json({ message: "Failed to get AI page assignments" });
+  }
+});
+
+// Get unique pages from assignments
+router.get("/projects/:projectId/pages", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    
+    const keywords = await storage.getSeoKeywords(projectId);
+    const pages = new Map<string, { name: string; type: string | null; keywords: number[] }>();
+    
+    keywords.forEach(kw => {
+      if (kw.assignedPage) {
+        if (!pages.has(kw.assignedPage)) {
+          pages.set(kw.assignedPage, { name: kw.assignedPage, type: kw.pageType, keywords: [] });
+        }
+        pages.get(kw.assignedPage)!.keywords.push(kw.id);
+      }
+    });
+    
+    res.json(Array.from(pages.values()));
+  } catch (error) {
+    console.error("Error fetching pages:", error);
+    res.status(500).json({ message: "Failed to fetch pages" });
+  }
+});
+
 export default router;
