@@ -184,14 +184,21 @@ router.post("/projects/:projectId/keywords/import-mangools", async (req, res) =>
       console.log("[Mangools Import] First row data:", JSON.stringify(data[0]));
     }
     
-    // Process Mangools CSV format: Keyword, Search, CPC, PPC, KD
+    // Process Mangools CSV format - various column name variations
     const keywordsToCreate = data.map((row: any) => {
-      // Support both English and French column names, also "Search volume" variant
+      // Support various column name variations
       const phrase = row.Keyword || row.keyword || row["Mot-clé"] || row["Mot clé"] || "";
-      const volume = parseInt(row.Search || row.search || row["Search volume"] || row["Search Volume"] || row.Volume || row.volume || "0") || 0;
-      const cpc = row.CPC || row.cpc || "0";
+      // Mangools uses "Avg. Search Volume (Last Known Values)" for search volume
+      const volume = parseInt(
+        row["Avg. Search Volume (Last Known Values)"] || 
+        row["Avg. Search Volume (Last 12 months)"] ||
+        row.Search || row.search || 
+        row["Search volume"] || row["Search Volume"] || 
+        row.Volume || row.volume || "0"
+      ) || 0;
+      const cpc = row["CPC/USD"] || row.CPC || row.cpc || "0";
       const ppc = parseInt(row.PPC || row.ppc || row.Competition || "0") || 0;
-      const kd = parseInt(row.KD || row.kd || row.Difficulty || row["Keyword Difficulty"] || "0") || 0;
+      const kd = parseInt(row["Keyword Difficulty"] || row.KD || row.kd || row.Difficulty || "0") || 0;
       
       return {
         phrase: phrase.trim(),
@@ -215,9 +222,15 @@ router.post("/projects/:projectId/keywords/import-mangools", async (req, res) =>
     
     // Also create metrics for keywords with volume/difficulty data
     const metricsToCreate = data.map((row: any, index: number) => {
-      const volume = parseInt(row.Search || row.search || row.Volume || row.volume || "0") || 0;
-      const cpc = row.CPC || row.cpc || "0";
-      const kd = parseInt(row.KD || row.kd || row.Difficulty || row["Keyword Difficulty"] || "0") || 0;
+      const volume = parseInt(
+        row["Avg. Search Volume (Last Known Values)"] || 
+        row["Avg. Search Volume (Last 12 months)"] ||
+        row.Search || row.search || 
+        row["Search volume"] || row["Search Volume"] || 
+        row.Volume || row.volume || "0"
+      ) || 0;
+      const cpc = row["CPC/USD"] || row.CPC || row.cpc || "0";
+      const kd = parseInt(row["Keyword Difficulty"] || row.KD || row.kd || row.Difficulty || "0") || 0;
       
       if (volume > 0 || kd > 0) {
         return {
