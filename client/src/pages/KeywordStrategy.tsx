@@ -120,9 +120,15 @@ interface StrategyProject {
   name: string;
   description: string | null;
   clientId: number | null;
+  projectId: number | null;
   status: string | null;
   createdAt: Date | null;
   updatedAt: Date | null;
+}
+
+interface Project {
+  id: number;
+  name: string;
 }
 
 export default function KeywordStrategy() {
@@ -135,6 +141,7 @@ export default function KeywordStrategy() {
   const [newKeyword, setNewKeyword] = useState("");
   const [bulkKeywords, setBulkKeywords] = useState("");
   const [newProjectName, setNewProjectName] = useState("");
+  const [linkedProjectId, setLinkedProjectId] = useState<number | null>(null);
   const [briefData, setBriefData] = useState({
     offer: "",
     uvp: "",
@@ -151,15 +158,21 @@ export default function KeywordStrategy() {
     queryKey: ["/api/keyword-strategy/projects"],
   });
 
+  // Fetch regular projects for linking
+  const { data: regularProjects } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
   // Create new strategy project
   const createProjectMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const response = await apiRequest("POST", "/api/keyword-strategy/projects", { name });
+    mutationFn: async (data: { name: string; projectId?: number | null }) => {
+      const response = await apiRequest("POST", "/api/keyword-strategy/projects", data);
       return response.json();
     },
     onSuccess: (project) => {
       toast({ title: "Stratégie créée" });
       setNewProjectName("");
+      setLinkedProjectId(null);
       refetchProjects();
       setSelectedProjectId(project.id);
     },
@@ -414,26 +427,46 @@ export default function KeywordStrategy() {
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Create new strategy */}
-            <div className="space-y-2">
+            <div className="space-y-4">
               <Label>Créer une nouvelle stratégie</Label>
-              <div className="flex gap-2">
+              <div className="space-y-3">
                 <Input
                   placeholder="Nom de la stratégie..."
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
                   data-testid="input-new-strategy-name"
                 />
+                <div className="space-y-2">
+                  <Label className="text-sm text-muted-foreground">Rattacher à un projet (optionnel)</Label>
+                  <Select 
+                    value={linkedProjectId?.toString() || "none"} 
+                    onValueChange={(v) => setLinkedProjectId(v === "none" ? null : parseInt(v))}
+                  >
+                    <SelectTrigger data-testid="select-linked-project">
+                      <SelectValue placeholder="Aucun projet lié" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Aucun projet lié</SelectItem>
+                      {regularProjects?.map((p) => (
+                        <SelectItem key={p.id} value={p.id.toString()}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <Button 
-                  onClick={() => newProjectName && createProjectMutation.mutate(newProjectName)}
+                  onClick={() => newProjectName && createProjectMutation.mutate({ name: newProjectName, projectId: linkedProjectId })}
                   disabled={!newProjectName || createProjectMutation.isPending}
                   data-testid="button-create-strategy"
+                  className="w-full"
                 >
                   {createProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
                   ) : (
                     <Plus className="h-4 w-4 mr-1" />
                   )}
-                  Créer
+                  Créer la stratégie
                 </Button>
               </div>
             </div>
@@ -451,11 +484,15 @@ export default function KeywordStrategy() {
                     <SelectValue placeholder="Choisir une stratégie..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {strategyProjects.map((p) => (
-                      <SelectItem key={p.id} value={p.id.toString()}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
+                    {strategyProjects.map((p) => {
+                      const linkedProject = p.projectId ? regularProjects?.find(rp => rp.id === p.projectId) : null;
+                      return (
+                        <SelectItem key={p.id} value={p.id.toString()}>
+                          {p.name}
+                          {linkedProject && <span className="text-muted-foreground ml-2">({linkedProject.name})</span>}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               ) : (
@@ -480,6 +517,11 @@ export default function KeywordStrategy() {
           </h1>
           <p className="text-muted-foreground">
             Stratégie: {strategyProjects?.find((p: StrategyProject) => p.id === selectedProjectId)?.name}
+            {(() => {
+              const strategy = strategyProjects?.find((p: StrategyProject) => p.id === selectedProjectId);
+              const linkedProject = strategy?.projectId ? regularProjects?.find(rp => rp.id === strategy.projectId) : null;
+              return linkedProject ? <span className="ml-2">• Projet: {linkedProject.name}</span> : null;
+            })()}
           </p>
         </div>
         <Button variant="outline" onClick={() => setSelectedProjectId(null)} data-testid="button-change-project">

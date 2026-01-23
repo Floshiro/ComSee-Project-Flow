@@ -1628,6 +1628,7 @@ export const keywordStrategyProjects = pgTable("keyword_strategy_projects", {
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
   clientId: integer("client_id"),
+  projectId: integer("project_id"), // Link to existing project
   status: varchar("status").default("active"), // active, archived
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
