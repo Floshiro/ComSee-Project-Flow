@@ -1979,6 +1979,41 @@ export type RoadmapItemWithCluster = RoadmapItem & {
 };
 
 // ============================================
+// Site Menu Pages - Structure de menu hiérarchique
+// ============================================
+
+export const siteMenuPages = pgTable("site_menu_pages", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }),
+  pageType: varchar("page_type", { length: 50 }), // 'home', 'service', 'blog', 'local', 'product', 'category'
+  parentId: integer("parent_id"), // For hierarchical structure (null = root level)
+  sortOrder: integer("sort_order").default(0),
+  keywords: jsonb("keywords").default([]), // Array of keyword IDs associated with this page
+  metaTitle: varchar("meta_title", { length: 255 }),
+  metaDescription: text("meta_description"),
+  isActive: boolean("is_active").default(true),
+  depth: integer("depth").default(0), // 0 = root, 1 = child, 2 = grandchild, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSiteMenuPageSchema = createInsertSchema(siteMenuPages).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertSiteMenuPage = z.infer<typeof insertSiteMenuPageSchema>;
+export type SiteMenuPage = typeof siteMenuPages.$inferSelect;
+
+export type SiteMenuPageWithChildren = SiteMenuPage & {
+  children?: SiteMenuPageWithChildren[];
+  keywordDetails?: SeoKeyword[];
+};
+
+// ============================================
 // Publication Manager - Gestion des Publications
 // ============================================
 
