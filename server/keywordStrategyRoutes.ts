@@ -330,6 +330,75 @@ router.post("/projects/:projectId/keywords/import-mangools", async (req, res) =>
   }
 });
 
+// Batch update keyword selection (must be before /:id route)
+router.put("/projects/:projectId/keywords/batch-selection", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { keywordIds, selected, selectedFor } = req.body;
+    
+    if (!Array.isArray(keywordIds)) {
+      return res.status(400).json({ message: "keywordIds must be an array" });
+    }
+    
+    // Filter out invalid IDs (NaN, undefined, null)
+    const validIds = keywordIds
+      .map(id => typeof id === 'number' ? id : parseInt(id))
+      .filter(id => !isNaN(id) && id > 0);
+    
+    const updated = [];
+    for (const id of validIds) {
+      const existing = await storage.getSeoKeyword(id);
+      if (existing && existing.projectId === projectId) {
+        const keyword = await storage.updateSeoKeyword(id, { 
+          selected: selected !== undefined ? selected : true,
+          selectedFor: selectedFor || 'architecture'
+        });
+        updated.push(keyword);
+      }
+    }
+    res.json(updated);
+  } catch (error) {
+    console.error("Error batch updating keyword selection:", error);
+    res.status(500).json({ message: "Failed to batch update keyword selection" });
+  }
+});
+
+// Batch assign pages to keywords (must be before /:id route)
+router.put("/projects/:projectId/keywords/batch-assign-pages", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { assignments } = req.body;
+    
+    if (!assignments || !Array.isArray(assignments)) {
+      return res.status(400).json({ message: "Assignments array required" });
+    }
+    
+    // Filter and validate assignments
+    const validAssignments = assignments.filter(a => {
+      const id = typeof a.keywordId === 'number' ? a.keywordId : parseInt(a.keywordId);
+      return !isNaN(id) && id > 0 && a.assignedPage;
+    });
+    
+    let updated = 0;
+    for (const assignment of validAssignments) {
+      const keywordId = typeof assignment.keywordId === 'number' ? assignment.keywordId : parseInt(assignment.keywordId);
+      await db.update(seoKeywords)
+        .set({ 
+          assignedPage: assignment.assignedPage || null, 
+          pageType: assignment.pageType || null,
+          updatedAt: new Date()
+        })
+        .where(and(eq(seoKeywords.id, keywordId), eq(seoKeywords.projectId, projectId)));
+      updated++;
+    }
+    
+    res.json({ success: true, count: updated });
+  } catch (error) {
+    console.error("Error batch assigning pages:", error);
+    res.status(500).json({ message: "Failed to batch assign pages" });
+  }
+});
+
 router.put("/projects/:projectId/keywords/:id", async (req, res) => {
   try {
     const projectId = parseInt(req.params.projectId);
@@ -1439,39 +1508,6 @@ router.put("/projects/:projectId/keywords/:id/toggle-selection", async (req, res
   }
 });
 
-// Batch update keyword selection
-router.put("/projects/:projectId/keywords/batch-selection", async (req, res) => {
-  try {
-    const projectId = parseInt(req.params.projectId);
-    const { keywordIds, selected, selectedFor } = req.body;
-    
-    if (!Array.isArray(keywordIds)) {
-      return res.status(400).json({ message: "keywordIds must be an array" });
-    }
-    
-    // Filter out invalid IDs (NaN, undefined, null)
-    const validIds = keywordIds
-      .map(id => typeof id === 'number' ? id : parseInt(id))
-      .filter(id => !isNaN(id) && id > 0);
-    
-    const updated = [];
-    for (const id of validIds) {
-      const existing = await storage.getSeoKeyword(id);
-      if (existing && existing.projectId === projectId) {
-        const keyword = await storage.updateSeoKeyword(id, { 
-          selected: selected !== undefined ? selected : true,
-          selectedFor: selectedFor || 'architecture'
-        });
-        updated.push(keyword);
-      }
-    }
-    res.json(updated);
-  } catch (error) {
-    console.error("Error batch updating keyword selection:", error);
-    res.status(500).json({ message: "Failed to batch update keyword selection" });
-  }
-});
-
 // AI keyword suggestion based on context
 router.post("/projects/:projectId/ai-suggest-keywords", async (req, res) => {
   try {
@@ -1529,43 +1565,6 @@ router.put("/projects/:projectId/keywords/:id/assign-page", async (req, res) => 
   } catch (error) {
     console.error("Error assigning page:", error);
     res.status(500).json({ message: "Failed to assign page" });
-  }
-});
-
-// Batch assign pages to keywords
-router.put("/projects/:projectId/keywords/batch-assign-pages", async (req, res) => {
-  try {
-    const projectId = parseInt(req.params.projectId);
-    const { assignments } = req.body; // Array of { keywordId, assignedPage, pageType }
-    
-    if (!assignments || !Array.isArray(assignments)) {
-      return res.status(400).json({ message: "Assignments array required" });
-    }
-    
-    // Filter and validate assignments
-    const validAssignments = assignments.filter(a => {
-      const id = typeof a.keywordId === 'number' ? a.keywordId : parseInt(a.keywordId);
-      return !isNaN(id) && id > 0 && a.assignedPage;
-    });
-    
-    let updated = 0;
-    for (const assignment of validAssignments) {
-      const keywordId = typeof assignment.keywordId === 'number' ? assignment.keywordId : parseInt(assignment.keywordId);
-      // Validate keyword belongs to project
-      await db.update(seoKeywords)
-        .set({ 
-          assignedPage: assignment.assignedPage || null, 
-          pageType: assignment.pageType || null,
-          updatedAt: new Date()
-        })
-        .where(and(eq(seoKeywords.id, keywordId), eq(seoKeywords.projectId, projectId)));
-      updated++;
-    }
-    
-    res.json({ success: true, count: updated });
-  } catch (error) {
-    console.error("Error batch assigning pages:", error);
-    res.status(500).json({ message: "Failed to batch assign pages" });
   }
 });
 
