@@ -502,6 +502,28 @@ export default function KeywordStrategy() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-medium">Mots-clés ({keywords?.length || 0})</h3>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleExport("keywords", "csv")}
+                      disabled={!keywords || keywords.length === 0}
+                      data-testid="button-export-csv"
+                    >
+                      <Download className="h-4 w-4 mr-1" />
+                      Exporter CSV
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleExport("keywords", "json")}
+                      disabled={!keywords || keywords.length === 0}
+                      data-testid="button-export-json"
+                    >
+                      <Download className="h-4 w-4 mr-1" />
+                      Exporter JSON
+                    </Button>
+                  </div>
                 </div>
                 {keywordsLoading ? (
                   <Skeleton className="h-40 w-full" />

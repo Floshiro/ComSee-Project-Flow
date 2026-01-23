@@ -1089,8 +1089,8 @@ router.get("/projects/:projectId/export/keywords", async (req, res) => {
         ["Phrase", "Volume", "Difficulty", "CPC", "Intent", "Source", "Language", "Geo"].join(","),
         ...keywordsWithDetails.map((kw) => [
           `"${kw.phrase}"`,
-          kw.metrics?.volume || "",
-          kw.metrics?.difficulty || "",
+          kw.metrics?.volume || kw.manualVolume || "",
+          kw.metrics?.difficulty || kw.manualDifficulty || "",
           kw.metrics?.cpc || "",
           kw.intent?.intent || "",
           kw.source || "",
