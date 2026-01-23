@@ -151,6 +151,11 @@ export default function KeywordStrategy() {
 
   const { data: keywords, isLoading: keywordsLoading, refetch: refetchKeywords } = useQuery<SeoKeyword[]>({
     queryKey: ["/api/keyword-strategy/projects", selectedProjectId, "keywords"],
+    queryFn: async () => {
+      const res = await fetch(`/api/keyword-strategy/projects/${selectedProjectId}/keywords`);
+      if (!res.ok) throw new Error("Failed to fetch keywords");
+      return res.json();
+    },
     enabled: !!selectedProjectId,
   });
 
