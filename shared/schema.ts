@@ -1680,6 +1680,10 @@ export const seoKeywords = pgTable("seo_keywords", {
   selected: boolean("selected").default(false),
   selectedFor: varchar("selected_for"), // 'architecture', 'content', etc.
   
+  // Page assignment for site architecture
+  assignedPage: varchar("assigned_page", { length: 255 }),  // Page name/URL for this keyword
+  pageType: varchar("page_type", { length: 50 }),           // 'home', 'service', 'blog', 'local', 'product'
+  
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
