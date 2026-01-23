@@ -43,6 +43,8 @@ import {
   ChevronDown,
   ChevronUp,
   FolderTree,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -1426,11 +1428,45 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
     setDragOverPosition(null);
   };
 
+  const promoteToParent = async (page: SiteMenuPage) => {
+    if (!page.parentId || !menuPages) return;
+    
+    const parent = menuPages.find(p => p.id === page.parentId);
+    if (!parent) return;
+    
+    const newDepth = Math.max(0, (page.depth || 0) - 1);
+    const siblings = menuPages.filter(p => p.parentId === parent.parentId);
+    const newSortOrder = siblings.length;
+    
+    await reorderMutation.mutateAsync([
+      { id: page.id, parentId: parent.parentId || null, sortOrder: newSortOrder, depth: newDepth }
+    ]);
+  };
+
+  const demoteToChild = async (page: SiteMenuPage) => {
+    if (!menuPages) return;
+    
+    const siblings = menuPages.filter(p => p.parentId === page.parentId);
+    const currentIndex = siblings.findIndex(p => p.id === page.id);
+    
+    if (currentIndex <= 0) return;
+    
+    const newParent = siblings[currentIndex - 1];
+    const newDepth = (page.depth || 0) + 1;
+    const newChildren = menuPages.filter(p => p.parentId === newParent.id);
+    
+    await reorderMutation.mutateAsync([
+      { id: page.id, parentId: newParent.id, sortOrder: newChildren.length, depth: newDepth }
+    ]);
+  };
+
   const renderMenuItem = (page: SiteMenuPage, level: number = 0): React.ReactNode => {
     const hasChildren = page.children && page.children.length > 0;
     const isExpanded = expandedItems.has(page.id);
     const isDragOver = dragOverItem === page.id;
     const keywordCount = Array.isArray(page.keywords) ? page.keywords.length : 0;
+    const canPromote = page.parentId !== null;
+    const canDemote = menuPages && menuPages.filter(p => p.parentId === page.parentId).findIndex(p => p.id === page.id) > 0;
 
     return (
       <div key={page.id}>
@@ -1443,7 +1479,7 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
             flex items-center gap-2 p-3 rounded-lg border cursor-move transition-all
             ${isDragOver && dragOverPosition === 'before' ? 'border-t-4 border-t-primary' : ''}
             ${isDragOver && dragOverPosition === 'after' ? 'border-b-4 border-b-primary' : ''}
-            ${isDragOver && dragOverPosition === 'inside' ? 'bg-primary/10 border-primary' : 'bg-card hover:bg-muted/50'}
+            ${isDragOver && dragOverPosition === 'inside' ? 'bg-primary/20 border-primary border-2 ring-2 ring-primary/30' : 'bg-card hover:bg-muted/50'}
           `}
           style={{ marginLeft: `${level * 24}px` }}
         >
@@ -1458,7 +1494,12 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
           )}
 
           <div className="flex-1">
-            <div className="font-medium">{page.name}</div>
+            <div className="font-medium flex items-center gap-2">
+              {page.name}
+              {level > 0 && (
+                <span className="text-xs text-muted-foreground">(Niveau {level})</span>
+              )}
+            </div>
             {page.slug && <div className="text-xs text-muted-foreground">/{page.slug}</div>}
           </div>
 
@@ -1473,6 +1514,29 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
               {keywordCount} mots-clés
             </Badge>
           )}
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
+              onClick={() => promoteToParent(page)}
+              disabled={!canPromote || reorderMutation.isPending}
+              title="Promouvoir (remonter d'un niveau)"
+            >
+              <ArrowLeft className="h-3 w-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
+              onClick={() => demoteToChild(page)}
+              disabled={!canDemote || reorderMutation.isPending}
+              title="Rétrograder (devenir enfant de la page précédente)"
+            >
+              <ArrowRight className="h-3 w-3" />
+            </Button>
+          </div>
 
           <Button
             variant="ghost"
