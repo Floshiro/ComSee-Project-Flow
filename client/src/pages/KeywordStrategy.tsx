@@ -1295,12 +1295,12 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
   const [dragOverPosition, setDragOverPosition] = useState<'before' | 'after' | 'inside' | null>(null);
 
   const { data: menuPages, isLoading } = useQuery<SiteMenuPage[]>({
-    queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'],
+    queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`],
     enabled: !!projectId,
   });
 
   const { data: menuTree } = useQuery<SiteMenuPage[]>({
-    queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'],
+    queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-tree`],
     enabled: !!projectId,
   });
 
@@ -1309,8 +1309,8 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
       return await apiRequest("POST", `/api/keyword-strategy/projects/${projectId}/menu-pages/import-from-assignments`);
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-tree`] });
       toast({
         title: "Import réussi",
         description: `${data.imported} page(s) importée(s) depuis les attributions.`
@@ -1330,8 +1330,8 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
       return await apiRequest("PUT", `/api/keyword-strategy/projects/${projectId}/menu-pages/reorder`, { updates });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-tree`] });
     }
   });
 
@@ -1340,8 +1340,8 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
       return await apiRequest("DELETE", `/api/keyword-strategy/projects/${projectId}/menu-pages/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-pages'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/keyword-strategy/projects', projectId, 'menu-tree'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-tree`] });
       toast({ title: "Page supprimée" });
     }
   });
