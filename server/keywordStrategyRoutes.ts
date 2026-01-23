@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { storage } from "./storage";
+import { db } from "./db";
 import { z } from "zod";
+import { eq, and } from "drizzle-orm";
 import {
   insertSeoBriefSchema,
   insertSeoKeywordSchema,
@@ -14,6 +16,7 @@ import {
   insertRoadmapItemSchema,
   insertKeywordPipelineStateSchema,
   insertKeywordStrategyProjectSchema,
+  seoKeywords,
 } from "@shared/schema";
 import keywordStrategyService from "./services/keywordStrategyService";
 
