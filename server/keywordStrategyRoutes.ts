@@ -1449,8 +1449,13 @@ router.put("/projects/:projectId/keywords/batch-selection", async (req, res) => 
       return res.status(400).json({ message: "keywordIds must be an array" });
     }
     
+    // Filter out invalid IDs (NaN, undefined, null)
+    const validIds = keywordIds
+      .map(id => typeof id === 'number' ? id : parseInt(id))
+      .filter(id => !isNaN(id) && id > 0);
+    
     const updated = [];
-    for (const id of keywordIds) {
+    for (const id of validIds) {
       const existing = await storage.getSeoKeyword(id);
       if (existing && existing.projectId === projectId) {
         const keyword = await storage.updateSeoKeyword(id, { 
@@ -1537,7 +1542,15 @@ router.put("/projects/:projectId/keywords/batch-assign-pages", async (req, res) 
       return res.status(400).json({ message: "Assignments array required" });
     }
     
-    for (const assignment of assignments) {
+    // Filter and validate assignments
+    const validAssignments = assignments.filter(a => {
+      const id = typeof a.keywordId === 'number' ? a.keywordId : parseInt(a.keywordId);
+      return !isNaN(id) && id > 0 && a.assignedPage;
+    });
+    
+    let updated = 0;
+    for (const assignment of validAssignments) {
+      const keywordId = typeof assignment.keywordId === 'number' ? assignment.keywordId : parseInt(assignment.keywordId);
       // Validate keyword belongs to project
       await db.update(seoKeywords)
         .set({ 
@@ -1545,10 +1558,11 @@ router.put("/projects/:projectId/keywords/batch-assign-pages", async (req, res) 
           pageType: assignment.pageType || null,
           updatedAt: new Date()
         })
-        .where(and(eq(seoKeywords.id, assignment.keywordId), eq(seoKeywords.projectId, projectId)));
+        .where(and(eq(seoKeywords.id, keywordId), eq(seoKeywords.projectId, projectId)));
+      updated++;
     }
     
-    res.json({ success: true, count: assignments.length });
+    res.json({ success: true, count: updated });
   } catch (error) {
     console.error("Error batch assigning pages:", error);
     res.status(500).json({ message: "Failed to batch assign pages" });
