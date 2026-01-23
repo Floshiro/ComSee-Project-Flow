@@ -34,7 +34,12 @@ import {
   CheckCircle,
   AlertCircle,
   RefreshCw,
+  CheckSquare,
+  Square,
+  Wand2,
+  Network,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -54,6 +59,8 @@ interface SeoKeyword {
   geo?: string;
   manualVolume?: number;
   manualDifficulty?: number;
+  selected?: boolean;
+  selectedFor?: string;
   isActive: boolean;
   metrics?: {
     volume?: number;
@@ -64,6 +71,12 @@ interface SeoKeyword {
     intent: string;
     confidence?: string;
   };
+}
+
+interface AIKeywordSuggestion {
+  selectedIds: number[];
+  reasoning: string;
+  suggestedStructure: Array<{ category: string; keywords: number[] }>;
 }
 
 interface KeywordCluster {
@@ -142,6 +155,9 @@ export default function KeywordStrategy() {
   const [bulkKeywords, setBulkKeywords] = useState("");
   const [newProjectName, setNewProjectName] = useState("");
   const [linkedProjectId, setLinkedProjectId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState("keywords");
+  const [aiContext, setAiContext] = useState("");
+  const [aiSuggestions, setAiSuggestions] = useState<AIKeywordSuggestion | null>(null);
   const [briefData, setBriefData] = useState({
     offer: "",
     uvp: "",
@@ -337,6 +353,79 @@ export default function KeywordStrategy() {
     },
   });
 
+  // Toggle keyword selection for architecture
+  const toggleSelectionMutation = useMutation({
+    mutationFn: async (keywordId: number) => {
+      const response = await apiRequest("PUT", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/${keywordId}/toggle-selection`, {
+        selectedFor: 'architecture'
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchKeywords();
+    },
+    onError: () => {
+      toast({ title: "Erreur de sélection", variant: "destructive" });
+    },
+  });
+
+  // Batch select keywords
+  const batchSelectMutation = useMutation({
+    mutationFn: async ({ keywordIds, selected }: { keywordIds: number[]; selected: boolean }) => {
+      const response = await apiRequest("PUT", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/batch-selection`, {
+        keywordIds,
+        selected,
+        selectedFor: 'architecture'
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Sélection mise à jour" });
+      refetchKeywords();
+    },
+    onError: () => {
+      toast({ title: "Erreur de sélection en lot", variant: "destructive" });
+    },
+  });
+
+  // AI keyword suggestions
+  const aiSuggestMutation = useMutation({
+    mutationFn: async (context: string) => {
+      const response = await apiRequest("POST", `/api/keyword-strategy/projects/${selectedProjectId}/ai-suggest-keywords`, {
+        context,
+        goal: 'site_architecture'
+      });
+      return response.json();
+    },
+    onSuccess: (data: AIKeywordSuggestion) => {
+      setAiSuggestions(data);
+      toast({ title: "Suggestions IA générées" });
+    },
+    onError: () => {
+      toast({ title: "Erreur IA", variant: "destructive" });
+    },
+  });
+
+  // Apply AI suggestions
+  const applyAiSuggestionsMutation = useMutation({
+    mutationFn: async (selectedIds: number[]) => {
+      const response = await apiRequest("PUT", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/batch-selection`, {
+        keywordIds: selectedIds,
+        selected: true,
+        selectedFor: 'architecture'
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Suggestions appliquées" });
+      refetchKeywords();
+      setAiSuggestions(null);
+    },
+    onError: () => {
+      toast({ title: "Erreur lors de l'application des suggestions", variant: "destructive" });
+    },
+  });
+
   const classifyIntentsMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", `/api/keyword-strategy/projects/${selectedProjectId}/classify-intents`);
@@ -529,89 +618,102 @@ export default function KeywordStrategy() {
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5" />
-            Gestion des Mots-clés
-          </CardTitle>
-          <CardDescription>Collectez et gérez vos mots-clés SEO avec import Mangools</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-6">
-              <div className="flex gap-2">
-                <Input
-                  value={newKeyword}
-                  onChange={(e) => setNewKeyword(e.target.value)}
-                  placeholder="Ajouter un mot-clé..."
-                  onKeyDown={(e) => e.key === "Enter" && newKeyword && addKeywordMutation.mutate(newKeyword)}
-                  data-testid="input-new-keyword"
-                />
-                <Button
-                  onClick={() => addKeywordMutation.mutate(newKeyword)}
-                  disabled={!newKeyword || addKeywordMutation.isPending}
-                  data-testid="button-add-keyword"
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Ajouter
-                </Button>
-              </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="keywords" className="flex items-center gap-2">
+            <Search className="h-4 w-4" />
+            Import Mots-clés
+          </TabsTrigger>
+          <TabsTrigger value="selection" className="flex items-center gap-2">
+            <CheckSquare className="h-4 w-4" />
+            Sélection ({keywords?.filter(k => k.selected).length || 0})
+          </TabsTrigger>
+        </TabsList>
 
-              <div>
-                <Label>Import en masse (un mot-clé par ligne)</Label>
-                <Textarea
-                  value={bulkKeywords}
-                  onChange={(e) => setBulkKeywords(e.target.value)}
-                  placeholder="mot-clé 1&#10;mot-clé 2&#10;mot-clé 3"
-                  rows={5}
-                  data-testid="input-bulk-keywords"
-                />
-                <Button
-                  onClick={() => bulkAddKeywordsMutation.mutate(bulkKeywords)}
-                  disabled={!bulkKeywords || bulkAddKeywordsMutation.isPending}
-                  className="mt-2"
-                  data-testid="button-bulk-import"
-                >
-                  {bulkAddKeywordsMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  <Upload className="h-4 w-4 mr-1" />
-                  Importer
-                </Button>
-              </div>
-
-              <div className="p-4 bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-950/20 dark:to-yellow-950/20 rounded-lg border border-orange-200 dark:border-orange-800">
-                <Label className="text-orange-800 dark:text-orange-300 font-medium">Import Mangools / KWFinder</Label>
-                <p className="text-sm text-muted-foreground mb-3">
-                  Importez un fichier CSV exporté depuis Mangools avec les colonnes Keyword, Search, CPC, PPC, KD
-                </p>
-                <div className="flex items-center gap-2">
+        <TabsContent value="keywords">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Search className="h-5 w-5" />
+                Import des Mots-clés
+              </CardTitle>
+              <CardDescription>Collectez vos mots-clés SEO avec import Mangools</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="flex gap-2">
                   <Input
-                    type="file"
-                    accept=".csv,.txt"
-                    onChange={handleMangoolsFileUpload}
-                    className="flex-1"
-                    data-testid="input-mangools-file"
+                    value={newKeyword}
+                    onChange={(e) => setNewKeyword(e.target.value)}
+                    placeholder="Ajouter un mot-clé..."
+                    onKeyDown={(e) => e.key === "Enter" && newKeyword && addKeywordMutation.mutate(newKeyword)}
+                    data-testid="input-new-keyword"
                   />
-                  {importMangoolsMutation.isPending && (
-                    <div className="flex items-center gap-2 text-orange-600">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-sm">Import en cours...</span>
-                    </div>
-                  )}
+                  <Button
+                    onClick={() => addKeywordMutation.mutate(newKeyword)}
+                    disabled={!newKeyword || addKeywordMutation.isPending}
+                    data-testid="button-add-keyword"
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Ajouter
+                  </Button>
                 </div>
-              </div>
 
-              <Separator />
+                <div>
+                  <Label>Import en masse (un mot-clé par ligne)</Label>
+                  <Textarea
+                    value={bulkKeywords}
+                    onChange={(e) => setBulkKeywords(e.target.value)}
+                    placeholder="mot-clé 1&#10;mot-clé 2&#10;mot-clé 3"
+                    rows={5}
+                    data-testid="input-bulk-keywords"
+                  />
+                  <Button
+                    onClick={() => bulkAddKeywordsMutation.mutate(bulkKeywords)}
+                    disabled={!bulkKeywords || bulkAddKeywordsMutation.isPending}
+                    className="mt-2"
+                    data-testid="button-bulk-import"
+                  >
+                    {bulkAddKeywordsMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    <Upload className="h-4 w-4 mr-1" />
+                    Importer
+                  </Button>
+                </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-medium">Mots-clés ({keywords?.length || 0})</h3>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleExport("keywords", "csv")}
-                      disabled={!keywords || keywords.length === 0}
-                      data-testid="button-export-csv"
+                <div className="p-4 bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-950/20 dark:to-yellow-950/20 rounded-lg border border-orange-200 dark:border-orange-800">
+                  <Label className="text-orange-800 dark:text-orange-300 font-medium">Import Mangools / KWFinder</Label>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Importez un fichier CSV exporté depuis Mangools avec les colonnes Keyword, Search, CPC, PPC, KD
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="file"
+                      accept=".csv,.txt"
+                      onChange={handleMangoolsFileUpload}
+                      className="flex-1"
+                      data-testid="input-mangools-file"
+                    />
+                    {importMangoolsMutation.isPending && (
+                      <div className="flex items-center gap-2 text-orange-600">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="text-sm">Import en cours...</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-medium">Mots-clés ({keywords?.length || 0})</h3>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleExport("keywords", "csv")}
+                        disabled={!keywords || keywords.length === 0}
+                        data-testid="button-export-csv"
                     >
                       <Download className="h-4 w-4 mr-1" />
                       Exporter CSV
@@ -677,8 +779,191 @@ export default function KeywordStrategy() {
                 )}
               </div>
             </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="selection">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckSquare className="h-5 w-5" />
+              Sélection des Mots-clés pour l'Arborescence
+            </CardTitle>
+            <CardDescription>
+              Sélectionnez les mots-clés pertinents pour construire l'arborescence de votre site
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* AI Suggestion Section */}
+            <div className="p-4 bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-950/20 dark:to-blue-950/20 rounded-lg border border-purple-200 dark:border-purple-800">
+              <Label className="text-purple-800 dark:text-purple-300 font-medium flex items-center gap-2">
+                <Wand2 className="h-4 w-4" />
+                Suggestion IA
+              </Label>
+              <p className="text-sm text-muted-foreground mb-3">
+                Décrivez le contexte de votre projet et l'IA sélectionnera les mots-clés les plus adaptés pour votre arborescence
+              </p>
+              <Textarea
+                value={aiContext}
+                onChange={(e) => setAiContext(e.target.value)}
+                placeholder="Ex: Site e-commerce de vente de chaussures de sport, cible les coureurs amateurs en France..."
+                rows={3}
+                className="mb-3"
+              />
+              <Button
+                onClick={() => aiContext && aiSuggestMutation.mutate(aiContext)}
+                disabled={!aiContext || aiSuggestMutation.isPending}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                {aiSuggestMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Brain className="h-4 w-4 mr-2" />
+                )}
+                Générer suggestions IA
+              </Button>
+            </div>
+
+            {/* AI Suggestions Results */}
+            {aiSuggestions && (
+              <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800 space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-green-800 dark:text-green-300 font-medium flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4" />
+                    Suggestions IA ({aiSuggestions.selectedIds.length} mots-clés)
+                  </Label>
+                  <Button
+                    size="sm"
+                    onClick={() => applyAiSuggestionsMutation.mutate(aiSuggestions.selectedIds)}
+                    disabled={applyAiSuggestionsMutation.isPending}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    {applyAiSuggestionsMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    ) : (
+                      <CheckSquare className="h-4 w-4 mr-1" />
+                    )}
+                    Appliquer la sélection
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground">{aiSuggestions.reasoning}</p>
+                
+                {aiSuggestions.suggestedStructure && aiSuggestions.suggestedStructure.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Structure suggérée:</Label>
+                    <div className="grid gap-2">
+                      {aiSuggestions.suggestedStructure.map((cat, idx) => (
+                        <div key={idx} className="p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium text-sm flex items-center gap-2">
+                            <Network className="h-3 w-3" />
+                            {cat.category}
+                          </span>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {cat.keywords.map(kwId => {
+                              const kw = keywords?.find(k => k.id === kwId);
+                              return kw ? (
+                                <Badge key={kwId} variant="secondary" className="text-xs">
+                                  {kw.phrase}
+                                </Badge>
+                              ) : null;
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Selection Actions */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-muted-foreground">
+                  {keywords?.filter(k => k.selected).length || 0} / {keywords?.length || 0} sélectionnés
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const allIds = keywords?.map(k => k.id) || [];
+                    batchSelectMutation.mutate({ keywordIds: allIds, selected: true });
+                  }}
+                  disabled={!keywords || keywords.length === 0}
+                >
+                  Tout sélectionner
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const allIds = keywords?.map(k => k.id) || [];
+                    batchSelectMutation.mutate({ keywordIds: allIds, selected: false });
+                  }}
+                  disabled={!keywords || keywords.length === 0}
+                >
+                  Tout désélectionner
+                </Button>
+              </div>
+            </div>
+
+            {/* Keywords Selection Table */}
+            {keywordsLoading ? (
+              <Skeleton className="h-40 w-full" />
+            ) : keywords && keywords.length > 0 ? (
+              <ScrollArea className="h-[500px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12"></TableHead>
+                      <TableHead>Mot-clé</TableHead>
+                      <TableHead>Volume</TableHead>
+                      <TableHead>Difficulté</TableHead>
+                      <TableHead>Intent</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {keywords.map((kw) => (
+                      <TableRow 
+                        key={kw.id} 
+                        className={kw.selected ? "bg-green-50 dark:bg-green-950/20" : ""}
+                        data-testid={`row-selection-${kw.id}`}
+                      >
+                        <TableCell>
+                          <Checkbox
+                            checked={kw.selected || false}
+                            onCheckedChange={() => toggleSelectionMutation.mutate(kw.id)}
+                            data-testid={`checkbox-${kw.id}`}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">{kw.phrase}</TableCell>
+                        <TableCell>{kw.metrics?.volume || kw.manualVolume || "-"}</TableCell>
+                        <TableCell>{kw.metrics?.difficulty || kw.manualDifficulty || "-"}</TableCell>
+                        <TableCell>
+                          {kw.intent?.intent && (
+                            <Badge className={INTENT_COLORS[kw.intent.intent] || ""}>
+                              {kw.intent.intent}
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                <Search className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>Aucun mot-clé importé. Allez dans l'onglet "Import" pour ajouter des mots-clés.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>
     </div>
   );
 }

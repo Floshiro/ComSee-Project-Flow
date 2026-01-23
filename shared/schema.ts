@@ -1676,6 +1676,10 @@ export const seoKeywords = pgTable("seo_keywords", {
   manualVolume: integer("manual_volume"),
   manualDifficulty: integer("manual_difficulty"),
   
+  // Selection for site architecture
+  selected: boolean("selected").default(false),
+  selectedFor: varchar("selected_for"), // 'architecture', 'content', etc.
+  
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

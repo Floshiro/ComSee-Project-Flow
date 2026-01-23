@@ -1414,4 +1414,94 @@ router.post("/clusters/:clusterId/generate-brief", async (req, res) => {
   }
 });
 
+// ========== KEYWORD SELECTION FOR ARCHITECTURE ==========
+
+// Toggle keyword selection
+router.put("/projects/:projectId/keywords/:id/toggle-selection", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const id = parseInt(req.params.id);
+    const existing = await storage.getSeoKeyword(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Keyword not found" });
+    }
+    if (existing.projectId !== projectId) {
+      return res.status(403).json({ message: "Keyword does not belong to this project" });
+    }
+    const keyword = await storage.updateSeoKeyword(id, { 
+      selected: !existing.selected,
+      selectedFor: req.body.selectedFor || 'architecture'
+    });
+    res.json(keyword);
+  } catch (error) {
+    console.error("Error toggling keyword selection:", error);
+    res.status(500).json({ message: "Failed to toggle keyword selection" });
+  }
+});
+
+// Batch update keyword selection
+router.put("/projects/:projectId/keywords/batch-selection", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { keywordIds, selected, selectedFor } = req.body;
+    
+    if (!Array.isArray(keywordIds)) {
+      return res.status(400).json({ message: "keywordIds must be an array" });
+    }
+    
+    const updated = [];
+    for (const id of keywordIds) {
+      const existing = await storage.getSeoKeyword(id);
+      if (existing && existing.projectId === projectId) {
+        const keyword = await storage.updateSeoKeyword(id, { 
+          selected: selected !== undefined ? selected : true,
+          selectedFor: selectedFor || 'architecture'
+        });
+        updated.push(keyword);
+      }
+    }
+    res.json(updated);
+  } catch (error) {
+    console.error("Error batch updating keyword selection:", error);
+    res.status(500).json({ message: "Failed to batch update keyword selection" });
+  }
+});
+
+// AI keyword suggestion based on context
+router.post("/projects/:projectId/ai-suggest-keywords", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { context, goal } = req.body;
+    
+    if (!context) {
+      return res.status(400).json({ message: "Context is required" });
+    }
+    
+    // Get all keywords for this project
+    const keywords = await storage.getSeoKeywordsWithDetails(projectId);
+    
+    if (!keywords || keywords.length === 0) {
+      return res.status(400).json({ message: "No keywords found for this project" });
+    }
+    
+    // Prepare keyword list for AI
+    const keywordList = keywords.map(kw => ({
+      id: kw.id,
+      phrase: kw.phrase,
+      volume: kw.metrics?.volume || kw.manualVolume || 0,
+      difficulty: kw.metrics?.difficulty || kw.manualDifficulty || 0,
+      intent: kw.intent?.intent || 'unknown'
+    }));
+    
+    // Call OpenAI to suggest keywords
+    const { suggestKeywordsForArchitecture } = await import("./openaiService");
+    const suggestions = await suggestKeywordsForArchitecture(keywordList, context, goal || 'site_architecture');
+    
+    res.json(suggestions);
+  } catch (error) {
+    console.error("Error AI suggesting keywords:", error);
+    res.status(500).json({ message: "Failed to get AI keyword suggestions" });
+  }
+});
+
 export default router;

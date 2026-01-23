@@ -1219,3 +1219,79 @@ Réponds UNIQUEMENT en JSON valide avec cette structure exacte:
 }
 
 export const openaiService = new OpenAIService();
+
+// Suggest keywords for site architecture based on context
+export async function suggestKeywordsForArchitecture(
+  keywords: Array<{ id: number; phrase: string; volume: number; difficulty: number; intent: string }>,
+  context: string,
+  goal: string
+): Promise<{ selectedIds: number[]; reasoning: string; suggestedStructure: Array<{ category: string; keywords: number[] }> }> {
+  if (!openai) {
+    throw new Error("OpenAI API key not configured");
+  }
+
+  const keywordsList = keywords.map(kw => 
+    `ID:${kw.id} | "${kw.phrase}" | Volume:${kw.volume} | Difficulté:${kw.difficulty} | Intent:${kw.intent}`
+  ).join("\n");
+
+  const prompt = `Tu es un expert SEO spécialisé dans l'architecture de sites web et la stratégie de mots-clés.
+
+## CONTEXTE DU PROJET:
+${context}
+
+## OBJECTIF:
+${goal === 'site_architecture' ? "Construire l'arborescence optimale d'un site web" : goal}
+
+## LISTE DES MOTS-CLÉS DISPONIBLES:
+${keywordsList}
+
+## TÂCHE:
+Analyse ces mots-clés et sélectionne ceux qui sont les plus pertinents pour construire une arborescence de site efficace.
+
+Critères de sélection:
+1. Pertinence par rapport au contexte du projet
+2. Volume de recherche suffisant
+3. Difficulté raisonnable
+4. Diversité d'intent (mix informationnel/transactionnel)
+5. Couverture thématique complète
+
+Réponds UNIQUEMENT en JSON valide avec cette structure:
+{
+  "selectedIds": [1, 2, 3],
+  "reasoning": "Explication détaillée de la sélection...",
+  "suggestedStructure": [
+    { "category": "Page d'accueil", "keywords": [1] },
+    { "category": "Services", "keywords": [2, 3] },
+    { "category": "Blog", "keywords": [4, 5] }
+  ]
+}`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: "Tu es un expert SEO. Réponds toujours en JSON valide." },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.3,
+      response_format: { type: "json_object" }
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("Empty response from OpenAI");
+    }
+
+    return JSON.parse(content);
+  } catch (error) {
+    console.error("Error suggesting keywords:", error);
+    // Return default structure on error
+    return {
+      selectedIds: keywords.slice(0, Math.min(10, keywords.length)).map(k => k.id),
+      reasoning: "Sélection automatique des 10 premiers mots-clés par défaut.",
+      suggestedStructure: [
+        { category: "Pages principales", keywords: keywords.slice(0, 5).map(k => k.id) }
+      ]
+    };
+  }
+}
