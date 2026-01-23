@@ -1478,7 +1478,7 @@ router.post("/projects/:projectId/ai-suggest-keywords", async (req, res) => {
     }
     
     // Get all keywords for this project
-    const keywords = await storage.getSeoKeywordsWithDetails(projectId);
+    const keywords = await storage.getSeoKeywords(projectId);
     
     if (!keywords || keywords.length === 0) {
       return res.status(400).json({ message: "No keywords found for this project" });
