@@ -1300,6 +1300,7 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
   const [dragOverPosition, setDragOverPosition] = useState<'before' | 'after' | 'inside' | null>(null);
   const [editingPage, setEditingPage] = useState<SiteMenuPage | null>(null);
   const [selectedParentId, setSelectedParentId] = useState<string>("root");
+  const [viewMode, setViewMode] = useState<'edit' | 'tree'>('tree');
 
   const { data: menuPages, isLoading } = useQuery<SiteMenuPage[]>({
     queryKey: [`/api/keyword-strategy/projects/${projectId}/menu-pages`],
@@ -1623,6 +1624,94 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
     );
   };
 
+  const renderTreeNode = (page: SiteMenuPage, isLast: boolean = false, prefix: string = ''): React.ReactNode => {
+    const hasChildren = page.children && page.children.length > 0;
+    const isExpanded = expandedItems.has(page.id);
+    const connector = isLast ? '└── ' : '├── ';
+    const childPrefix = prefix + (isLast ? '    ' : '│   ');
+    
+    const pageTypeColors: Record<string, string> = {
+      category: 'bg-blue-500',
+      service: 'bg-green-500',
+      product: 'bg-purple-500',
+      local: 'bg-orange-500',
+      blog: 'bg-pink-500',
+    };
+
+    return (
+      <div key={page.id} className="font-mono text-sm">
+        <div className="flex items-center gap-2 py-1 hover:bg-muted/50 rounded px-2 group">
+          <span className="text-muted-foreground whitespace-pre">{prefix}{connector}</span>
+          
+          {hasChildren ? (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-0 h-5 w-5" 
+              onClick={() => toggleExpand(page.id)}
+            >
+              {isExpanded ? (
+                <ChevronDown className="h-3 w-3" />
+              ) : (
+                <ChevronRight className="h-3 w-3" />
+              )}
+            </Button>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center">
+              <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
+            </div>
+          )}
+
+          <span className="font-medium">{page.name}</span>
+          
+          {page.pageType && (
+            <span className={`px-1.5 py-0.5 text-[10px] rounded text-white ${pageTypeColors[page.pageType] || 'bg-gray-500'}`}>
+              {page.pageType}
+            </span>
+          )}
+
+          <span className="text-muted-foreground text-xs">/{page.slug}</span>
+
+          <div className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0"
+              onClick={() => openEditDialog(page)}
+              title="Configurer"
+            >
+              <Settings className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+        
+        {hasChildren && isExpanded && (
+          <div>
+            {page.children!.map((child, index) => 
+              renderTreeNode(child, index === page.children!.length - 1, childPrefix)
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const countPages = (pages: SiteMenuPage[]): { total: number; byLevel: number[] } => {
+    let total = 0;
+    const byLevel = [0, 0, 0, 0];
+    
+    const count = (items: SiteMenuPage[], level: number) => {
+      items.forEach(item => {
+        total++;
+        if (level < 4) byLevel[level]++;
+        if (item.children) count(item.children, level + 1);
+      });
+    };
+    
+    count(pages, 0);
+    return { total, byLevel };
+  };
+
   if (!projectId) {
     return (
       <Card>
@@ -1636,22 +1725,73 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
     );
   }
 
+  const stats = menuTree ? countPages(menuTree) : { total: 0, byLevel: [0, 0, 0, 0] };
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FolderTree className="h-5 w-5" />
-          Constructeur de Menu
-        </CardTitle>
-        <CardDescription>
-          Organisez vos pages en structure hiérarchique. Glissez-déposez pour réorganiser.
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <FolderTree className="h-5 w-5" />
+              Constructeur de Menu
+            </CardTitle>
+            <CardDescription>
+              Organisez vos pages en structure hiérarchique
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={viewMode === 'tree' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('tree')}
+            >
+              <Network className="h-4 w-4 mr-1" />
+              Arborescence
+            </Button>
+            <Button
+              variant={viewMode === 'edit' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('edit')}
+            >
+              <GripVertical className="h-4 w-4 mr-1" />
+              Édition
+            </Button>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {menuTree && menuTree.length > 0 && (
+          <div className="flex flex-wrap gap-4 p-3 bg-muted/50 rounded-lg text-sm">
+            <div className="flex items-center gap-2">
+              <span className="font-medium">Total:</span>
+              <Badge variant="secondary">{stats.total} pages</Badge>
+            </div>
+            <Separator orientation="vertical" className="h-5" />
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Niveau 0:</span>
+              <Badge variant="outline">{stats.byLevel[0]}</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Niveau 1:</span>
+              <Badge variant="outline">{stats.byLevel[1]}</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Niveau 2:</span>
+              <Badge variant="outline">{stats.byLevel[2]}</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Niveau 3:</span>
+              <Badge variant="outline">{stats.byLevel[3]}</Badge>
+            </div>
+          </div>
+        )}
+
         <div className="flex gap-2">
           <Button
             onClick={() => importMutation.mutate()}
             disabled={importMutation.isPending}
+            variant="outline"
           >
             {importMutation.isPending ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -1660,6 +1800,15 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
             )}
             Importer depuis les attributions
           </Button>
+          {menuTree && menuTree.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setExpandedItems(new Set(menuPages?.map(p => p.id) || []))}
+            >
+              Tout déplier
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
@@ -1669,9 +1818,18 @@ function MenuBuilder({ projectId, keywords }: { projectId: number | null; keywor
             ))}
           </div>
         ) : menuTree && menuTree.length > 0 ? (
-          <div className="space-y-1">
-            {menuTree.map(page => renderMenuItem(page))}
-          </div>
+          viewMode === 'tree' ? (
+            <div className="border rounded-lg p-4 bg-card">
+              <div className="font-mono text-sm mb-2 text-muted-foreground">
+                📁 Structure du site
+              </div>
+              {menuTree.map((page, index) => renderTreeNode(page, index === menuTree.length - 1))}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {menuTree.map(page => renderMenuItem(page))}
+            </div>
+          )
         ) : (
           <div className="text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg">
             <FolderTree className="h-12 w-12 mx-auto mb-4 opacity-50" />
