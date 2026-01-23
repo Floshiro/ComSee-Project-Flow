@@ -168,6 +168,86 @@ router.post("/projects/:projectId/keywords/bulk", async (req, res) => {
   }
 });
 
+// Import Mangools/KWFinder CSV export
+router.post("/projects/:projectId/keywords/import-mangools", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    const { data } = req.body; // Array of parsed CSV rows
+    
+    if (!Array.isArray(data)) {
+      return res.status(400).json({ message: "Data must be an array of keyword objects" });
+    }
+    
+    // Process Mangools CSV format: Keyword, Search, CPC, PPC, KD
+    const keywordsToCreate = data.map((row: any) => {
+      // Support both English and French column names
+      const phrase = row.Keyword || row.keyword || row["Mot-clé"] || row["Mot clé"] || "";
+      const volume = parseInt(row.Search || row.search || row.Volume || row.volume || "0") || 0;
+      const cpc = row.CPC || row.cpc || "0";
+      const ppc = parseInt(row.PPC || row.ppc || row.Competition || "0") || 0;
+      const kd = parseInt(row.KD || row.kd || row.Difficulty || row["Keyword Difficulty"] || "0") || 0;
+      
+      return {
+        phrase: phrase.trim(),
+        source: "mangools",
+        manualVolume: volume,
+        manualDifficulty: kd,
+        projectId,
+      };
+    }).filter((kw: any) => kw.phrase.length > 0);
+    
+    if (keywordsToCreate.length === 0) {
+      return res.status(400).json({ message: "No valid keywords found in import data" });
+    }
+    
+    // Create keywords in bulk
+    const validatedKeywords = keywordsToCreate.map((kw: any) => 
+      insertSeoKeywordSchema.parse(kw)
+    );
+    
+    const created = await storage.createSeoKeywordsBulk(validatedKeywords);
+    
+    // Also create metrics for keywords with volume/difficulty data
+    const metricsToCreate = data.map((row: any, index: number) => {
+      const volume = parseInt(row.Search || row.search || row.Volume || row.volume || "0") || 0;
+      const cpc = row.CPC || row.cpc || "0";
+      const kd = parseInt(row.KD || row.kd || row.Difficulty || row["Keyword Difficulty"] || "0") || 0;
+      
+      if (volume > 0 || kd > 0) {
+        return {
+          keywordId: created[index]?.id,
+          volume,
+          difficulty: kd,
+          cpc: cpc.toString(),
+          source: "mangools",
+        };
+      }
+      return null;
+    }).filter((m: any) => m !== null && m.keywordId);
+    
+    // Create metrics in bulk if available
+    if (metricsToCreate.length > 0) {
+      await Promise.all(
+        metricsToCreate.map((m: any) => 
+          storage.upsertKeywordMetrics(insertKeywordMetricsSchema.parse(m))
+        )
+      );
+    }
+    
+    res.json({ 
+      count: created.length, 
+      metricsCount: metricsToCreate.length,
+      keywords: created 
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
+    console.error("Error importing Mangools keywords:", error);
+    res.status(500).json({ message: "Failed to import Mangools keywords" });
+  }
+});
+
 router.put("/projects/:projectId/keywords/:id", async (req, res) => {
   try {
     const projectId = parseInt(req.params.projectId);

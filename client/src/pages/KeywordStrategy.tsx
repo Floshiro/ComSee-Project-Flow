@@ -240,6 +240,54 @@ export default function KeywordStrategy() {
     },
   });
 
+  const importMangoolsMutation = useMutation({
+    mutationFn: async (csvData: any[]) => {
+      const response = await apiRequest("POST", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/import-mangools`, {
+        data: csvData,
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ 
+        title: "Import Mangools réussi", 
+        description: `${data.count} mots-clés importés avec ${data.metricsCount} métriques` 
+      });
+      refetchKeywords();
+    },
+    onError: () => {
+      toast({ title: "Erreur d'import", variant: "destructive" });
+    },
+  });
+
+  const handleMangoolsFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      const lines = text.split("\n");
+      const headers = lines[0].split(/[,;\t]/).map(h => h.trim().replace(/"/g, ""));
+      
+      const data = lines.slice(1)
+        .filter(line => line.trim())
+        .map(line => {
+          const values = line.split(/[,;\t]/).map(v => v.trim().replace(/"/g, ""));
+          const row: Record<string, string> = {};
+          headers.forEach((header, index) => {
+            row[header] = values[index] || "";
+          });
+          return row;
+        });
+      
+      if (data.length > 0) {
+        importMangoolsMutation.mutate(data);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  };
+
   const deleteKeywordMutation = useMutation({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/keyword-strategy/projects/${selectedProjectId}/keywords/${id}`);
@@ -512,6 +560,28 @@ export default function KeywordStrategy() {
                   <Upload className="h-4 w-4 mr-1" />
                   Importer
                 </Button>
+              </div>
+
+              <div className="p-4 bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-950/20 dark:to-yellow-950/20 rounded-lg border border-orange-200 dark:border-orange-800">
+                <Label className="text-orange-800 dark:text-orange-300 font-medium">Import Mangools / KWFinder</Label>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Importez un fichier CSV exporté depuis Mangools avec les colonnes Keyword, Search, CPC, PPC, KD
+                </p>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="file"
+                    accept=".csv,.txt"
+                    onChange={handleMangoolsFileUpload}
+                    className="flex-1"
+                    data-testid="input-mangools-file"
+                  />
+                  {importMangoolsMutation.isPending && (
+                    <div className="flex items-center gap-2 text-orange-600">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-sm">Import en cours...</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <Separator />
