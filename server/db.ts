@@ -64,6 +64,8 @@ import type {
   InsertOnboardingFieldConfig,
   EmailIntegrationConfig,
   InsertEmailIntegrationConfig,
+  KeywordStrategyProject,
+  InsertKeywordStrategyProject,
   SeoBrief,
   InsertSeoBrief,
   SeoKeyword,
@@ -1459,6 +1461,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   // ========== KEYWORD STRATEGY BUILDER ==========
+
+  // Keyword Strategy Projects
+  async getKeywordStrategyProjects(): Promise<KeywordStrategyProject[]> {
+    return await db.select().from(schema.keywordStrategyProjects)
+      .orderBy(desc(schema.keywordStrategyProjects.updatedAt));
+  }
+
+  async getKeywordStrategyProject(id: number): Promise<KeywordStrategyProject | undefined> {
+    const [project] = await db.select().from(schema.keywordStrategyProjects)
+      .where(eq(schema.keywordStrategyProjects.id, id));
+    return project;
+  }
+
+  async createKeywordStrategyProject(data: InsertKeywordStrategyProject): Promise<KeywordStrategyProject> {
+    const [project] = await db.insert(schema.keywordStrategyProjects)
+      .values(data as typeof schema.keywordStrategyProjects.$inferInsert)
+      .returning();
+    return project;
+  }
+
+  async updateKeywordStrategyProject(id: number, data: Partial<InsertKeywordStrategyProject>): Promise<KeywordStrategyProject | undefined> {
+    const [project] = await db.update(schema.keywordStrategyProjects)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schema.keywordStrategyProjects.id, id))
+      .returning();
+    return project;
+  }
+
+  async deleteKeywordStrategyProject(id: number): Promise<void> {
+    await db.delete(schema.keywordStrategyProjects)
+      .where(eq(schema.keywordStrategyProjects.id, id));
+  }
 
   // SEO Brief operations
   async getSeoBrief(projectId: number): Promise<SeoBrief | undefined> {

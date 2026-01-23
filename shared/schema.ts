@@ -1622,6 +1622,17 @@ export const EFFORT_LEVELS = ['low', 'medium', 'high'] as const;
 export const IMPACT_LEVELS = ['low', 'medium', 'high'] as const;
 export const ROADMAP_STATUS = ['backlog', 'planned', 'in_progress', 'completed'] as const;
 
+// Keyword Strategy Projects - dedicated projects for keyword strategies
+export const keywordStrategyProjects = pgTable("keyword_strategy_projects", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  clientId: integer("client_id"),
+  status: varchar("status").default("active"), // active, archived
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // SEO Brief - structured intake for a project
 export const seoBriefs = pgTable("seo_briefs", {
   id: serial("id").primaryKey(),
@@ -1848,6 +1859,12 @@ export const keywordPipelineState = pgTable("keyword_pipeline_state", {
 });
 
 // Insert schemas
+export const insertKeywordStrategyProjectSchema = createInsertSchema(keywordStrategyProjects).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertSeoBriefSchema = createInsertSchema(seoBriefs).omit({
   id: true,
   createdAt: true,
@@ -1910,6 +1927,8 @@ export const insertKeywordPipelineStateSchema = createInsertSchema(keywordPipeli
 });
 
 // Types
+export type InsertKeywordStrategyProject = z.infer<typeof insertKeywordStrategyProjectSchema>;
+export type KeywordStrategyProject = typeof keywordStrategyProjects.$inferSelect;
 export type InsertSeoBrief = z.infer<typeof insertSeoBriefSchema>;
 export type SeoBrief = typeof seoBriefs.$inferSelect;
 export type InsertSeoKeyword = z.infer<typeof insertSeoKeywordSchema>;

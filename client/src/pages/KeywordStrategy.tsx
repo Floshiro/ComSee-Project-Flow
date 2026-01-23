@@ -115,6 +115,16 @@ const INTENT_COLORS: Record<string, string> = {
   transactional: "bg-green-100 text-green-800",
 };
 
+interface StrategyProject {
+  id: number;
+  name: string;
+  description: string | null;
+  clientId: number | null;
+  status: string | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}
+
 export default function KeywordStrategy() {
   const { toast } = useToast();
   const [, params] = useRoute("/keyword-strategy/:projectId");
@@ -124,6 +134,7 @@ export default function KeywordStrategy() {
   const [currentStep, setCurrentStep] = useState(0);
   const [newKeyword, setNewKeyword] = useState("");
   const [bulkKeywords, setBulkKeywords] = useState("");
+  const [newProjectName, setNewProjectName] = useState("");
   const [briefData, setBriefData] = useState({
     offer: "",
     uvp: "",
@@ -135,8 +146,26 @@ export default function KeywordStrategy() {
     notes: "",
   });
 
-  const { data: projects, isLoading: projectsLoading } = useQuery<Project[]>({
-    queryKey: ["/api/projects"],
+  // Fetch strategy projects (dedicated to keyword strategy)
+  const { data: strategyProjects, isLoading: strategyProjectsLoading, refetch: refetchProjects } = useQuery<StrategyProject[]>({
+    queryKey: ["/api/keyword-strategy/projects"],
+  });
+
+  // Create new strategy project
+  const createProjectMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const response = await apiRequest("POST", "/api/keyword-strategy/projects", { name });
+      return response.json();
+    },
+    onSuccess: (project) => {
+      toast({ title: "Stratégie créée" });
+      setNewProjectName("");
+      refetchProjects();
+      setSelectedProjectId(project.id);
+    },
+    onError: () => {
+      toast({ title: "Erreur", variant: "destructive" });
+    },
   });
 
   const { data: pipelineState } = useQuery({
@@ -380,29 +409,61 @@ export default function KeywordStrategy() {
               Stratégie Mots-clés
             </CardTitle>
             <CardDescription>
-              Sélectionnez un projet pour démarrer votre stratégie SEO
+              Créez ou sélectionnez une stratégie pour gérer vos mots-clés SEO
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            {projectsLoading ? (
-              <Skeleton className="h-10 w-full" />
-            ) : (
-              <div className="space-y-4">
-                <Label>Projet</Label>
+          <CardContent className="space-y-6">
+            {/* Create new strategy */}
+            <div className="space-y-2">
+              <Label>Créer une nouvelle stratégie</Label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Nom de la stratégie..."
+                  value={newProjectName}
+                  onChange={(e) => setNewProjectName(e.target.value)}
+                  data-testid="input-new-strategy-name"
+                />
+                <Button 
+                  onClick={() => newProjectName && createProjectMutation.mutate(newProjectName)}
+                  disabled={!newProjectName || createProjectMutation.isPending}
+                  data-testid="button-create-strategy"
+                >
+                  {createProjectMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4 mr-1" />
+                  )}
+                  Créer
+                </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Select existing strategy */}
+            <div className="space-y-2">
+              <Label>Ou sélectionner une stratégie existante</Label>
+              {strategyProjectsLoading ? (
+                <Skeleton className="h-10 w-full" />
+              ) : strategyProjects && strategyProjects.length > 0 ? (
                 <Select onValueChange={(v) => setSelectedProjectId(parseInt(v))}>
                   <SelectTrigger data-testid="select-project">
-                    <SelectValue placeholder="Choisir un projet..." />
+                    <SelectValue placeholder="Choisir une stratégie..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {projects?.map((p) => (
+                    {strategyProjects.map((p) => (
                       <SelectItem key={p.id} value={p.id.toString()}>
                         {p.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            )}
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Aucune stratégie sauvegardée. Créez-en une nouvelle ci-dessus.
+                </p>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -418,11 +479,11 @@ export default function KeywordStrategy() {
             Stratégie Mots-clés
           </h1>
           <p className="text-muted-foreground">
-            Projet: {projects?.find(p => p.id === selectedProjectId)?.name}
+            Stratégie: {strategyProjects?.find((p: StrategyProject) => p.id === selectedProjectId)?.name}
           </p>
         </div>
         <Button variant="outline" onClick={() => setSelectedProjectId(null)} data-testid="button-change-project">
-          Changer de projet
+          Changer de stratégie
         </Button>
       </div>
 

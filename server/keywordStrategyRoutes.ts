@@ -13,10 +13,73 @@ import {
   insertContentBriefSchema,
   insertRoadmapItemSchema,
   insertKeywordPipelineStateSchema,
+  insertKeywordStrategyProjectSchema,
 } from "@shared/schema";
 import keywordStrategyService from "./services/keywordStrategyService";
 
 const router = Router();
+
+// ========== STRATEGY PROJECTS ==========
+
+router.get("/projects", async (req, res) => {
+  try {
+    const projects = await storage.getKeywordStrategyProjects();
+    res.json(projects);
+  } catch (error) {
+    console.error("Error fetching strategy projects:", error);
+    res.status(500).json({ message: "Failed to fetch strategy projects" });
+  }
+});
+
+router.get("/projects/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const project = await storage.getKeywordStrategyProject(id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+    res.json(project);
+  } catch (error) {
+    console.error("Error fetching strategy project:", error);
+    res.status(500).json({ message: "Failed to fetch strategy project" });
+  }
+});
+
+router.post("/projects", async (req, res) => {
+  try {
+    const data = insertKeywordStrategyProjectSchema.parse(req.body);
+    const project = await storage.createKeywordStrategyProject(data);
+    res.status(201).json(project);
+  } catch (error) {
+    console.error("Error creating strategy project:", error);
+    res.status(500).json({ message: "Failed to create strategy project" });
+  }
+});
+
+router.put("/projects/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const project = await storage.updateKeywordStrategyProject(id, req.body);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+    res.json(project);
+  } catch (error) {
+    console.error("Error updating strategy project:", error);
+    res.status(500).json({ message: "Failed to update strategy project" });
+  }
+});
+
+router.delete("/projects/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteKeywordStrategyProject(id);
+    res.status(204).send();
+  } catch (error) {
+    console.error("Error deleting strategy project:", error);
+    res.status(500).json({ message: "Failed to delete strategy project" });
+  }
+});
 
 // ========== PIPELINE STATE ==========
 
