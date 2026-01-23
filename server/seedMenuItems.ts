@@ -370,15 +370,7 @@ export async function seedMenuItems(): Promise<void> {
         }).returning();
         sectionMap.set(item.label, created.id);
       } else {
-        // Update existing section with new values
-        await db.update(menuItems)
-          .set({
-            icon: item.icon,
-            order: item.order,
-            isVisible: item.isVisible,
-            roleScope: item.roleScope
-          })
-          .where(eq(menuItems.id, existing[0].id));
+        // Preserve existing section - do NOT override user modifications
         sectionMap.set(item.label, existing[0].id);
       }
     }
@@ -462,19 +454,8 @@ export async function seedMenuItems(): Promise<void> {
           isVisible: item.isVisible,
           roleScope: item.roleScope
         });
-      } else {
-        // Update existing link with correct parent and order
-        await db.update(menuItems)
-          .set({
-            label: item.label,
-            icon: item.icon,
-            order: item.order,
-            parentId: resolvedParentId,
-            isVisible: item.isVisible,
-            roleScope: item.roleScope
-          })
-          .where(eq(menuItems.id, existingByPath[0].id));
       }
+      // Preserve existing link - do NOT override user modifications
     }
 
     // Step 4: Delete deprecated empty sections
