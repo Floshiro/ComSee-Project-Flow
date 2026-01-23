@@ -2,7 +2,7 @@ import { Router } from "express";
 import { storage } from "./storage";
 import { db } from "./db";
 import { z } from "zod";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull, ne } from "drizzle-orm";
 import {
   insertSeoBriefSchema,
   insertSeoKeywordSchema,
@@ -1768,6 +1768,76 @@ router.put("/projects/:projectId/menu-pages/:id", async (req, res) => {
   try {
     const projectId = parseInt(req.params.projectId);
     const id = parseInt(req.params.id);
+    
+    // If setting as home page, handle special logic
+    if (req.body.pageType === 'home') {
+      // 1. Remove existing home page (reset to category type)
+      await db.update(siteMenuPages)
+        .set({ pageType: 'category', updatedAt: new Date() })
+        .where(and(
+          eq(siteMenuPages.projectId, projectId),
+          eq(siteMenuPages.pageType, 'home')
+        ));
+      
+      // 2. Set this page as home (depth 0, no parent, first in order)
+      const [updated] = await db.update(siteMenuPages)
+        .set({ 
+          pageType: 'home',
+          parentId: null,
+          depth: 0,
+          sortOrder: -1,
+          updatedAt: new Date() 
+        })
+        .where(and(eq(siteMenuPages.id, id), eq(siteMenuPages.projectId, projectId)))
+        .returning();
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Menu page not found" });
+      }
+      
+      // 3. Make all root pages (parentId = null, except home) children of home (level 1)
+      await db.update(siteMenuPages)
+        .set({ 
+          parentId: id,
+          depth: 1,
+          updatedAt: new Date() 
+        })
+        .where(and(
+          eq(siteMenuPages.projectId, projectId),
+          isNull(siteMenuPages.parentId),
+          ne(siteMenuPages.id, id)
+        ));
+      
+      // 4. Recursively update depths for all children
+      const updateChildDepths = async (parentId: number, parentDepth: number) => {
+        const children = await db.select().from(siteMenuPages)
+          .where(and(
+            eq(siteMenuPages.projectId, projectId),
+            eq(siteMenuPages.parentId, parentId)
+          ));
+        
+        for (const child of children) {
+          const newDepth = parentDepth + 1;
+          await db.update(siteMenuPages)
+            .set({ depth: newDepth, updatedAt: new Date() })
+            .where(eq(siteMenuPages.id, child.id));
+          await updateChildDepths(child.id, newDepth);
+        }
+      };
+      
+      // Update all children of the new level 1 pages
+      const level1Pages = await db.select().from(siteMenuPages)
+        .where(and(
+          eq(siteMenuPages.projectId, projectId),
+          eq(siteMenuPages.parentId, id)
+        ));
+      
+      for (const page of level1Pages) {
+        await updateChildDepths(page.id, 1);
+      }
+      
+      return res.json(updated);
+    }
     
     // Calculate new depth if parent changed
     let depth = req.body.depth;
