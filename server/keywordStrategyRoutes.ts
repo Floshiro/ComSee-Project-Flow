@@ -178,11 +178,17 @@ router.post("/projects/:projectId/keywords/import-mangools", async (req, res) =>
       return res.status(400).json({ message: "Data must be an array of keyword objects" });
     }
     
+    // Log first row to debug column names
+    if (data.length > 0) {
+      console.log("[Mangools Import] First row keys:", Object.keys(data[0]));
+      console.log("[Mangools Import] First row data:", JSON.stringify(data[0]));
+    }
+    
     // Process Mangools CSV format: Keyword, Search, CPC, PPC, KD
     const keywordsToCreate = data.map((row: any) => {
-      // Support both English and French column names
+      // Support both English and French column names, also "Search volume" variant
       const phrase = row.Keyword || row.keyword || row["Mot-clé"] || row["Mot clé"] || "";
-      const volume = parseInt(row.Search || row.search || row.Volume || row.volume || "0") || 0;
+      const volume = parseInt(row.Search || row.search || row["Search volume"] || row["Search Volume"] || row.Volume || row.volume || "0") || 0;
       const cpc = row.CPC || row.cpc || "0";
       const ppc = parseInt(row.PPC || row.ppc || row.Competition || "0") || 0;
       const kd = parseInt(row.KD || row.kd || row.Difficulty || row["Keyword Difficulty"] || "0") || 0;
