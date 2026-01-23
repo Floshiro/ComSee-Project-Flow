@@ -1234,6 +1234,10 @@ export async function suggestKeywordsForArchitecture(
     `ID:${kw.id} | "${kw.phrase}" | Volume:${kw.volume} | Difficulté:${kw.difficulty} | Intent:${kw.intent}`
   ).join("\n");
 
+  const totalKeywords = keywords.length;
+  const suggestedCategories = Math.max(5, Math.min(15, Math.ceil(totalKeywords / 10)));
+  const suggestedPerCategory = Math.ceil(totalKeywords * 0.7 / suggestedCategories);
+
   const prompt = `Tu es un expert SEO spécialisé dans l'architecture de sites web et la stratégie de mots-clés.
 
 ## CONTEXTE DU PROJET:
@@ -1242,27 +1246,44 @@ ${context}
 ## OBJECTIF:
 ${goal === 'site_architecture' ? "Construire l'arborescence optimale d'un site web" : goal}
 
+## STATISTIQUES:
+- Nombre total de mots-clés disponibles: ${totalKeywords}
+- Suggestion: créer environ ${suggestedCategories} catégories de pages avec ${suggestedPerCategory} mots-clés chacune
+
 ## LISTE DES MOTS-CLÉS DISPONIBLES:
 ${keywordsList}
 
 ## TÂCHE:
-Analyse ces mots-clés et sélectionne ceux qui sont les plus pertinents pour construire une arborescence de site efficace.
+Analyse ces ${totalKeywords} mots-clés et construis une arborescence de site web COMPLÈTE et RÉALISTE.
 
-Critères de sélection:
+RÈGLES IMPORTANTES:
+1. Sélectionne entre 50% et 80% des mots-clés (soit ${Math.floor(totalKeywords * 0.5)} à ${Math.floor(totalKeywords * 0.8)} mots-clés)
+2. Crée une structure hiérarchique avec ${suggestedCategories} à ${suggestedCategories + 5} catégories
+3. Chaque catégorie doit avoir un nom de page web réaliste (pas juste "Services" mais "Nos prestations de couverture", "Réparation de toiture", etc.)
+4. Organise les mots-clés par thématique et intent
+5. Inclus des catégories variées: pages principales, pages services, pages locales, blog/contenu
+
+Structure typique attendue:
+- Page d'accueil (1-3 mots-clés principaux)
+- Pages services/produits (5-10 par service)
+- Pages géographiques si pertinent (par ville/région)
+- Pages informatives/blog (mots-clés informationnels)
+- Pages de contact/devis
+
+Critères de sélection des mots-clés:
 1. Pertinence par rapport au contexte du projet
-2. Volume de recherche suffisant
-3. Difficulté raisonnable
-4. Diversité d'intent (mix informationnel/transactionnel)
-5. Couverture thématique complète
+2. Volume de recherche (prioriser volume élevé)
+3. Difficulté raisonnable (< 50 de préférence)
+4. Mix d'intents (transactionnel + informationnel)
+5. Couverture géographique si applicable
 
 Réponds UNIQUEMENT en JSON valide avec cette structure:
 {
-  "selectedIds": [1, 2, 3],
-  "reasoning": "Explication détaillée de la sélection...",
+  "selectedIds": [liste complète des IDs sélectionnés],
+  "reasoning": "Explication détaillée de la stratégie de sélection et de la structure proposée...",
   "suggestedStructure": [
-    { "category": "Page d'accueil", "keywords": [1] },
-    { "category": "Services", "keywords": [2, 3] },
-    { "category": "Blog", "keywords": [4, 5] }
+    { "category": "Nom de page réaliste", "keywords": [IDs des mots-clés pour cette page] },
+    { "category": "Autre page", "keywords": [IDs] }
   ]
 }`;
 
