@@ -1149,13 +1149,36 @@ export default function WordPressManager() {
                                 
                                 const hasSubFields = field.subFields?.length > 0;
                                 
+                                const inferSubFieldsFromRow = (row: any): any[] => {
+                                  if (!row || typeof row !== 'object') return [];
+                                  return Object.keys(row).map(key => {
+                                    const val = row[key];
+                                    let inferredType = 'text';
+                                    if (typeof val === 'number' || (typeof val === 'object' && val?.id)) {
+                                      if (key.toLowerCase().includes('image') || key.toLowerCase().includes('photo') || key.toLowerCase().includes('img') || key.toLowerCase().includes('media')) {
+                                        inferredType = 'image';
+                                      }
+                                    }
+                                    if (typeof val === 'string' && (val.startsWith('http') && (val.includes('.jpg') || val.includes('.png') || val.includes('.webp') || val.includes('.jpeg')))) {
+                                      inferredType = 'image';
+                                    }
+                                    if (typeof val === 'boolean') inferredType = 'true_false';
+                                    if (typeof val === 'number' && !key.toLowerCase().includes('image')) inferredType = 'number';
+                                    if (typeof val === 'string' && val.length > 100) inferredType = 'textarea';
+                                    return { name: key, label: key, type: inferredType, key: key };
+                                  });
+                                };
+                                
+                                const effectiveSubFields = hasSubFields ? field.subFields : (rows.length > 0 ? inferSubFieldsFromRow(rows[0]) : []);
+                                const hasEffectiveSubFields = effectiveSubFields.length > 0;
+                                
                                 return (
                                   <div className="space-y-2">
                                     {rows.length === 0 ? (
                                       <div className="text-xs text-muted-foreground italic p-2 border rounded bg-muted/20">
                                         Aucun élément
                                       </div>
-                                    ) : !hasSubFields ? (
+                                    ) : !hasEffectiveSubFields ? (
                                       rows.map((row: any, index: number) => (
                                         <div key={index} className="border rounded-lg p-3 bg-muted/20 relative">
                                           <div className="flex items-center justify-between mb-2">
@@ -1213,7 +1236,7 @@ export default function WordPressManager() {
                                             </Button>
                                           </div>
                                           <div className="grid grid-cols-2 gap-2">
-                                            {field.subFields.map((sf: any) => {
+                                            {effectiveSubFields.map((sf: any) => {
                                               const sfValue = row[sf.name];
                                               const fieldPath = `${field.name}.${index}.${sf.name}`;
                                               
