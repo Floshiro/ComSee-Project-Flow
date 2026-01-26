@@ -3803,7 +3803,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const result = await wordpressService.uploadMedia(siteId, {
-        buffer: file.buffer || require('fs').readFileSync(file.path),
+        buffer: file.buffer || fs.readFileSync(file.path),
         filename: file.originalname,
         mimetype: file.mimetype,
       });
@@ -3811,7 +3811,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Clean up temp file if exists
       if (file.path) {
         try {
-          require('fs').unlinkSync(file.path);
+          fs.unlinkSync(file.path);
         } catch (e) {}
       }
 
