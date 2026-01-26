@@ -1004,13 +1004,16 @@ export default function WordPressManager() {
                                             />
                                           )}
                                         </div>
-                                        <label className="cursor-pointer inline-block">
-                                          <input
-                                            type="file"
-                                            accept="image/*"
-                                            className="hidden"
-                                            disabled={uploadingField === fullPath}
-                                            onChange={async (e) => {
+                                        <Button 
+                                          type="button" 
+                                          variant="outline" 
+                                          size="sm" 
+                                          disabled={uploadingField === fullPath}
+                                          onClick={() => {
+                                            const input = document.createElement('input');
+                                            input.type = 'file';
+                                            input.accept = 'image/*';
+                                            input.onchange = async (e: any) => {
                                               const file = e.target.files?.[0];
                                               if (file && selectedSite) {
                                                 setUploadingField(fullPath);
@@ -1046,18 +1049,16 @@ export default function WordPressManager() {
                                                   setUploadingField(null);
                                                 }
                                               }
-                                            }}
-                                          />
-                                          <Button type="button" variant="outline" size="sm" disabled={uploadingField === fullPath} asChild>
-                                            <span>
-                                              {uploadingField === fullPath ? (
-                                                <><RefreshCw className="w-3 h-3 mr-1 animate-spin" /> Upload...</>
-                                              ) : (
-                                                <><Upload className="w-3 h-3 mr-1" /> Upload</>
-                                              )}
-                                            </span>
-                                          </Button>
-                                        </label>
+                                            };
+                                            input.click();
+                                          }}
+                                        >
+                                          {uploadingField === fullPath ? (
+                                            <><RefreshCw className="w-3 h-3 mr-1 animate-spin" /> Upload...</>
+                                          ) : (
+                                            <><Upload className="w-3 h-3 mr-1" /> Upload</>
+                                          )}
+                                        </Button>
                                       </div>
                                     ) : (
                                       <Input
@@ -1245,13 +1246,17 @@ export default function WordPressManager() {
                                                           className="w-8 h-8 object-cover rounded"
                                                         />
                                                       )}
-                                                      <label className="cursor-pointer">
-                                                        <input
-                                                          type="file"
-                                                          accept="image/*"
-                                                          className="hidden"
-                                                          disabled={uploadingField === fieldPath}
-                                                          onChange={async (e) => {
+                                                      <Button 
+                                                        type="button" 
+                                                        variant="outline" 
+                                                        size="sm" 
+                                                        className="h-8 px-2" 
+                                                        disabled={uploadingField === fieldPath}
+                                                        onClick={() => {
+                                                          const input = document.createElement('input');
+                                                          input.type = 'file';
+                                                          input.accept = 'image/*';
+                                                          input.onchange = async (e: any) => {
                                                             const file = e.target.files?.[0];
                                                             if (file && selectedSite) {
                                                               setUploadingField(fieldPath);
@@ -1277,18 +1282,16 @@ export default function WordPressManager() {
                                                                 setUploadingField(null);
                                                               }
                                                             }
-                                                          }}
-                                                        />
-                                                        <Button type="button" variant="outline" size="sm" className="h-8" disabled={uploadingField === fieldPath} asChild>
-                                                          <span>
-                                                            {uploadingField === fieldPath ? (
-                                                              <RefreshCw className="w-3 h-3 animate-spin" />
-                                                            ) : (
-                                                              <Upload className="w-3 h-3" />
-                                                            )}
-                                                          </span>
-                                                        </Button>
-                                                      </label>
+                                                          };
+                                                          input.click();
+                                                        }}
+                                                      >
+                                                        {uploadingField === fieldPath ? (
+                                                          <RefreshCw className="w-3 h-3 animate-spin" />
+                                                        ) : (
+                                                          <Upload className="w-3 h-3" />
+                                                        )}
+                                                      </Button>
                                                     </div>
                                                   ) : sf.type === 'textarea' || sf.type === 'wysiwyg' ? (
                                                     <Textarea
