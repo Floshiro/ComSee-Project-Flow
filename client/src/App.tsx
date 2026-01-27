@@ -123,6 +123,7 @@ function Router() {
         <Route path="/admin/labels" component={AdminLabels} />
         <Route path="/admin/schema-builder" component={AdminSchemaBuilder} />
         <Route path="/menu-administration" component={MenuAdministration} />
+        <Route path="/admin/menu" component={MenuAdministration} />
         <Route path="/google-ads-tracking" component={GoogleAdsTracking} />
         <Route path="/audit-seo" component={AuditSeo} />
         <Route path="/wireframe" component={WireframeBuilder} />
