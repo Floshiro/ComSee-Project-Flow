@@ -326,4 +326,59 @@ router.delete('/generated-prompts/:id', async (req: any, res: Response) => {
   }
 });
 
+// ============================================
+// ANALYZE REFERENCE IMAGE (GPT-4 Vision)
+// ============================================
+router.post('/analyze-reference-image', async (req: any, res: Response) => {
+  try {
+    const { imageBase64, mimeType } = req.body;
+    
+    if (!imageBase64) {
+      return res.status(400).json({ error: 'Image requise' });
+    }
+
+    const OpenAI = (await import('openai')).default;
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Analyze this reference image for AI image generation. Extract and describe in English:
+1. **Visual Style**: lighting, color palette, mood, atmosphere
+2. **Composition**: framing, perspective, subject placement
+3. **Key Elements**: main subjects, materials, textures
+4. **Technical Aspects**: depth of field, contrast, saturation
+
+Format your response as a concise prompt description that could be used to recreate a similar image. Be specific and use professional photography/design terminology. Keep it under 150 words.`
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}`
+              }
+            }
+          ]
+        }
+      ],
+      max_tokens: 500
+    });
+
+    const analysis = response.choices[0]?.message?.content || '';
+    
+    res.json({ 
+      success: true, 
+      analysis,
+      usage: response.usage
+    });
+  } catch (error: any) {
+    console.error('Error analyzing reference image:', error);
+    res.status(500).json({ error: 'Erreur lors de l\'analyse de l\'image: ' + error.message });
+  }
+});
+
 export default router;
