@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -131,39 +131,69 @@ export default function ImageStudio() {
   const [selectedPage, setSelectedPage] = useState<number | null>(null);
 
   // Queries
-  const { data: brandKits = [] } = useQuery<ImageBrandKit[]>({
+  const { data: brandKits = [], isLoading: loadingBrandKits } = useQuery<ImageBrandKit[]>({
     queryKey: ['/api/image-system/brand-kits']
   });
 
   const { data: styles = [] } = useQuery<ImageStyle[]>({
     queryKey: ['/api/image-system/styles', selectedBrandKit],
+    queryFn: async () => {
+      const res = await fetch(`/api/image-system/styles?brandKitId=${selectedBrandKit}`);
+      return res.json();
+    },
     enabled: !!selectedBrandKit
   });
 
   const { data: formats = [] } = useQuery<ImageFormat[]>({
     queryKey: ['/api/image-system/formats', selectedBrandKit],
+    queryFn: async () => {
+      const res = await fetch(`/api/image-system/formats?brandKitId=${selectedBrandKit}`);
+      return res.json();
+    },
     enabled: !!selectedBrandKit
   });
 
   const { data: templates = [] } = useQuery<ImageTemplate[]>({
     queryKey: ['/api/image-system/templates', selectedBrandKit],
+    queryFn: async () => {
+      const res = await fetch(`/api/image-system/templates?brandKitId=${selectedBrandKit}`);
+      return res.json();
+    },
     enabled: !!selectedBrandKit
   });
 
   const { data: pages = [] } = useQuery<ImagePage[]>({
     queryKey: ['/api/image-system/pages', selectedBrandKit],
+    queryFn: async () => {
+      const res = await fetch(`/api/image-system/pages?brandKitId=${selectedBrandKit}`);
+      return res.json();
+    },
     enabled: !!selectedBrandKit
   });
 
   const { data: slots = [] } = useQuery<ImageSlot[]>({
     queryKey: ['/api/image-system/slots', selectedPage],
+    queryFn: async () => {
+      const res = await fetch(`/api/image-system/slots?pageId=${selectedPage}`);
+      return res.json();
+    },
     enabled: !!selectedPage
   });
 
   // Set default brand kit on load
-  if (brandKits.length > 0 && !selectedBrandKit) {
-    const defaultKit = brandKits.find(k => k.isDefault) || brandKits[0];
-    setSelectedBrandKit(defaultKit.id);
+  useEffect(() => {
+    if (brandKits.length > 0 && !selectedBrandKit) {
+      const defaultKit = brandKits.find(k => k.isDefault) || brandKits[0];
+      setSelectedBrandKit(defaultKit.id);
+    }
+  }, [brandKits, selectedBrandKit]);
+
+  if (loadingBrandKits) {
+    return (
+      <div className="container mx-auto p-6 flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
   }
 
   return (
