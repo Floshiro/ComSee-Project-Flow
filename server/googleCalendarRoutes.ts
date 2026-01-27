@@ -88,9 +88,13 @@ router.get('/callback', async (req: any, res: Response) => {
       return res.redirect('/calendar?google_auth=error');
     }
 
+    // Récupérer le type d'auth (calendar ou drive)
+    const authType = req.session.googleOAuthType || 'calendar';
+
     // Nettoyer la session
     delete req.session.googleOAuthState;
     delete req.session.googleOAuthUserId;
+    delete req.session.googleOAuthType;
 
     const googleCalendarService = getGoogleCalendarService();
 
@@ -110,16 +114,30 @@ router.get('/callback', async (req: any, res: Response) => {
       .update(users)
       .set({
         googleAccessToken: encryptToken(tokens.access_token),
-        googleRefreshToken: encryptToken(tokens.refresh_token),
+        googleRefreshToken: tokens.refresh_token ? encryptToken(tokens.refresh_token) : undefined,
         googleTokenExpiry: expiryDate,
       })
       .where(eq(users.id, userId));
 
-    // Rediriger vers le calendrier avec un message de succès
-    res.redirect('/calendar?google_auth=success');
+    // Rediriger selon le type d'auth
+    if (authType === 'drive') {
+      res.redirect('/batch-image-generator?drive_auth=success');
+    } else {
+      res.redirect('/calendar?google_auth=success');
+    }
   } catch (error) {
     console.error('Error in Google OAuth callback:', error);
-    res.redirect('/calendar?google_auth=error');
+    // Déterminer où rediriger en cas d'erreur
+    const authType = req.session?.googleOAuthType || 'calendar';
+    delete req.session?.googleOAuthState;
+    delete req.session?.googleOAuthUserId;
+    delete req.session?.googleOAuthType;
+    
+    if (authType === 'drive') {
+      res.redirect('/batch-image-generator?drive_auth=error');
+    } else {
+      res.redirect('/calendar?google_auth=error');
+    }
   }
 });
 

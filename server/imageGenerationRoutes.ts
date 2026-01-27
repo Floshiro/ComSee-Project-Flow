@@ -14,10 +14,10 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-// Configuration OAuth2 pour Drive
+// Configuration OAuth2 pour Drive (utilise le callback existant)
 const redirectUri = process.env.REPLIT_DEPLOYMENT
-  ? `https://${process.env.REPLIT_DEPLOYMENT_URL || process.env.REPLIT_DEV_DOMAIN}/api/google/drive-callback`
-  : `https://${process.env.REPLIT_DEV_DOMAIN}/api/google/drive-callback`;
+  ? `https://${process.env.REPLIT_DEPLOYMENT_URL || process.env.REPLIT_DEV_DOMAIN}/api/google/callback`
+  : `https://${process.env.REPLIT_DEV_DOMAIN}/api/google/callback`;
 
 const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_CLIENT_ID,
@@ -54,11 +54,17 @@ router.get('/drive-auth', async (req: any, res: Response) => {
       return res.status(401).json({ error: 'Non autorisé' });
     }
 
+    // Générer un state token et le stocker en session
+    const stateToken = `drive_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    req.session.googleOAuthState = stateToken;
+    req.session.googleOAuthUserId = req.user.id;
+    req.session.googleOAuthType = 'drive'; // Flag pour identifier le type d'auth
+
     const authUrl = oauth2Client.generateAuthUrl({
       access_type: 'offline',
       scope: DRIVE_SCOPES,
       prompt: 'consent', // Force consent pour obtenir refresh token
-      state: req.user.id // Passer l'ID utilisateur pour le callback
+      state: stateToken
     });
 
     res.json({ authUrl });
