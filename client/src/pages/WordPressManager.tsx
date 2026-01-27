@@ -885,6 +885,63 @@ export default function WordPressManager() {
                                                           }}
                                                           placeholder="ID média ou URL"
                                                         />
+                                                        {typeof sfValue === 'number' && (
+                                                          <Badge variant="outline" className="text-[10px]">ID: {sfValue}</Badge>
+                                                        )}
+                                                        {(sfValue?.url || (typeof sfValue === 'string' && sfValue.startsWith('http'))) && (
+                                                          <img 
+                                                            src={typeof sfValue === 'string' ? sfValue : sfValue.url} 
+                                                            alt="" 
+                                                            className="w-8 h-8 object-cover rounded"
+                                                          />
+                                                        )}
+                                                        <Button 
+                                                          type="button" 
+                                                          variant="outline" 
+                                                          size="sm" 
+                                                          className="h-8 px-2" 
+                                                          disabled={uploadingField === `${fullPath}.${index}.${sf.name}`}
+                                                          onClick={() => {
+                                                            const fieldPath = `${fullPath}.${index}.${sf.name}`;
+                                                            const input = document.createElement('input');
+                                                            input.type = 'file';
+                                                            input.accept = 'image/*';
+                                                            input.onchange = async (e: any) => {
+                                                              const file = e.target.files?.[0];
+                                                              if (file && selectedSite) {
+                                                                setUploadingField(fieldPath);
+                                                                try {
+                                                                  const formData = new FormData();
+                                                                  formData.append('file', file);
+                                                                  const res = await fetch(`/api/wordpress-sites/${selectedSite.id}/upload-media`, {
+                                                                    method: 'POST',
+                                                                    body: formData,
+                                                                    credentials: 'include',
+                                                                  });
+                                                                  if (!res.ok) throw new Error('Upload failed');
+                                                                  const data = await res.json();
+                                                                  if (data.success && data.mediaId) {
+                                                                    updateNestedRowField(index, sf.name, data.mediaId);
+                                                                    toast({ title: "Image uploadée", description: `ID: ${data.mediaId}` });
+                                                                  } else {
+                                                                    toast({ variant: "destructive", title: "Erreur", description: data.message || "Erreur d'upload" });
+                                                                  }
+                                                                } catch (err) {
+                                                                  toast({ variant: "destructive", title: "Erreur", description: "Impossible d'uploader l'image" });
+                                                                } finally {
+                                                                  setUploadingField(null);
+                                                                }
+                                                              }
+                                                            };
+                                                            input.click();
+                                                          }}
+                                                        >
+                                                          {uploadingField === `${fullPath}.${index}.${sf.name}` ? (
+                                                            <RefreshCw className="w-3 h-3 animate-spin" />
+                                                          ) : (
+                                                            <Upload className="w-3 h-3" />
+                                                          )}
+                                                        </Button>
                                                       </div>
                                                     ) : (
                                                       <Input
