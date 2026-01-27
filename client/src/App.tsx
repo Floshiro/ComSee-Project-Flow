@@ -60,6 +60,7 @@ import SeoAnalytics from "@/pages/SeoAnalytics";
 import WordPressManager from "@/pages/WordPressManager";
 import DrvAdmin from "@/pages/DrvAdmin";
 import BatchImageGenerator from "@/pages/BatchImageGenerator";
+import ImageStudio from "@/pages/ImageStudio";
 import ApiKeysAdmin from "@/pages/ApiKeysAdmin";
 
 function Router() {
@@ -147,6 +148,7 @@ function Router() {
         <Route path="/admin/api-keys" component={ApiKeysAdmin} />
         <Route path="/batch-image-generator" component={BatchImageGenerator} />
         <Route path="/image-prompts" component={BatchImageGenerator} />
+        <Route path="/image-studio" component={ImageStudio} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

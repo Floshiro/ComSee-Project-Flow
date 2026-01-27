@@ -27,6 +27,7 @@ import clientReportsRoutes from "./clientReportsRoutes";
 import drvRoutes from "./drvRoutes";
 import batchImageCollabRoutes from "./batchImageCollabRoutes";
 import imageGenerationRoutes from "./imageGenerationRoutes";
+import imageSystemRoutes from "./imageSystemRoutes";
 import apiKeysRoutes from "./apiKeysRoutes";
 import integrationRoutes from "./integrationRoutes";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
@@ -205,6 +206,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Image generation routes (DALL-E + Google Drive)
   app.use('/api/image-generation', imageGenerationRoutes);
+  
+  // Image System routes (Brand Kits, Styles, Formats, Templates, Pages, Slots)
+  app.use('/api/image-system', imageSystemRoutes);
   
   // API Keys management
   app.use('/api/api-keys', apiKeysRoutes);
