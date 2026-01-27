@@ -14,10 +14,8 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-// Configuration OAuth2 pour Drive (utilise le callback existant)
-const redirectUri = process.env.REPLIT_DEPLOYMENT
-  ? `https://${process.env.REPLIT_DEPLOYMENT_URL || process.env.REPLIT_DEV_DOMAIN}/api/google/callback`
-  : `https://${process.env.REPLIT_DEV_DOMAIN}/api/google/callback`;
+// Configuration OAuth2 pour Drive (utilise le même redirect que Calendar)
+const redirectUri = process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/google/callback';
 
 const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_CLIENT_ID,
