@@ -2803,3 +2803,184 @@ export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
 
 export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
 export type ApiKey = typeof apiKeys.$inferSelect;
+
+// ============================================
+// IMAGE GENERATION SYSTEM - Brand Kit & Templates
+// ============================================
+
+// Brand Kit - Écran 1
+export const imageBrandKits = pgTable("image_brand_kits", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  palette: jsonb("palette").default([]), // Array of hex colors
+  ambiance: text("ambiance"), // Description de l'ambiance
+  materials: jsonb("materials").default([]), // Matériaux récurrents (strings)
+  realismLevel: varchar("realism_level").notNull().default("photo"), // photo, 3d, illustration
+  forbidden: jsonb("forbidden").default([]), // Interdits (checkbox items)
+  forbiddenCustom: text("forbidden_custom"), // Interdits texte libre
+  brandTone: jsonb("brand_tone").default([]), // 3-5 adjectifs
+  isDefault: boolean("is_default").default(false),
+  createdById: varchar("created_by_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Styles - Écran 2
+export const imageStyles = pgTable("image_styles", {
+  id: serial("id").primaryKey(),
+  brandKitId: integer("brand_kit_id").references(() => imageBrandKits.id),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  vocabularyBlock: text("vocabulary_block").notNull(), // Bloc de vocabulaire (ex: "editorial, soft studio light...")
+  rules: jsonb("rules").default([]), // Règles spécifiques
+  negatives: text("negatives"), // Négatifs spécifiques au style
+  color: varchar("color").default("#6366F1"), // Couleur de la card
+  order: integer("order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Formats - Écran 3
+export const imageFormats = pgTable("image_formats", {
+  id: serial("id").primaryKey(),
+  brandKitId: integer("brand_kit_id").references(() => imageBrandKits.id),
+  name: varchar("name").notNull(), // Ex: "Hero Desktop", "Card Mobile"
+  ratio: varchar("ratio").notNull(), // Ex: "16:9", "1:1", "9:16"
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  subjectPlacement: varchar("subject_placement").default("center"), // left, right, center
+  safeAreaTop: integer("safe_area_top").default(0), // en %
+  safeAreaRight: integer("safe_area_right").default(0),
+  safeAreaBottom: integer("safe_area_bottom").default(0),
+  safeAreaLeft: integer("safe_area_left").default(0),
+  depthOfField: varchar("depth_of_field"), // shallow, medium, deep (si photo)
+  additionalRules: text("additional_rules"),
+  order: integer("order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Templates - Écran 4
+export const imageTemplates = pgTable("image_templates", {
+  id: serial("id").primaryKey(),
+  brandKitId: integer("brand_kit_id").references(() => imageBrandKits.id),
+  name: varchar("name").notNull(),
+  type: varchar("type").notNull(), // hero, bandeau, card, icon, packshot, background
+  promptStructure: text("prompt_structure").notNull(), // Structure du prompt avec variables {{sujet}}, {{contexte}}
+  compositionRules: jsonb("composition_rules").default({}), // Règles par format
+  negatives: text("negatives"), // Négatifs standard
+  variables: jsonb("variables").default([]), // Liste des variables disponibles
+  variants: jsonb("variants").default([]), // Liste des variantes possibles
+  description: text("description"),
+  order: integer("order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Pages - Écran 5
+export const imagePages = pgTable("image_pages", {
+  id: serial("id").primaryKey(),
+  brandKitId: integer("brand_kit_id").references(() => imageBrandKits.id),
+  slug: varchar("slug").notNull(),
+  name: varchar("name").notNull(),
+  theme: text("theme"), // Thème de la page
+  promise: text("promise"), // Promesse
+  cta: varchar("cta"), // Call to action
+  persona: text("persona"), // Persona cible
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Image Slots - Écran 5 (partie slots)
+export const imageSlots = pgTable("image_slots", {
+  id: serial("id").primaryKey(),
+  pageId: integer("page_id").references(() => imagePages.id),
+  name: varchar("name").notNull(),
+  role: varchar("role").notNull(), // hero, illustration, icon, background, etc.
+  formatId: integer("format_id").references(() => imageFormats.id),
+  allowedStyleIds: jsonb("allowed_style_ids").default([]), // IDs des styles autorisés
+  allowedTemplateIds: jsonb("allowed_template_ids").default([]), // IDs des templates autorisés
+  constraints: jsonb("constraints").default({}), // Contraintes spécifiques
+  order: integer("order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Generated Prompts - Historique des prompts générés
+export const imageGeneratedPrompts = pgTable("image_generated_prompts", {
+  id: serial("id").primaryKey(),
+  slotId: integer("slot_id").references(() => imageSlots.id),
+  templateId: integer("template_id").references(() => imageTemplates.id),
+  styleId: integer("style_id").references(() => imageStyles.id),
+  formatId: integer("format_id").references(() => imageFormats.id),
+  variables: jsonb("variables").default({}), // Valeurs des variables
+  finalPrompt: text("final_prompt").notNull(),
+  negatives: text("negatives"),
+  variants: jsonb("variants").default([]), // 3-5 variantes
+  similarityScore: numeric("similarity_score"), // Score de similarité vs prompts existants
+  imageUrl: text("image_url"), // URL de l'image générée
+  status: varchar("status").default("draft"), // draft, generated, approved
+  generatedById: varchar("generated_by_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertImageBrandKitSchema = createInsertSchema(imageBrandKits).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertImageStyleSchema = createInsertSchema(imageStyles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertImageFormatSchema = createInsertSchema(imageFormats).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertImageTemplateSchema = createInsertSchema(imageTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertImagePageSchema = createInsertSchema(imagePages).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertImageSlotSchema = createInsertSchema(imageSlots).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertImageGeneratedPromptSchema = createInsertSchema(imageGeneratedPrompts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
+export type InsertImageBrandKit = z.infer<typeof insertImageBrandKitSchema>;
+export type ImageBrandKit = typeof imageBrandKits.$inferSelect;
+export type InsertImageStyle = z.infer<typeof insertImageStyleSchema>;
+export type ImageStyle = typeof imageStyles.$inferSelect;
+export type InsertImageFormat = z.infer<typeof insertImageFormatSchema>;
+export type ImageFormat = typeof imageFormats.$inferSelect;
+export type InsertImageTemplate = z.infer<typeof insertImageTemplateSchema>;
+export type ImageTemplate = typeof imageTemplates.$inferSelect;
+export type InsertImagePage = z.infer<typeof insertImagePageSchema>;
+export type ImagePage = typeof imagePages.$inferSelect;
+export type InsertImageSlot = z.infer<typeof insertImageSlotSchema>;
+export type ImageSlot = typeof imageSlots.$inferSelect;
+export type InsertImageGeneratedPrompt = z.infer<typeof insertImageGeneratedPromptSchema>;
+export type ImageGeneratedPrompt = typeof imageGeneratedPrompts.$inferSelect;
