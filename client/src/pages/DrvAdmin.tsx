@@ -47,7 +47,7 @@ export default function DrvAdmin() {
   const [confirmRun, setConfirmRun] = useState(false);
 
   const { data: users = [] } = useQuery<User[]>({
-    queryKey: ["/api/users"],
+    queryKey: ["/api/team/users"],
   });
 
   const { data: platinumClients = [], isLoading: loadingClients } = useQuery<PlatinumClient[]>({
