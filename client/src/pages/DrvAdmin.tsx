@@ -319,10 +319,9 @@ export default function DrvAdmin() {
                       <SelectValue placeholder="Sélectionner un membre de l'équipe" />
                     </SelectTrigger>
                     <SelectContent>
-                      {users.map((user) => (
-                        <SelectItem key={user.id} value={user.email || user.id}>
-                          {user.firstName || user.username} {user.lastName || ""} 
-                          {user.email ? ` (${user.email})` : ""}
+                      {users.filter(u => u.email).map((user) => (
+                        <SelectItem key={user.id} value={user.email!}>
+                          {user.firstName || user.username} {user.lastName || ""} ({user.email})
                         </SelectItem>
                       ))}
                     </SelectContent>
