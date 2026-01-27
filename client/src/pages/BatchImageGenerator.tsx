@@ -370,12 +370,21 @@ export default function BatchImageGenerator() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const driveAuth = urlParams.get('drive_auth');
-    if (driveAuth === 'success') {
+    const googleAuth = urlParams.get('google_auth');
+    
+    // Vérifier si on revient de l'auth Google Calendar (qui inclut Drive)
+    const redirectFrom = sessionStorage.getItem('googleAuthRedirect');
+    if (googleAuth === 'success' && redirectFrom === '/batch-image-generator') {
+      sessionStorage.removeItem('googleAuthRedirect');
       toast({ title: "Google Drive connecté", description: "Vous pouvez maintenant uploader des images" });
       refetchDriveStatus();
-      // Clean URL
       window.history.replaceState({}, '', '/batch-image-generator');
-    } else if (driveAuth === 'error') {
+    } else if (driveAuth === 'success') {
+      toast({ title: "Google Drive connecté", description: "Vous pouvez maintenant uploader des images" });
+      refetchDriveStatus();
+      window.history.replaceState({}, '', '/batch-image-generator');
+    } else if (driveAuth === 'error' || (googleAuth === 'error' && redirectFrom)) {
+      sessionStorage.removeItem('googleAuthRedirect');
       toast({ title: "Erreur de connexion", description: "Impossible de se connecter à Google Drive", variant: "destructive" });
       window.history.replaceState({}, '', '/batch-image-generator');
     }
@@ -732,12 +741,14 @@ Composition: ${comp.description}`;
     setIsGenerating(false);
   };
 
-  // Connect to Google Drive
+  // Connect to Google Drive (utilise l'auth Google Calendar qui inclut déjà drive.file)
   const connectGoogleDrive = async () => {
     try {
-      const response = await apiRequest('GET', '/api/image-generation/drive-auth', undefined);
+      const response = await apiRequest('GET', '/api/google/auth', undefined);
       const data = await response.json();
       if (data.authUrl) {
+        // Stocker le fait qu'on vient du batch image generator
+        sessionStorage.setItem('googleAuthRedirect', '/batch-image-generator');
         window.location.href = data.authUrl;
       }
     } catch (error) {
