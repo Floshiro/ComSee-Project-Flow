@@ -366,6 +366,21 @@ export default function BatchImageGenerator() {
     };
   }, [sessionIdFromUrl]);
 
+  // Handle Drive auth callback
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const driveAuth = urlParams.get('drive_auth');
+    if (driveAuth === 'success') {
+      toast({ title: "Google Drive connecté", description: "Vous pouvez maintenant uploader des images" });
+      refetchDriveStatus();
+      // Clean URL
+      window.history.replaceState({}, '', '/batch-image-generator');
+    } else if (driveAuth === 'error') {
+      toast({ title: "Erreur de connexion", description: "Impossible de se connecter à Google Drive", variant: "destructive" });
+      window.history.replaceState({}, '', '/batch-image-generator');
+    }
+  }, []);
+
   // Copy session link
   const copySessionLink = () => {
     if (currentSessionId) {
@@ -720,7 +735,7 @@ Composition: ${comp.description}`;
   // Connect to Google Drive
   const connectGoogleDrive = async () => {
     try {
-      const response = await apiRequest('GET', '/api/google/auth', undefined);
+      const response = await apiRequest('GET', '/api/image-generation/drive-auth', undefined);
       const data = await response.json();
       if (data.authUrl) {
         window.location.href = data.authUrl;
@@ -728,7 +743,7 @@ Composition: ${comp.description}`;
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Impossible de se connecter à Google",
+        description: "Impossible de se connecter à Google Drive",
         variant: "destructive"
       });
     }

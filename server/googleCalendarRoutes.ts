@@ -124,6 +124,56 @@ router.get('/callback', async (req: any, res: Response) => {
 });
 
 /**
+ * GET /api/google/drive-callback
+ * Callback OAuth2 spécifique pour Google Drive
+ */
+router.get('/drive-callback', async (req: any, res: Response) => {
+  try {
+    const { code, state } = req.query;
+
+    if (!code || typeof code !== 'string') {
+      return res.redirect('/batch-image-generator?drive_auth=error&reason=no_code');
+    }
+
+    // state contient l'ID utilisateur
+    const userId = state as string;
+    if (!userId) {
+      console.error('No user ID in state');
+      return res.redirect('/batch-image-generator?drive_auth=error&reason=no_user');
+    }
+
+    const googleCalendarService = getGoogleCalendarService();
+
+    // Échanger le code contre des tokens
+    const tokens = await googleCalendarService.getTokensFromCode(code);
+
+    if (!tokens.access_token) {
+      throw new Error('No access token received');
+    }
+
+    // Chiffrer et sauvegarder les tokens dans la base de données
+    const expiryDate = tokens.expiry_date 
+      ? new Date(tokens.expiry_date) 
+      : new Date(Date.now() + 3600000); // 1 heure par défaut
+
+    await db
+      .update(users)
+      .set({
+        googleAccessToken: encryptToken(tokens.access_token),
+        googleRefreshToken: tokens.refresh_token ? encryptToken(tokens.refresh_token) : undefined,
+        googleTokenExpiry: expiryDate,
+      })
+      .where(eq(users.id, userId));
+
+    // Rediriger vers le générateur d'images avec succès
+    res.redirect('/batch-image-generator?drive_auth=success');
+  } catch (error) {
+    console.error('Error in Google Drive OAuth callback:', error);
+    res.redirect('/batch-image-generator?drive_auth=error');
+  }
+});
+
+/**
  * GET /api/google/status
  * Vérifie si l'utilisateur est connecté à Google Calendar
  */

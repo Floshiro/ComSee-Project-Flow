@@ -14,14 +14,22 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-// Configuration OAuth2
+// Configuration OAuth2 pour Drive
+const redirectUri = process.env.REPLIT_DEPLOYMENT
+  ? `https://${process.env.REPLIT_DEPLOYMENT_URL || process.env.REPLIT_DEV_DOMAIN}/api/google/drive-callback`
+  : `https://${process.env.REPLIT_DEV_DOMAIN}/api/google/drive-callback`;
+
 const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
-  process.env.REPLIT_DEPLOYMENT
-    ? `https://${process.env.REPLIT_DEPLOYMENT_URL || process.env.REPLIT_DEV_DOMAIN}/api/google/callback`
-    : 'http://localhost:5000/api/google/callback'
+  redirectUri
 );
+
+// Scopes pour Google Drive
+const DRIVE_SCOPES = [
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/drive'
+];
 
 // Middleware pour vérifier l'authentification
 router.use((req: any, res, next) => {
@@ -34,6 +42,75 @@ router.use((req: any, res, next) => {
     };
   }
   next();
+});
+
+/**
+ * GET /api/image-generation/drive-auth
+ * Initie l'authentification Google Drive
+ */
+router.get('/drive-auth', async (req: any, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Non autorisé' });
+    }
+
+    const authUrl = oauth2Client.generateAuthUrl({
+      access_type: 'offline',
+      scope: DRIVE_SCOPES,
+      prompt: 'consent', // Force consent pour obtenir refresh token
+      state: req.user.id // Passer l'ID utilisateur pour le callback
+    });
+
+    res.json({ authUrl });
+  } catch (error: any) {
+    console.error('Error generating Drive auth URL:', error);
+    res.status(500).json({ error: 'Erreur lors de la génération de l\'URL d\'authentification' });
+  }
+});
+
+/**
+ * GET /api/image-generation/drive-status
+ * Vérifie si l'utilisateur a des tokens Drive valides
+ */
+router.get('/drive-status', async (req: any, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Non autorisé' });
+    }
+
+    const [user] = await db.select().from(users).where(eq(users.id, req.user.id));
+    
+    if (!user?.googleAccessToken || !user?.googleRefreshToken) {
+      return res.json({ connected: false, message: 'Aucune connexion Google Drive' });
+    }
+
+    // Tester si les tokens fonctionnent
+    try {
+      const accessToken = decryptToken(user.googleAccessToken);
+      const refreshToken = decryptToken(user.googleRefreshToken);
+      
+      oauth2Client.setCredentials({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+
+      // Tester l'accès Drive
+      const drive = google.drive({ version: 'v3', auth: oauth2Client });
+      await drive.about.get({ fields: 'user' });
+      
+      res.json({ connected: true, message: 'Google Drive connecté' });
+    } catch (driveError: any) {
+      console.error('Drive access error:', driveError.message);
+      res.json({ 
+        connected: false, 
+        message: 'Tokens expirés ou permissions insuffisantes',
+        needsReauth: true
+      });
+    }
+  } catch (error: any) {
+    console.error('Error checking Drive status:', error);
+    res.status(500).json({ error: 'Erreur lors de la vérification' });
+  }
 });
 
 /**
