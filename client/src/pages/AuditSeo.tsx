@@ -415,7 +415,7 @@ export default function AuditSeo() {
                 </Select>
               </div>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-2 max-h-[400px] overflow-y-auto">
               {auditsLoading ? (
                 <div className="space-y-2">
                   {[1, 2, 3].map((i) => (
@@ -425,7 +425,7 @@ export default function AuditSeo() {
               ) : filteredAudits?.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Aucun audit réalisé</p>
               ) : (
-                filteredAudits?.slice(0, 10).map((audit) => (
+                filteredAudits?.map((audit) => (
                   <div
                     key={audit.id}
                     className={`p-3 rounded-lg border cursor-pointer transition-colors ${
