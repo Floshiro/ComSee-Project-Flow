@@ -37,15 +37,20 @@ export default function MenuAdministration() {
   });
 
   const { data: menuItems = [], isLoading } = useQuery<(MenuItem & { children?: MenuItem[] })[]>({
-    queryKey: ["/api/menu-items"],
+    queryKey: ["/api/menu-items/all"],
   });
+
+  const invalidateMenuQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/menu-items/all"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       return await apiRequest("POST", "/api/menu-items", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      invalidateMenuQueries();
       toast({ title: "Élément de menu créé avec succès" });
       setIsDialogOpen(false);
       resetForm();
@@ -60,7 +65,7 @@ export default function MenuAdministration() {
       return await apiRequest("PATCH", `/api/menu-items/${id}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      invalidateMenuQueries();
       toast({ title: "Élément de menu mis à jour" });
       setIsDialogOpen(false);
       resetForm();
@@ -75,7 +80,7 @@ export default function MenuAdministration() {
       return await apiRequest("DELETE", `/api/menu-items/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      invalidateMenuQueries();
       toast({ title: "Élément supprimé" });
     },
     onError: (error: any) => {
@@ -85,36 +90,50 @@ export default function MenuAdministration() {
   });
 
   const moveItemMutation = useMutation({
-    mutationFn: async ({ id, direction }: { id: number; direction: "up" | "down" }) => {
-      const flatItems = flattenMenuItems(menuItems);
-      const currentIndex = flatItems.findIndex(item => item.id === id);
+    mutationFn: async ({ id, direction, isSection }: { id: number; direction: "up" | "down"; isSection?: boolean }) => {
+      // Find the item and its siblings (items with same parent)
+      let currentItem: MenuItem | undefined;
+      let siblings: MenuItem[] = [];
+      
+      if (isSection) {
+        // Moving a section - siblings are other root sections
+        siblings = menuItems.map(m => ({ ...m, children: undefined })) as MenuItem[];
+        currentItem = siblings.find(item => item.id === id);
+      } else {
+        // Moving a child item - find in parent's children
+        for (const section of menuItems) {
+          if (section.children) {
+            const found = section.children.find(c => c.id === id);
+            if (found) {
+              currentItem = found;
+              siblings = section.children;
+              break;
+            }
+          }
+        }
+      }
+      
+      if (!currentItem || siblings.length === 0) return;
+      
+      // Sort siblings by order
+      const sortedSiblings = [...siblings].sort((a, b) => a.order - b.order);
+      const currentIndex = sortedSiblings.findIndex(item => item.id === id);
       const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
 
-      if (targetIndex < 0 || targetIndex >= flatItems.length) return;
+      if (targetIndex < 0 || targetIndex >= sortedSiblings.length) return;
 
       const updates = [
-        { id: flatItems[currentIndex].id, parentId: flatItems[currentIndex].parentId, order: flatItems[targetIndex].order },
-        { id: flatItems[targetIndex].id, parentId: flatItems[targetIndex].parentId, order: flatItems[currentIndex].order },
+        { id: sortedSiblings[currentIndex].id, parentId: sortedSiblings[currentIndex].parentId, order: sortedSiblings[targetIndex].order },
+        { id: sortedSiblings[targetIndex].id, parentId: sortedSiblings[targetIndex].parentId, order: sortedSiblings[currentIndex].order },
       ];
 
       return await apiRequest("POST", "/api/menu-items/reorder", updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/menu-items"] });
+      invalidateMenuQueries();
       toast({ title: "Ordre mis à jour" });
     },
   });
-
-  const flattenMenuItems = (items: (MenuItem & { children?: MenuItem[] })[]): MenuItem[] => {
-    const result: MenuItem[] = [];
-    items.forEach(item => {
-      result.push(item);
-      if (item.children) {
-        result.push(...item.children);
-      }
-    });
-    return result;
-  };
 
   const resetForm = () => {
     setFormData({
@@ -349,7 +368,7 @@ export default function MenuAdministration() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => moveItemMutation.mutate({ id: item.id, direction: "up" })}
+                        onClick={() => moveItemMutation.mutate({ id: item.id, direction: "up", isSection: true })}
                         data-testid={`button-move-up-${item.id}`}
                       >
                         <MoveUp className="h-4 w-4" />
@@ -357,7 +376,7 @@ export default function MenuAdministration() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => moveItemMutation.mutate({ id: item.id, direction: "down" })}
+                        onClick={() => moveItemMutation.mutate({ id: item.id, direction: "down", isSection: true })}
                         data-testid={`button-move-down-${item.id}`}
                       >
                         <MoveDown className="h-4 w-4" />

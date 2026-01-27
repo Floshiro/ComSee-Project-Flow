@@ -50,6 +50,52 @@ router.get("/", requireAuth, async (req, res) => {
   }
 });
 
+// GET all menu items for admin (no role filtering)
+router.get("/all", requireAdmin, async (req, res) => {
+  try {
+    const items = await db
+      .select()
+      .from(menuItems)
+      .orderBy(menuItems.order);
+
+    // Build hierarchy without role filtering
+    const itemsMap = new Map<number, MenuItem & { children?: MenuItem[] }>();
+    const rootItems: (MenuItem & { children?: MenuItem[] })[] = [];
+
+    items.forEach(item => {
+      itemsMap.set(item.id, { ...item, children: [] });
+    });
+
+    items.forEach(item => {
+      const itemWithChildren = itemsMap.get(item.id);
+      if (item.parentId) {
+        const parent = itemsMap.get(item.parentId);
+        if (parent) {
+          parent.children!.push(itemWithChildren!);
+        } else {
+          // Parent not found, add as root
+          rootItems.push(itemWithChildren!);
+        }
+      } else {
+        rootItems.push(itemWithChildren!);
+      }
+    });
+
+    // Sort root items and children by order
+    rootItems.sort((a, b) => a.order - b.order);
+    rootItems.forEach(item => {
+      if (item.children) {
+        item.children.sort((a, b) => a.order - b.order);
+      }
+    });
+
+    res.json(rootItems);
+  } catch (error) {
+    console.error("Error fetching all menu items:", error);
+    res.status(500).json({ error: "Failed to fetch menu items" });
+  }
+});
+
 // POST create new menu item (admin only)
 router.post("/", requireAdmin, async (req, res) => {
   try {
