@@ -18,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { 
   Image, Plus, Trash2, Copy, Check, Wand2, RefreshCw, Download, Upload,
   FileSpreadsheet, Eye, List, Grid, Settings, Layers, ChevronDown, ChevronUp,
-  Users, Share2, Link, UserPlus, Loader2, Circle, CloudUpload, ExternalLink,
+  Users, Share2, Link, UserPlus, Loader2, Circle,
   PlayCircle, Pause, AlertCircle
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
@@ -167,7 +167,8 @@ export default function BatchImageGenerator() {
   const [showGenerationDialog, setShowGenerationDialog] = useState(false);
   const [generatedImages, setGeneratedImages] = useState<Array<{
     promptId: string;
-    driveLink?: string;
+    imageData?: string;
+    fileName?: string;
     error?: string;
   }>>([]);
   const generationAbortRef = useRef(false);
@@ -614,18 +615,16 @@ Composition: ${comp.description}`;
     });
   };
 
-  // Generate single image with DALL-E and upload to Google Drive
+  // Generate single image with DALL-E (local download, no Drive)
   const generateSingleImage = async (promptData: GeneratedPrompt) => {
     try {
-      // Update status to generating
       setGeneratedPrompts(prev => prev.map(p => 
         p.id === promptData.id ? { ...p, status: "generating" as const } : p
       ));
 
-      const response = await apiRequest('POST', '/api/image-generation/generate-and-upload', {
+      const fileName = `${promptData.id}_${promptData.theme}_v${promptData.variante}.png`;
+      const response = await apiRequest('POST', '/api/image-generation/generate', {
         prompt: promptData.prompt,
-        fileName: `${promptData.id}_${promptData.theme}_v${promptData.variante}.png`,
-        folderName: `Batch Images - ${new Date().toLocaleDateString('fr-FR')}`,
         size: config.format === "1:1" ? "1024x1024" : 
               config.format === "16:9" ? "1792x1024" : 
               config.format === "9:16" ? "1024x1792" : "1024x1024",
@@ -635,23 +634,16 @@ Composition: ${comp.description}`;
 
       const result = await response.json();
 
-      if (result.success) {
-        // Update status to done
+      if (result.success && result.image?.b64_json) {
         setGeneratedPrompts(prev => prev.map(p => 
           p.id === promptData.id ? { ...p, status: "done" as const } : p
         ));
         setGeneratedImages(prev => [...prev, {
           promptId: promptData.id,
-          driveLink: result.image.driveFile.webViewLink
+          imageData: result.image.b64_json,
+          fileName
         }]);
-        return { success: true, driveLink: result.image.driveFile.webViewLink };
-      } else if (result.needsGoogleAuth) {
-        toast({
-          title: "Connexion Google requise",
-          description: "Veuillez vous connecter à Google Drive d'abord",
-          variant: "destructive"
-        });
-        return { success: false, error: "Google auth required" };
+        return { success: true };
       } else {
         throw new Error(result.error || "Erreur inconnue");
       }
@@ -668,17 +660,8 @@ Composition: ${comp.description}`;
     }
   };
 
-  // Generate all images in batch
+  // Generate all images in batch (no Drive required)
   const generateAllImages = async () => {
-    if (!driveStatus?.connected) {
-      toast({
-        title: "Connexion Google requise",
-        description: "Veuillez d'abord vous connecter à Google Drive",
-        variant: "destructive"
-      });
-      return;
-    }
-
     const pendingPrompts = generatedPrompts.filter(p => p.status === "pending");
     if (pendingPrompts.length === 0) {
       toast({
@@ -693,7 +676,6 @@ Composition: ${comp.description}`;
     setGenerationProgress(0);
     setGenerationCurrent(0);
     setGenerationTotal(pendingPrompts.length);
-    setGeneratedImages([]);
     generationAbortRef.current = false;
 
     let successCount = 0;
@@ -714,9 +696,6 @@ Composition: ${comp.description}`;
         successCount++;
       } else {
         errorCount++;
-        if (result.error === "Google auth required") {
-          break;
-        }
       }
 
       // Delay between generations to avoid rate limiting
@@ -760,10 +739,47 @@ Composition: ${comp.description}`;
     }
   };
 
-  // Get drive link for a prompt
-  const getDriveLink = (promptId: string) => {
-    const image = generatedImages.find(i => i.promptId === promptId);
-    return image?.driveLink;
+  // Get image data for a prompt
+  const getImageData = (promptId: string) => {
+    return generatedImages.find(i => i.promptId === promptId);
+  };
+
+  // Download a single image
+  const downloadImage = (promptId: string) => {
+    const image = getImageData(promptId);
+    if (!image?.imageData) return;
+    
+    const link = document.createElement('a');
+    link.href = `data:image/png;base64,${image.imageData}`;
+    link.download = image.fileName || `${promptId}.png`;
+    link.click();
+  };
+
+  // Download all generated images
+  const downloadAllImages = () => {
+    const completedImages = generatedImages.filter(i => i.imageData);
+    if (completedImages.length === 0) {
+      toast({
+        title: "Aucune image à télécharger",
+        description: "Générez d'abord des images",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    completedImages.forEach((image, index) => {
+      setTimeout(() => {
+        const link = document.createElement('a');
+        link.href = `data:image/png;base64,${image.imageData}`;
+        link.download = image.fileName || `image_${index + 1}.png`;
+        link.click();
+      }, index * 500); // Delay between downloads
+    });
+    
+    toast({
+      title: "Téléchargement en cours",
+      description: `${completedImages.length} images en cours de téléchargement`,
+    });
   };
 
   const copyPrompt = async (prompt: string, id: string) => {
@@ -1292,23 +1308,10 @@ Composition: ${comp.description}`;
                   <CardDescription>{generatedPrompts.length} prompts prêts à l'export</CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {/* Google Drive connection status */}
-                  {driveStatus?.connected ? (
-                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                      <Check className="h-3 w-3 mr-1" />
-                      Google Drive connecté
-                    </Badge>
-                  ) : (
-                    <Button variant="outline" size="sm" onClick={connectGoogleDrive}>
-                      <CloudUpload className="h-4 w-4 mr-2" />
-                      Connecter Google Drive
-                    </Button>
-                  )}
-                  
                   {/* Generate all button */}
                   <Button 
                     onClick={generateAllImages} 
-                    disabled={generatedPrompts.length === 0 || isGenerating || !driveStatus?.connected}
+                    disabled={generatedPrompts.length === 0 || isGenerating}
                   >
                     {isGenerating ? (
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -1318,13 +1321,23 @@ Composition: ${comp.description}`;
                     Générer toutes les images
                   </Button>
                   
-                  <Button variant="outline" onClick={exportToCSV} disabled={generatedPrompts.length === 0}>
+                  {/* Download all images */}
+                  <Button 
+                    variant="outline" 
+                    onClick={downloadAllImages} 
+                    disabled={generatedImages.filter(i => i.imageData).length === 0}
+                  >
                     <Download className="h-4 w-4 mr-2" />
-                    Exporter CSV
+                    Télécharger toutes ({generatedImages.filter(i => i.imageData).length})
+                  </Button>
+                  
+                  <Button variant="outline" onClick={exportToCSV} disabled={generatedPrompts.length === 0}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" />
+                    CSV
                   </Button>
                   <Button variant="outline" onClick={exportToExcel} disabled={generatedPrompts.length === 0}>
                     <FileSpreadsheet className="h-4 w-4 mr-2" />
-                    Exporter Excel
+                    Excel
                   </Button>
                 </div>
               </div>
@@ -1371,23 +1384,25 @@ Composition: ${comp.description}`;
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            {/* View on Drive button */}
-                            {getDriveLink(p.id) && (
+                            {/* Download image button */}
+                            {getImageData(p.id)?.imageData && (
                               <Button 
                                 variant="ghost" 
                                 size="sm"
-                                onClick={() => window.open(getDriveLink(p.id), '_blank')}
+                                onClick={() => downloadImage(p.id)}
+                                title="Télécharger l'image"
                               >
-                                <ExternalLink className="h-4 w-4 text-blue-500" />
+                                <Download className="h-4 w-4 text-green-600" />
                               </Button>
                             )}
                             {/* Generate single image button */}
-                            {p.status === "pending" && driveStatus?.connected && (
+                            {p.status === "pending" && (
                               <Button 
                                 variant="ghost" 
                                 size="sm"
                                 onClick={() => generateSingleImage(p)}
                                 disabled={isGenerating}
+                                title="Générer l'image"
                               >
                                 <Wand2 className="h-4 w-4" />
                               </Button>
@@ -1396,6 +1411,7 @@ Composition: ${comp.description}`;
                               variant="ghost" 
                               size="sm"
                               onClick={() => copyPrompt(p.prompt, p.id)}
+                              title="Copier le prompt"
                             >
                               {copied === p.id ? (
                                 <Check className="h-4 w-4 text-green-500" />
