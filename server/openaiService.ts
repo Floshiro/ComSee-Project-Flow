@@ -1,9 +1,21 @@
 import OpenAI from "openai";
+import { db } from "./db";
+import { aiPrompts } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
 const openai = process.env.OPENAI_API_KEY 
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
+
+// Helper function to replace template variables
+function replaceTemplateVariables(template: string, variables: Record<string, string>): string {
+  let result = template;
+  for (const [key, value] of Object.entries(variables)) {
+    result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value);
+  }
+  return result;
+}
 
 export interface ArticleIdea {
   title: string;
@@ -211,12 +223,39 @@ JSON uniquement.`
     try {
       const targetWordCount = Math.max(averageWordCount || 800, 600);
       
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `Tu es un EXPERT SEO reconnu avec 15 ans d'expérience en rédaction web. Tu maîtrises parfaitement:
+      // Load prompt from database
+      const [promptConfig] = await db
+        .select()
+        .from(aiPrompts)
+        .where(eq(aiPrompts.name, "article_from_audit"))
+        .limit(1);
+      
+      // Prepare template variables
+      const variables: Record<string, string> = {
+        keyword,
+        targetWordCount: targetWordCount.toString(),
+        structure: suggestedStructure.length > 0 ? suggestedStructure.join('\n') : 'Structure libre basée sur le sujet',
+        sections: suggestedSections.length > 0 ? suggestedSections.map(s => `• ${s}`).join('\n') : 'Sections à déterminer selon le sujet',
+        contentTypes: suggestedContentTypes.length > 0 ? suggestedContentTypes.join(', ') : 'Articles informatifs standard',
+        differentiators: keyDifferentiators.length > 0 ? keyDifferentiators.map(d => `★ ${d}`).join('\n') : 'Apporter une valeur ajoutée unique',
+        recommendations: recommendations.length > 0 ? recommendations.map(r => `→ ${r}`).join('\n') : 'Optimisation standard',
+        seoTips: seoTips.length > 0 ? seoTips.map(t => `✓ ${t}`).join('\n') : 'Best practices SEO',
+      };
+      
+      // Use database prompt or fallback to default
+      let systemPrompt: string;
+      let userPrompt: string;
+      let model: string = "gpt-4o";
+      let temperature: number = 0.7;
+      
+      if (promptConfig && promptConfig.isActive) {
+        systemPrompt = replaceTemplateVariables(promptConfig.systemPrompt, variables);
+        userPrompt = replaceTemplateVariables(promptConfig.userPromptTemplate, variables);
+        model = promptConfig.model || "gpt-4o";
+        temperature = parseFloat(promptConfig.temperature || "0.7");
+      } else {
+        // Fallback to hardcoded prompt if not in database
+        systemPrompt = `Tu es un EXPERT SEO reconnu avec 15 ans d'expérience en rédaction web. Tu maîtrises parfaitement:
 - L'optimisation on-page et la sémantique SEO
 - La rédaction orientée conversion et engagement utilisateur
 - Les techniques de content marketing avancées
@@ -241,43 +280,47 @@ RÈGLES DE RÉDACTION:
 5. Ton professionnel mais accessible
 6. Inclure des conseils pratiques et valeur ajoutée
 7. Se DIFFÉRENCIER de la concurrence avec les points de différenciation fournis
-8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`
-          },
-          {
-            role: "user",
-            content: `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP.
+8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`;
+
+        userPrompt = `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP.
 
 === MOT-CLÉ PRINCIPAL ===
 ${keyword}
 
 === STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats) ===
-${suggestedStructure.length > 0 ? suggestedStructure.join('\n') : 'Structure libre basée sur le sujet'}
+${variables.structure}
 
 === SECTIONS H2 À INCLURE ===
-${suggestedSections.length > 0 ? suggestedSections.map(s => `• ${s}`).join('\n') : 'Sections à déterminer selon le sujet'}
+${variables.sections}
 
 === TYPES DE CONTENU À INTÉGRER ===
-${suggestedContentTypes.length > 0 ? suggestedContentTypes.join(', ') : 'Articles informatifs standard'}
+${variables.contentTypes}
 
 === POINTS DE DIFFÉRENCIATION (pour se démarquer de la concurrence) ===
-${keyDifferentiators.length > 0 ? keyDifferentiators.map(d => `★ ${d}`).join('\n') : 'Apporter une valeur ajoutée unique'}
+${variables.differentiators}
 
 === RECOMMANDATIONS SEO ===
-${recommendations.length > 0 ? recommendations.map(r => `→ ${r}`).join('\n') : 'Optimisation standard'}
+${variables.recommendations}
 
 === CONSEILS TECHNIQUES SEO ===
-${seoTips.length > 0 ? seoTips.map(t => `✓ ${t}`).join('\n') : 'Best practices SEO'}
+${variables.seoTips}
 
 === OBJECTIF ===
 Rédige un contenu d'au moins ${targetWordCount} mots, engageant et optimisé pour le mot-clé "${keyword}".
 Utilise OBLIGATOIREMENT les sections H2 suggérées et intègre les points de différenciation pour créer un contenu unique.
 
-JSON uniquement.`
-          },
+JSON uniquement.`;
+      }
+      
+      const response = await openai.chat.completions.create({
+        model: model as any,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
         response_format: { type: "json_object" },
         max_completion_tokens: 4096,
-        temperature: 0.7,
+        temperature,
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
