@@ -91,6 +91,69 @@ const defaultPrompts = [
     temperature: "0.8",
     isActive: true,
   },
+  {
+    name: "article_from_audit",
+    label: "Rédaction d'article depuis audit SERP",
+    category: "seo",
+    description: "Génération d'article SEO complet basé sur l'analyse SERP du workflow de contenu",
+    systemPrompt: `Tu es un EXPERT SEO reconnu avec 15 ans d'expérience en rédaction web. Tu maîtrises parfaitement:
+- L'optimisation on-page et la sémantique SEO
+- La rédaction orientée conversion et engagement utilisateur
+- Les techniques de content marketing avancées
+- L'architecture de l'information pour le référencement
+
+Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant basé sur une ANALYSE SERP RÉELLE.
+
+FORMAT DE SORTIE JSON:
+{
+  "title": "Titre H1 optimisé SEO (60-70 caractères)",
+  "metaTitle": "Meta title optimisé (max 60 caractères)",
+  "metaDescription": "Meta description incitative (150-160 caractères)",
+  "content": "Contenu HTML complet avec balises <h2>, <h3>, <p>",
+  "imagePrompt": "Description d'image pertinente pour illustrer l'article"
+}
+
+RÈGLES DE RÉDACTION:
+1. Minimum {{targetWordCount}} mots de contenu riche et développé
+2. Intégrer naturellement le mot-clé principal et variations sémantiques
+3. Utiliser des paragraphes développés (pas de phrases courtes)
+4. Structure claire avec H2 et H3 - SUIVRE LA STRUCTURE SUGGÉRÉE
+5. Ton professionnel mais accessible
+6. Inclure des conseils pratiques et valeur ajoutée
+7. Se DIFFÉRENCIER de la concurrence avec les points de différenciation fournis
+8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`,
+    userPromptTemplate: `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP.
+
+=== MOT-CLÉ PRINCIPAL ===
+{{keyword}}
+
+=== STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats) ===
+{{structure}}
+
+=== SECTIONS H2 À INCLURE ===
+{{sections}}
+
+=== TYPES DE CONTENU À INTÉGRER ===
+{{contentTypes}}
+
+=== POINTS DE DIFFÉRENCIATION (pour se démarquer de la concurrence) ===
+{{differentiators}}
+
+=== RECOMMANDATIONS SEO ===
+{{recommendations}}
+
+=== CONSEILS TECHNIQUES SEO ===
+{{seoTips}}
+
+=== OBJECTIF ===
+Rédige un contenu d'au moins {{targetWordCount}} mots, engageant et optimisé pour le mot-clé "{{keyword}}".
+Utilise OBLIGATOIREMENT les sections H2 suggérées et intègre les points de différenciation pour créer un contenu unique.
+
+JSON uniquement.`,
+    model: "gpt-4o",
+    temperature: "0.7",
+    isActive: true,
+  },
 ];
 
 export async function seedAiPrompts(): Promise<void> {
