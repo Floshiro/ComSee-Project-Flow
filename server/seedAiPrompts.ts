@@ -93,16 +93,16 @@ const defaultPrompts = [
   },
   {
     name: "article_from_audit",
-    label: "Rédaction d'article depuis audit SERP",
+    label: "Rédaction d'article depuis audit SERP et wireframe",
     category: "seo",
-    description: "Génération d'article SEO complet basé sur l'analyse SERP du workflow de contenu",
+    description: "Génération d'article SEO complet basé sur l'analyse SERP et le wireframe du workflow de contenu. Variables audit: {{keyword}}, {{targetWordCount}}, {{structure}}, {{sections}}, {{contentTypes}}, {{differentiators}}, {{recommendations}}, {{seoTips}}. Variables wireframe: {{wireframeName}}, {{wireframeDescription}}, {{wireframePages}}, {{wireframeElements}}, {{wireframeStructure}}.",
     systemPrompt: `Tu es un EXPERT SEO reconnu avec 15 ans d'expérience en rédaction web. Tu maîtrises parfaitement:
 - L'optimisation on-page et la sémantique SEO
 - La rédaction orientée conversion et engagement utilisateur
 - Les techniques de content marketing avancées
 - L'architecture de l'information pour le référencement
 
-Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant basé sur une ANALYSE SERP RÉELLE.
+Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant basé sur une ANALYSE SERP RÉELLE et un WIREFRAME structuré.
 
 FORMAT DE SORTIE JSON:
 {
@@ -117,37 +117,55 @@ RÈGLES DE RÉDACTION:
 1. Minimum {{targetWordCount}} mots de contenu riche et développé
 2. Intégrer naturellement le mot-clé principal et variations sémantiques
 3. Utiliser des paragraphes développés (pas de phrases courtes)
-4. Structure claire avec H2 et H3 - SUIVRE LA STRUCTURE SUGGÉRÉE
+4. Structure claire avec H2 et H3 - RESPECTER LE WIREFRAME
 5. Ton professionnel mais accessible
 6. Inclure des conseils pratiques et valeur ajoutée
 7. Se DIFFÉRENCIER de la concurrence avec les points de différenciation fournis
-8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`,
-    userPromptTemplate: `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP.
+8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)
+9. SUIVRE la structure visuelle du wireframe pour l'organisation du contenu`,
+    userPromptTemplate: `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP et le wireframe.
 
 === MOT-CLÉ PRINCIPAL ===
 {{keyword}}
 
-=== STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats) ===
+=== DONNÉES DE L'AUDIT SEO ===
+
+STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats):
 {{structure}}
 
-=== SECTIONS H2 À INCLURE ===
+SECTIONS H2 À INCLURE:
 {{sections}}
 
-=== TYPES DE CONTENU À INTÉGRER ===
+TYPES DE CONTENU À INTÉGRER:
 {{contentTypes}}
 
-=== POINTS DE DIFFÉRENCIATION (pour se démarquer de la concurrence) ===
+POINTS DE DIFFÉRENCIATION:
 {{differentiators}}
 
-=== RECOMMANDATIONS SEO ===
+RECOMMANDATIONS SEO:
 {{recommendations}}
 
-=== CONSEILS TECHNIQUES SEO ===
+CONSEILS TECHNIQUES:
 {{seoTips}}
+
+=== DONNÉES DU WIREFRAME ===
+
+NOM: {{wireframeName}}
+DESCRIPTION: {{wireframeDescription}}
+
+PAGES DU WIREFRAME:
+{{wireframePages}}
+
+ÉLÉMENTS À INTÉGRER:
+{{wireframeElements}}
+
+STRUCTURE VISUELLE:
+{{wireframeStructure}}
 
 === OBJECTIF ===
 Rédige un contenu d'au moins {{targetWordCount}} mots, engageant et optimisé pour le mot-clé "{{keyword}}".
-Utilise OBLIGATOIREMENT les sections H2 suggérées et intègre les points de différenciation pour créer un contenu unique.
+RESPECTE la structure du wireframe pour organiser le contenu.
+Utilise les sections H2 suggérées et intègre les points de différenciation.
 
 JSON uniquement.`,
     model: "gpt-4o",

@@ -209,7 +209,7 @@ JSON uniquement.`
     }
   }
 
-  // Generate content from audit recommendations
+  // Generate content from audit recommendations and wireframe
   async generateContentFromAudit(
     keyword: string,
     recommendations: string[],
@@ -218,7 +218,18 @@ JSON uniquement.`
     suggestedContentTypes: string[],
     keyDifferentiators: string[],
     seoTips: string[],
-    averageWordCount: number
+    averageWordCount: number,
+    wireframeData?: {
+      name?: string;
+      description?: string;
+      pages?: Array<{
+        name: string;
+        elements: Array<{
+          type: string;
+          label?: string;
+        }>;
+      }>;
+    }
   ): Promise<SeoArticleContent> {
     try {
       const targetWordCount = Math.max(averageWordCount || 800, 600);
@@ -230,8 +241,37 @@ JSON uniquement.`
         .where(eq(aiPrompts.name, "article_from_audit"))
         .limit(1);
       
-      // Prepare template variables
+      // Format wireframe data for template
+      let wireframeName = wireframeData?.name || 'Non défini';
+      let wireframeDescription = wireframeData?.description || 'Aucune description';
+      let wireframePages = 'Aucune page définie';
+      let wireframeElements = 'Aucun élément défini';
+      let wireframeStructure = 'Structure wireframe non disponible';
+      
+      if (wireframeData?.pages && wireframeData.pages.length > 0) {
+        wireframePages = wireframeData.pages.map(p => `📄 ${p.name}`).join('\n');
+        
+        const allElements: string[] = [];
+        const structureLines: string[] = [];
+        
+        wireframeData.pages.forEach(page => {
+          structureLines.push(`\n## ${page.name}`);
+          if (page.elements && page.elements.length > 0) {
+            page.elements.forEach(el => {
+              const elementDesc = el.label ? `${el.type}: "${el.label}"` : el.type;
+              allElements.push(elementDesc);
+              structureLines.push(`  - ${elementDesc}`);
+            });
+          }
+        });
+        
+        wireframeElements = allElements.length > 0 ? allElements.map(e => `• ${e}`).join('\n') : 'Aucun élément défini';
+        wireframeStructure = structureLines.join('\n');
+      }
+      
+      // Prepare template variables (audit + wireframe)
       const variables: Record<string, string> = {
+        // Audit variables
         keyword,
         targetWordCount: targetWordCount.toString(),
         structure: suggestedStructure.length > 0 ? suggestedStructure.join('\n') : 'Structure libre basée sur le sujet',
@@ -240,6 +280,12 @@ JSON uniquement.`
         differentiators: keyDifferentiators.length > 0 ? keyDifferentiators.map(d => `★ ${d}`).join('\n') : 'Apporter une valeur ajoutée unique',
         recommendations: recommendations.length > 0 ? recommendations.map(r => `→ ${r}`).join('\n') : 'Optimisation standard',
         seoTips: seoTips.length > 0 ? seoTips.map(t => `✓ ${t}`).join('\n') : 'Best practices SEO',
+        // Wireframe variables
+        wireframeName,
+        wireframeDescription,
+        wireframePages,
+        wireframeElements,
+        wireframeStructure,
       };
       
       // Use database prompt or fallback to default
@@ -282,32 +328,49 @@ RÈGLES DE RÉDACTION:
 7. Se DIFFÉRENCIER de la concurrence avec les points de différenciation fournis
 8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`;
 
-        userPrompt = `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP.
+        userPrompt = `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP et le wireframe.
 
 === MOT-CLÉ PRINCIPAL ===
 ${keyword}
 
-=== STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats) ===
+=== DONNÉES DE L'AUDIT SEO ===
+
+STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats):
 ${variables.structure}
 
-=== SECTIONS H2 À INCLURE ===
+SECTIONS H2 À INCLURE:
 ${variables.sections}
 
-=== TYPES DE CONTENU À INTÉGRER ===
+TYPES DE CONTENU À INTÉGRER:
 ${variables.contentTypes}
 
-=== POINTS DE DIFFÉRENCIATION (pour se démarquer de la concurrence) ===
+POINTS DE DIFFÉRENCIATION:
 ${variables.differentiators}
 
-=== RECOMMANDATIONS SEO ===
+RECOMMANDATIONS SEO:
 ${variables.recommendations}
 
-=== CONSEILS TECHNIQUES SEO ===
+CONSEILS TECHNIQUES:
 ${variables.seoTips}
+
+=== DONNÉES DU WIREFRAME ===
+
+NOM: ${variables.wireframeName}
+DESCRIPTION: ${variables.wireframeDescription}
+
+PAGES DU WIREFRAME:
+${variables.wireframePages}
+
+ÉLÉMENTS À INTÉGRER:
+${variables.wireframeElements}
+
+STRUCTURE VISUELLE:
+${variables.wireframeStructure}
 
 === OBJECTIF ===
 Rédige un contenu d'au moins ${targetWordCount} mots, engageant et optimisé pour le mot-clé "${keyword}".
-Utilise OBLIGATOIREMENT les sections H2 suggérées et intègre les points de différenciation pour créer un contenu unique.
+RESPECTE la structure du wireframe pour organiser le contenu.
+Utilise les sections H2 suggérées et intègre les points de différenciation.
 
 JSON uniquement.`;
       }

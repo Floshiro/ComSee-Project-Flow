@@ -1247,7 +1247,7 @@ router.delete("/articles/:id", async (req, res) => {
 
 // ========== CONTENT GENERATION FROM AUDIT ==========
 
-// Generate SEO content from audit recommendations
+// Generate SEO content from audit recommendations and wireframe
 router.post("/generate-content-from-audit", async (req, res) => {
   try {
     const { 
@@ -1258,7 +1258,8 @@ router.post("/generate-content-from-audit", async (req, res) => {
       suggestedContentTypes,
       keyDifferentiators,
       seoTips, 
-      averageWordCount 
+      averageWordCount,
+      wireframeData
     } = req.body;
 
     if (!keyword) {
@@ -1273,7 +1274,8 @@ router.post("/generate-content-from-audit", async (req, res) => {
       suggestedContentTypes || [],
       keyDifferentiators || [],
       seoTips || [],
-      averageWordCount || 800
+      averageWordCount || 800,
+      wireframeData
     );
 
     res.json(content);
