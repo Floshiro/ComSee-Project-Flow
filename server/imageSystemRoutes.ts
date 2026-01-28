@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { db } from './db';
 import { 
   imageBrandKits, imageStyles, imageFormats, imageTemplates, 
-  imagePages, imageSlots, imageGeneratedPrompts 
+  imagePages, imageSlots, imageGeneratedPrompts, imagePageModels 
 } from '@shared/schema';
 import { eq, desc, asc } from 'drizzle-orm';
 
@@ -323,6 +323,95 @@ router.delete('/generated-prompts/:id', async (req: any, res: Response) => {
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: 'Erreur lors de la suppression du prompt' });
+  }
+});
+
+// ============================================
+// PAGE MODELS (Consolidated Templates)
+// ============================================
+router.get('/page-models', async (req: any, res: Response) => {
+  try {
+    const brandKitId = req.query.brandKitId ? parseInt(req.query.brandKitId) : null;
+    const query = brandKitId 
+      ? db.select().from(imagePageModels).where(eq(imagePageModels.brandKitId, brandKitId)).orderBy(desc(imagePageModels.createdAt))
+      : db.select().from(imagePageModels).orderBy(desc(imagePageModels.createdAt));
+    const models = await query;
+    res.json(models);
+  } catch (error: any) {
+    res.status(500).json({ error: 'Erreur lors de la récupération des modèles de page' });
+  }
+});
+
+router.get('/page-models/:id', async (req: any, res: Response) => {
+  try {
+    const [model] = await db.select().from(imagePageModels).where(eq(imagePageModels.id, parseInt(req.params.id)));
+    if (!model) return res.status(404).json({ error: 'Modèle non trouvé' });
+    res.json(model);
+  } catch (error: any) {
+    res.status(500).json({ error: 'Erreur lors de la récupération du modèle' });
+  }
+});
+
+router.post('/page-models', async (req: any, res: Response) => {
+  try {
+    const [model] = await db.insert(imagePageModels).values({
+      ...req.body,
+      createdById: req.user?.id
+    }).returning();
+    res.json(model);
+  } catch (error: any) {
+    console.error('Error creating page model:', error);
+    res.status(500).json({ error: 'Erreur lors de la création du modèle' });
+  }
+});
+
+router.post('/page-models/:id/apply', async (req: any, res: Response) => {
+  try {
+    const [model] = await db.select().from(imagePageModels).where(eq(imagePageModels.id, parseInt(req.params.id)));
+    if (!model) return res.status(404).json({ error: 'Modèle non trouvé' });
+
+    const pageConfig = model.pageConfig as any;
+    const slotsConfig = model.slotsConfig as any[];
+
+    const [newPage] = await db.insert(imagePages).values({
+      brandKitId: req.body.brandKitId || model.brandKitId,
+      slug: req.body.slug || `page-${Date.now()}`,
+      name: req.body.name || pageConfig.name || 'Nouvelle page',
+      theme: pageConfig.theme,
+      promise: pageConfig.promise,
+      cta: pageConfig.cta,
+      persona: pageConfig.persona,
+      metadata: pageConfig.metadata || {}
+    }).returning();
+
+    const createdSlots = [];
+    for (const slotConfig of slotsConfig) {
+      const [slot] = await db.insert(imageSlots).values({
+        pageId: newPage.id,
+        name: slotConfig.name,
+        role: slotConfig.role,
+        formatId: slotConfig.formatId,
+        allowedStyleIds: slotConfig.allowedStyleIds || [],
+        allowedTemplateIds: slotConfig.allowedTemplateIds || [],
+        constraints: slotConfig.constraints || {},
+        order: slotConfig.order || 0
+      }).returning();
+      createdSlots.push(slot);
+    }
+
+    res.json({ page: newPage, slots: createdSlots });
+  } catch (error: any) {
+    console.error('Error applying page model:', error);
+    res.status(500).json({ error: 'Erreur lors de l\'application du modèle' });
+  }
+});
+
+router.delete('/page-models/:id', async (req: any, res: Response) => {
+  try {
+    await db.delete(imagePageModels).where(eq(imagePageModels.id, parseInt(req.params.id)));
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Erreur lors de la suppression du modèle' });
   }
 });
 

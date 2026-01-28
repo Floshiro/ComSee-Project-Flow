@@ -1172,8 +1172,17 @@ function TemplatesScreen({ templates, brandKitId }: { templates: ImageTemplate[]
 }
 
 // ============================================
-// ÉCRAN 5: PAGES & SLOTS (Placeholder - À compléter)
+// ÉCRAN 5: PAGES & SLOTS
 // ============================================
+type ImagePageModel = {
+  id: number;
+  name: string;
+  description: string | null;
+  brandKitId: number | null;
+  pageConfig: Record<string, any>;
+  slotsConfig: any[];
+};
+
 function PagesScreen({ 
   pages, slots, formats, styles, templates, brandKitId, selectedPage, onSelectPage 
 }: { 
@@ -1187,6 +1196,19 @@ function PagesScreen({
   onSelectPage: (id: number | null) => void;
 }) {
   const { toast } = useToast();
+  const [showModels, setShowModels] = useState(false);
+  const [saveModelName, setSaveModelName] = useState("");
+  const [saveModelDesc, setSaveModelDesc] = useState("");
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+
+  const { data: pageModels = [] } = useQuery<ImagePageModel[]>({
+    queryKey: ['/api/image-system/page-models', brandKitId],
+    queryFn: async () => {
+      const res = await fetch(`/api/image-system/page-models?brandKitId=${brandKitId}`);
+      return res.json();
+    },
+    enabled: !!brandKitId
+  });
 
   const createPageMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -1230,6 +1252,71 @@ function PagesScreen({
     }
   });
 
+  const saveAsModelMutation = useMutation({
+    mutationFn: async ({ name, description }: { name: string; description: string }) => {
+      const currentPage = pages.find(p => p.id === selectedPage);
+      if (!currentPage) throw new Error("Page non sélectionnée");
+      
+      const pageConfig = {
+        name: currentPage.name,
+        theme: currentPage.theme,
+        promise: currentPage.promise,
+        cta: currentPage.cta,
+        persona: currentPage.persona,
+        metadata: currentPage.metadata
+      };
+      
+      const slotsConfig = slots.map(s => ({
+        name: s.name,
+        role: s.role,
+        formatId: s.formatId,
+        allowedStyleIds: s.allowedStyleIds,
+        allowedTemplateIds: s.allowedTemplateIds,
+        constraints: s.constraints,
+        order: s.order
+      }));
+
+      const res = await apiRequest('POST', '/api/image-system/page-models', {
+        name,
+        description,
+        brandKitId,
+        pageConfig,
+        slotsConfig
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/image-system/page-models', brandKitId] });
+      toast({ title: "Modèle sauvegardé", description: "La page a été enregistrée comme modèle" });
+      setShowSaveDialog(false);
+      setSaveModelName("");
+      setSaveModelDesc("");
+    }
+  });
+
+  const applyModelMutation = useMutation({
+    mutationFn: async (modelId: number) => {
+      const res = await apiRequest('POST', `/api/image-system/page-models/${modelId}/apply`, { brandKitId });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/image-system/pages', brandKitId] });
+      toast({ title: "Page créée depuis le modèle" });
+      onSelectPage(data.page.id);
+      setShowModels(false);
+    }
+  });
+
+  const deleteModelMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest('DELETE', `/api/image-system/page-models/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/image-system/page-models', brandKitId] });
+      toast({ title: "Modèle supprimé" });
+    }
+  });
+
   if (!brandKitId) {
     return <Card><CardContent className="py-12 text-center text-muted-foreground">Sélectionnez d'abord un Brand Kit</CardContent></Card>;
   }
@@ -1237,105 +1324,191 @@ function PagesScreen({
   const currentPage = pages.find(p => p.id === selectedPage);
 
   return (
-    <div className="grid grid-cols-3 gap-6">
-      {/* Liste des Pages */}
+    <div className="space-y-6">
+      {/* Modèles de page */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Pages</CardTitle>
-            <Button 
-              size="sm" 
-              onClick={() => createPageMutation.mutate({
-                slug: `page-${Date.now()}`,
-                name: "Nouvelle Page",
-                theme: "",
-                promise: "",
-                cta: "",
-                persona: ""
-              })}
-            >
-              <Plus className="h-4 w-4 mr-1" /> Nouvelle
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Modèles de page consolidés
+              </CardTitle>
+              <CardDescription>Sauvegardez et réutilisez des configurations de page complètes</CardDescription>
+            </div>
+            <Button variant="outline" onClick={() => setShowModels(!showModels)}>
+              {showModels ? "Masquer" : "Voir les modèles"} ({pageModels.length})
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {pages.map(page => (
-              <div 
-                key={page.id}
-                className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                  page.id === selectedPage ? 'border-primary bg-primary/5' : 'hover:bg-muted'
-                }`}
-                onClick={() => onSelectPage(page.id)}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-medium">{page.name}</div>
-                    <div className="text-sm text-muted-foreground">/{page.slug}</div>
+        {showModels && (
+          <CardContent>
+            {pageModels.length > 0 ? (
+              <div className="grid grid-cols-3 gap-4">
+                {pageModels.map(model => (
+                  <div key={model.id} className="p-4 border rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium">{model.name}</h4>
+                      <Button variant="ghost" size="icon" onClick={() => deleteModelMutation.mutate(model.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    {model.description && <p className="text-sm text-muted-foreground mb-2">{model.description}</p>}
+                    <div className="text-xs text-muted-foreground mb-3">
+                      {(model.slotsConfig || []).length} slots configurés
+                    </div>
+                    <Button size="sm" className="w-full" onClick={() => applyModelMutation.mutate(model.id)}>
+                      <Plus className="h-4 w-4 mr-1" /> Créer depuis ce modèle
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); deletePageMutation.mutate(page.id); }}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
+                ))}
               </div>
-            ))}
-            {pages.length === 0 && (
-              <p className="text-center text-muted-foreground py-4">Aucune page</p>
+            ) : (
+              <p className="text-center text-muted-foreground py-4">Aucun modèle sauvegardé. Sélectionnez une page et cliquez sur "Sauver comme modèle".</p>
             )}
-          </div>
-        </CardContent>
+          </CardContent>
+        )}
       </Card>
 
-      {/* Slots de la page sélectionnée */}
-      <Card className="col-span-2">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>{currentPage ? `Slots: ${currentPage.name}` : "Sélectionnez une page"}</CardTitle>
-            {currentPage && (
+      <div className="grid grid-cols-3 gap-6">
+        {/* Liste des Pages */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Pages</CardTitle>
               <Button 
-                size="sm"
-                onClick={() => createSlotMutation.mutate({
-                  pageId: selectedPage,
-                  name: "Nouveau Slot",
-                  role: "illustration",
-                  formatId: formats[0]?.id || null,
-                  allowedStyleIds: [],
-                  allowedTemplateIds: []
+                size="sm" 
+                onClick={() => createPageMutation.mutate({
+                  slug: `page-${Date.now()}`,
+                  name: "Nouvelle Page",
+                  theme: "",
+                  promise: "",
+                  cta: "",
+                  persona: ""
                 })}
               >
-                <Plus className="h-4 w-4 mr-1" /> Ajouter Slot
+                <Plus className="h-4 w-4 mr-1" /> Nouvelle
               </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          {currentPage ? (
-            <div className="space-y-4">
-              {slots.map(slot => (
-                <div key={slot.id} className="p-4 border rounded-lg">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <Badge>{slot.role}</Badge>
-                      <span className="font-medium">{slot.name}</span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {pages.map(page => (
+                <div 
+                  key={page.id}
+                  className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                    page.id === selectedPage ? 'border-primary bg-primary/5' : 'hover:bg-muted'
+                  }`}
+                  onClick={() => onSelectPage(page.id)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-medium">{page.name}</div>
+                      <div className="text-sm text-muted-foreground">/{page.slug}</div>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => deleteSlotMutation.mutate(slot.id)}>
+                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); deletePageMutation.mutate(page.id); }}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    Format: {formats.find(f => f.id === slot.formatId)?.name || "Non défini"}
-                  </div>
                 </div>
               ))}
-              {slots.length === 0 && (
-                <p className="text-center text-muted-foreground py-8">Aucun slot. Ajoutez des emplacements d'image.</p>
+              {pages.length === 0 && (
+                <p className="text-center text-muted-foreground py-4">Aucune page</p>
               )}
             </div>
-          ) : (
-            <p className="text-center text-muted-foreground py-8">Sélectionnez une page pour voir ses slots</p>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+
+        {/* Slots de la page sélectionnée */}
+        <Card className="col-span-2">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{currentPage ? `Slots: ${currentPage.name}` : "Sélectionnez une page"}</CardTitle>
+              {currentPage && (
+                <div className="flex gap-2">
+                  <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        <Copy className="h-4 w-4 mr-1" /> Sauver comme modèle
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Sauvegarder comme modèle</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label>Nom du modèle</Label>
+                          <Input 
+                            value={saveModelName}
+                            onChange={(e) => setSaveModelName(e.target.value)}
+                            placeholder="Ex: Page produit standard"
+                          />
+                        </div>
+                        <div>
+                          <Label>Description (optionnel)</Label>
+                          <Textarea 
+                            value={saveModelDesc}
+                            onChange={(e) => setSaveModelDesc(e.target.value)}
+                            placeholder="Description du modèle..."
+                          />
+                        </div>
+                        <Button 
+                          className="w-full" 
+                          onClick={() => saveAsModelMutation.mutate({ name: saveModelName, description: saveModelDesc })}
+                          disabled={!saveModelName || saveAsModelMutation.isPending}
+                        >
+                          {saveAsModelMutation.isPending ? "Sauvegarde..." : "Sauvegarder"}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                  <Button 
+                    size="sm"
+                    onClick={() => createSlotMutation.mutate({
+                      pageId: selectedPage,
+                      name: "Nouveau Slot",
+                      role: "illustration",
+                      formatId: formats[0]?.id || null,
+                      allowedStyleIds: [],
+                      allowedTemplateIds: []
+                    })}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ajouter Slot
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {currentPage ? (
+              <div className="space-y-4">
+                {slots.map(slot => (
+                  <div key={slot.id} className="p-4 border rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <Badge>{slot.role}</Badge>
+                        <span className="font-medium">{slot.name}</span>
+                      </div>
+                      <Button variant="ghost" size="icon" onClick={() => deleteSlotMutation.mutate(slot.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      Format: {formats.find(f => f.id === slot.formatId)?.name || "Non défini"}
+                    </div>
+                  </div>
+                ))}
+                {slots.length === 0 && (
+                  <p className="text-center text-muted-foreground py-8">Aucun slot. Ajoutez des emplacements d'image.</p>
+                )}
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">Sélectionnez une page pour voir ses slots</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

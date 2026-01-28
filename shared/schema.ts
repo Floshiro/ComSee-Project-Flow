@@ -2984,3 +2984,24 @@ export type InsertImageSlot = z.infer<typeof insertImageSlotSchema>;
 export type ImageSlot = typeof imageSlots.$inferSelect;
 export type InsertImageGeneratedPrompt = z.infer<typeof insertImageGeneratedPromptSchema>;
 export type ImageGeneratedPrompt = typeof imageGeneratedPrompts.$inferSelect;
+
+// Image Page Models - Consolidated page templates
+export const imagePageModels = pgTable("image_page_models", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  brandKitId: integer("brand_kit_id").references(() => imageBrandKits.id, { onDelete: "set null" }),
+  pageConfig: jsonb("page_config").notNull().default({}),
+  slotsConfig: jsonb("slots_config").notNull().default([]),
+  createdById: varchar("created_by_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertImagePageModelSchema = createInsertSchema(imagePageModels).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertImagePageModel = z.infer<typeof insertImagePageModelSchema>;
+export type ImagePageModel = typeof imagePageModels.$inferSelect;
