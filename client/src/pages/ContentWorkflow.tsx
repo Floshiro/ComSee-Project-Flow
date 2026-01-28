@@ -25,8 +25,8 @@ import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWo
 
 const STEPS = [
   { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
-  { id: 2, title: "Rédaction", icon: FileText, description: "Rédiger le contenu" },
-  { id: 3, title: "Wireframe", icon: Layout, description: "Créer la structure" },
+  { id: 2, title: "Wireframe", icon: Layout, description: "Créer la structure" },
+  { id: 3, title: "Rédaction", icon: FileText, description: "Rédiger le contenu" },
   { id: 4, title: "Révision", icon: Eye, description: "Réviser et exporter" },
 ];
 
@@ -542,6 +542,21 @@ export default function ContentWorkflow() {
     },
   });
 
+  const duplicateWireframeMutation = useMutation({
+    mutationFn: async (wireframeId: number) => {
+      const response = await apiRequest("POST", `/api/wireframes/${wireframeId}/duplicate`);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Wireframe dupliqué", description: "Une copie a été créée pour ce workflow" });
+      setGeneratedWireframeId(data.id);
+      queryClient.invalidateQueries({ queryKey: ["/api/wireframes"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
   const generateContentMutation = useMutation({
     mutationFn: async () => {
       if (!selectedAudit || !insights) throw new Error("Audit non sélectionné");
@@ -670,8 +685,8 @@ export default function ContentWorkflow() {
 
   const canGoNext = () => {
     if (currentStep === 1) return !!selectedAuditId && selectedAudit?.status === "completed";
-    if (currentStep === 2) return contentDraft.title.trim().length > 0;
-    if (currentStep === 3) return !!generatedWireframeId;
+    if (currentStep === 2) return !!generatedWireframeId;
+    if (currentStep === 3) return contentDraft.title.trim().length > 0;
     return false;
   };
 
@@ -683,7 +698,7 @@ export default function ContentWorkflow() {
 
   const handleNext = () => {
     if (currentStep < 4 && canGoNext()) {
-      // Initialize revision data when going to step 4
+      // Initialize revision data when going to step 4 (from step 3 rédaction)
       if (currentStep === 3) {
         const pageConstruction = insights?.pageConstructionRecommendations || {};
         setRevisionData({
@@ -1445,8 +1460,8 @@ export default function ContentWorkflow() {
           </div>
         )}
 
-        {/* Step 2: Content Writing */}
-        {currentStep === 2 && (
+        {/* Step 3: Content Writing */}
+        {currentStep === 3 && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-4">
               <Card>
@@ -1631,8 +1646,8 @@ export default function ContentWorkflow() {
           </div>
         )}
 
-        {/* Step 3: Wireframe */}
-        {currentStep === 3 && (
+        {/* Step 2: Wireframe */}
+        {currentStep === 2 && (
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -1718,6 +1733,59 @@ export default function ContentWorkflow() {
                             ))}
                           </SelectContent>
                         </Select>
+                      ) : (
+                        <p className="text-center text-sm text-muted-foreground">
+                          Aucun wireframe existant disponible
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Separator */}
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">ou</span>
+                      </div>
+                    </div>
+
+                    {/* Option 3: Use wireframe as template (duplicate) */}
+                    <div className="p-6 border rounded-lg">
+                      <div className="text-center mb-4">
+                        <RefreshCw className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                        <h3 className="font-semibold text-lg mb-2">Utiliser comme modèle</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Dupliquez un wireframe existant pour l'adapter à ce projet
+                        </p>
+                      </div>
+                      {allWireframes && allWireframes.length > 0 ? (
+                        <div className="space-y-3">
+                          <Select
+                            value=""
+                            onValueChange={(value) => {
+                              const wireframeId = parseInt(value);
+                              duplicateWireframeMutation.mutate(wireframeId);
+                            }}
+                          >
+                            <SelectTrigger data-testid="select-template-wireframe">
+                              <SelectValue placeholder="Choisir un wireframe à dupliquer..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {allWireframes.map((wf) => (
+                                <SelectItem key={wf.id} value={wf.id.toString()}>
+                                  {wf.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {duplicateWireframeMutation.isPending && (
+                            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              Duplication en cours...
+                            </div>
+                          )}
+                        </div>
                       ) : (
                         <p className="text-center text-sm text-muted-foreground">
                           Aucun wireframe existant disponible

@@ -125,6 +125,76 @@ router.delete("/wireframes/:id", async (req, res) => {
   }
 });
 
+router.post("/wireframes/:id/duplicate", async (req, res) => {
+  try {
+    const sourceId = parseInt(req.params.id);
+    const userId = (req as any).user?.id || (req as any).session?.userId || "demo";
+
+    const sourceWireframe = await db.select().from(wireframes).where(eq(wireframes.id, sourceId)).limit(1);
+    if (!sourceWireframe.length) {
+      return res.status(404).json({ error: "Wireframe not found" });
+    }
+
+    const source = sourceWireframe[0];
+    const [newWireframe] = await db.insert(wireframes).values({
+      name: `${source.name} (copie)`,
+      description: source.description,
+      projectId: source.projectId,
+      clientId: source.clientId,
+      width: source.width,
+      height: source.height,
+      backgroundColor: source.backgroundColor,
+      createdBy: userId,
+    }).returning();
+
+    const sourcePages = await db.select().from(wireframePages).where(eq(wireframePages.wireframeId, sourceId));
+    
+    for (const page of sourcePages) {
+      const [newPage] = await db.insert(wireframePages).values({
+        wireframeId: newWireframe.id,
+        name: page.name,
+        position: page.position,
+      }).returning();
+
+      const pageElements = await db.select().from(wireframeElements).where(eq(wireframeElements.pageId, page.id));
+      
+      for (const element of pageElements) {
+        await db.insert(wireframeElements).values({
+          pageId: newPage.id,
+          type: element.type,
+          label: element.label,
+          x: element.x,
+          y: element.y,
+          width: element.width,
+          height: element.height,
+          rotation: element.rotation,
+          backgroundColor: element.backgroundColor,
+          borderColor: element.borderColor,
+          borderWidth: element.borderWidth,
+          borderRadius: element.borderRadius,
+          textColor: element.textColor,
+          fontSize: element.fontSize,
+          fontWeight: element.fontWeight,
+          zIndex: element.zIndex,
+          parentId: element.parentId,
+          properties: element.properties,
+        });
+      }
+    }
+
+    const newPages = await db.select().from(wireframePages).where(eq(wireframePages.wireframeId, newWireframe.id));
+    const pagesWithElements = await Promise.all(newPages.map(async (page) => {
+      const elements = await db.select().from(wireframeElements).where(eq(wireframeElements.pageId, page.id));
+      return { ...page, elements };
+    }));
+
+    res.json({ ...newWireframe, pages: pagesWithElements });
+  } catch (error) {
+    console.error("Error duplicating wireframe:", error);
+    res.status(500).json({ error: "Failed to duplicate wireframe" });
+  }
+});
+
 router.post("/wireframes/:id/pages", async (req, res) => {
   try {
     const wireframeId = parseInt(req.params.id);
