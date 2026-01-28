@@ -300,14 +300,13 @@ JSON uniquement.`
         model = promptConfig.model || "gpt-4o";
         temperature = parseFloat(promptConfig.temperature || "0.7");
       } else {
-        // Fallback to hardcoded prompt if not in database
-        systemPrompt = `Tu es un EXPERT SEO reconnu avec 15 ans d'expérience en rédaction web. Tu maîtrises parfaitement:
+        // Fallback to hardcoded prompt - focuses on wireframe and keyword only
+        systemPrompt = `Tu es un EXPERT en rédaction web et SEO. Tu maîtrises parfaitement:
 - L'optimisation on-page et la sémantique SEO
 - La rédaction orientée conversion et engagement utilisateur
-- Les techniques de content marketing avancées
 - L'architecture de l'information pour le référencement
 
-Tu vas rédiger un contenu SEO de haute qualité, professionnel et engageant basé sur une ANALYSE SERP RÉELLE.
+Tu vas rédiger un contenu de haute qualité en SUIVANT EXACTEMENT la structure du WIREFRAME fourni.
 
 FORMAT DE SORTIE JSON:
 {
@@ -320,57 +319,36 @@ FORMAT DE SORTIE JSON:
 
 RÈGLES DE RÉDACTION:
 1. Minimum ${targetWordCount} mots de contenu riche et développé
-2. Intégrer naturellement le mot-clé principal et variations sémantiques
-3. Utiliser des paragraphes développés (pas de phrases courtes)
-4. Structure claire avec H2 et H3 - SUIVRE LA STRUCTURE SUGGÉRÉE
-5. Ton professionnel mais accessible
-6. Inclure des conseils pratiques et valeur ajoutée
-7. Se DIFFÉRENCIER de la concurrence avec les points de différenciation fournis
-8. Intégrer les types de contenu suggérés (listes, FAQ, guides, etc.)`;
+2. Intégrer naturellement le mot-clé principal "${keyword}" et ses variations sémantiques
+3. RESPECTER STRICTEMENT la structure et les éléments du wireframe
+4. Chaque élément du wireframe doit avoir son contenu correspondant
+5. Utiliser des paragraphes développés
+6. Ton professionnel mais accessible`;
 
-        userPrompt = `Rédige un article SEO COMPLET et OPTIMISÉ basé sur l'analyse SERP et le wireframe.
+        userPrompt = `Rédige un article SEO COMPLET en suivant EXACTEMENT la structure du wireframe.
 
 === MOT-CLÉ PRINCIPAL ===
 ${keyword}
 
-=== DONNÉES DE L'AUDIT SEO ===
-
-STRUCTURE DE PAGE RECOMMANDÉE (analyse des top résultats):
-${variables.structure}
-
-SECTIONS H2 À INCLURE:
-${variables.sections}
-
-TYPES DE CONTENU À INTÉGRER:
-${variables.contentTypes}
-
-POINTS DE DIFFÉRENCIATION:
-${variables.differentiators}
-
-RECOMMANDATIONS SEO:
-${variables.recommendations}
-
-CONSEILS TECHNIQUES:
-${variables.seoTips}
-
-=== DONNÉES DU WIREFRAME ===
+=== WIREFRAME À SUIVRE ===
 
 NOM: ${variables.wireframeName}
 DESCRIPTION: ${variables.wireframeDescription}
 
-PAGES DU WIREFRAME:
+PAGES:
 ${variables.wireframePages}
 
-ÉLÉMENTS À INTÉGRER:
+ÉLÉMENTS DU WIREFRAME (à remplir avec du contenu):
 ${variables.wireframeElements}
 
-STRUCTURE VISUELLE:
+STRUCTURE DÉTAILLÉE:
 ${variables.wireframeStructure}
 
-=== OBJECTIF ===
-Rédige un contenu d'au moins ${targetWordCount} mots, engageant et optimisé pour le mot-clé "${keyword}".
-RESPECTE la structure du wireframe pour organiser le contenu.
-Utilise les sections H2 suggérées et intègre les points de différenciation.
+=== INSTRUCTIONS ===
+1. Rédige un contenu d'au moins ${targetWordCount} mots
+2. CHAQUE ÉLÉMENT du wireframe doit avoir son contenu rédigé
+3. Optimise le contenu pour le mot-clé "${keyword}"
+4. Respecte l'ordre et la hiérarchie des éléments du wireframe
 
 JSON uniquement.`;
       }
