@@ -559,16 +559,32 @@ export default function ContentWorkflow() {
 
   const generateContentMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedAudit || !insights) throw new Error("Audit non sélectionné");
+      if (!selectedAudit) throw new Error("Audit non sélectionné");
+      if (!generatedWireframe) throw new Error("Wireframe non sélectionné - veuillez d'abord créer ou lier un wireframe");
+      
+      // Prepare wireframe data for content generation
+      const wireframeData = {
+        name: generatedWireframe.name,
+        description: generatedWireframe.description,
+        pages: generatedWireframe.pages?.map(page => ({
+          name: page.name,
+          elements: page.elements?.map(el => ({
+            type: el.type,
+            label: el.label,
+          })) || [],
+        })) || [],
+      };
+      
       const response = await apiRequest("POST", "/api/seo/generate-content-from-audit", {
         keyword: selectedAudit.keyword,
-        recommendations: insights.recommendations || [],
-        suggestedStructure: insights.pageConstructionRecommendations?.suggestedStructure || [],
-        suggestedSections: insights.pageConstructionRecommendations?.suggestedSections || [],
-        suggestedContentTypes: insights.pageConstructionRecommendations?.suggestedContentTypes || [],
-        keyDifferentiators: insights.pageConstructionRecommendations?.keyDifferentiators || [],
-        seoTips: insights.pageConstructionRecommendations?.seoTips || [],
-        averageWordCount: insights.averageWordCount || 800,
+        recommendations: [],
+        suggestedStructure: [],
+        suggestedSections: [],
+        suggestedContentTypes: [],
+        keyDifferentiators: [],
+        seoTips: [],
+        averageWordCount: insights?.averageWordCount || 800,
+        wireframeData,
       });
       return response.json();
     },
@@ -1473,7 +1489,7 @@ export default function ContentWorkflow() {
                     </span>
                     <Button
                       onClick={() => generateContentMutation.mutate()}
-                      disabled={generateContentMutation.isPending || !selectedAudit}
+                      disabled={generateContentMutation.isPending || !selectedAudit || !generatedWireframe}
                       size="sm"
                       className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                       data-testid="button-generate-content-ai"
