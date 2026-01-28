@@ -1514,7 +1514,7 @@ function PagesScreen({
 }
 
 // ============================================
-// ÉCRAN 6: GÉNÉRATION (Placeholder - À compléter)
+// ÉCRAN 6: GÉNÉRATION
 // ============================================
 function GenerateScreen({ 
   pages, slots, styles, templates, formats, brandKitId 
@@ -1532,6 +1532,9 @@ function GenerateScreen({
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [generatedPrompt, setGeneratedPrompt] = useState("");
   const [variants, setVariants] = useState<string[]>([]);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [referenceAnalysis, setReferenceAnalysis] = useState<string>("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const selectedPage = pages.find(p => p.id.toString() === selectedPageId);
   const pageSlots = slots.filter(s => s.pageId?.toString() === selectedPageId);
@@ -1540,6 +1543,47 @@ function GenerateScreen({
   const suggestedTemplate = templates[0];
   const suggestedStyle = styles[0];
   const slotFormat = formats.find(f => f.id === selectedSlot?.formatId);
+
+  const handleImageUpload = async (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target?.result as string;
+      setReferenceImage(dataUrl);
+      
+      setIsAnalyzing(true);
+      try {
+        const base64 = dataUrl.split(',')[1];
+        const mimeType = file.type;
+        
+        const res = await fetch('/api/image-system/analyze-reference-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: base64, mimeType })
+        });
+        
+        const data = await res.json();
+        if (data.success) {
+          setReferenceAnalysis(data.analysis);
+          toast({ title: "Image analysée", description: "L'analyse a été ajoutée aux variables" });
+        } else {
+          toast({ title: "Erreur", description: data.error, variant: "destructive" });
+        }
+      } catch (error: any) {
+        toast({ title: "Erreur d'analyse", description: error.message, variant: "destructive" });
+      } finally {
+        setIsAnalyzing(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearReferenceImage = () => {
+    setReferenceImage(null);
+    setReferenceAnalysis("");
+  };
 
   const generatePrompt = () => {
     if (!suggestedTemplate || !suggestedStyle) {
@@ -1555,12 +1599,16 @@ function GenerateScreen({
       prompt = prompt.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value);
     });
 
+    if (referenceAnalysis) {
+      prompt = `Inspired by reference: ${referenceAnalysis}. ${prompt}`;
+    }
+
     setGeneratedPrompt(prompt);
 
     const variantPrompts = [
-      prompt + ", variation A",
-      prompt + ", variation B", 
-      prompt + ", variation C"
+      prompt + ", variation A with subtle changes",
+      prompt + ", variation B with different lighting", 
+      prompt + ", variation C with alternative composition"
     ];
     setVariants(variantPrompts);
 
@@ -1650,7 +1698,65 @@ function GenerateScreen({
                 ))}
               </div>
 
-              <Button onClick={generatePrompt} className="w-full">
+              <Separator />
+              <div className="space-y-2">
+                <h4 className="font-medium flex items-center gap-2">
+                  <Camera className="h-4 w-4" />
+                  Image de référence (optionnel)
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  Uploadez une image pour s'en inspirer. L'IA analysera le style, la composition et les couleurs.
+                </p>
+                
+                {referenceImage ? (
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <img 
+                        src={referenceImage} 
+                        alt="Référence" 
+                        className="w-full h-32 object-cover rounded-lg border"
+                      />
+                      <Button 
+                        variant="destructive" 
+                        size="icon" 
+                        className="absolute top-2 right-2 h-6 w-6"
+                        onClick={clearReferenceImage}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    {isAnalyzing ? (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                        Analyse en cours...
+                      </div>
+                    ) : referenceAnalysis && (
+                      <div className="p-2 bg-blue-50 dark:bg-blue-950 rounded text-sm">
+                        <strong>Analyse:</strong> {referenceAnalysis}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed rounded-lg p-4 text-center">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                      id="reference-image-upload"
+                    />
+                    <label 
+                      htmlFor="reference-image-upload"
+                      className="cursor-pointer flex flex-col items-center gap-2"
+                    >
+                      <Camera className="h-8 w-8 text-muted-foreground" />
+                      <span className="text-sm text-muted-foreground">Cliquez pour uploader une image</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <Button onClick={generatePrompt} className="w-full" disabled={isAnalyzing}>
                 <Wand2 className="h-4 w-4 mr-2" /> Générer le prompt
               </Button>
             </>
