@@ -245,7 +245,7 @@ export default function ContentWorkflow() {
     queryKey: ["/api/projects"],
   });
 
-  const { data: generatedWireframe } = useQuery<WireframeWithPages>({
+  const { data: generatedWireframe, isLoading: isLoadingWireframe } = useQuery<WireframeWithPages>({
     queryKey: [`/api/wireframes/${generatedWireframeId}`],
     enabled: !!generatedWireframeId,
   });
@@ -1489,7 +1489,7 @@ export default function ContentWorkflow() {
                     </span>
                     <Button
                       onClick={() => generateContentMutation.mutate()}
-                      disabled={generateContentMutation.isPending || !selectedAudit || !generatedWireframe}
+                      disabled={generateContentMutation.isPending || !selectedAudit || !generatedWireframe || isLoadingWireframe}
                       size="sm"
                       className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                       data-testid="button-generate-content-ai"
@@ -1498,6 +1498,11 @@ export default function ContentWorkflow() {
                         <>
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                           Génération...
+                        </>
+                      ) : isLoadingWireframe ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Chargement wireframe...
                         </>
                       ) : (
                         <>
@@ -1508,7 +1513,13 @@ export default function ContentWorkflow() {
                     </Button>
                   </CardTitle>
                   <CardDescription>
-                    Rédigez votre contenu ou générez-le automatiquement avec notre expert IA SEO
+                    {!generatedWireframe && generatedWireframeId ? (
+                      "Chargement du wireframe en cours..."
+                    ) : !generatedWireframe ? (
+                      "Veuillez d'abord créer ou lier un wireframe à l'étape 2 pour générer le contenu"
+                    ) : (
+                      `Contenu généré depuis le wireframe "${generatedWireframe.name}"`
+                    )}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
