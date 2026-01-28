@@ -235,6 +235,50 @@ router.delete("/result/:resultId", async (req, res) => {
   }
 });
 
+router.post("/result", async (req, res) => {
+  try {
+    const { auditId, title, url, snippet, rank } = req.body;
+    
+    if (!auditId || !title || !url) {
+      return res.status(400).json({ error: "auditId, title et url sont requis" });
+    }
+
+    let domain = "";
+    try {
+      domain = new URL(url).hostname;
+    } catch {
+      domain = url;
+    }
+
+    const existingResults = await db.select().from(serpResults).where(eq(serpResults.auditId, auditId));
+    const nextRank = rank || (existingResults.length + 1);
+
+    const [result] = await db.insert(serpResults).values({
+      auditId,
+      rank: nextRank,
+      title,
+      url,
+      snippet: snippet || "",
+      domain,
+      contentType: "manual",
+      wordCount: 0,
+      h1Count: 0,
+      h2Count: 0,
+      h3Count: 0,
+      imageCount: 0,
+      hasLists: false,
+      hasTables: false,
+      hasVideo: false,
+      hasFaq: false,
+    }).returning();
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error adding manual result:", error);
+    res.status(500).json({ error: "Erreur lors de l'ajout du résultat" });
+  }
+});
+
 router.delete("/:id", async (req, res) => {
   try {
     const auditId = parseInt(req.params.id);

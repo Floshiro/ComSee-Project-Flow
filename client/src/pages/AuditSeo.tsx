@@ -84,6 +84,10 @@ export default function AuditSeo() {
   const [selectedAuditIds, setSelectedAuditIds] = useState<Set<number>>(new Set());
   const [isConsolidating, setIsConsolidating] = useState(false);
   const [consolidatedSummary, setConsolidatedSummary] = useState<any>(null);
+  const [showAddResult, setShowAddResult] = useState(false);
+  const [newResultTitle, setNewResultTitle] = useState("");
+  const [newResultUrl, setNewResultUrl] = useState("");
+  const [newResultSnippet, setNewResultSnippet] = useState("");
 
   const toggleAuditSelection = (auditId: number) => {
     setSelectedAuditIds(prev => {
@@ -191,6 +195,24 @@ export default function AuditSeo() {
     onSuccess: () => {
       toast({ title: "Résultat supprimé" });
       queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const addResultMutation = useMutation({
+    mutationFn: async (data: { auditId: number; title: string; url: string; snippet?: string }) => {
+      const res = await apiRequest("POST", "/api/audit/result", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Résultat ajouté" });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit", selectedAuditId] });
+      setShowAddResult(false);
+      setNewResultTitle("");
+      setNewResultUrl("");
+      setNewResultSnippet("");
     },
     onError: (error: Error) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -1005,15 +1027,69 @@ export default function AuditSeo() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5" />
-                    Résultats SERP
-                  </CardTitle>
-                  <CardDescription>
-                    Les 5 premiers résultats Google pour "{selectedAudit.keyword}"
-                  </CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5" />
+                        Résultats SERP
+                      </CardTitle>
+                      <CardDescription>
+                        Les résultats pour "{selectedAudit.keyword}"
+                      </CardDescription>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setShowAddResult(!showAddResult)}
+                    >
+                      {showAddResult ? "Annuler" : "+ Ajouter"}
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent>
+                  {showAddResult && (
+                    <div className="mb-4 p-4 border rounded-lg bg-muted/30 space-y-3">
+                      <h4 className="font-medium">Ajouter un résultat manuellement</h4>
+                      <div className="space-y-2">
+                        <div>
+                          <Label>Titre *</Label>
+                          <Input 
+                            value={newResultTitle}
+                            onChange={(e) => setNewResultTitle(e.target.value)}
+                            placeholder="Titre de la page"
+                          />
+                        </div>
+                        <div>
+                          <Label>URL *</Label>
+                          <Input 
+                            value={newResultUrl}
+                            onChange={(e) => setNewResultUrl(e.target.value)}
+                            placeholder="https://..."
+                          />
+                        </div>
+                        <div>
+                          <Label>Description (optionnel)</Label>
+                          <Textarea 
+                            value={newResultSnippet}
+                            onChange={(e) => setNewResultSnippet(e.target.value)}
+                            placeholder="Description ou extrait..."
+                            rows={2}
+                          />
+                        </div>
+                        <Button 
+                          onClick={() => addResultMutation.mutate({
+                            auditId: selectedAudit.id,
+                            title: newResultTitle,
+                            url: newResultUrl,
+                            snippet: newResultSnippet
+                          })}
+                          disabled={!newResultTitle || !newResultUrl || addResultMutation.isPending}
+                        >
+                          {addResultMutation.isPending ? "Ajout..." : "Ajouter le résultat"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   <div className="space-y-4">
                     {selectedAudit.results?.map((result) => (
                       <div 
