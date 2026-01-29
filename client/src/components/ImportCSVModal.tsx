@@ -24,6 +24,8 @@ const PROJECT_TASK_FIELDS = [
   { value: "assigneeEmail", label: "Assigné", description: "Email de l'assigné" },
   { value: "listName", label: "Liste", description: "Nom de la liste" },
   { value: "duration", label: "Durée", description: "Heures estimées" },
+  { value: "deadline", label: "Deadline", description: "Date limite (YYYY-MM-DD)" },
+  { value: "startDate", label: "Date début", description: "Date de début (YYYY-MM-DD)" },
   { value: "parent", label: "Parent", description: "Titre de la tâche parente" },
 ];
 
@@ -160,7 +162,7 @@ export function ImportCSVModal({ isOpen, onClose, projectId, onImportComplete }:
                   <br />
                   <strong>Champ obligatoire :</strong> Titre
                   <br />
-                  <strong>Champs optionnels :</strong> Description, Statut, Priorité, Assigné, Liste, Durée, Parent
+                  <strong>Champs optionnels :</strong> Description, Statut, Priorité, Assigné, Liste, Durée, Deadline, Date début, Parent
                 </AlertDescription>
               </Alert>
 

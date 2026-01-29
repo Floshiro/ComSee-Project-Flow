@@ -1174,15 +1174,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/tasks/import-csv', simulateDemoSession, async (req: any, res) => {
     try {
       const userId = req.session?.userId || "demo-user";
-      const { csvData, projectId } = req.body;
+      const { csvData, projectId, columnMapping } = req.body;
 
       if (!csvData || !projectId) {
         return res.status(400).json({ message: "CSV data and project ID are required" });
       }
 
-      // Parse CSV (simple parsing - assumes CSV format: title,description,status,priority,assigneeEmail,listName,duration,parent)
-      const lines = csvData.trim().split('\n');
-      const headers = lines[0].split(',').map((h: string) => h.trim().toLowerCase());
+      // Parse CSV using Papaparse for proper handling of quotes, commas, etc.
+      const Papa = require('papaparse');
+      const parseResult = Papa.parse(csvData, {
+        header: false,
+        skipEmptyLines: true,
+        delimiter: ',',
+        quoteChar: '"',
+        escapeChar: '"',
+      });
+
+      if (!parseResult.data || parseResult.data.length < 2) {
+        return res.status(400).json({ message: "CSV file is empty or has no data rows" });
+      }
+
+      const allRows = parseResult.data as string[][];
+      const headers = allRows[0].map((h: string) => h.trim());
       
       const createdTasks = [];
       const errors = [];
@@ -1198,21 +1211,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allLists = await storage.getLists(projectId);
       const allUsers = await storage.getAllUsers();
 
+      // Helper function to get value from row using column mapping
+      const getMappedValue = (row: any, fieldName: string): string => {
+        if (!columnMapping || Object.keys(columnMapping).length === 0) {
+          // Fallback to old behavior if no mapping provided
+          const possibleNames: Record<string, string[]> = {
+            title: ['titre', 'title'],
+            description: ['description'],
+            status: ['statut', 'status'],
+            priority: ['priorité', 'priority', 'priorite'],
+            assigneeEmail: ['assigné', 'assigne', 'assignee', 'assigneeemail'],
+            listName: ['liste', 'list', 'listname'],
+            duration: ['durée (heures)', 'duree (heures)', 'duration (hours)', 'duration', 'durée', 'duree'],
+            deadline: ['deadline', 'date limite', 'date_limite'],
+            startDate: ['startdate', 'start_date', 'date début', 'date_debut', 'date de début'],
+            parent: ['parent', 'parent_task']
+          };
+          const names = possibleNames[fieldName] || [fieldName];
+          for (const name of names) {
+            const normalizedName = name.toLowerCase();
+            if (row[normalizedName]) return row[normalizedName];
+          }
+          return '';
+        }
+
+        // Use column mapping to find the CSV column that maps to this field
+        for (const [csvColumn, appField] of Object.entries(columnMapping)) {
+          if (appField === fieldName && row[csvColumn]) {
+            return row[csvColumn];
+          }
+        }
+        return '';
+      };
+
       // Parse all rows first to prepare task data and build title-to-row mapping
       const taskRows = [];
       const titleToRowIndices = new Map<string, number[]>(); // Map title to row indices (for parent lookup)
       
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
+      for (let i = 1; i < allRows.length; i++) {
+        const values = allRows[i];
+        if (!values || values.every(v => !v || !v.trim())) continue;
 
-        const values = line.split(',').map((v: string) => v.trim());
         const row: any = {};
         headers.forEach((header: string, index: number) => {
-          row[header] = values[index] || '';
+          // Store with original key for columnMapping, and lowercase for fallback
+          row[header] = values[index]?.trim() || '';
+          row[header.toLowerCase()] = values[index]?.trim() || '';
         });
         
-        const taskTitle = row.titre || row.title || `Tâche ${i}`;
+        const taskTitle = getMappedValue(row, 'title') || `Tâche ${i}`;
         if (!titleToRowIndices.has(taskTitle)) {
           titleToRowIndices.set(taskTitle, []);
         }
@@ -1225,25 +1272,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Pass 1: Create tasks without parents (root tasks)
       for (let i = 0; i < taskRows.length; i++) {
         const { lineNumber, row } = taskRows[i];
-        const parentTitle = row.parent || row.parent_task || '';
+        const parentTitle = getMappedValue(row, 'parent');
         
         if (!parentTitle) {
           try {
-            const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
+            const taskTitle = getMappedValue(row, 'title') || `Tâche ${lineNumber}`;
             
             // Build task data
             const taskData: any = {
               title: taskTitle,
-              description: row.description || '',
-              status: row.statut || row.status || 'todo',
-              priority: row.priorité || row.priority || row.priorite || 'medium',
+              description: getMappedValue(row, 'description') || '',
+              status: getMappedValue(row, 'status') || 'todo',
+              priority: getMappedValue(row, 'priority') || 'medium',
               projectId: projectId,
               position: lineNumber - 1,
             };
 
             // Map assignee by email or username
-            if (row.assigné || row.assigne || row.assignee) {
-              const assigneeIdentifier = row.assigné || row.assigne || row.assignee;
+            const assigneeIdentifier = getMappedValue(row, 'assigneeEmail');
+            if (assigneeIdentifier) {
               const user = allUsers.find((u: any) => 
                 u.email === assigneeIdentifier || u.username === assigneeIdentifier
               );
@@ -1253,8 +1300,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // Map list by name
-            if (row.liste || row.list) {
-              const listName = row.liste || row.list;
+            const listName = getMappedValue(row, 'listName');
+            if (listName) {
               const list = allLists.find((l: any) => 
                 l.name.toLowerCase() === listName.toLowerCase()
               );
@@ -1264,11 +1311,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // Add duration if provided
-            if (row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree) {
-              const durationValue = row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree;
+            const durationValue = getMappedValue(row, 'duration');
+            if (durationValue) {
               const duration = parseFloat(durationValue);
               if (!isNaN(duration)) {
                 taskData.duration = duration;
+              }
+            }
+
+            // Add deadline if provided
+            const deadlineValue = getMappedValue(row, 'deadline');
+            if (deadlineValue) {
+              const deadlineDate = new Date(deadlineValue);
+              if (!isNaN(deadlineDate.getTime())) {
+                taskData.deadline = deadlineDate;
+              }
+            }
+
+            // Add startDate if provided
+            const startDateValue = getMappedValue(row, 'startDate');
+            if (startDateValue) {
+              const startDate = new Date(startDateValue);
+              if (!isNaN(startDate.getTime())) {
+                taskData.startDate = startDate;
               }
             }
 
@@ -1315,8 +1380,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             continue;
           }
           
-          const taskTitle = row.titre || row.title || `Tâche ${lineNumber}`;
-          const parentTitle = row.parent || row.parent_task || '';
+          const taskTitle = getMappedValue(row, 'title') || `Tâche ${lineNumber}`;
+          const parentTitle = getMappedValue(row, 'parent');
           
           // Skip if has no parent (should have been created in pass 1)
           if (!parentTitle) {
@@ -1345,17 +1410,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Build task data
             const taskData: any = {
               title: taskTitle,
-              description: row.description || '',
-              status: row.statut || row.status || 'todo',
-              priority: row.priorité || row.priority || row.priorite || 'medium',
+              description: getMappedValue(row, 'description') || '',
+              status: getMappedValue(row, 'status') || 'todo',
+              priority: getMappedValue(row, 'priority') || 'medium',
               projectId: projectId,
               parentTaskId: parentTask.id, // Link to parent
               position: lineNumber - 1,
             };
 
             // Map assignee by email or username
-            if (row.assigné || row.assigne || row.assignee) {
-              const assigneeIdentifier = row.assigné || row.assigne || row.assignee;
+            const assigneeIdentifier = getMappedValue(row, 'assigneeEmail');
+            if (assigneeIdentifier) {
               const user = allUsers.find((u: any) => 
                 u.email === assigneeIdentifier || u.username === assigneeIdentifier
               );
@@ -1365,8 +1430,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // Map list by name
-            if (row.liste || row.list) {
-              const listName = row.liste || row.list;
+            const listName = getMappedValue(row, 'listName');
+            if (listName) {
               const list = allLists.find((l: any) => 
                 l.name.toLowerCase() === listName.toLowerCase()
               );
@@ -1376,11 +1441,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // Add duration if provided
-            if (row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree) {
-              const durationValue = row['durée (heures)'] || row['duree (heures)'] || row['duration (hours)'] || row.duration || row.durée || row.duree;
+            const durationValue = getMappedValue(row, 'duration');
+            if (durationValue) {
               const duration = parseFloat(durationValue);
               if (!isNaN(duration)) {
                 taskData.duration = duration;
+              }
+            }
+
+            // Add deadline if provided
+            const deadlineValue = getMappedValue(row, 'deadline');
+            if (deadlineValue) {
+              const deadlineDate = new Date(deadlineValue);
+              if (!isNaN(deadlineDate.getTime())) {
+                taskData.deadline = deadlineDate;
+              }
+            }
+
+            // Add startDate if provided
+            const startDateValue = getMappedValue(row, 'startDate');
+            if (startDateValue) {
+              const startDate = new Date(startDateValue);
+              if (!isNaN(startDate.getTime())) {
+                taskData.startDate = startDate;
               }
             }
 
