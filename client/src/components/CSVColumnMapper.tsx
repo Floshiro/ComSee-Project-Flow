@@ -39,10 +39,10 @@ export function CSVColumnMapper({
 
   const parseCSV = (data: string) => {
     // Use Papaparse for robust CSV parsing (handles quotes, commas in values, etc.)
+    // Auto-detect delimiter (supports comma, semicolon, tab)
     const parseResult = Papa.parse(data, {
       header: false,
       skipEmptyLines: true,
-      delimiter: ',',
       quoteChar: '"',
       escapeChar: '"',
     });
