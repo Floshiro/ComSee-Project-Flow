@@ -4,11 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Clock, CheckCircle, AlertCircle, MoreHorizontal } from "lucide-react";
+import { Clock, CheckCircle, AlertCircle, MoreHorizontal, Trash2, Edit, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { TaskWithDetails } from "@shared/schema";
 
 interface TaskTableViewProps {
@@ -20,6 +23,79 @@ interface TaskTableViewProps {
 
 export function TaskTableView({ tasks, onTaskEdit, onTaskDelete, onTaskUpdate }: TaskTableViewProps) {
   const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // Bulk delete mutation
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (taskIds: number[]) => {
+      const response = await apiRequest("POST", "/api/tasks/bulk-delete", { taskIds });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Tâches supprimées",
+        description: `${data.deletedCount} tâche(s) supprimée(s) avec succès`,
+      });
+      setSelectedTasks(new Set());
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer les tâches",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Bulk update mutation
+  const bulkUpdateMutation = useMutation({
+    mutationFn: async ({ taskIds, updates }: { taskIds: number[]; updates: Record<string, any> }) => {
+      const response = await apiRequest("POST", "/api/tasks/bulk-update", { taskIds, updates });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Tâches mises à jour",
+        description: `${data.updatedCount} tâche(s) mise(s) à jour avec succès`,
+      });
+      setSelectedTasks(new Set());
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de mettre à jour les tâches",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleBulkDelete = () => {
+    if (selectedTasks.size === 0) return;
+    if (confirm(`Êtes-vous sûr de vouloir supprimer ${selectedTasks.size} tâche(s) ?`)) {
+      bulkDeleteMutation.mutate(Array.from(selectedTasks));
+    }
+  };
+
+  const handleBulkStatusChange = (status: string) => {
+    if (selectedTasks.size === 0) return;
+    bulkUpdateMutation.mutate({
+      taskIds: Array.from(selectedTasks),
+      updates: { status, completed: status === "done" },
+    });
+  };
+
+  const handleBulkPriorityChange = (priority: string) => {
+    if (selectedTasks.size === 0) return;
+    bulkUpdateMutation.mutate({
+      taskIds: Array.from(selectedTasks),
+      updates: { priority },
+    });
+  };
 
   // Charger les statuts personnalisés
   const { data: customStatuses = [] } = useQuery<Array<{
@@ -158,13 +234,73 @@ export function TaskTableView({ tasks, onTaskEdit, onTaskDelete, onTaskUpdate }:
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+      {selectedTasks.size > 0 && (
+        <div className="flex items-center gap-4 p-3 bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+              {selectedTasks.size} tâche(s) sélectionnée(s)
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedTasks(new Set())}
+              className="h-6 w-6 p-0"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          
+          <div className="flex items-center gap-2 ml-auto">
+            <Select onValueChange={handleBulkStatusChange}>
+              <SelectTrigger className="w-[140px] h-8">
+                <SelectValue placeholder="Changer statut" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todo">À faire</SelectItem>
+                <SelectItem value="in_progress">En cours</SelectItem>
+                <SelectItem value="review">Révision</SelectItem>
+                <SelectItem value="done">Terminé</SelectItem>
+                {customStatuses.map((status) => (
+                  <SelectItem key={status.id} value={status.name}>
+                    {status.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select onValueChange={handleBulkPriorityChange}>
+              <SelectTrigger className="w-[140px] h-8">
+                <SelectValue placeholder="Changer priorité" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="low">Basse</SelectItem>
+                <SelectItem value="medium">Moyenne</SelectItem>
+                <SelectItem value="high">Haute</SelectItem>
+                <SelectItem value="urgent">Urgente</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleBulkDelete}
+              disabled={bulkDeleteMutation.isPending}
+              className="h-8"
+            >
+              <Trash2 className="h-4 w-4 mr-1" />
+              Supprimer
+            </Button>
+          </div>
+        </div>
+      )}
+      
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-gray-200">
+          <TableRow className="border-b border-gray-200 dark:border-gray-700">
             <TableHead className="w-8">
               <Checkbox
-                checked={selectedTasks.size === tasks.length}
+                checked={selectedTasks.size === tasks.length && tasks.length > 0}
                 onCheckedChange={(checked) => {
                   if (checked) {
                     setSelectedTasks(new Set(tasks.map(t => t.id)));
@@ -198,13 +334,13 @@ export function TaskTableView({ tasks, onTaskEdit, onTaskDelete, onTaskUpdate }:
               <TableCell>
                 <div className="flex items-center space-x-2">
                   <Checkbox
-                    checked={task.completed}
-                    onCheckedChange={(checked) => handleCheckboxChange(task.id, checked as boolean)}
+                    checked={task.completed ?? false}
+                    onCheckedChange={(checked) => handleCheckboxChange(task.id, checked === true)}
                   />
                   <div className="flex-1">
                     <div
                       className={`font-medium cursor-pointer hover:text-blue-600 transition-colors ${
-                        task.completed ? "line-through text-gray-500" : "text-gray-900"
+                        task.completed ? "line-through text-gray-500" : "text-gray-900 dark:text-gray-100"
                       }`}
                       onClick={() => handleTaskClick(task)}
                     >
@@ -220,7 +356,7 @@ export function TaskTableView({ tasks, onTaskEdit, onTaskDelete, onTaskUpdate }:
                 </div>
               </TableCell>
               <TableCell>
-                {getStatusBadge(task.status, task.completed)}
+                {getStatusBadge(task.status, task.completed ?? false)}
               </TableCell>
               <TableCell>
                 {task.clientId ? (

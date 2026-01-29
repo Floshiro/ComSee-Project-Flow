@@ -1669,6 +1669,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk delete tasks
+  app.post('/api/tasks/bulk-delete', conditionalAuth, async (req: any, res) => {
+    try {
+      const { taskIds } = req.body;
+      
+      if (!Array.isArray(taskIds) || taskIds.length === 0) {
+        return res.status(400).json({ message: "taskIds array is required" });
+      }
+      
+      let deletedCount = 0;
+      for (const taskId of taskIds) {
+        try {
+          const existingTask = await storage.getTask(taskId);
+          if (existingTask) {
+            const calendarEventId = (existingTask as any).calendarEventId;
+            await webhookService.taskDeleted(taskId, calendarEventId);
+            await storage.deleteTask(taskId);
+            deletedCount++;
+          }
+        } catch (err) {
+          console.error(`Error deleting task ${taskId}:`, err);
+        }
+      }
+      
+      res.json({ success: true, deletedCount });
+    } catch (error) {
+      console.error("Error in bulk delete:", error);
+      res.status(500).json({ message: "Failed to bulk delete tasks" });
+    }
+  });
+
+  // Bulk update tasks
+  app.post('/api/tasks/bulk-update', conditionalAuth, async (req: any, res) => {
+    try {
+      const { taskIds, updates } = req.body;
+      
+      if (!Array.isArray(taskIds) || taskIds.length === 0) {
+        return res.status(400).json({ message: "taskIds array is required" });
+      }
+      
+      if (!updates || typeof updates !== 'object') {
+        return res.status(400).json({ message: "updates object is required" });
+      }
+      
+      let updatedCount = 0;
+      for (const taskId of taskIds) {
+        try {
+          const existingTask = await storage.getTask(taskId);
+          if (existingTask) {
+            await storage.updateTask(taskId, updates);
+            updatedCount++;
+          }
+        } catch (err) {
+          console.error(`Error updating task ${taskId}:`, err);
+        }
+      }
+      
+      res.json({ success: true, updatedCount });
+    } catch (error) {
+      console.error("Error in bulk update:", error);
+      res.status(500).json({ message: "Failed to bulk update tasks" });
+    }
+  });
+
   // Comment routes
   app.get('/api/tasks/:taskId/comments', isAuthenticated, async (req: any, res) => {
     try {
