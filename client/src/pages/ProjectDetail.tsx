@@ -11,7 +11,9 @@ import { TaskModal } from "@/components/TaskModal";
 import { ImportCSVModal } from "@/components/ImportCSVModal";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2, ArrowUpDown, ArrowUp, ArrowDown, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, useDroppable, DragOverEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -446,9 +448,99 @@ export default function ProjectDetail() {
   const [viewMode, setViewMode] = useState<"grid" | "list" | "kanban" | "table">("list");
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  // Bulk delete mutation
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (taskIds: number[]) => {
+      const response = await apiRequest("POST", "/api/tasks/bulk-delete", { taskIds });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Tâches supprimées",
+        description: `${data.deletedCount} tâche(s) supprimée(s) avec succès`,
+      });
+      setSelectedTasks(new Set());
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer les tâches",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Bulk update mutation
+  const bulkUpdateMutation = useMutation({
+    mutationFn: async ({ taskIds, updates }: { taskIds: number[]; updates: Record<string, any> }) => {
+      const response = await apiRequest("POST", "/api/tasks/bulk-update", { taskIds, updates });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Tâches mises à jour",
+        description: `${data.updatedCount} tâche(s) mise(s) à jour avec succès`,
+      });
+      setSelectedTasks(new Set());
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
+    },
+    onError: () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de mettre à jour les tâches",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleBulkDelete = () => {
+    if (selectedTasks.size === 0) return;
+    if (confirm(`Êtes-vous sûr de vouloir supprimer ${selectedTasks.size} tâche(s) ?`)) {
+      bulkDeleteMutation.mutate(Array.from(selectedTasks));
+    }
+  };
+
+  const handleBulkStatusChange = (status: string) => {
+    if (selectedTasks.size === 0) return;
+    bulkUpdateMutation.mutate({
+      taskIds: Array.from(selectedTasks),
+      updates: { status, completed: status === "done" },
+    });
+  };
+
+  const handleBulkPriorityChange = (priority: string) => {
+    if (selectedTasks.size === 0) return;
+    bulkUpdateMutation.mutate({
+      taskIds: Array.from(selectedTasks),
+      updates: { priority },
+    });
+  };
+
+  const toggleTaskSelection = (taskId: number) => {
+    const newSelection = new Set(selectedTasks);
+    if (newSelection.has(taskId)) {
+      newSelection.delete(taskId);
+    } else {
+      newSelection.add(taskId);
+    }
+    setSelectedTasks(newSelection);
+  };
+
+  const toggleAllTasks = (checked: boolean) => {
+    if (checked && sortedTasks) {
+      setSelectedTasks(new Set(sortedTasks.map((t: any) => t.id)));
+    } else {
+      setSelectedTasks(new Set());
+    }
+  };
   
   // Préférences d'affichage des tâches
   const { visibleFields } = useTaskDisplayPreferences(projectId || undefined, viewMode);
@@ -1474,11 +1566,78 @@ export default function ProjectDetail() {
             {/* Vue Tableau */}
             {viewMode === "table" && (
               <Card>
+                {/* Barre d'actions groupées */}
+                {selectedTasks.size > 0 && (
+                  <div className="flex items-center gap-4 p-3 bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                        {selectedTasks.size} tâche(s) sélectionnée(s)
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedTasks(new Set())}
+                        className="h-6 w-6 p-0"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 ml-auto">
+                      <Select onValueChange={handleBulkStatusChange}>
+                        <SelectTrigger className="w-[140px] h-8">
+                          <SelectValue placeholder="Changer statut" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todo">À faire</SelectItem>
+                          <SelectItem value="in_progress">En cours</SelectItem>
+                          <SelectItem value="review">Révision</SelectItem>
+                          <SelectItem value="done">Terminé</SelectItem>
+                          {customStatuses?.map((status: any) => (
+                            <SelectItem key={status.id} value={status.name}>
+                              {status.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      
+                      <Select onValueChange={handleBulkPriorityChange}>
+                        <SelectTrigger className="w-[140px] h-8">
+                          <SelectValue placeholder="Changer priorité" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Basse</SelectItem>
+                          <SelectItem value="medium">Moyenne</SelectItem>
+                          <SelectItem value="high">Haute</SelectItem>
+                          <SelectItem value="urgent">Urgente</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleBulkDelete}
+                        disabled={bulkDeleteMutation.isPending}
+                        className="h-8"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Supprimer
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
+                          <TableHead className="w-10">
+                            <Checkbox
+                              checked={sortedTasks && sortedTasks.length > 0 && selectedTasks.size === sortedTasks.length}
+                              onCheckedChange={(checked) => toggleAllTasks(checked === true)}
+                            />
+                          </TableHead>
                           {visibleFields.includes('title') && <SortableTableHead column="title">Titre</SortableTableHead>}
                           {visibleFields.includes('description') && <SortableTableHead column="description">Description</SortableTableHead>}
                           {visibleFields.includes('project') && <TableHead>Projet</TableHead>}
@@ -1497,7 +1656,7 @@ export default function ProjectDetail() {
                       <TableBody>
                         {Array.isArray(sortedTasks) && sortedTasks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={visibleFields.length + 1} className="text-center py-8 text-muted-foreground">
+                            <TableCell colSpan={visibleFields.length + 2} className="text-center py-8 text-muted-foreground">
                               Aucune tâche dans ce projet
                             </TableCell>
                           </TableRow>
@@ -1513,12 +1672,17 @@ export default function ProjectDetail() {
                             return (
                               <TableRow
                                 key={task.id}
-                                className="cursor-pointer hover:bg-muted/50"
-                                onClick={() => handleTaskEdit(task)}
+                                className={`cursor-pointer hover:bg-muted/50 ${selectedTasks.has(task.id) ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
                                 data-testid={`table-row-task-${task.id}`}
                               >
+                                <TableCell className="w-10" onClick={(e) => e.stopPropagation()}>
+                                  <Checkbox
+                                    checked={selectedTasks.has(task.id)}
+                                    onCheckedChange={() => toggleTaskSelection(task.id)}
+                                  />
+                                </TableCell>
                                 {visibleFields.includes('title') && (
-                                  <TableCell className="font-medium">
+                                  <TableCell className="font-medium" onClick={() => handleTaskEdit(task)}>
                                     <span className="text-sm font-medium">{task.title}</span>
                                   </TableCell>
                                 )}
