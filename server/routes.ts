@@ -1287,14 +1287,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
               position: lineNumber - 1,
             };
 
-            // Map assignee by email or username
+            // Map assignee by email, username, first name, last name, or full name
             const assigneeIdentifier = getMappedValue(row, 'assigneeEmail');
             if (assigneeIdentifier) {
-              const user = allUsers.find((u: any) => 
-                u.email === assigneeIdentifier || u.username === assigneeIdentifier
-              );
+              const normalizedIdentifier = assigneeIdentifier.toLowerCase().trim();
+              const user = allUsers.find((u: any) => {
+                const email = (u.email || '').toLowerCase();
+                const username = (u.username || '').toLowerCase();
+                const firstName = (u.firstName || u.first_name || '').toLowerCase();
+                const lastName = (u.lastName || u.last_name || '').toLowerCase();
+                const fullName = `${firstName} ${lastName}`.trim();
+                const fullNameReversed = `${lastName} ${firstName}`.trim();
+                
+                return email === normalizedIdentifier || 
+                       username === normalizedIdentifier ||
+                       firstName === normalizedIdentifier ||
+                       lastName === normalizedIdentifier ||
+                       fullName === normalizedIdentifier ||
+                       fullNameReversed === normalizedIdentifier;
+              });
               if (user) {
                 taskData.assigneeId = user.id;
+                console.log(`[CSV Import] Matched assignee "${assigneeIdentifier}" to user ${user.id} (${user.email})`);
+              } else {
+                console.log(`[CSV Import] No user found for assignee "${assigneeIdentifier}". Available users:`, allUsers.map((u: any) => ({ email: u.email, username: u.username, firstName: u.firstName || u.first_name, lastName: u.lastName || u.last_name })));
               }
             }
 
@@ -1417,14 +1433,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
               position: lineNumber - 1,
             };
 
-            // Map assignee by email or username
+            // Map assignee by email, username, first name, last name, or full name
             const assigneeIdentifier = getMappedValue(row, 'assigneeEmail');
             if (assigneeIdentifier) {
-              const user = allUsers.find((u: any) => 
-                u.email === assigneeIdentifier || u.username === assigneeIdentifier
-              );
+              const normalizedIdentifier = assigneeIdentifier.toLowerCase().trim();
+              const user = allUsers.find((u: any) => {
+                const email = (u.email || '').toLowerCase();
+                const username = (u.username || '').toLowerCase();
+                const firstName = (u.firstName || u.first_name || '').toLowerCase();
+                const lastName = (u.lastName || u.last_name || '').toLowerCase();
+                const fullName = `${firstName} ${lastName}`.trim();
+                const fullNameReversed = `${lastName} ${firstName}`.trim();
+                
+                return email === normalizedIdentifier || 
+                       username === normalizedIdentifier ||
+                       firstName === normalizedIdentifier ||
+                       lastName === normalizedIdentifier ||
+                       fullName === normalizedIdentifier ||
+                       fullNameReversed === normalizedIdentifier;
+              });
               if (user) {
                 taskData.assigneeId = user.id;
+                console.log(`[CSV Import] Matched assignee "${assigneeIdentifier}" to user ${user.id} (${user.email})`);
+              } else {
+                console.log(`[CSV Import] No user found for assignee "${assigneeIdentifier}". Available users:`, allUsers.map((u: any) => ({ email: u.email, username: u.username, firstName: u.firstName || u.first_name, lastName: u.lastName || u.last_name })));
               }
             }
 
