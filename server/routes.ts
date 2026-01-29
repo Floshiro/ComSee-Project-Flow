@@ -1182,7 +1182,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Parse CSV using Papaparse for proper handling of quotes, commas, etc.
       // Auto-detect delimiter (supports comma, semicolon, tab)
-      const Papa = require('papaparse');
       const parseResult = Papa.parse(csvData, {
         header: false,
         skipEmptyLines: true,
