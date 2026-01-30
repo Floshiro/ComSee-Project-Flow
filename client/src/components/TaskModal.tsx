@@ -13,7 +13,7 @@ import { insertTaskSchema, type InsertTask, type TaskWithDetails } from "@shared
 import { CommentSection } from "@/components/CommentSection";
 import { TimeTracker, TimeEntriesList } from "@/components/TimeTracker";
 import { z } from "zod";
-import { Plus, X, Upload, Trash2, Paperclip, Download, Clock, Loader2 } from "lucide-react";
+import { Plus, X, Upload, Trash2, Paperclip, Download, Clock, Loader2, FileText, ExternalLink } from "lucide-react";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -40,9 +40,12 @@ const taskSchema = insertTaskSchema.extend({
 });
 
 // Composant pour afficher et uploader les fichiers de la tâche
-function TaskFilesSection({ taskId }: { taskId: number }) {
+function TaskFilesSection({ taskId, taskTitle }: { taskId: number; taskTitle?: string }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [creatingDoc, setCreatingDoc] = useState(false);
+  const [showDocInput, setShowDocInput] = useState(false);
+  const [docTitle, setDocTitle] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
@@ -52,9 +55,48 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
     originalName: string;
     size: number;
     mimeType: string;
+    url?: string;
   }>>({
     queryKey: [`/api/tasks/${taskId}/files`],
   });
+
+  const createGoogleDocMutation = useMutation({
+    mutationFn: async (title: string) => {
+      const res = await fetch(`/api/tasks/${taskId}/create-google-doc`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ title }),
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || error.error || 'Failed to create document');
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/files`] });
+      toast({ title: "Document créé", description: "Le document Google a été créé et lié à la tâche" });
+      setShowDocInput(false);
+      setDocTitle("");
+      // Open the document in a new tab
+      if (data.webViewLink) {
+        window.open(data.webViewLink, '_blank');
+      }
+    },
+    onError: (error: any) => {
+      toast({ 
+        variant: "destructive", 
+        title: "Erreur", 
+        description: error.message || "Impossible de créer le document" 
+      });
+    }
+  });
+
+  const handleCreateDoc = () => {
+    if (!docTitle.trim()) return;
+    createGoogleDocMutation.mutate(docTitle.trim());
+  };
 
   const deleteMutation = useMutation({
     mutationFn: async (fileId: number) => {
@@ -154,7 +196,7 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
     <div>
       <div className="flex items-center justify-between mb-2">
         <FormLabel>Pièces Jointes {files.length > 0 && `(${files.length})`}</FormLabel>
-        <div>
+        <div className="flex gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -172,11 +214,55 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
             {uploading ? (
               <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Upload...</>
             ) : (
-              <><Upload className="h-4 w-4 mr-1" /> Ajouter</>
+              <><Upload className="h-4 w-4 mr-1" /> Fichier</>
             )}
+          </Button>
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            onClick={() => {
+              setDocTitle(taskTitle ? `Notes - ${taskTitle}` : "Nouveau document");
+              setShowDocInput(true);
+            }}
+            disabled={createGoogleDocMutation.isPending}
+          >
+            <FileText className="h-4 w-4 mr-1" /> Google Doc
           </Button>
         </div>
       </div>
+      
+      {showDocInput && (
+        <div className="flex gap-2 mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200">
+          <Input
+            value={docTitle}
+            onChange={(e) => setDocTitle(e.target.value)}
+            placeholder="Titre du document"
+            className="flex-1"
+            onKeyDown={(e) => e.key === 'Enter' && handleCreateDoc()}
+          />
+          <Button 
+            type="button" 
+            size="sm" 
+            onClick={handleCreateDoc}
+            disabled={createGoogleDocMutation.isPending || !docTitle.trim()}
+          >
+            {createGoogleDocMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              "Créer"
+            )}
+          </Button>
+          <Button 
+            type="button" 
+            size="sm" 
+            variant="ghost"
+            onClick={() => setShowDocInput(false)}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
       
       {isLoading ? (
         <div className="p-3 bg-muted/20 rounded border text-sm text-muted-foreground">
@@ -188,43 +274,60 @@ function TaskFilesSection({ taskId }: { taskId: number }) {
         </div>
       ) : (
         <div className="space-y-2">
-          {files.map((file) => (
-            <div key={file.id} className="flex items-center justify-between p-3 bg-muted/20 rounded border">
-              <div className="flex items-center space-x-3 flex-1 min-w-0">
-                <span className="text-lg">{getFileIcon(file.mimeType)}</span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate" title={file.originalName}>
-                    {file.originalName}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {file.size < 1024 * 1024 
-                      ? `${(file.size / 1024).toFixed(1)} KB`
-                      : `${(file.size / 1024 / 1024).toFixed(1)} MB`
-                    }
-                  </p>
+          {files.map((file) => {
+            const isGoogleDoc = file.mimeType === 'application/vnd.google-apps.document';
+            return (
+              <div key={file.id} className={`flex items-center justify-between p-3 rounded border ${isGoogleDoc ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200' : 'bg-muted/20'}`}>
+                <div className="flex items-center space-x-3 flex-1 min-w-0">
+                  <span className="text-lg">{isGoogleDoc ? '📄' : getFileIcon(file.mimeType)}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate" title={file.originalName}>
+                      {file.originalName}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {isGoogleDoc ? (
+                        'Google Document'
+                      ) : file.size < 1024 * 1024 
+                        ? `${(file.size / 1024).toFixed(1)} KB`
+                        : `${(file.size / 1024 / 1024).toFixed(1)} MB`
+                      }
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  {isGoogleDoc && file.url ? (
+                    <a 
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button variant="ghost" size="sm" type="button" title="Ouvrir le document">
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                    </a>
+                  ) : (
+                    <a 
+                      href={`/api/files/${file.filename}`}
+                      download={file.originalName}
+                    >
+                      <Button variant="ghost" size="sm" type="button">
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </a>
+                  )}
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    type="button"
+                    onClick={() => deleteMutation.mutate(file.id)}
+                    disabled={deleteMutation.isPending}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
-                <a 
-                  href={`/api/files/${file.filename}`}
-                  download={file.originalName}
-                >
-                  <Button variant="ghost" size="sm" type="button">
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </a>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  type="button"
-                  onClick={() => deleteMutation.mutate(file.id)}
-                  disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -942,7 +1045,7 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
               </div>
             </div>
             
-            {task?.id && <TaskFilesSection taskId={task.id} />}
+            {task?.id && <TaskFilesSection taskId={task.id} taskTitle={task.title} />}
 
             <div className="flex justify-between pt-4">
               <div>

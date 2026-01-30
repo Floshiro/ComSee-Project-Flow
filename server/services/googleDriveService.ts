@@ -133,4 +133,53 @@ export class GoogleDriveService {
       webViewLink: f.webViewLink!
     }));
   }
+
+  /**
+   * Créer un Google Document
+   * @param title Titre du document
+   * @param folderId ID du dossier Drive (optionnel)
+   * @returns Informations sur le document créé
+   */
+  async createDocument(title: string, folderId?: string): Promise<{
+    id: string;
+    name: string;
+    webViewLink: string;
+  }> {
+    const drive = google.drive({ version: 'v3', auth: this.oauth2Client });
+
+    const fileMetadata: any = {
+      name: title,
+      mimeType: 'application/vnd.google-apps.document'
+    };
+
+    if (folderId) {
+      fileMetadata.parents = [folderId];
+    }
+
+    const response = await drive.files.create({
+      requestBody: fileMetadata,
+      fields: 'id, name, webViewLink'
+    });
+
+    // Rendre le document accessible en écriture via lien
+    await drive.permissions.create({
+      fileId: response.data.id!,
+      requestBody: {
+        role: 'writer',
+        type: 'anyone'
+      }
+    });
+
+    // Récupérer les liens mis à jour
+    const fileInfo = await drive.files.get({
+      fileId: response.data.id!,
+      fields: 'id, name, webViewLink'
+    });
+
+    return {
+      id: fileInfo.data.id!,
+      name: fileInfo.data.name!,
+      webViewLink: fileInfo.data.webViewLink!
+    };
+  }
 }

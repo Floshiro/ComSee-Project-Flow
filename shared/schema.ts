@@ -123,6 +123,7 @@ export const files = pgTable("files", {
   mimeType: varchar("mime_type").notNull(),
   taskId: integer("task_id").notNull(),
   uploadedBy: varchar("uploaded_by").notNull(),
+  url: varchar("url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

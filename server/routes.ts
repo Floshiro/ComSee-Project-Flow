@@ -2095,6 +2095,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create Google Doc linked to task
+  app.post('/api/tasks/:taskId/create-google-doc', simulateDemoSession, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const { title } = req.body;
+      
+      if (!title) {
+        return res.status(400).json({ error: "Le titre du document est requis" });
+      }
+      
+      // Get user's Google tokens
+      const user = await storage.getUser(userId);
+      if (!user?.googleAccessToken || !user?.googleRefreshToken) {
+        return res.status(400).json({ 
+          error: "Google Drive non connecté", 
+          message: "Veuillez connecter votre compte Google dans les paramètres" 
+        });
+      }
+      
+      // Decrypt tokens
+      const { decryptToken } = await import('./encryption');
+      let accessToken: string;
+      let refreshToken: string;
+      
+      try {
+        accessToken = decryptToken(user.googleAccessToken!);
+        refreshToken = decryptToken(user.googleRefreshToken!);
+      } catch (decryptError) {
+        console.error('Token decryption failed:', decryptError);
+        return res.status(400).json({ 
+          error: "Erreur d'authentification Google",
+          message: "Veuillez reconnecter votre compte Google"
+        });
+      }
+      
+      // Create OAuth2 client
+      const { OAuth2Client } = await import('google-auth-library');
+      const oauth2Client = new OAuth2Client(
+        process.env.GOOGLE_CLIENT_ID,
+        process.env.GOOGLE_CLIENT_SECRET
+      );
+      
+      oauth2Client.setCredentials({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+      
+      // Create Google Doc
+      const { GoogleDriveService } = await import('./services/googleDriveService');
+      const driveService = new GoogleDriveService(oauth2Client);
+      
+      const doc = await driveService.createDocument(title);
+      
+      // Save as file attachment linked to task
+      const fileData = {
+        filename: `gdoc_${doc.id}`,
+        originalName: title,
+        size: 0,
+        mimeType: 'application/vnd.google-apps.document',
+        taskId,
+        uploadedBy: userId,
+        url: doc.webViewLink
+      };
+      
+      const savedFile = await storage.createFile(fileData);
+      
+      // Create activity
+      const task = await storage.getTask(taskId);
+      await storage.createActivity({
+        action: "created_doc",
+        description: `Created Google Doc "${title}" for task "${task?.title}"`,
+        userId,
+        taskId,
+        projectId: task?.projectId,
+      });
+      
+      res.json({
+        ...savedFile,
+        googleDocId: doc.id,
+        webViewLink: doc.webViewLink
+      });
+    } catch (error: any) {
+      console.error("Error creating Google Doc:", error);
+      res.status(500).json({ 
+        error: "Erreur lors de la création du document",
+        message: error.message 
+      });
+    }
+  });
+
   // Delete file
   app.delete('/api/files/:fileId', simulateDemoSession, async (req: any, res) => {
     try {
