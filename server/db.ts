@@ -786,12 +786,15 @@ export class DatabaseStorage implements IStorage {
       .where(eq(schema.clientProducts.clientId, clientId));
   }
 
-  async getClientProducts(clientId: number): Promise<Product[]> {
-    const clientProducts = await db.select().from(schema.clientProducts).where(eq(schema.clientProducts.clientId, clientId));
+  async getClientProducts(clientId: number): Promise<(Product & { notes?: string })[]> {
+    const clientProductRelations = await db.select().from(schema.clientProducts).where(eq(schema.clientProducts.clientId, clientId));
     const products = await Promise.all(
-      clientProducts.map(async (cp) => {
+      clientProductRelations.map(async (cp) => {
         const product = await this.getProduct(cp.productId);
-        return product!;
+        return {
+          ...product!,
+          notes: cp.notes || undefined
+        };
       })
     );
     return products;

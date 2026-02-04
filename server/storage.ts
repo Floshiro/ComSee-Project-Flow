@@ -188,7 +188,7 @@ export interface IStorage {
   // Client-Product operations
   assignProductToClient(clientId: number, productId: number, notes?: string): Promise<void>;
   removeProductFromClient(clientId: number, productId: number): Promise<void>;
-  getClientProducts(clientId: number): Promise<Product[]>;
+  getClientProducts(clientId: number): Promise<(Product & { notes?: string })[]>;
   getProductClients(productId: number): Promise<Client[]>;
   
   // Email integration operations
