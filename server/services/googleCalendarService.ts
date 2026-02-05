@@ -476,22 +476,102 @@ export function getGoogleCalendarService(): GoogleCalendarService {
 
 /**
  * Fonction helper pour synchroniser une tâche vers le calendrier de l'assigné
- * Peut être appelée de n'importe où sans bloquer (utilise void pour exécution asynchrone)
+ * Utilise un webhook Make.com au lieu de l'API Google directe
  */
 export async function syncTaskToAssigneeCalendarAsync(taskId: number): Promise<void> {
-  try {
-    const service = getGoogleCalendarService();
-    const result = await service.syncTaskToAssigneeCalendar(taskId);
-    if (result.success) {
-      console.log(`[Google Calendar Auto-Sync] ${result.message}`);
-    } else {
-      console.log(`[Google Calendar Auto-Sync] Skipped task ${taskId}: ${result.message}`);
+  const webhookUrl = process.env.MAKE_CALENDAR_WEBHOOK_URL;
+  
+  // Si le webhook n'est pas configuré, essayer l'API Google directe (ancien comportement)
+  if (!webhookUrl) {
+    try {
+      const service = getGoogleCalendarService();
+      const result = await service.syncTaskToAssigneeCalendar(taskId);
+      if (result.success) {
+        console.log(`[Google Calendar Auto-Sync] ${result.message}`);
+      } else {
+        console.log(`[Google Calendar Auto-Sync] Skipped task ${taskId}: ${result.message}`);
+      }
+    } catch (error: any) {
+      if (error.message?.includes('credentials not configured')) {
+        return;
+      }
+      console.error(`[Google Calendar Auto-Sync] Error for task ${taskId}:`, error.message);
     }
-  } catch (error: any) {
-    if (error.message?.includes('credentials not configured')) {
-      // Silently skip if Google Calendar is not configured
+    return;
+  }
+
+  // Utiliser le webhook Make.com
+  try {
+    // Récupérer la tâche avec les infos de l'assigné
+    const [task] = await db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+
+    if (!task) {
+      console.log(`[Make Calendar Webhook] Task ${taskId} not found`);
       return;
     }
-    console.error(`[Google Calendar Auto-Sync] Error for task ${taskId}:`, error.message);
+
+    // Vérifier que la tâche a une date et un assigné
+    if (!task.dueDate && !task.startDate) {
+      console.log(`[Make Calendar Webhook] Task ${taskId} has no date, skipping`);
+      return;
+    }
+
+    if (!task.assigneeId) {
+      console.log(`[Make Calendar Webhook] Task ${taskId} has no assignee, skipping`);
+      return;
+    }
+
+    // Récupérer l'email de l'assigné
+    const [assignee] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, task.assigneeId))
+      .limit(1);
+
+    if (!assignee || !assignee.email) {
+      console.log(`[Make Calendar Webhook] Assignee ${task.assigneeId} not found or has no email`);
+      return;
+    }
+
+    // Préparer les données pour le webhook
+    const startDate = task.startDate || task.dueDate;
+    const endDate = task.dueDate || task.startDate;
+    
+    const payload = {
+      event: 'calendar.sync',
+      taskId: task.id,
+      title: task.title,
+      description: task.description || '',
+      startDate: startDate?.toISOString(),
+      endDate: endDate?.toISOString(),
+      duration: task.duration || 1,
+      assigneeEmail: assignee.email,
+      assigneeName: `${assignee.firstName || ''} ${assignee.lastName || ''}`.trim() || assignee.username,
+      priority: task.priority,
+      status: task.status,
+      calendarEventId: task.calendarEventId, // Pour mise à jour si l'événement existe déjà
+    };
+
+    console.log(`[Make Calendar Webhook] Sending task ${taskId} to Make:`, payload);
+
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      console.log(`[Make Calendar Webhook] Successfully sent task ${taskId} to Make`);
+    } else {
+      console.error(`[Make Calendar Webhook] Failed: ${response.status} ${response.statusText}`);
+    }
+  } catch (error: any) {
+    console.error(`[Make Calendar Webhook] Error for task ${taskId}:`, error.message);
   }
 }
