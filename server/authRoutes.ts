@@ -1,16 +1,20 @@
 import { Router } from 'express';
 import { authService } from './auth';
 import session from 'express-session';
-import MemoryStore from 'memorystore';
+import connectPg from 'connect-pg-simple';
 
 const router = Router();
 
-// Configuration des sessions en mémoire pour le mode démonstration
-const MemStore = MemoryStore(session);
+// Configuration des sessions avec PostgreSQL pour persistance
+const sessionTtl = 30 * 24 * 60 * 60 * 1000; // 30 jours
+const pgStore = connectPg(session);
 
 export const sessionConfig = {
-  store: new MemStore({
-    checkPeriod: 86400000 // prune expired entries every 24h
+  store: new pgStore({
+    conString: process.env.DATABASE_URL,
+    createTableIfMissing: false,
+    ttl: sessionTtl / 1000, // TTL en secondes pour pg
+    tableName: "sessions",
   }),
   secret: process.env.SESSION_SECRET || 'your-secret-key-here',
   resave: false,
@@ -20,7 +24,7 @@ export const sessionConfig = {
     secure: process.env.NODE_ENV === 'production', // true en production avec HTTPS
     httpOnly: true,
     sameSite: 'lax' as const,
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 jours
+    maxAge: sessionTtl, // 30 jours
   },
 };
 
