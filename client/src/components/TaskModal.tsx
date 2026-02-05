@@ -91,7 +91,7 @@ function TaskDocumentsSection({ taskId, taskTitle }: { taskId: number; taskTitle
   const updateDocMutation = useMutation({
     mutationFn: async ({ id, title, content }: { id: number; title: string; content: string }) => {
       const res = await fetch(`/api/documents/${id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ title, content }),
