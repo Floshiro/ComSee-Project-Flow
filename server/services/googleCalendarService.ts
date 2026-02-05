@@ -18,8 +18,10 @@ interface GoogleCalendarConfig {
 
 export class GoogleCalendarService {
   private oauth2Client: OAuth2Client;
+  private config: GoogleCalendarConfig;
   
   constructor(config: GoogleCalendarConfig) {
+    this.config = config;
     this.oauth2Client = new google.auth.OAuth2(
       config.clientId,
       config.clientSecret,
@@ -29,8 +31,25 @@ export class GoogleCalendarService {
 
   /**
    * Génère l'URL d'authentification OAuth2 pour l'utilisateur
+   * @param userId - State token pour retrouver l'utilisateur après le callback
+   * @param dynamicRedirectUri - URI de redirection dynamique (pour production)
    */
-  getAuthUrl(userId: string): string {
+  getAuthUrl(userId: string, dynamicRedirectUri?: string): string {
+    // Si un redirect URI dynamique est fourni, créer un client temporaire avec ce redirect
+    if (dynamicRedirectUri) {
+      const tempClient = new google.auth.OAuth2(
+        this.config.clientId,
+        this.config.clientSecret,
+        dynamicRedirectUri
+      );
+      return tempClient.generateAuthUrl({
+        access_type: 'offline',
+        scope: SCOPES,
+        state: userId,
+        prompt: 'consent',
+      });
+    }
+    
     return this.oauth2Client.generateAuthUrl({
       access_type: 'offline',
       scope: SCOPES,
@@ -41,8 +60,21 @@ export class GoogleCalendarService {
 
   /**
    * Échange le code d'autorisation contre des tokens
+   * @param code - Code d'autorisation OAuth
+   * @param dynamicRedirectUri - URI de redirection dynamique (doit correspondre à celle utilisée pour l'auth)
    */
-  async getTokensFromCode(code: string) {
+  async getTokensFromCode(code: string, dynamicRedirectUri?: string) {
+    // Si un redirect URI dynamique est fourni, créer un client temporaire avec ce redirect
+    if (dynamicRedirectUri) {
+      const tempClient = new google.auth.OAuth2(
+        this.config.clientId,
+        this.config.clientSecret,
+        dynamicRedirectUri
+      );
+      const { tokens } = await tempClient.getToken(code);
+      return tokens;
+    }
+    
     const { tokens } = await this.oauth2Client.getToken(code);
     return tokens;
   }

@@ -46,11 +46,19 @@ router.get('/auth', (req: any, res: Response) => {
     req.session.googleOAuthState = stateToken;
     req.session.googleOAuthUserId = req.user.id;
 
+    // Construire le redirect URI dynamiquement à partir de la requête
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+    const host = req.get('host');
+    const dynamicRedirectUri = `${protocol}://${host}/api/google/callback`;
+    
+    // Stocker le redirect URI dans la session pour le callback
+    req.session.googleOAuthRedirectUri = dynamicRedirectUri;
+
     const googleCalendarService = getGoogleCalendarService();
-    const authUrl = googleCalendarService.getAuthUrl(stateToken);
+    const authUrl = googleCalendarService.getAuthUrl(stateToken, dynamicRedirectUri);
 
     console.log('[Google OAuth] Generated auth URL:', authUrl);
-    console.log('[Google OAuth] Redirect URI in URL:', decodeURIComponent(authUrl.match(/redirect_uri=([^&]+)/)?.[1] || 'NOT FOUND'));
+    console.log('[Google OAuth] Dynamic Redirect URI:', dynamicRedirectUri);
 
     res.json({ authUrl });
   } catch (error) {
@@ -90,16 +98,20 @@ router.get('/callback', async (req: any, res: Response) => {
 
     // Récupérer le type d'auth (calendar ou drive)
     const authType = req.session.googleOAuthType || 'calendar';
+    
+    // Récupérer le redirect URI stocké dans la session
+    const storedRedirectUri = req.session.googleOAuthRedirectUri;
 
     // Nettoyer la session
     delete req.session.googleOAuthState;
     delete req.session.googleOAuthUserId;
     delete req.session.googleOAuthType;
+    delete req.session.googleOAuthRedirectUri;
 
     const googleCalendarService = getGoogleCalendarService();
 
-    // Échanger le code contre des tokens
-    const tokens = await googleCalendarService.getTokensFromCode(code);
+    // Échanger le code contre des tokens (avec le même redirect URI utilisé pour l'auth)
+    const tokens = await googleCalendarService.getTokensFromCode(code, storedRedirectUri);
 
     if (!tokens.access_token) {
       throw new Error('No access token received');
