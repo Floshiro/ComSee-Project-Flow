@@ -45,3 +45,4 @@ AUTH_MODE = "demo"
 
 [userenv.shared]
 GOOGLE_REDIRECT_URI = "https://06968974-b1b8-4d24-adf7-c5b02cce5e72-00-158y9nbd4hnur.worf.replit.dev/api/google/callback"
+MAKE_CALENDAR_WEBHOOK_URL = "https://hook.eu2.make.com/d2xf1ryrzxpdje39fyub3qf6bnfvm460"
