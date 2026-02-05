@@ -1,7 +1,7 @@
 import { google } from 'googleapis';
 import { OAuth2Client } from 'google-auth-library';
 import { db } from '../db';
-import { tasks, users } from '@shared/schema';
+import { tasks, users, projects, clients } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { encryptToken, decryptToken } from '../encryption';
 
@@ -537,6 +537,28 @@ export async function syncTaskToAssigneeCalendarAsync(taskId: number): Promise<v
       return;
     }
 
+    // Récupérer le projet
+    let project = null;
+    if (task.projectId) {
+      const [projectData] = await db
+        .select()
+        .from(projects)
+        .where(eq(projects.id, task.projectId))
+        .limit(1);
+      project = projectData;
+    }
+
+    // Récupérer le client
+    let client = null;
+    if (task.clientId) {
+      const [clientData] = await db
+        .select()
+        .from(clients)
+        .where(eq(clients.id, task.clientId))
+        .limit(1);
+      client = clientData;
+    }
+
     // Préparer les données pour le webhook
     const startDate = task.startDate || task.dueDate;
     const endDate = task.dueDate || task.startDate;
@@ -549,11 +571,28 @@ export async function syncTaskToAssigneeCalendarAsync(taskId: number): Promise<v
       startDate: startDate?.toISOString(),
       endDate: endDate?.toISOString(),
       duration: task.duration || 1,
-      assigneeEmail: assignee.email,
-      assigneeName: `${assignee.firstName || ''} ${assignee.lastName || ''}`.trim() || assignee.username,
+      deadline: task.deadline?.toISOString() || null,
       priority: task.priority,
       status: task.status,
-      calendarEventId: task.calendarEventId, // Pour mise à jour si l'événement existe déjà
+      completed: task.completed,
+      calendarEventId: task.calendarEventId,
+      createdAt: task.createdAt?.toISOString(),
+      updatedAt: task.updatedAt?.toISOString(),
+      // Assigné
+      assigneeId: task.assigneeId,
+      assigneeEmail: assignee.email,
+      assigneeName: `${assignee.firstName || ''} ${assignee.lastName || ''}`.trim() || assignee.username,
+      // Projet
+      projectId: task.projectId,
+      projectName: project?.name || null,
+      projectColor: project?.color || null,
+      projectStatus: project?.status || null,
+      // Client
+      clientId: task.clientId,
+      clientName: client?.name || null,
+      clientCompany: client?.company || null,
+      clientEmail: client?.email || null,
+      clientPhone: client?.phone || null,
     };
 
     console.log(`[Make Calendar Webhook] Sending task ${taskId} to Make:`, payload);
