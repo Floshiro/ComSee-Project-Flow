@@ -215,9 +215,9 @@ export async function sendTaskToMakeWebhook(taskId: number): Promise<void> {
           calendarEventId: (task as any).calendarEventId || null,
           // Champs plats pour Make.com
           assigneeName: assignee 
-            ? (assignee.firstName && assignee.lastName 
-                ? `${assignee.firstName} ${assignee.lastName}` 
-                : assignee.email)
+            ? (assignee.firstName 
+                ? (assignee.lastName ? `${assignee.firstName} ${assignee.lastName}` : assignee.firstName)
+                : (assignee.email || assignee.id))
             : null,
           assigneeEmail: assignee?.email || null,
           projectName: project?.name || null,
@@ -226,9 +226,9 @@ export async function sendTaskToMakeWebhook(taskId: number): Promise<void> {
         assignee: assignee ? {
           id: assignee.id,
           email: assignee.email,
-          name: assignee.firstName && assignee.lastName 
-            ? `${assignee.firstName} ${assignee.lastName}` 
-            : assignee.email,
+          name: assignee.firstName 
+            ? (assignee.lastName ? `${assignee.firstName} ${assignee.lastName}` : assignee.firstName)
+            : (assignee.email || assignee.id),
         } : null,
         project: project ? {
           id: project.id,
