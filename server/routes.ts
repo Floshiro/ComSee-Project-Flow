@@ -13,6 +13,7 @@ import dynamicRoutes from "./dynamicRoutes";
 import menuRoutes from "./menuRoutes";
 import sparkTrafficRoutes from "./sparkTrafficRoutes";
 import googleAdsRoutes from "./googleAdsRoutes";
+import socialAdsRoutes from "./socialAdsRoutes";
 import timeTrackingRoutes from "./timeTrackingRoutes";
 import seoActionsRoutes from "./seoActionsRoutes";
 import auditRoutes from "./auditRoutes";
@@ -190,6 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // SparkTraffic routes
   app.use('/api/spark-traffic', sparkTrafficRoutes);
   app.use('/api/google-ads', googleAdsRoutes);
+  app.use('/api/social-ads', socialAdsRoutes);
   app.use('/api/time-tracking', timeTrackingRoutes);
   app.use('/api/seo-actions', seoActionsRoutes);
   app.use('/api/audit', auditRoutes);

@@ -45,6 +45,7 @@ import AdminLabels from "@/pages/admin/AdminLabels";
 import AdminSchemaBuilder from "@/pages/admin/AdminSchemaBuilder";
 import MenuAdministration from "@/pages/MenuAdministration";
 import GoogleAdsTracking from "@/pages/GoogleAdsTracking";
+import SocialAdsTracking from "@/pages/SocialAdsTracking";
 import AuditSeo from "@/pages/AuditSeo";
 import WireframeBuilder from "@/pages/WireframeBuilder";
 import ContentWorkflow from "@/pages/ContentWorkflow";
@@ -126,6 +127,7 @@ function Router() {
         <Route path="/menu-administration" component={MenuAdministration} />
         <Route path="/admin/menu" component={MenuAdministration} />
         <Route path="/google-ads-tracking" component={GoogleAdsTracking} />
+        <Route path="/social-ads-tracking" component={SocialAdsTracking} />
         <Route path="/audit-seo" component={AuditSeo} />
         <Route path="/wireframe" component={WireframeBuilder} />
         <Route path="/wireframe/:id" component={WireframeBuilder} />
