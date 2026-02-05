@@ -1157,10 +1157,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await webhookService.taskCreated(taskWithDetails);
       }
       
-      // Sync task to Make.com webhook for Google Calendar (async)
-      if (task.assigneeId && (task.startDate || task.dueDate)) {
-        void sendTaskToMakeWebhook(task.id);
-      }
+      // Sync task to Make.com webhook (async)
+      void sendTaskToMakeWebhook(task.id);
       
       res.json(task);
     } catch (error) {
@@ -1626,9 +1624,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         taskData.title !== undefined ||
         taskData.duration !== undefined;
       
-      if (dateOrAssigneeChanged && task.assigneeId && (task.startDate || task.dueDate)) {
-        void sendTaskToMakeWebhook(task.id);
-      }
+      // Sync task to Make.com webhook (async) - always send on update
+      void sendTaskToMakeWebhook(task.id);
       
       // Include email notification result in response
       res.json({ ...task, emailNotification });
