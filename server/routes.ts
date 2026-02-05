@@ -4182,6 +4182,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Export document as PDF
+  app.get('/api/documents/:id/export/pdf', simulateDemoSession, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const document = await storage.getTaskDocument(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document non trouvé" });
+      }
+
+      const PDFDocument = (await import('pdfkit')).default;
+      const doc = new PDFDocument({ margin: 50 });
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${document.title.replace(/[^a-zA-Z0-9-_]/g, '_')}.pdf"`);
+
+      doc.pipe(res);
+      doc.fontSize(20).font('Helvetica-Bold').text(document.title, { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(10).font('Helvetica').fillColor('#666').text(`Créé le: ${new Date(document.createdAt!).toLocaleDateString('fr-FR')}`);
+      doc.moveDown(2);
+      doc.fontSize(12).font('Helvetica').fillColor('#000').text(document.content || '', { align: 'left', lineGap: 4 });
+      doc.end();
+    } catch (error: any) {
+      console.error('Error exporting document to PDF:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Export document as TXT
+  app.get('/api/documents/:id/export/txt', simulateDemoSession, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const document = await storage.getTaskDocument(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document non trouvé" });
+      }
+
+      const content = `${document.title}\n${'='.repeat(document.title.length)}\n\nCréé le: ${new Date(document.createdAt!).toLocaleDateString('fr-FR')}\n\n${document.content || ''}`;
+
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${document.title.replace(/[^a-zA-Z0-9-_]/g, '_')}.txt"`);
+      res.send(content);
+    } catch (error: any) {
+      console.error('Error exporting document to TXT:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   
   // Setup WebSocket for batch image collaboration

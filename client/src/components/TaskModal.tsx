@@ -39,6 +39,279 @@ const taskSchema = insertTaskSchema.extend({
   listId: true, // Enlever listId complètement du schéma
 });
 
+// Type pour les documents locaux
+interface TaskDocument {
+  id: number;
+  title: string;
+  content: string | null;
+  taskId: number;
+  createdBy: string;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Composant pour les documents locaux attachés aux tâches
+function TaskDocumentsSection({ taskId, taskTitle }: { taskId: number; taskTitle?: string }) {
+  const [showDocInput, setShowDocInput] = useState(false);
+  const [docTitle, setDocTitle] = useState("");
+  const [editingDoc, setEditingDoc] = useState<TaskDocument | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: documents = [], isLoading } = useQuery<TaskDocument[]>({
+    queryKey: [`/api/tasks/${taskId}/documents`],
+  });
+
+  const createDocMutation = useMutation({
+    mutationFn: async (title: string) => {
+      const res = await fetch(`/api/tasks/${taskId}/documents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ title, content: "" }),
+      });
+      if (!res.ok) throw new Error('Failed to create document');
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/documents`] });
+      toast({ title: "Document créé", description: "Le document a été créé" });
+      setShowDocInput(false);
+      setDocTitle("");
+      setEditingDoc(data);
+      setEditContent(data.content || "");
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible de créer le document" });
+    }
+  });
+
+  const updateDocMutation = useMutation({
+    mutationFn: async ({ id, title, content }: { id: number; title: string; content: string }) => {
+      const res = await fetch(`/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ title, content }),
+      });
+      if (!res.ok) throw new Error('Failed to update document');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/documents`] });
+      toast({ title: "Document sauvegardé" });
+      setEditingDoc(null);
+      setEditContent("");
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible de sauvegarder le document" });
+    }
+  });
+
+  const deleteDocMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/documents/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Failed to delete document');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/documents`] });
+      toast({ title: "Document supprimé" });
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Erreur", description: "Impossible de supprimer le document" });
+    }
+  });
+
+  const handleCreateDoc = () => {
+    if (!docTitle.trim()) return;
+    createDocMutation.mutate(docTitle.trim());
+  };
+
+  const handleSaveDoc = () => {
+    if (!editingDoc) return;
+    updateDocMutation.mutate({
+      id: editingDoc.id,
+      title: editingDoc.title,
+      content: editContent,
+    });
+  };
+
+  if (editingDoc) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-green-600" />
+            <span className="font-medium">{editingDoc.title}</span>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSaveDoc}
+              disabled={updateDocMutation.isPending}
+            >
+              {updateDocMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Sauvegarder"
+              )}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEditingDoc(null);
+                setEditContent("");
+              }}
+            >
+              Fermer
+            </Button>
+          </div>
+        </div>
+        <Textarea
+          value={editContent}
+          onChange={(e) => setEditContent(e.target.value)}
+          placeholder="Contenu du document..."
+          className="min-h-[200px] font-mono text-sm"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <FormLabel>Documents Locaux {documents.length > 0 && `(${documents.length})`}</FormLabel>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setDocTitle(taskTitle ? `Notes - ${taskTitle}` : "Nouveau document");
+            setShowDocInput(true);
+          }}
+          disabled={createDocMutation.isPending}
+        >
+          <Plus className="h-4 w-4 mr-1" /> Document
+        </Button>
+      </div>
+
+      {showDocInput && (
+        <div className="flex gap-2 mb-3 p-3 bg-green-50 dark:bg-green-900/20 rounded border border-green-200">
+          <Input
+            value={docTitle}
+            onChange={(e) => setDocTitle(e.target.value)}
+            placeholder="Titre du document"
+            className="flex-1"
+            onKeyDown={(e) => e.key === 'Enter' && handleCreateDoc()}
+          />
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleCreateDoc}
+            disabled={createDocMutation.isPending || !docTitle.trim()}
+          >
+            {createDocMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              "Créer"
+            )}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowDocInput(false)}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="p-3 bg-muted/20 rounded border text-sm text-muted-foreground">
+          Chargement...
+        </div>
+      ) : documents.length === 0 ? (
+        <div className="p-3 bg-muted/20 rounded border text-sm text-muted-foreground text-center">
+          Aucun document. Cliquez sur "+ Document" pour créer un document local.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {documents.map((doc) => (
+            <div
+              key={doc.id}
+              className="flex items-center justify-between p-3 rounded border bg-green-50 dark:bg-green-900/20 border-green-200"
+            >
+              <div className="flex items-center space-x-3 flex-1 min-w-0">
+                <FileText className="h-5 w-5 text-green-600" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate" title={doc.title}>
+                    {doc.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Modifié le {format(new Date(doc.updatedAt), 'dd/MM/yyyy HH:mm')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  title="Éditer"
+                  onClick={() => {
+                    setEditingDoc(doc);
+                    setEditContent(doc.content || "");
+                  }}
+                >
+                  <FileText className="h-4 w-4" />
+                </Button>
+                <a href={`/api/documents/${doc.id}/export/pdf`} download>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    title="Télécharger en PDF"
+                  >
+                    <Download className="h-4 w-4 text-red-600" />
+                  </Button>
+                </a>
+                <a href={`/api/documents/${doc.id}/export/txt`} download>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    title="Télécharger en TXT"
+                  >
+                    <Download className="h-4 w-4 text-blue-600" />
+                  </Button>
+                </a>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => deleteDocMutation.mutate(doc.id)}
+                  disabled={deleteDocMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Composant pour afficher et uploader les fichiers de la tâche
 function TaskFilesSection({ taskId, taskTitle }: { taskId: number; taskTitle?: string }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1065,6 +1338,8 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
                 </div>
               </div>
             </div>
+            
+            {task?.id && <TaskDocumentsSection taskId={task.id} taskTitle={task.title} />}
             
             {task?.id && <TaskFilesSection taskId={task.id} taskTitle={task.title} />}
 
