@@ -139,6 +139,27 @@ export const commentAttachments = pgTable("comment_attachments", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Documents locaux attachés aux tâches (alternative à Google Docs)
+export const taskDocuments = pgTable("task_documents", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  content: text("content"), // Contenu HTML de l'éditeur riche
+  taskId: integer("task_id").notNull(),
+  createdBy: varchar("created_by").notNull(),
+  updatedBy: varchar("updated_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertTaskDocumentSchema = createInsertSchema(taskDocuments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertTaskDocument = z.infer<typeof insertTaskDocumentSchema>;
+export type TaskDocument = typeof taskDocuments.$inferSelect;
+
 export const labels = pgTable("labels", {
   id: serial("id").primaryKey(),
   name: varchar("name").notNull(),
