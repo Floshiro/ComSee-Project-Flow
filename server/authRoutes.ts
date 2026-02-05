@@ -12,7 +12,7 @@ const pgStore = connectPg(session);
 export const sessionConfig = {
   store: new pgStore({
     conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
+    createTableIfMissing: true,
     ttl: sessionTtl / 1000, // TTL en secondes pour pg
     tableName: "sessions",
   }),
