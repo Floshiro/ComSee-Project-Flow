@@ -3,6 +3,7 @@ import { db } from "./db";
 import { seoActions, clients, clientProducts, products, users, tasks, projects, spaces } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { insertSeoActionSchema } from "@shared/schema";
+import { syncTaskToAssigneeCalendarAsync } from "./services/googleCalendarService";
 
 const router = Router();
 
@@ -100,9 +101,15 @@ _Tâche générée automatiquement depuis le suivi SEO #${actionId}_
       clientId: actionData.clientId,
       startDate: actionData.startDate || null,
       deadline: actionData.deadline || null,
+      dueDate: actionData.deadline || actionData.startDate || null,
       position: 0,
     })
     .returning();
+
+  // Synchroniser avec Google Calendar de l'assigné
+  if (task.id && (actionData.deadline || actionData.startDate)) {
+    void syncTaskToAssigneeCalendarAsync(task.id);
+  }
 
   return task.id;
 }
