@@ -5,6 +5,7 @@ import {
   comments,
   commentAttachments,
   files,
+  taskDocuments,
   labels,
   taskLabels,
   activities,
@@ -82,6 +83,8 @@ import {
   type InsertOnboardingTab,
   type OnboardingFieldConfig,
   type InsertOnboardingFieldConfig,
+  type TaskDocument,
+  type InsertTaskDocument,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -156,6 +159,13 @@ export interface IStorage {
   getFiles(taskId: number): Promise<File[]>;
   createFile(file: InsertFile): Promise<File>;
   deleteFile(id: number): Promise<void>;
+  
+  // Task document operations (local documents attached to tasks)
+  getTaskDocuments(taskId: number): Promise<TaskDocument[]>;
+  getTaskDocument(id: number): Promise<TaskDocument | undefined>;
+  createTaskDocument(doc: InsertTaskDocument): Promise<TaskDocument>;
+  updateTaskDocument(id: number, doc: Partial<InsertTaskDocument>): Promise<TaskDocument | undefined>;
+  deleteTaskDocument(id: number): Promise<void>;
   
   // Label operations
   getLabels(projectId: number): Promise<Label[]>;

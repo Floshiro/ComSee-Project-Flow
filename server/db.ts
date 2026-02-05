@@ -89,7 +89,9 @@ import type {
   KeywordPipelineState,
   InsertKeywordPipelineState,
   SeoKeywordWithDetails,
-  KeywordClusterWithKeywords
+  KeywordClusterWithKeywords,
+  TaskDocument,
+  InsertTaskDocument
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -500,6 +502,30 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFile(id: number): Promise<void> {
     await db.delete(schema.files).where(eq(schema.files.id, id));
+  }
+
+  // Task document operations (local documents attached to tasks)
+  async getTaskDocuments(taskId: number): Promise<TaskDocument[]> {
+    return await db.select().from(schema.taskDocuments).where(eq(schema.taskDocuments.taskId, taskId)).orderBy(desc(schema.taskDocuments.createdAt));
+  }
+
+  async getTaskDocument(id: number): Promise<TaskDocument | undefined> {
+    const [document] = await db.select().from(schema.taskDocuments).where(eq(schema.taskDocuments.id, id));
+    return document;
+  }
+
+  async createTaskDocument(docData: InsertTaskDocument): Promise<TaskDocument> {
+    const [document] = await db.insert(schema.taskDocuments).values(docData).returning();
+    return document;
+  }
+
+  async updateTaskDocument(id: number, docData: Partial<InsertTaskDocument>): Promise<TaskDocument | undefined> {
+    const [document] = await db.update(schema.taskDocuments).set({ ...docData, updatedAt: new Date() }).where(eq(schema.taskDocuments.id, id)).returning();
+    return document;
+  }
+
+  async deleteTaskDocument(id: number): Promise<void> {
+    await db.delete(schema.taskDocuments).where(eq(schema.taskDocuments.id, id));
   }
 
   // Comment attachment operations

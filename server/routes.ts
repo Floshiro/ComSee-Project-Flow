@@ -4091,6 +4091,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==================== TASK DOCUMENTS ROUTES ====================
+  // Documents locaux attachés aux tâches (alternative à Google Docs)
+  
+  // Get all documents for a task
+  app.get('/api/tasks/:taskId/documents', simulateDemoSession, async (req, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const documents = await storage.getTaskDocuments(taskId);
+      res.json(documents);
+    } catch (error: any) {
+      console.error('Error fetching task documents:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create a new document for a task
+  app.post('/api/tasks/:taskId/documents', simulateDemoSession, async (req: any, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const { title, content } = req.body;
+      
+      if (!title) {
+        return res.status(400).json({ message: "Le titre est requis" });
+      }
+      
+      const document = await storage.createTaskDocument({
+        title,
+        content: content || "",
+        taskId,
+        createdBy: userId,
+      });
+      
+      res.status(201).json(document);
+    } catch (error: any) {
+      console.error('Error creating task document:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Get a single document
+  app.get('/api/documents/:id', simulateDemoSession, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const document = await storage.getTaskDocument(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document non trouvé" });
+      }
+      res.json(document);
+    } catch (error: any) {
+      console.error('Error fetching document:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Update a document
+  app.put('/api/documents/:id', simulateDemoSession, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const { title, content } = req.body;
+      
+      const document = await storage.updateTaskDocument(id, {
+        title,
+        content,
+        updatedBy: userId,
+      });
+      
+      if (!document) {
+        return res.status(404).json({ message: "Document non trouvé" });
+      }
+      
+      res.json(document);
+    } catch (error: any) {
+      console.error('Error updating document:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Delete a document
+  app.delete('/api/documents/:id', simulateDemoSession, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteTaskDocument(id);
+      res.status(204).send();
+    } catch (error: any) {
+      console.error('Error deleting document:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   
   // Setup WebSocket for batch image collaboration
