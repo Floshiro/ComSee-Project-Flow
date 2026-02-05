@@ -55,6 +55,10 @@ export default function GoogleAdsTrackingPage() {
 
   const [filterClient, setFilterClient] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterMonth, setFilterMonth] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TrackingWithClient | null>(null);
 
@@ -210,9 +214,29 @@ export default function GoogleAdsTrackingPage() {
     return trackingData.filter(entry => {
       const matchClient = filterClient === "all" || entry.clientId.toString() === filterClient;
       const matchStatus = filterStatus === "all" || entry.status === filterStatus;
-      return matchClient && matchStatus;
+      let matchMonth = true;
+      if (filterMonth !== "all" && entry.date) {
+        const entryDate = new Date(entry.date);
+        const entryMonth = `${entryDate.getFullYear()}-${String(entryDate.getMonth() + 1).padStart(2, '0')}`;
+        matchMonth = entryMonth === filterMonth;
+      } else if (filterMonth !== "all" && !entry.date) {
+        matchMonth = false;
+      }
+      return matchClient && matchStatus && matchMonth;
     });
-  }, [trackingData, filterClient, filterStatus]);
+  }, [trackingData, filterClient, filterStatus, filterMonth]);
+
+  const monthOptions = useMemo(() => {
+    const months: { value: string; label: string }[] = [];
+    const now = new Date();
+    for (let i = -12; i <= 6; i++) {
+      const date = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const label = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      months.push({ value, label: label.charAt(0).toUpperCase() + label.slice(1) });
+    }
+    return months;
+  }, []);
 
   const stats = useMemo(() => {
     const total = filteredData.length;
@@ -239,6 +263,8 @@ export default function GoogleAdsTrackingPage() {
   const clearFilters = () => {
     setFilterClient("all");
     setFilterStatus("all");
+    const now = new Date();
+    setFilterMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
   };
 
   const isLoading = isLoadingClients || isLoadingTracking;
@@ -578,7 +604,27 @@ export default function GoogleAdsTrackingPage() {
                 </Select>
               </div>
 
-              {(filterClient !== "all" || filterStatus !== "all") && (
+              <div className="w-[180px]">
+                <Label>Mois</Label>
+                <Select value={filterMonth} onValueChange={setFilterMonth}>
+                  <SelectTrigger data-testid="filter-month">
+                    <SelectValue placeholder="Sélectionner un mois" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les mois</SelectItem>
+                    {monthOptions.map((month) => (
+                      <SelectItem key={month.value} value={month.value}>
+                        {month.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {(filterClient !== "all" || filterStatus !== "all" || filterMonth !== (() => {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+              })()) && (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
                   <X className="h-4 w-4 mr-1" />
                   Effacer filtres
