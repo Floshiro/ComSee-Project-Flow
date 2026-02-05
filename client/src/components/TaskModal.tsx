@@ -569,6 +569,9 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         });
         
         if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('SESSION_EXPIRED');
+          }
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         
@@ -584,6 +587,9 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
         });
         
         if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('SESSION_EXPIRED');
+          }
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         
@@ -626,13 +632,28 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
       onClose();
       form.reset();
       setSelectedLabels([]);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating task:", error);
-      toast({
-        title: "Erreur",
-        description: "Échec de la création de la tâche. Veuillez réessayer.",
-        variant: "destructive",
-      });
+      
+      if (error.message === 'SESSION_EXPIRED') {
+        toast({
+          title: "Session expirée",
+          description: "Votre session a expiré. Veuillez vous reconnecter.",
+          variant: "destructive",
+        });
+        // Rediriger vers la page de connexion après 2 secondes
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
+      } else {
+        toast({
+          title: "Erreur",
+          description: task 
+            ? "Échec de la modification de la tâche. Veuillez réessayer."
+            : "Échec de la création de la tâche. Veuillez réessayer.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsCreating(false);
     }
