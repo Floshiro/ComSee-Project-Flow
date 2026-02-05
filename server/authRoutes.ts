@@ -17,9 +17,10 @@ export const sessionConfig = {
   saveUninitialized: false,
   rolling: true, // Reset session expiration on each request (keeps user logged in while active)
   cookie: {
-    secure: false, // true en production avec HTTPS
+    secure: process.env.NODE_ENV === 'production', // true en production avec HTTPS
     httpOnly: true,
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 jours (au lieu de 24h)
+    sameSite: 'lax' as const,
+    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 jours
   },
 };
 
