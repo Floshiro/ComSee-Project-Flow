@@ -213,6 +213,15 @@ export async function sendTaskToMakeWebhook(taskId: number): Promise<void> {
           duration: task.duration,
           completed: task.completed,
           calendarEventId: (task as any).calendarEventId || null,
+          // Champs plats pour Make.com
+          assigneeName: assignee 
+            ? (assignee.firstName && assignee.lastName 
+                ? `${assignee.firstName} ${assignee.lastName}` 
+                : assignee.email)
+            : null,
+          assigneeEmail: assignee?.email || null,
+          projectName: project?.name || null,
+          clientName: client?.name || null,
         },
         assignee: assignee ? {
           id: assignee.id,
