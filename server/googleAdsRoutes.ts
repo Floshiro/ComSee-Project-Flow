@@ -3,6 +3,7 @@ import { db } from "./db";
 import { googleAdsTracking, clients, clientProducts, products, users, tasks, projects, spaces } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { insertGoogleAdsTrackingSchema } from "@shared/schema";
+import { syncTaskToAssigneeCalendarAsync } from "./services/googleCalendarService";
 
 const router = Router();
 
@@ -102,9 +103,15 @@ _Tâche générée automatiquement depuis le suivi Google Ads #${trackingId}_
       projectId,
       clientId: trackingData.clientId,
       deadline: trackingData.deadline,
+      dueDate: trackingData.deadline,
       position: 0,
     })
     .returning();
+
+  // Synchroniser avec Google Calendar de l'assigné
+  if (task.id && trackingData.deadline) {
+    void syncTaskToAssigneeCalendarAsync(task.id);
+  }
 
   return task.id;
 }
