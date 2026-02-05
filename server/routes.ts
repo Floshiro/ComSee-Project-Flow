@@ -108,7 +108,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     app.use('/api', (req: any, res: any, next: any) => {
       // Skip auth for public endpoints (req.path is relative to mount point /api)
       // Integration routes use API key authentication instead of session
-      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me', '/integration'];
+      // Google OAuth callback must be public because user is redirected from Google
+      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me', '/integration', '/google/callback'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
@@ -128,7 +129,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     app.use('/api', async (req: any, res: any, next: any) => {
       // Skip auth for public endpoints (req.path is relative to mount point /api)
       // Integration routes use API key authentication instead of session
-      const publicPaths = ['/login', '/callback', '/logout', '/auth', '/integration'];
+      // Google OAuth callback must be public because user is redirected from Google
+      const publicPaths = ['/login', '/callback', '/logout', '/auth', '/integration', '/google/callback'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
