@@ -151,3 +151,113 @@ export class WebhookService {
 }
 
 export const webhookService = WebhookService.getInstance();
+
+// URL du webhook Make.com pour Google Calendar
+const MAKE_CALENDAR_WEBHOOK_URL = "https://hook.eu2.make.com/d2xf1ryrzxpdje39fyub3qf6bnfvm460";
+
+// Fonction utilitaire pour envoyer une tâche au webhook Make.com (remplace l'API Google Calendar directe)
+export async function sendTaskToMakeWebhook(taskId: number): Promise<void> {
+  try {
+    // Importer db et schema
+    const { db } = await import('./db');
+    const { tasks, users, projects, clients, spaces } = await import('@shared/schema');
+    const { eq } = await import('drizzle-orm');
+    
+    // Récupérer la tâche avec ses relations
+    const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId));
+    if (!task) {
+      console.log(`[MakeWebhook] Task ${taskId} not found`);
+      return;
+    }
+    
+    // Récupérer l'assigné
+    let assignee = null;
+    if (task.assigneeId) {
+      const [user] = await db.select().from(users).where(eq(users.id, task.assigneeId));
+      assignee = user || null;
+    }
+    
+    // Récupérer le projet
+    let project = null;
+    if (task.projectId) {
+      const [proj] = await db.select().from(projects).where(eq(projects.id, task.projectId));
+      project = proj || null;
+    }
+    
+    // Récupérer l'espace
+    let space = null;
+    if (project?.spaceId) {
+      const [sp] = await db.select().from(spaces).where(eq(spaces.id, project.spaceId));
+      space = sp || null;
+    }
+    
+    // Récupérer le client
+    let client = null;
+    if (task.clientId) {
+      const [cl] = await db.select().from(clients).where(eq(clients.id, task.clientId));
+      client = cl || null;
+    }
+    
+    const payload = {
+      event: 'task.calendar_sync',
+      timestamp: new Date().toISOString(),
+      data: {
+        task: {
+          id: task.id,
+          title: task.title,
+          description: task.description,
+          status: task.status,
+          priority: task.priority,
+          startDate: task.startDate,
+          dueDate: task.dueDate,
+          duration: task.duration,
+          completed: task.completed,
+          calendarEventId: (task as any).calendarEventId || null,
+        },
+        assignee: assignee ? {
+          id: assignee.id,
+          email: assignee.email,
+          name: assignee.firstName && assignee.lastName 
+            ? `${assignee.firstName} ${assignee.lastName}` 
+            : assignee.email,
+        } : null,
+        project: project ? {
+          id: project.id,
+          name: project.name,
+          color: project.color,
+          status: project.status,
+        } : null,
+        space: space ? {
+          id: space.id,
+          name: space.name,
+        } : null,
+        client: client ? {
+          id: client.id,
+          name: client.name,
+          company: client.company,
+          email: client.email,
+          phone: client.phone,
+        } : null,
+      }
+    };
+    
+    console.log(`📤 [MakeWebhook] Sending task ${taskId} to Make.com for calendar sync`);
+    
+    const response = await fetch(MAKE_CALENDAR_WEBHOOK_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ProjectFlow-CalendarSync/1.0'
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    if (!response.ok) {
+      console.error(`[MakeWebhook] Failed: ${response.status} ${response.statusText}`);
+    } else {
+      console.log(`✅ [MakeWebhook] Task ${taskId} sent successfully to Make.com`);
+    }
+  } catch (error) {
+    console.error(`[MakeWebhook] Error sending task ${taskId}:`, error);
+  }
+}

@@ -6,9 +6,7 @@ import teamRoutes from "./teamRoutes";
 import authRoutes, { sessionConfig } from "./authRoutes";
 import seoRoutes from "./seoRoutes";
 import { createEmailIntegrationRoutes } from "./emailIntegrationRoutes";
-import googleCalendarRoutes from "./googleCalendarRoutes";
-import { syncTaskToAssigneeCalendarAsync } from "./services/googleCalendarService";
-import { queueGoogleCalendarSync } from "./services/jobHandlers";
+import { sendTaskToMakeWebhook } from "./webhookService";
 import dynamicRoutes from "./dynamicRoutes";
 import menuRoutes from "./menuRoutes";
 import sparkTrafficRoutes from "./sparkTrafficRoutes";
@@ -171,9 +169,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       next();
     });
   }
-
-  // Google Calendar routes (real OAuth2 integration)
-  app.use('/api/google', googleCalendarRoutes);
 
   // Team management routes
   app.use('/api/team', teamRoutes);
@@ -1162,9 +1157,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await webhookService.taskCreated(taskWithDetails);
       }
       
-      // Sync task to assignee's Google Calendar (async, don't block response)
+      // Sync task to Make.com webhook for Google Calendar (async)
       if (task.assigneeId && (task.startDate || task.dueDate)) {
-        void syncTaskToAssigneeCalendarAsync(task.id);
+        void sendTaskToMakeWebhook(task.id);
       }
       
       res.json(task);
@@ -1632,7 +1627,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         taskData.duration !== undefined;
       
       if (dateOrAssigneeChanged && task.assigneeId && (task.startDate || task.dueDate)) {
-        void syncTaskToAssigneeCalendarAsync(task.id);
+        void sendTaskToMakeWebhook(task.id);
       }
       
       // Include email notification result in response

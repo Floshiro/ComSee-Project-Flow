@@ -1,16 +1,16 @@
 import { jobQueue } from './jobQueue';
-import { syncTaskToAssigneeCalendarAsync } from './googleCalendarService';
+import { sendTaskToMakeWebhook } from '../webhookService';
 
 export const JOB_TYPES = {
-  SYNC_GOOGLE_CALENDAR: 'sync_google_calendar',
+  SYNC_MAKE_WEBHOOK: 'sync_make_webhook',
   SEND_EMAIL_NOTIFICATION: 'send_email_notification',
   SEND_GOOGLE_CHAT: 'send_google_chat',
   PROCESS_INCOMING_EMAIL: 'process_incoming_email',
 } as const;
 
 export function registerAllJobHandlers(): void {
-  jobQueue.registerHandler(JOB_TYPES.SYNC_GOOGLE_CALENDAR, async (data: { taskId: number }) => {
-    await syncTaskToAssigneeCalendarAsync(data.taskId);
+  jobQueue.registerHandler(JOB_TYPES.SYNC_MAKE_WEBHOOK, async (data: { taskId: number }) => {
+    await sendTaskToMakeWebhook(data.taskId);
     return { success: true, taskId: data.taskId };
   });
 
@@ -67,8 +67,8 @@ export function registerAllJobHandlers(): void {
   console.log('[JobHandlers] All handlers registered');
 }
 
-export async function queueGoogleCalendarSync(taskId: number): Promise<string> {
-  return jobQueue.addJob(JOB_TYPES.SYNC_GOOGLE_CALENDAR, { taskId });
+export async function queueMakeWebhookSync(taskId: number): Promise<string> {
+  return jobQueue.addJob(JOB_TYPES.SYNC_MAKE_WEBHOOK, { taskId });
 }
 
 export async function queueEmailNotification(
