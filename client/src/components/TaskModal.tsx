@@ -238,8 +238,6 @@ function TaskFilesSection({ taskId, taskTitle }: { taskId: number; taskTitle?: s
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [creatingDoc, setCreatingDoc] = useState(false);
-  const [showDocInput, setShowDocInput] = useState(false);
-  const [docTitle, setDocTitle] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
@@ -254,43 +252,6 @@ function TaskFilesSection({ taskId, taskTitle }: { taskId: number; taskTitle?: s
     queryKey: [`/api/tasks/${taskId}/files`],
   });
 
-  const createGoogleDocMutation = useMutation({
-    mutationFn: async (title: string) => {
-      const res = await fetch(`/api/tasks/${taskId}/create-google-doc`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ title }),
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || error.error || 'Failed to create document');
-      }
-      return res.json();
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/files`] });
-      toast({ title: "Document créé", description: "Le document Google a été créé et lié à la tâche" });
-      setShowDocInput(false);
-      setDocTitle("");
-      // Open the document in a new tab
-      if (data.webViewLink) {
-        window.open(data.webViewLink, '_blank');
-      }
-    },
-    onError: (error: any) => {
-      toast({ 
-        variant: "destructive", 
-        title: "Erreur", 
-        description: error.message || "Impossible de créer le document" 
-      });
-    }
-  });
-
-  const handleCreateDoc = () => {
-    if (!docTitle.trim()) return;
-    createGoogleDocMutation.mutate(docTitle.trim());
-  };
 
   const deleteMutation = useMutation({
     mutationFn: async (fileId: number) => {
@@ -411,52 +372,9 @@ function TaskFilesSection({ taskId, taskTitle }: { taskId: number; taskTitle?: s
               <><Upload className="h-4 w-4 mr-1" /> Fichier</>
             )}
           </Button>
-          <Button 
-            type="button" 
-            variant="outline" 
-            size="sm"
-            onClick={() => {
-              setDocTitle(taskTitle ? `Notes - ${taskTitle}` : "Nouveau document");
-              setShowDocInput(true);
-            }}
-            disabled={createGoogleDocMutation.isPending}
-          >
-            <FileText className="h-4 w-4 mr-1" /> Google Doc
-          </Button>
         </div>
       </div>
       
-      {showDocInput && (
-        <div className="flex gap-2 mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200">
-          <Input
-            value={docTitle}
-            onChange={(e) => setDocTitle(e.target.value)}
-            placeholder="Titre du document"
-            className="flex-1"
-            onKeyDown={(e) => e.key === 'Enter' && handleCreateDoc()}
-          />
-          <Button 
-            type="button" 
-            size="sm" 
-            onClick={handleCreateDoc}
-            disabled={createGoogleDocMutation.isPending || !docTitle.trim()}
-          >
-            {createGoogleDocMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              "Créer"
-            )}
-          </Button>
-          <Button 
-            type="button" 
-            size="sm" 
-            variant="ghost"
-            onClick={() => setShowDocInput(false)}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
       
       {isLoading ? (
         <div className="p-3 bg-muted/20 rounded border text-sm text-muted-foreground">
