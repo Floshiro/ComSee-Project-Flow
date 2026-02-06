@@ -44,8 +44,20 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<any>(null);
-  const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(new Set([1])); // Premier espace ouvert par défaut
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set()); // Sections de menu pliables
+  const [expandedSpaces, setExpandedSpaces] = useState<Set<number>>(() => {
+    try {
+      const saved = localStorage.getItem('sidebar-expanded-spaces');
+      if (saved) return new Set(JSON.parse(saved) as number[]);
+    } catch {}
+    return new Set([1]);
+  });
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem('sidebar-expanded-sections');
+      if (saved) return new Set(JSON.parse(saved) as string[]);
+    } catch {}
+    return new Set();
+  });
 
   // Fetch spaces from database
   const { data: spaces = [], isLoading: spacesLoading } = useQuery({
@@ -109,6 +121,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       } else {
         newSet.add(spaceId);
       }
+      try { localStorage.setItem('sidebar-expanded-spaces', JSON.stringify(Array.from(newSet))); } catch {}
       return newSet;
     });
   };
@@ -121,6 +134,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       } else {
         newSet.add(sectionId);
       }
+      try { localStorage.setItem('sidebar-expanded-sections', JSON.stringify(Array.from(newSet))); } catch {}
       return newSet;
     });
   };
