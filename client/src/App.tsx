@@ -63,6 +63,7 @@ import DrvAdmin from "@/pages/DrvAdmin";
 import BatchImageGenerator from "@/pages/BatchImageGenerator";
 import ImageStudio from "@/pages/ImageStudio";
 import ApiKeysAdmin from "@/pages/ApiKeysAdmin";
+import DocumentEditor from "@/pages/DocumentEditor";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -151,6 +152,7 @@ function Router() {
         <Route path="/batch-image-generator" component={BatchImageGenerator} />
         <Route path="/image-prompts" component={BatchImageGenerator} />
         <Route path="/image-studio" component={ImageStudio} />
+        <Route path="/documents/:id" component={DocumentEditor} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

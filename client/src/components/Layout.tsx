@@ -10,6 +10,17 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
 
+  const isFullPage = location.startsWith("/documents/");
+
+  if (isFullPage) {
+    return (
+      <div className="min-h-screen bg-background">
+        {children}
+        <GlobalTimeTracker />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex bg-background">
       <Sidebar currentPath={location} />

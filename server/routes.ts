@@ -4147,6 +4147,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update a document
+  app.patch('/api/documents/:id', simulateDemoSession, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || "admin-user";
+      const { title, content } = req.body;
+      
+      const document = await storage.updateTaskDocument(id, {
+        title,
+        content,
+        updatedBy: userId,
+      });
+      
+      if (!document) {
+        return res.status(404).json({ message: "Document non trouvé" });
+      }
+      
+      res.json(document);
+    } catch (error: any) {
+      console.error('Error updating document:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   app.put('/api/documents/:id', simulateDemoSession, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);

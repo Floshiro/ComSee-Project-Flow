@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -55,8 +56,7 @@ interface TaskDocument {
 function TaskDocumentsSection({ taskId, taskTitle }: { taskId: number; taskTitle?: string }) {
   const [showDocInput, setShowDocInput] = useState(false);
   const [docTitle, setDocTitle] = useState("");
-  const [editingDoc, setEditingDoc] = useState<TaskDocument | null>(null);
-  const [editContent, setEditContent] = useState("");
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -80,33 +80,10 @@ function TaskDocumentsSection({ taskId, taskTitle }: { taskId: number; taskTitle
       toast({ title: "Document créé", description: "Le document a été créé" });
       setShowDocInput(false);
       setDocTitle("");
-      setEditingDoc(data);
-      setEditContent(data.content || "");
+      setLocation(`/documents/${data.id}`);
     },
     onError: () => {
       toast({ variant: "destructive", title: "Erreur", description: "Impossible de créer le document" });
-    }
-  });
-
-  const updateDocMutation = useMutation({
-    mutationFn: async ({ id, title, content }: { id: number; title: string; content: string }) => {
-      const res = await fetch(`/api/documents/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ title, content }),
-      });
-      if (!res.ok) throw new Error('Failed to update document');
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${taskId}/documents`] });
-      toast({ title: "Document sauvegardé" });
-      setEditingDoc(null);
-      setEditContent("");
-    },
-    onError: () => {
-      toast({ variant: "destructive", title: "Erreur", description: "Impossible de sauvegarder le document" });
     }
   });
 
@@ -131,59 +108,6 @@ function TaskDocumentsSection({ taskId, taskTitle }: { taskId: number; taskTitle
     if (!docTitle.trim()) return;
     createDocMutation.mutate(docTitle.trim());
   };
-
-  const handleSaveDoc = () => {
-    if (!editingDoc) return;
-    updateDocMutation.mutate({
-      id: editingDoc.id,
-      title: editingDoc.title,
-      content: editContent,
-    });
-  };
-
-  if (editingDoc) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-green-600" />
-            <span className="font-medium">{editingDoc.title}</span>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSaveDoc}
-              disabled={updateDocMutation.isPending}
-            >
-              {updateDocMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                "Sauvegarder"
-              )}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setEditingDoc(null);
-                setEditContent("");
-              }}
-            >
-              Fermer
-            </Button>
-          </div>
-        </div>
-        <Textarea
-          value={editContent}
-          onChange={(e) => setEditContent(e.target.value)}
-          placeholder="Contenu du document..."
-          className="min-h-[200px] font-mono text-sm"
-        />
-      </div>
-    );
-  }
 
   return (
     <div>
@@ -266,11 +190,8 @@ function TaskDocumentsSection({ taskId, taskTitle }: { taskId: number; taskTitle
                   variant="ghost"
                   size="sm"
                   type="button"
-                  title="Éditer"
-                  onClick={() => {
-                    setEditingDoc(doc);
-                    setEditContent(doc.content || "");
-                  }}
+                  title="Ouvrir l'éditeur"
+                  onClick={() => setLocation(`/documents/${doc.id}`)}
                 >
                   <FileText className="h-4 w-4" />
                 </Button>
