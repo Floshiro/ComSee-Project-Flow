@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication based on mode
   if (isDemoMode) {
     console.log("Running in DEMO MODE - Using individual authentication");
-    // Configure sessions for demo mode
+    app.set("trust proxy", 1);
     app.use(session(sessionConfig));
     
     // Auth routes (login, logout, etc.) for demo mode - MUST be before the auth middleware
