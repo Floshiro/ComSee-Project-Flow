@@ -282,6 +282,7 @@ router.post("/analyze", async (req, res) => {
     const [snapshot] = await db.select().from(analyticsSnapshots).where(eq(analyticsSnapshots.id, snapshotId));
     if (!snapshot) return res.status(404).json({ error: "Snapshot introuvable" });
 
+    const rawData = snapshot.rawData as any;
     const dataContext = {
       period: `${snapshot.dateFrom} à ${snapshot.dateTo}`,
       ga4: {
@@ -292,7 +293,7 @@ router.post("/analyze", async (req, res) => {
         bounceRate: snapshot.bounceRate,
         avgSessionDuration: snapshot.avgSessionDuration,
         conversions: snapshot.conversions,
-        topPages: snapshot.topPages,
+        topPages: rawData?.ga4?.topPages || snapshot.topPages,
         deviceBreakdown: snapshot.deviceBreakdown,
         countryBreakdown: snapshot.countryBreakdown,
       },
@@ -301,7 +302,8 @@ router.post("/analyze", async (req, res) => {
         totalImpressions: snapshot.totalImpressions,
         avgCtr: snapshot.avgCtr,
         avgPosition: snapshot.avgPosition,
-        topQueries: snapshot.topQueries,
+        topQueries: rawData?.gsc?.topQueries || snapshot.topQueries,
+        topPages: rawData?.gsc?.topPages || null,
       },
     };
 
@@ -319,13 +321,23 @@ router.post("/analyze", async (req, res) => {
   "opportunities": ["opportunité 1", "opportunité 2"],
   "risks": ["risque 1", "risque 2"]
 }
-IMPORTANT pour uiUxRecommendations: Base tes recommandations UI/UX sur les données réelles. Par exemple:
-- Un taux de rebond élevé peut indiquer un problème de design ou de lisibilité
-- Une faible durée de session suggère un contenu peu engageant ou une navigation confuse  
-- La répartition par appareil indique si le responsive design est prioritaire
-- Les pages les plus visitées méritent une attention UX particulière
-- Un faible CTR peut indiquer des meta descriptions ou titres peu attractifs visuellement
-Fournis au moins 3-5 recommandations UI/UX concrètes et actionnables.`
+IMPORTANT pour uiUxRecommendations: Croise OBLIGATOIREMENT les données Google Analytics (GA4) ET Google Search Console (GSC) pour tes recommandations UI/UX. Utilise les deux sources:
+
+Données GA4 à exploiter:
+- Taux de rebond élevé → problème de design, lisibilité, ou contenu inadapté à l'intention de recherche
+- Faible durée de session → navigation confuse, contenu peu engageant, mauvaise hiérarchie visuelle
+- Répartition par appareil (mobile/desktop/tablette) → priorité responsive, adaptation tactile, taille des boutons
+- Pages les plus visitées → prioriser l'optimisation UX de ces pages spécifiques
+- Nouveaux vs anciens utilisateurs → adapter l'onboarding et la découvrabilité
+
+Données Search Console à exploiter:
+- Faible CTR sur certaines requêtes → titres et meta descriptions peu attractifs, snippets mal optimisés, besoin de rich snippets ou données structurées
+- Position moyenne élevée (>10) sur requêtes à fort volume → pages à restructurer pour améliorer la lisibilité et le maillage interne
+- Top requêtes vs top pages → écart entre intention utilisateur et contenu affiché, adapter le layout et les CTA en conséquence
+- Impressions fortes mais clics faibles → le titre/description ne donne pas envie de cliquer, revoir la proposition de valeur visible dans les SERP
+- Requêtes à bonne position mais faible CTR → optimiser les balises title, meta description, et ajouter des éléments visuels (FAQ, tableaux, images)
+
+Fournis au moins 4-6 recommandations UI/UX concrètes et actionnables, en citant les données précises (valeurs, requêtes, pages) qui justifient chaque recommandation.`
         },
         {
           role: "user",
