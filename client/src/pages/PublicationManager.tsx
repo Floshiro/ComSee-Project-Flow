@@ -65,6 +65,7 @@ export default function PublicationManager() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterRetard, setFilterRetard] = useState<string>("all");
   const [filterBloquePar, setFilterBloquePar] = useState<string>("all");
+  const [filterCanal, setFilterCanal] = useState<string>("all");
   
   // Form state for new publication
   const [formData, setFormData] = useState({
@@ -281,9 +282,10 @@ export default function PublicationManager() {
       if (filterRetard === "true" && !pub.retard) return false;
       if (filterRetard === "false" && pub.retard) return false;
       if (filterBloquePar !== "all" && pub.bloquePar !== filterBloquePar) return false;
+      if (filterCanal !== "all" && pub.canal !== filterCanal) return false;
       return true;
     });
-  }, [publications, filterClient, filterMonth, filterYear, filterStatus, filterRetard, filterBloquePar]);
+  }, [publications, filterClient, filterMonth, filterYear, filterStatus, filterRetard, filterBloquePar, filterCanal]);
 
   // Calculate total volume of filtered publications excluding "VALIDER" status
   const totalVolumeFiltered = useMemo(() => {
@@ -785,6 +787,23 @@ export default function PublicationManager() {
                   <SelectItem value="client">Client</SelectItem>
                   <SelectItem value="agence">Agence</SelectItem>
                   <SelectItem value="none">Aucun</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Canal</Label>
+              <Select value={filterCanal} onValueChange={setFilterCanal}>
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Tous" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous</SelectItem>
+                  <SelectItem value="Meta">Meta</SelectItem>
+                  <SelectItem value="Google">Google</SelectItem>
+                  <SelectItem value="LinkedIn">LinkedIn</SelectItem>
+                  <SelectItem value="Instagram">Instagram</SelectItem>
+                  <SelectItem value="Blog">Blog</SelectItem>
+                  <SelectItem value="Autre">Autre</SelectItem>
                 </SelectContent>
               </Select>
             </div>

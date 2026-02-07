@@ -119,6 +119,8 @@ function SeoActionsTab() {
 
   const [filterClient, setFilterClient] = useState<string>("all");
   const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [filterYear, setFilterYear] = useState<string>("all");
+  const [filterActionType, setFilterActionType] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<SeoActionWithClient | null>(null);
@@ -299,10 +301,12 @@ function SeoActionsTab() {
     return actionsData.filter(entry => {
       const matchClient = filterClient === "all" || entry.clientId.toString() === filterClient;
       const matchMonth = filterMonth === "all" || entry.month.toString() === filterMonth;
+      const matchYear = filterYear === "all" || entry.year.toString() === filterYear;
+      const matchActionType = filterActionType === "all" || entry.actionType === filterActionType;
       const matchStatus = filterStatus === "all" || entry.status === filterStatus;
-      return matchClient && matchMonth && matchStatus;
+      return matchClient && matchMonth && matchYear && matchActionType && matchStatus;
     });
-  }, [actionsData, filterClient, filterMonth, filterStatus]);
+  }, [actionsData, filterClient, filterMonth, filterYear, filterActionType, filterStatus]);
 
   const stats = useMemo(() => {
     const total = filteredData.length;
@@ -341,6 +345,8 @@ function SeoActionsTab() {
   const clearFilters = () => {
     setFilterClient("all");
     setFilterMonth("all");
+    setFilterYear("all");
+    setFilterActionType("all");
     setFilterStatus("all");
   };
 
@@ -680,6 +686,40 @@ function SeoActionsTab() {
               </Select>
             </div>
 
+            <div className="w-[120px]">
+              <Label>Année</Label>
+              <Select value={filterYear} onValueChange={setFilterYear}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Toutes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes</SelectItem>
+                  {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                    <SelectItem key={y} value={y.toString()}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-[200px]">
+              <Label>Type d'action</Label>
+              <Select value={filterActionType} onValueChange={setFilterActionType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Tous les types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les types</SelectItem>
+                  {ACTION_TYPE_OPTIONS.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="w-[150px]">
               <Label>Statut</Label>
               <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -697,7 +737,7 @@ function SeoActionsTab() {
               </Select>
             </div>
 
-            {(filterClient !== "all" || filterMonth !== "all" || filterStatus !== "all") && (
+            {(filterClient !== "all" || filterMonth !== "all" || filterYear !== "all" || filterActionType !== "all" || filterStatus !== "all") && (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
                 <X className="h-4 w-4 mr-1" />
                 Effacer filtres

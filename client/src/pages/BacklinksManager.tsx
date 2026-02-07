@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,8 @@ import type { Backlink, BacklinkAlert, Client } from "@shared/schema";
 export default function BacklinksManager() {
   const { toast } = useToast();
   const [selectedClientId, setSelectedClientId] = useState<string>("");
+  const [filterLinkType, setFilterLinkType] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newBacklink, setNewBacklink] = useState({
     sourceUrl: "",
@@ -116,6 +118,15 @@ export default function BacklinksManager() {
         return <Badge>{status}</Badge>;
     }
   };
+
+  const filteredBacklinks = useMemo(() => {
+    if (!backlinks) return [];
+    return backlinks.filter(bl => {
+      const matchType = filterLinkType === "all" || (bl.linkType || "dofollow") === filterLinkType;
+      const matchStatus = filterStatus === "all" || (bl.status || "active") === filterStatus;
+      return matchType && matchStatus;
+    });
+  }, [backlinks, filterLinkType, filterStatus]);
 
   const getLinkTypeBadge = (type: string) => {
     switch (type) {
@@ -301,6 +312,53 @@ export default function BacklinksManager() {
         </div>
       )}
 
+      {selectedClientId && (
+        <Card>
+          <CardContent className="pt-4 pb-3">
+            <div className="flex flex-wrap gap-4 items-end">
+              <div className="w-[150px]">
+                <Label className="text-xs text-muted-foreground">Type de lien</Label>
+                <Select value={filterLinkType} onValueChange={setFilterLinkType}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Tous" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les types</SelectItem>
+                    <SelectItem value="dofollow">DoFollow</SelectItem>
+                    <SelectItem value="nofollow">NoFollow</SelectItem>
+                    <SelectItem value="ugc">UGC</SelectItem>
+                    <SelectItem value="sponsored">Sponsorisé</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="w-[150px]">
+                <Label className="text-xs text-muted-foreground">Statut</Label>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Tous" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les statuts</SelectItem>
+                    <SelectItem value="active">Actif</SelectItem>
+                    <SelectItem value="lost">Perdu</SelectItem>
+                    <SelectItem value="broken">Cassé</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {(filterLinkType !== "all" || filterStatus !== "all") && (
+                <Button variant="ghost" size="sm" onClick={() => { setFilterLinkType("all"); setFilterStatus("all"); }}>
+                  <XCircle className="h-4 w-4 mr-1" />
+                  Effacer filtres
+                </Button>
+              )}
+              <Badge variant="secondary" className="ml-auto">
+                {filteredBacklinks.length} backlink{filteredBacklinks.length !== 1 ? "s" : ""}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Tabs defaultValue="backlinks">
         <TabsList>
           <TabsTrigger value="backlinks" data-testid="tab-backlinks">
@@ -340,14 +398,14 @@ export default function BacklinksManager() {
                         Chargement...
                       </TableCell>
                     </TableRow>
-                  ) : backlinks?.length === 0 ? (
+                  ) : filteredBacklinks.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         Aucun backlink trouvé
                       </TableCell>
                     </TableRow>
                   ) : (
-                    backlinks?.map((backlink) => (
+                    filteredBacklinks.map((backlink) => (
                       <TableRow key={backlink.id} data-testid={`row-backlink-${backlink.id}`}>
                         <TableCell className="max-w-[300px]">
                           <a 
