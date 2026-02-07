@@ -218,11 +218,29 @@ export default function AnalyticsIntelligence() {
             Récupérez les données Google Analytics et Search Console, analysez-les avec l'IA
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={authStatus?.connected ? "default" : "destructive"} className="gap-1">
-            <Globe className="h-3 w-3" />
-            {authStatus?.connected ? "Google connecté" : "Google non connecté"}
-          </Badge>
+        <div className="flex items-center gap-3">
+          {authStatus?.connected ? (
+            <Badge variant="default" className="gap-1">
+              <Globe className="h-3 w-3" />
+              Google connecté
+            </Badge>
+          ) : (
+            <Button
+              onClick={async () => {
+                try {
+                  const res = await fetch("/api/analytics/auth/url", { credentials: "include" });
+                  const data = await res.json();
+                  if (data.url) window.location.href = data.url;
+                } catch {
+                  toast({ title: "Erreur", description: "Impossible de générer le lien de connexion Google", variant: "destructive" });
+                }
+              }}
+              className="bg-gradient-to-r from-red-500 to-yellow-500 hover:from-red-600 hover:to-yellow-600 text-white gap-2"
+            >
+              <Globe className="h-4 w-4" />
+              Se connecter à Google
+            </Button>
+          )}
         </div>
       </div>
 
