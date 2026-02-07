@@ -80,11 +80,11 @@ type SeoActionWithClient = SeoAction & {
 };
 
 const STATUS_OPTIONS = [
-  { value: "pending", label: "En attente", color: "bg-gray-500" },
-  { value: "awaiting_validation", label: "En attente validation Florian", color: "bg-orange-500" },
-  { value: "validated", label: "Idée validée", color: "bg-purple-500" },
-  { value: "in_progress", label: "En cours", color: "bg-blue-500" },
-  { value: "done", label: "Terminé", color: "bg-green-500" },
+  { value: "En attente", label: "En attente", color: "bg-gray-500" },
+  { value: "En attente validation Florian", label: "En attente validation Florian", color: "bg-orange-500" },
+  { value: "Idée validée", label: "Idée validée", color: "bg-purple-500" },
+  { value: "En cours", label: "En cours", color: "bg-blue-500" },
+  { value: "Terminé", label: "Terminé", color: "bg-green-500" },
 ];
 
 const ACTION_TYPE_OPTIONS = [
@@ -132,7 +132,7 @@ function SeoActionsTab() {
     actionType: "",
     keywords: "",
     assigneeId: "",
-    status: "pending",
+    status: "En attente",
     startDate: "",
     deadline: "",
     description: "",
@@ -233,7 +233,7 @@ function SeoActionsTab() {
       actionType: "",
       keywords: "",
       assigneeId: "",
-      status: "pending",
+      status: "En attente",
       startDate: "",
       deadline: "",
       description: "",
@@ -249,7 +249,7 @@ function SeoActionsTab() {
       actionType: entry.actionType || "",
       keywords: entry.keywords || "",
       assigneeId: entry.assigneeId || "",
-      status: entry.status || "pending",
+      status: entry.status || "En attente",
       startDate: entry.startDate ? new Date(entry.startDate).toISOString().split('T')[0] : "",
       deadline: entry.deadline ? new Date(entry.deadline).toISOString().split('T')[0] : "",
       description: entry.description || "",
@@ -306,11 +306,11 @@ function SeoActionsTab() {
 
   const stats = useMemo(() => {
     const total = filteredData.length;
-    const pending = filteredData.filter(e => e.status === "pending").length;
-    const awaitingValidation = filteredData.filter(e => e.status === "awaiting_validation").length;
-    const validated = filteredData.filter(e => e.status === "validated").length;
-    const inProgress = filteredData.filter(e => e.status === "in_progress").length;
-    const done = filteredData.filter(e => e.status === "done").length;
+    const pending = filteredData.filter(e => e.status === "En attente").length;
+    const awaitingValidation = filteredData.filter(e => e.status === "En attente validation Florian").length;
+    const validated = filteredData.filter(e => e.status === "Idée validée").length;
+    const inProgress = filteredData.filter(e => e.status === "En cours").length;
+    const done = filteredData.filter(e => e.status === "Terminé").length;
     return { total, pending, awaitingValidation, validated, inProgress, done };
   }, [filteredData]);
 

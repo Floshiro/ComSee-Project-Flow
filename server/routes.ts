@@ -1634,15 +1634,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const { eq: eqOp } = await import('drizzle-orm');
           const linkedActions = await db.select().from(seoActions).where(eqOp(seoActions.generatedTaskId, id));
           if (linkedActions.length > 0) {
-            const taskStatusToSeoStatus: Record<string, string> = {
-              'todo': 'pending',
-              'in_progress': 'in_progress',
-              'review': 'in_progress',
-              'done': 'done',
-            };
             const updateData: any = { updatedAt: new Date() };
             if (taskData.status) {
-              updateData.status = taskStatusToSeoStatus[taskData.status] || taskData.status;
+              updateData.status = taskData.status;
             }
             if (taskData.assigneeId !== undefined) {
               updateData.assigneeId = taskData.assigneeId;

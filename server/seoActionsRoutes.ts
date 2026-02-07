@@ -94,7 +94,7 @@ _Tâche générée automatiquement depuis le suivi SEO #${actionId}_
     .values({
       title,
       description,
-      status: "todo",
+      status: "En attente",
       priority: "medium",
       assigneeId,
       projectId,
@@ -287,17 +287,10 @@ router.patch("/actions/:id", async (req, res) => {
     const linkedTaskId = updated[0]?.generatedTaskId || existing.generatedTaskId;
     if (linkedTaskId) {
       try {
-        const seoStatusToTaskStatus: Record<string, string> = {
-          'pending': 'todo',
-          'awaiting_validation': 'review',
-          'validated': 'todo',
-          'in_progress': 'in_progress',
-          'done': 'done',
-        };
         const taskUpdate: any = {};
         if (data.status) {
-          taskUpdate.status = seoStatusToTaskStatus[data.status] || data.status;
-          if (data.status === 'done') taskUpdate.completed = true;
+          taskUpdate.status = data.status;
+          if (data.status === 'Terminé') taskUpdate.completed = true;
           else taskUpdate.completed = false;
         }
         if (data.assigneeId !== undefined) taskUpdate.assigneeId = data.assigneeId;
