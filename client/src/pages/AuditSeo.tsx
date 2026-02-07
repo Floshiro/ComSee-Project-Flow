@@ -31,7 +31,13 @@ import {
   Lightbulb,
   Wand2,
   ArrowRight,
-  Combine
+  Combine,
+  FolderOpen,
+  FolderClosed,
+  Building2,
+  ChevronRight,
+  ChevronDown,
+  ListTree
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -72,6 +78,83 @@ const contentTagOptions: Record<string, { label: string; color: string }> = {
   articles: { label: "Articles", color: "bg-blue-100 text-blue-800" },
 };
 
+function AuditListItem({ audit, isSelected, isChecked, onSelect, onCheck, onDelete, compact, clientName }: {
+  audit: SeoAudit;
+  isSelected: boolean;
+  isChecked: boolean;
+  onSelect: () => void;
+  onCheck: () => void;
+  onDelete: () => void;
+  compact?: boolean;
+  clientName?: string;
+}) {
+  return (
+    <div
+      className={`${compact ? "p-2" : "p-3"} rounded-lg border cursor-pointer transition-colors ${
+        isSelected
+          ? "bg-primary/10 border-primary"
+          : isChecked
+          ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300"
+          : "hover:bg-muted"
+      }`}
+      onClick={onSelect}
+      data-testid={`audit-item-${audit.id}`}
+    >
+      <div className="flex items-center gap-2">
+        <Checkbox
+          checked={isChecked}
+          onCheckedChange={onCheck}
+          onClick={(e) => e.stopPropagation()}
+          disabled={audit.status !== "completed"}
+          className="shrink-0"
+        />
+        <div className="flex-1 min-w-0">
+          <p className={`font-medium truncate ${compact ? "text-sm" : ""}`}>{audit.keyword}</p>
+          <div className="flex items-center gap-2 mt-0.5">
+            {audit.status === "completed" ? (
+              <Badge variant="outline" className="text-green-600 text-[10px] px-1.5 py-0">
+                <CheckCircle className="h-3 w-3 mr-0.5" />
+                Terminé
+              </Badge>
+            ) : audit.status === "processing" ? (
+              <Badge variant="outline" className="text-blue-600 text-[10px] px-1.5 py-0">
+                <Loader2 className="h-3 w-3 mr-0.5 animate-spin" />
+                En cours
+              </Badge>
+            ) : audit.status === "failed" ? (
+              <Badge variant="outline" className="text-red-600 text-[10px] px-1.5 py-0">
+                <AlertCircle className="h-3 w-3 mr-0.5" />
+                Échec
+              </Badge>
+            ) : null}
+            {!compact && clientName && (
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                {clientName}
+              </Badge>
+            )}
+            {audit.durationMs && (
+              <span className="text-xs text-muted-foreground">
+                {(audit.durationMs / 1000).toFixed(1)}s
+              </span>
+            )}
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 shrink-0"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
+        >
+          <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function AuditSeo() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -81,6 +164,9 @@ export default function AuditSeo() {
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const [pollingAuditId, setPollingAuditId] = useState<number | null>(null);
   const [filterClientId, setFilterClientId] = useState<number | null>(null);
+  const [filterProjectId, setFilterProjectId] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<"folders" | "list">("folders");
+  const [openFolders, setOpenFolders] = useState<Set<string>>(new Set());
   const [selectedAuditIds, setSelectedAuditIds] = useState<Set<number>>(new Set());
   const [isConsolidating, setIsConsolidating] = useState(false);
   const [consolidatedSummary, setConsolidatedSummary] = useState<any>(null);
@@ -122,9 +208,60 @@ export default function AuditSeo() {
     queryKey: ["/api/audit/list"],
   });
 
-  const filteredAudits = filterClientId
-    ? audits?.filter(a => a.clientId === filterClientId)
-    : audits;
+  const filteredAudits = useMemo(() => {
+    let result = audits || [];
+    if (filterClientId) result = result.filter(a => a.clientId === filterClientId);
+    if (filterProjectId) result = result.filter(a => a.projectId === filterProjectId);
+    return result;
+  }, [audits, filterClientId, filterProjectId]);
+
+  const toggleFolder = (folderId: string) => {
+    setOpenFolders(prev => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  };
+
+  const groupedAudits = useMemo(() => {
+    if (!filteredAudits?.length) return { clients: [], unassigned: [] };
+    const clientMap = new Map<number, { client: { id: number; name: string }; projects: Map<number, { project: { id: number; name: string }; audits: SeoAudit[] }>; noProject: SeoAudit[] }>();
+    const unassigned: SeoAudit[] = [];
+
+    for (const audit of filteredAudits) {
+      if (!audit.clientId) {
+        unassigned.push(audit);
+        continue;
+      }
+      if (!clientMap.has(audit.clientId)) {
+        const client = clients?.find(c => c.id === audit.clientId);
+        clientMap.set(audit.clientId, {
+          client: client || { id: audit.clientId, name: `Client #${audit.clientId}` },
+          projects: new Map(),
+          noProject: [],
+        });
+      }
+      const clientGroup = clientMap.get(audit.clientId)!;
+      if (audit.projectId) {
+        if (!clientGroup.projects.has(audit.projectId)) {
+          const project = projects?.find(p => p.id === audit.projectId);
+          clientGroup.projects.set(audit.projectId, {
+            project: project || { id: audit.projectId, name: `Projet #${audit.projectId}` },
+            audits: [],
+          });
+        }
+        clientGroup.projects.get(audit.projectId)!.audits.push(audit);
+      } else {
+        clientGroup.noProject.push(audit);
+      }
+    }
+
+    return {
+      clients: Array.from(clientMap.values()),
+      unassigned,
+    };
+  }, [filteredAudits, clients, projects]);
 
   const { data: selectedAudit, isLoading: auditLoading } = useQuery<AuditWithResults>({
     queryKey: ["/api/audit", selectedAuditId],
@@ -417,14 +554,39 @@ export default function AuditSeo() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg">Historique</CardTitle>
-              <div className="mt-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg">Historique</CardTitle>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant={viewMode === "folders" ? "default" : "ghost"}
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => setViewMode("folders")}
+                    title="Vue dossiers"
+                  >
+                    <ListTree className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={viewMode === "list" ? "default" : "ghost"}
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => setViewMode("list")}
+                    title="Vue liste"
+                  >
+                    <FileText className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+              <div className="flex gap-2 mt-2">
                 <Select
                   value={filterClientId?.toString() || "all"}
-                  onValueChange={(value) => setFilterClientId(value === "all" ? null : parseInt(value))}
+                  onValueChange={(value) => {
+                    setFilterClientId(value === "all" ? null : parseInt(value));
+                    setFilterProjectId(null);
+                  }}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Filtrer par client" />
+                    <SelectValue placeholder="Client" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Tous les clients</SelectItem>
@@ -435,9 +597,27 @@ export default function AuditSeo() {
                     ))}
                   </SelectContent>
                 </Select>
+                {filterClientId && (
+                  <Select
+                    value={filterProjectId?.toString() || "all"}
+                    onValueChange={(value) => setFilterProjectId(value === "all" ? null : parseInt(value))}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Projet" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tous les projets</SelectItem>
+                      {projects?.filter(p => (p as any).clientId === filterClientId)?.map((project) => (
+                        <SelectItem key={project.id} value={project.id.toString()}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-[400px] overflow-y-auto">
+            <CardContent className="space-y-1 max-h-[500px] overflow-y-auto">
               {auditsLoading ? (
                 <div className="space-y-2">
                   {[1, 2, 3].map((i) => (
@@ -446,68 +626,128 @@ export default function AuditSeo() {
                 </div>
               ) : filteredAudits?.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Aucun audit réalisé</p>
-              ) : (
+              ) : viewMode === "list" ? (
                 filteredAudits?.map((audit) => (
-                  <div
+                  <AuditListItem
                     key={audit.id}
-                    className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                      selectedAuditId === audit.id 
-                        ? "bg-primary/10 border-primary" 
-                        : selectedAuditIds.has(audit.id)
-                        ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300"
-                        : "hover:bg-muted"
-                    }`}
-                    onClick={() => setSelectedAuditId(audit.id)}
-                    data-testid={`audit-item-${audit.id}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        checked={selectedAuditIds.has(audit.id)}
-                        onCheckedChange={() => toggleAuditSelection(audit.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        disabled={audit.status !== "completed"}
-                        className="shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{audit.keyword}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          {audit.status === "completed" ? (
-                            <Badge variant="outline" className="text-green-600">
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                              Terminé
-                            </Badge>
-                          ) : audit.status === "processing" ? (
-                            <Badge variant="outline" className="text-blue-600">
-                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                              En cours
-                            </Badge>
-                          ) : audit.status === "failed" ? (
-                            <Badge variant="outline" className="text-red-600">
-                              <AlertCircle className="h-3 w-3 mr-1" />
-                              Échec
-                            </Badge>
-                          ) : null}
-                          {audit.durationMs && (
-                            <span className="text-xs text-muted-foreground">
-                              {(audit.durationMs / 1000).toFixed(1)}s
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteAuditMutation.mutate(audit.id);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                    </div>
-                  </div>
+                    audit={audit}
+                    isSelected={selectedAuditId === audit.id}
+                    isChecked={selectedAuditIds.has(audit.id)}
+                    onSelect={() => setSelectedAuditId(audit.id)}
+                    onCheck={() => toggleAuditSelection(audit.id)}
+                    onDelete={() => deleteAuditMutation.mutate(audit.id)}
+                    clientName={clients?.find(c => c.id === audit.clientId)?.name}
+                  />
                 ))
+              ) : (
+                <>
+                  {groupedAudits.clients.map((clientGroup) => {
+                    const clientFolderId = `client-${clientGroup.client.id}`;
+                    const isClientOpen = openFolders.has(clientFolderId);
+                    const totalAudits = clientGroup.noProject.length + Array.from(clientGroup.projects.values()).reduce((sum, p) => sum + p.audits.length, 0);
+                    return (
+                      <div key={clientFolderId} className="mb-1">
+                        <button
+                          className="flex items-center gap-2 w-full p-2 rounded-md hover:bg-muted transition-colors text-left"
+                          onClick={() => toggleFolder(clientFolderId)}
+                        >
+                          {isClientOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />}
+                          <Building2 className="h-4 w-4 text-blue-500 shrink-0" />
+                          <span className="font-medium text-sm truncate flex-1">{clientGroup.client.name}</span>
+                          <Badge variant="secondary" className="text-xs shrink-0">{totalAudits}</Badge>
+                        </button>
+                        {isClientOpen && (
+                          <div className="ml-4 pl-2 border-l border-muted space-y-1 mt-1">
+                            {Array.from(clientGroup.projects.values()).map((projectGroup) => {
+                              const projFolderId = `project-${projectGroup.project.id}`;
+                              const isProjOpen = openFolders.has(projFolderId);
+                              return (
+                                <div key={projFolderId}>
+                                  <button
+                                    className="flex items-center gap-2 w-full p-1.5 rounded-md hover:bg-muted transition-colors text-left"
+                                    onClick={() => toggleFolder(projFolderId)}
+                                  >
+                                    {isProjOpen ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
+                                    {isProjOpen ? <FolderOpen className="h-4 w-4 text-amber-500 shrink-0" /> : <FolderClosed className="h-4 w-4 text-amber-500 shrink-0" />}
+                                    <span className="text-sm truncate flex-1">{projectGroup.project.name}</span>
+                                    <Badge variant="outline" className="text-xs shrink-0">{projectGroup.audits.length}</Badge>
+                                  </button>
+                                  {isProjOpen && (
+                                    <div className="ml-5 space-y-1 mt-1">
+                                      {projectGroup.audits.map((audit) => (
+                                        <AuditListItem
+                                          key={audit.id}
+                                          audit={audit}
+                                          isSelected={selectedAuditId === audit.id}
+                                          isChecked={selectedAuditIds.has(audit.id)}
+                                          onSelect={() => setSelectedAuditId(audit.id)}
+                                          onCheck={() => toggleAuditSelection(audit.id)}
+                                          onDelete={() => deleteAuditMutation.mutate(audit.id)}
+                                          compact
+                                        />
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {clientGroup.noProject.length > 0 && (
+                              <div>
+                                <div className="flex items-center gap-2 p-1.5 text-muted-foreground">
+                                  <FileText className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="text-xs italic">Sans projet</span>
+                                </div>
+                                <div className="ml-5 space-y-1">
+                                  {clientGroup.noProject.map((audit) => (
+                                    <AuditListItem
+                                      key={audit.id}
+                                      audit={audit}
+                                      isSelected={selectedAuditId === audit.id}
+                                      isChecked={selectedAuditIds.has(audit.id)}
+                                      onSelect={() => setSelectedAuditId(audit.id)}
+                                      onCheck={() => toggleAuditSelection(audit.id)}
+                                      onDelete={() => deleteAuditMutation.mutate(audit.id)}
+                                      compact
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {groupedAudits.unassigned.length > 0 && (
+                    <div className="mb-1">
+                      <button
+                        className="flex items-center gap-2 w-full p-2 rounded-md hover:bg-muted transition-colors text-left"
+                        onClick={() => toggleFolder("unassigned")}
+                      >
+                        {openFolders.has("unassigned") ? <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />}
+                        <FolderClosed className="h-4 w-4 text-gray-400 shrink-0" />
+                        <span className="font-medium text-sm text-muted-foreground flex-1">Non classés</span>
+                        <Badge variant="secondary" className="text-xs shrink-0">{groupedAudits.unassigned.length}</Badge>
+                      </button>
+                      {openFolders.has("unassigned") && (
+                        <div className="ml-4 pl-2 border-l border-muted space-y-1 mt-1">
+                          {groupedAudits.unassigned.map((audit) => (
+                            <AuditListItem
+                              key={audit.id}
+                              audit={audit}
+                              isSelected={selectedAuditId === audit.id}
+                              isChecked={selectedAuditIds.has(audit.id)}
+                              onSelect={() => setSelectedAuditId(audit.id)}
+                              onCheck={() => toggleAuditSelection(audit.id)}
+                              onDelete={() => deleteAuditMutation.mutate(audit.id)}
+                              compact
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
             
