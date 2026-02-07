@@ -511,9 +511,11 @@ export function TaskModal({ isOpen, onClose, projectId, spaceId, projects = [], 
   });
 
   // Filtrer les statuts pour le projet actuel
-  const availableStatuses = customStatuses
-    .filter(status => !status.projectId || status.projectId === selectedProjectId)
-    .sort((a, b) => a.position - b.position);
+  // Si le projet a ses propres custom statuses, utiliser UNIQUEMENT ceux-là
+  const projectSpecificStatuses = customStatuses.filter(status => status.projectId === selectedProjectId);
+  const availableStatuses = projectSpecificStatuses.length > 0
+    ? projectSpecificStatuses.sort((a, b) => a.position - b.position)
+    : customStatuses.filter(status => !status.projectId).sort((a, b) => a.position - b.position);
 
   // Statuts par défaut si aucun statut personnalisé n'est défini
   const defaultStatuses = [

@@ -574,9 +574,11 @@ export default function ProjectDetail() {
   });
 
   // Filtrer les statuts pour le projet actuel
-  const availableStatuses = customStatuses
-    .filter(status => !status.projectId || status.projectId === projectId)
-    .sort((a, b) => a.position - b.position);
+  // Si le projet a ses propres custom statuses, utiliser UNIQUEMENT ceux-là
+  const projectSpecificStatuses = customStatuses.filter(status => status.projectId === projectId);
+  const availableStatuses = projectSpecificStatuses.length > 0
+    ? projectSpecificStatuses.sort((a, b) => a.position - b.position)
+    : customStatuses.filter(status => !status.projectId).sort((a, b) => a.position - b.position);
 
   // Fonction pour convertir hex en rgba
   const hexToRgba = (hex: string, alpha: number) => {
