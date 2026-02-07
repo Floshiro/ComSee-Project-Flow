@@ -81,6 +81,8 @@ type SeoActionWithClient = SeoAction & {
 
 const STATUS_OPTIONS = [
   { value: "pending", label: "En attente", color: "bg-gray-500" },
+  { value: "awaiting_validation", label: "En attente validation Florian", color: "bg-orange-500" },
+  { value: "validated", label: "Idée validée", color: "bg-purple-500" },
   { value: "in_progress", label: "En cours", color: "bg-blue-500" },
   { value: "done", label: "Terminé", color: "bg-green-500" },
 ];
@@ -305,9 +307,11 @@ function SeoActionsTab() {
   const stats = useMemo(() => {
     const total = filteredData.length;
     const pending = filteredData.filter(e => e.status === "pending").length;
+    const awaitingValidation = filteredData.filter(e => e.status === "awaiting_validation").length;
+    const validated = filteredData.filter(e => e.status === "validated").length;
     const inProgress = filteredData.filter(e => e.status === "in_progress").length;
     const done = filteredData.filter(e => e.status === "done").length;
-    return { total, pending, inProgress, done };
+    return { total, pending, awaitingValidation, validated, inProgress, done };
   }, [filteredData]);
 
   const formatDate = (date: Date | string | null | undefined) => {
@@ -583,6 +587,28 @@ function SeoActionsTab() {
               <div>
                 <p className="text-sm text-muted-foreground">En attente</p>
                 <p className="text-2xl font-bold">{stats.pending}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-orange-600" />
+              <div>
+                <p className="text-sm text-muted-foreground">Validation Florian</p>
+                <p className="text-2xl font-bold">{stats.awaitingValidation}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-purple-600" />
+              <div>
+                <p className="text-sm text-muted-foreground">Validées</p>
+                <p className="text-2xl font-bold">{stats.validated}</p>
               </div>
             </div>
           </CardContent>

@@ -491,7 +491,7 @@ export const seoActions = pgTable("seo_actions", {
   actionType: text("action_type").notNull(), // 'trafic_cible', 'back_link', 'optimisation_contenu', 'creation_page', 'page_speed', 'article'
   keywords: text("keywords"), // Mots-clés ciblés
   assigneeId: varchar("assignee_id"), // Membre de l'équipe assigné
-  status: text("status").default("pending"), // pending, in_progress, done
+  status: text("status").default("pending"), // pending, awaiting_validation, validated, in_progress, done
   startDate: timestamp("start_date"), // Date de début
   deadline: timestamp("deadline"), // Date d'échéance
   description: text("description"), // Description de l'action
