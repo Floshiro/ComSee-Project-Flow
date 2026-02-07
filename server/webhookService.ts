@@ -270,3 +270,171 @@ export async function sendTaskToMakeWebhook(taskId: number): Promise<void> {
     console.error(`[MakeWebhook] Error sending task ${taskId}:`, error);
   }
 }
+
+export async function sendPublicationToMakeWebhook(publicationId: number, eventType: 'created' | 'updated' | 'deleted' = 'created'): Promise<void> {
+  try {
+    const { db } = await import('./db');
+    const { publications, clients, projects, users } = await import('@shared/schema');
+    const { eq } = await import('drizzle-orm');
+
+    if (eventType === 'deleted') {
+      const payload = {
+        event: 'task.calendar_sync',
+        timestamp: new Date().toISOString(),
+        data: {
+          eventType: 'deleted',
+          task: {
+            id: `pub-${publicationId}`,
+            title: null,
+            description: null,
+            status: 'deleted',
+            priority: 'medium',
+            startDate: null,
+            dueDate: null,
+            duration: null,
+            completed: false,
+            calendarEventId: null,
+            assigneeName: null,
+            assigneeEmail: null,
+            projectName: null,
+            clientName: null,
+            type: 'publication',
+          }
+        }
+      };
+      console.log(`📤 [MakeWebhook] Sending publication delete ${publicationId} to Make.com`);
+      const response = await fetch(MAKE_CALENDAR_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'User-Agent': 'ProjectFlow-CalendarSync/1.0' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) {
+        console.error(`[MakeWebhook] Publication delete failed: ${response.status} ${response.statusText}`);
+      } else {
+        console.log(`✅ [MakeWebhook] Publication delete ${publicationId} sent successfully`);
+      }
+      return;
+    }
+
+    const [pub] = await db.select().from(publications).where(eq(publications.id, publicationId));
+    if (!pub) {
+      console.log(`[MakeWebhook] Publication ${publicationId} not found`);
+      return;
+    }
+
+    let client = null;
+    if (pub.clientId) {
+      const [cl] = await db.select().from(clients).where(eq(clients.id, pub.clientId));
+      client = cl || null;
+    }
+
+    let project = null;
+    if (pub.projectId) {
+      const [proj] = await db.select().from(projects).where(eq(projects.id, pub.projectId));
+      project = proj || null;
+    }
+
+    let responsable = null;
+    if (pub.responsableAgenceId) {
+      const [user] = await db.select().from(users).where(eq(users.id, pub.responsableAgenceId));
+      responsable = user || null;
+    }
+
+    const startDate = pub.dateEcheance ? new Date(pub.dateEcheance) : null;
+    if (startDate && pub.heureDebut) {
+      const [hours, minutes] = pub.heureDebut.split(':').map(Number);
+      if (!isNaN(hours) && !isNaN(minutes)) {
+        startDate.setHours(hours, minutes, 0, 0);
+      }
+    }
+
+    let endDate = null;
+    if (startDate) {
+      endDate = new Date(startDate.getTime());
+      if (pub.duree && pub.duree > 0) {
+        endDate.setTime(endDate.getTime() + pub.duree * 60 * 1000);
+      } else {
+        endDate.setTime(endDate.getTime() + 60 * 60 * 1000);
+      }
+    }
+
+    const title = `[Publication] ${client?.name || 'Client'} - ${pub.canal}`;
+    const description = [
+      `Canal: ${pub.canal}`,
+      `Statut: ${pub.statut}`,
+      `Volume prévu: ${pub.volumePrevu}`,
+      pub.notes ? `Notes: ${pub.notes}` : null,
+      pub.idees ? `Idées: ${pub.idees}` : null,
+    ].filter(Boolean).join('\n');
+
+    const payload = {
+      event: 'task.calendar_sync',
+      timestamp: new Date().toISOString(),
+      data: {
+        task: {
+          id: `pub-${pub.id}`,
+          title,
+          description,
+          status: pub.statut,
+          priority: 'medium',
+          startDate: startDate?.toISOString() || null,
+          dueDate: endDate?.toISOString() || null,
+          duration: pub.duree || 60,
+          completed: pub.statut === 'PUBLIE_INFO',
+          calendarEventId: null,
+          assigneeName: responsable
+            ? (responsable.firstName
+                ? (responsable.lastName ? `${responsable.firstName} ${responsable.lastName}` : responsable.firstName)
+                : (responsable.email || responsable.id))
+            : null,
+          assigneeEmail: responsable?.email || null,
+          projectName: project?.name || null,
+          clientName: client?.name || null,
+          type: 'publication',
+          canal: pub.canal,
+          periodMonth: pub.periodMonth,
+          periodYear: pub.periodYear,
+        },
+        assignee: responsable ? {
+          id: responsable.id,
+          email: responsable.email,
+          name: responsable.firstName
+            ? (responsable.lastName ? `${responsable.firstName} ${responsable.lastName}` : responsable.firstName)
+            : (responsable.email || responsable.id),
+        } : null,
+        project: project ? {
+          id: project.id,
+          name: project.name,
+          color: project.color,
+          status: project.status,
+        } : null,
+        client: client ? {
+          id: client.id,
+          name: client.name,
+          company: client.company,
+          email: client.email,
+          phone: client.phone,
+        } : null,
+      }
+    };
+
+    console.log(`📤 [MakeWebhook] Sending publication ${publicationId} to Make.com for calendar sync`);
+
+    const response = await fetch(MAKE_CALENDAR_WEBHOOK_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ProjectFlow-CalendarSync/1.0'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      console.error(`[MakeWebhook] Publication failed: ${response.status} ${response.statusText}`);
+    } else {
+      console.log(`✅ [MakeWebhook] Publication ${publicationId} sent successfully to Make.com`);
+    }
+  } catch (error) {
+    console.error(`[MakeWebhook] Error sending publication ${publicationId}:`, error);
+  }
+}

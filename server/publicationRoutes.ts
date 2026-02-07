@@ -25,6 +25,7 @@ import {
 import { z } from "zod";
 import { sendPublicationNotifications } from "./publicationNotificationService";
 import { decryptPassword } from "./encryption";
+import { sendPublicationToMakeWebhook } from "./webhookService";
 
 const router = Router();
 
@@ -235,6 +236,8 @@ router.post("/", async (req, res) => {
       dateDerniereAction: new Date()
     }).returning();
     
+    void sendPublicationToMakeWebhook(newPub.id, 'created');
+    
     res.status(201).json(newPub);
   } catch (error: any) {
     console.error("Error creating publication:", error);
@@ -291,6 +294,8 @@ router.patch("/:id", async (req, res) => {
         }
       })();
     }
+    
+    void sendPublicationToMakeWebhook(parseInt(id), 'updated');
     
     res.json(updated);
   } catch (error: any) {
@@ -391,6 +396,11 @@ router.patch("/:id/status", async (req, res) => {
       }
     })();
     
+    void sendPublicationToMakeWebhook(parseInt(id), 'updated');
+    if (duplicated) {
+      void sendPublicationToMakeWebhook(duplicated.id, 'created');
+    }
+    
     res.json({ updated, duplicated });
   } catch (error: any) {
     console.error("Error updating publication status:", error);
@@ -413,6 +423,8 @@ router.delete("/:id", async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Publication non trouvée" });
     }
+    
+    void sendPublicationToMakeWebhook(deleted.id, 'deleted');
     
     res.json({ message: "Publication supprimée", id: deleted.id });
   } catch (error: any) {
