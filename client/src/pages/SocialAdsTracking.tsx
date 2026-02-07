@@ -65,6 +65,7 @@ export default function SocialAdsTrackingPage() {
     clientId: "",
     campaign: "",
     date: "",
+    month: "",
     adSet: "",
     level: "",
     objective: "",
@@ -143,6 +144,7 @@ export default function SocialAdsTrackingPage() {
       clientId: "",
       campaign: "",
       date: "",
+      month: "",
       adSet: "",
       level: "",
       objective: "",
@@ -162,6 +164,7 @@ export default function SocialAdsTrackingPage() {
       clientId: entry.clientId.toString(),
       campaign: entry.campaign || "",
       date: entry.date ? new Date(entry.date).toISOString().split('T')[0] : "",
+      month: entry.month || "",
       adSet: entry.adSet || "",
       level: entry.level || "",
       objective: entry.objective || "",
@@ -190,6 +193,7 @@ export default function SocialAdsTrackingPage() {
       clientId: parseInt(formData.clientId),
       campaign: formData.campaign || null,
       date: formData.date || null,
+      month: formData.month || null,
       adSet: formData.adSet || null,
       level: formData.level || null,
       objective: formData.objective || null,
@@ -214,12 +218,17 @@ export default function SocialAdsTrackingPage() {
       const matchClient = filterClient === "all" || entry.clientId.toString() === filterClient;
       const matchStatus = filterStatus === "all" || entry.status === filterStatus;
       let matchMonth = true;
-      if (filterMonth !== "all" && entry.date) {
-        const entryDate = new Date(entry.date);
-        const entryMonth = `${entryDate.getFullYear()}-${String(entryDate.getMonth() + 1).padStart(2, '0')}`;
-        matchMonth = entryMonth === filterMonth;
-      } else if (filterMonth !== "all" && !entry.date) {
-        matchMonth = false;
+      if (filterMonth !== "all") {
+        const entryMonth = entry.month;
+        if (entryMonth) {
+          matchMonth = entryMonth === filterMonth;
+        } else if (entry.date) {
+          const entryDate = new Date(entry.date);
+          const derivedMonth = `${entryDate.getFullYear()}-${String(entryDate.getMonth() + 1).padStart(2, '0')}`;
+          matchMonth = derivedMonth === filterMonth;
+        } else {
+          matchMonth = false;
+        }
       }
       return matchClient && matchStatus && matchMonth;
     });
@@ -336,6 +345,16 @@ export default function SocialAdsTrackingPage() {
                       value={formData.date}
                       onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                       data-testid="input-date"
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Mois</Label>
+                    <Input
+                      type="month"
+                      value={formData.month}
+                      onChange={(e) => setFormData({ ...formData, month: e.target.value })}
+                      data-testid="input-month"
                     />
                   </div>
 

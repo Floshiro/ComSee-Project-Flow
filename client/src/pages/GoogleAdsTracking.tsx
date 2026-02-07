@@ -66,6 +66,7 @@ export default function GoogleAdsTrackingPage() {
     clientId: "",
     campaign: "",
     date: "",
+    month: "",
     adGroup: "",
     level: "",
     objective: "",
@@ -144,6 +145,7 @@ export default function GoogleAdsTrackingPage() {
       clientId: "",
       campaign: "",
       date: "",
+      month: "",
       adGroup: "",
       level: "",
       objective: "",
@@ -163,6 +165,7 @@ export default function GoogleAdsTrackingPage() {
       clientId: entry.clientId.toString(),
       campaign: entry.campaign || "",
       date: entry.date ? new Date(entry.date).toISOString().split('T')[0] : "",
+      month: entry.month || "",
       adGroup: entry.adGroup || "",
       level: entry.level || "",
       objective: entry.objective || "",
@@ -191,6 +194,7 @@ export default function GoogleAdsTrackingPage() {
       clientId: parseInt(formData.clientId),
       campaign: formData.campaign || null,
       date: formData.date || null,
+      month: formData.month || null,
       adGroup: formData.adGroup || null,
       level: formData.level || null,
       objective: formData.objective || null,
@@ -215,12 +219,17 @@ export default function GoogleAdsTrackingPage() {
       const matchClient = filterClient === "all" || entry.clientId.toString() === filterClient;
       const matchStatus = filterStatus === "all" || entry.status === filterStatus;
       let matchMonth = true;
-      if (filterMonth !== "all" && entry.date) {
-        const entryDate = new Date(entry.date);
-        const entryMonth = `${entryDate.getFullYear()}-${String(entryDate.getMonth() + 1).padStart(2, '0')}`;
-        matchMonth = entryMonth === filterMonth;
-      } else if (filterMonth !== "all" && !entry.date) {
-        matchMonth = false;
+      if (filterMonth !== "all") {
+        const entryMonth = entry.month;
+        if (entryMonth) {
+          matchMonth = entryMonth === filterMonth;
+        } else if (entry.date) {
+          const entryDate = new Date(entry.date);
+          const derivedMonth = `${entryDate.getFullYear()}-${String(entryDate.getMonth() + 1).padStart(2, '0')}`;
+          matchMonth = derivedMonth === filterMonth;
+        } else {
+          matchMonth = false;
+        }
       }
       return matchClient && matchStatus && matchMonth;
     });
@@ -337,6 +346,16 @@ export default function GoogleAdsTrackingPage() {
                       value={formData.date}
                       onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                       data-testid="input-date"
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Mois</Label>
+                    <Input
+                      type="month"
+                      value={formData.month}
+                      onChange={(e) => setFormData({ ...formData, month: e.target.value })}
+                      data-testid="input-month"
                     />
                   </div>
 
