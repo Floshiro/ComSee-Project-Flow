@@ -446,6 +446,7 @@ export const googleAdsTracking = pgTable("google_ads_tracking", {
   clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
   campaign: text("campaign"), // Campagne
   date: timestamp("date"), // Date
+  month: text("month"), // Mois correspondant (format YYYY-MM)
   adGroup: text("ad_group"), // Groupe d'annonces
   level: text("level"), // Niveau
   objective: text("objective"), // Objectif
@@ -467,6 +468,7 @@ export const socialAdsTracking = pgTable("social_ads_tracking", {
   clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
   campaign: text("campaign"), // Campagne
   date: timestamp("date"), // Date
+  month: text("month"), // Mois correspondant (format YYYY-MM)
   adSet: text("ad_set"), // Ensemble de publicité (anciennement groupe d'annonces)
   level: text("level"), // Niveau
   objective: text("objective"), // Objectif
