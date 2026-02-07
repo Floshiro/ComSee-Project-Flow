@@ -334,6 +334,16 @@ const essentialMenuItems: MenuItemSeed[] = [
     parentLabel: "Configuration",
     isVisible: true,
     roleScope: ["admin"]
+  },
+  {
+    type: "link",
+    label: "Analytics Intelligence",
+    path: "/analytics-intelligence",
+    icon: "Brain",
+    order: 8,
+    parentLabel: "SEO",
+    isVisible: true,
+    roleScope: ["admin", "collaborator"]
   }
 ];
 

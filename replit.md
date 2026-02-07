@@ -11,7 +11,19 @@ Product management: Products do not need price fields
 Client management: Clients represent enterprises/companies, not individual users
 ACF Mapping: Flexible per-project mapping - articles auto-mapped on generation, ready to publish immediately
 
-## Recent Implementation Updates (Jan 20, 2026)
+## Recent Implementation Updates (Feb 7, 2026)
+- **Analytics Intelligence** (`/analytics-intelligence`): Tableau de bord d'analyse des données Google Analytics (GA4) et Google Search Console avec préconisations IA
+  - Configuration par client: GA4 Property ID et Search Console URL
+  - Récupération automatique des métriques: sessions, utilisateurs, pages vues, taux de rebond, conversions, clics, impressions, CTR, position moyenne
+  - Top pages, top requêtes, répartition par appareil et par pays
+  - Snapshots historiques sauvegardés en base pour suivi dans le temps
+  - Analyse IA (GPT-4o): résumé, analyse KPI avec statut, préconisations priorisées, opportunités et risques
+  - Chat personnalisé: poser des questions libres sur les données analytics
+  - Routes API: `/api/analytics/config`, `/api/analytics/fetch-data`, `/api/analytics/analyze`, `/api/analytics/analyze-custom`
+  - Tables: `analytics_configs`, `analytics_snapshots`
+- **Audits SEO en dossiers**: Vue arborescente Client > Projet > Audits avec dossiers dépliables, filtrage par projet, basculement vue liste/dossiers
+
+## Previous Updates (Jan 20, 2026)
 - **Batch Image Generator avec DALL-E 3 et Google Drive** (`/batch-image-generator` ou `/image-prompts`): Outil complet de génération en lot
   - Import de fichiers Excel avec structure spécifique (Config, Thèmes, Compositions, Templates)
   - Configuration globale: prompt de base, prompt négatif, format d'image (1:1, 16:9, 9:16)

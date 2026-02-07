@@ -3059,3 +3059,58 @@ export const insertImagePageModelSchema = createInsertSchema(imagePageModels).om
 });
 export type InsertImagePageModel = z.infer<typeof insertImagePageModelSchema>;
 export type ImagePageModel = typeof imagePageModels.$inferSelect;
+
+// ========== ANALYTICS INTELLIGENCE ==========
+
+export const analyticsConfigs = pgTable("analytics_configs", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  ga4PropertyId: varchar("ga4_property_id"),
+  gscSiteUrl: varchar("gsc_site_url"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const analyticsSnapshots = pgTable("analytics_snapshots", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  dateFrom: varchar("date_from").notNull(),
+  dateTo: varchar("date_to").notNull(),
+  source: varchar("source").notNull().default("ga4"),
+  sessions: integer("sessions"),
+  users: integer("users"),
+  newUsers: integer("new_users"),
+  pageviews: integer("pageviews"),
+  bounceRate: numeric("bounce_rate", { precision: 5, scale: 2 }),
+  avgSessionDuration: numeric("avg_session_duration", { precision: 10, scale: 2 }),
+  conversions: integer("conversions"),
+  totalClicks: integer("total_clicks"),
+  totalImpressions: integer("total_impressions"),
+  avgCtr: numeric("avg_ctr", { precision: 5, scale: 4 }),
+  avgPosition: numeric("avg_position", { precision: 5, scale: 2 }),
+  topPages: jsonb("top_pages"),
+  topQueries: jsonb("top_queries"),
+  deviceBreakdown: jsonb("device_breakdown"),
+  countryBreakdown: jsonb("country_breakdown"),
+  rawData: jsonb("raw_data"),
+  aiAnalysis: text("ai_analysis"),
+  aiRecommendations: jsonb("ai_recommendations"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAnalyticsConfigSchema = createInsertSchema(analyticsConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAnalyticsSnapshotSchema = createInsertSchema(analyticsSnapshots).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAnalyticsConfig = z.infer<typeof insertAnalyticsConfigSchema>;
+export type AnalyticsConfig = typeof analyticsConfigs.$inferSelect;
+export type InsertAnalyticsSnapshot = z.infer<typeof insertAnalyticsSnapshotSchema>;
+export type AnalyticsSnapshot = typeof analyticsSnapshots.$inferSelect;

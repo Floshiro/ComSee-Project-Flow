@@ -29,6 +29,7 @@ import imageGenerationRoutes from "./imageGenerationRoutes";
 import imageSystemRoutes from "./imageSystemRoutes";
 import apiKeysRoutes from "./apiKeysRoutes";
 import integrationRoutes from "./integrationRoutes";
+import analyticsRoutes from "./analyticsRoutes";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
@@ -214,6 +215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // External integration API (CM Comsee, etc.)
   app.use('/api/integration', integrationRoutes);
+  app.use('/api/analytics', analyticsRoutes);
   
   // Object Storage routes for file uploads (cloud storage in production)
   registerObjectStorageRoutes(app);
