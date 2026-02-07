@@ -113,6 +113,7 @@ export const comments = pgTable("comments", {
   entityId: integer("entity_id").notNull(),
   userId: varchar("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
 });
 
 export const files = pgTable("files", {

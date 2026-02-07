@@ -6,9 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { MessageCircle, Send, MoreVertical, Edit2, Trash2, Image, Paperclip, X } from "lucide-react";
+import { MessageCircle, Send, Edit2, Trash2, Paperclip, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
@@ -439,7 +438,7 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
             <Separator />
             {comments.map((comment: CommentWithUser, index: number) => (
               <div key={comment.id} className="space-y-3">
-                <div className="flex items-start space-x-3">
+                <div className="flex items-start space-x-3 group/comment">
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={comment.user?.profileImageUrl} />
                     <AvatarFallback className="text-xs">
@@ -455,40 +454,34 @@ export function CommentSection({ entityType, entityId, className = "" }: Comment
                         <Badge variant="outline" className="text-xs">
                           {comment.createdAt ? format(new Date(comment.createdAt), "PPP 'à' HH:mm", { locale: fr }) : "Date inconnue"}
                         </Badge>
+                        {comment.updatedAt && (
+                          <span className="text-xs text-muted-foreground italic">(modifié)</span>
+                        )}
                       </div>
-                      {/* Afficher les actions pour l'auteur du commentaire ou pour les admins */}
                       {(comment.userId === user?.id || user?.role === "admin") && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1 opacity-0 group-hover/comment:opacity-100 transition-opacity">
+                          {comment.userId === user?.id && (
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              className="h-8 w-8 p-0"
-                              data-testid={`button-comment-menu-${comment.id}`}
+                              className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                              onClick={() => handleEditComment(comment)}
+                              data-testid={`button-edit-comment-${comment.id}`}
                             >
-                              <MoreVertical className="h-4 w-4" />
+                              <Edit2 className="h-3.5 w-3.5 mr-1" />
+                              <span className="text-xs">Modifier</span>
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {comment.userId === user?.id && (
-                              <DropdownMenuItem 
-                                onClick={() => handleEditComment(comment)}
-                                data-testid={`button-edit-comment-${comment.id}`}
-                              >
-                                <Edit2 className="h-4 w-4 mr-2" />
-                                Modifier
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem 
-                              onClick={() => handleDeleteComment(comment.id)}
-                              className="text-destructive"
-                              data-testid={`button-delete-comment-${comment.id}`}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Supprimer
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          )}
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-7 px-2 text-muted-foreground hover:text-destructive"
+                            onClick={() => handleDeleteComment(comment.id)}
+                            data-testid={`button-delete-comment-${comment.id}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       )}
                     </div>
                     {editingComment === comment.id ? (

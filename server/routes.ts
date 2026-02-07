@@ -1965,7 +1965,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Content is required" });
       }
       
-      const comment = await storage.updateComment(commentId, { content });
+      const comment = await storage.updateComment(commentId, { content, updatedAt: new Date() } as any);
       res.json(comment);
     } catch (error) {
       console.error("Error updating comment:", error);
