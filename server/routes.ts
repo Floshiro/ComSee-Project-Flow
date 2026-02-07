@@ -2890,8 +2890,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate statistics
       const now = new Date();
-      const completedCount = tasks.filter(t => t.status === 'done' || t.completed).length;
-      const overdueCount = tasks.filter(t => t.deadline && new Date(t.deadline) < now && t.status !== 'done').length;
+      const completedCount = tasks.filter(t => t.status === 'done' || t.status === 'Terminé' || t.completed).length;
+      const overdueCount = tasks.filter(t => t.deadline && new Date(t.deadline) < now && t.status !== 'done' && t.status !== 'Terminé').length;
       const unassignedCount = tasks.filter(t => !t.assigneeId).length;
       const urgentCount = tasks.filter(t => t.priority === 'urgent').length;
 

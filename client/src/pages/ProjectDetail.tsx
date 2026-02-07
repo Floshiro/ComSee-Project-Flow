@@ -224,21 +224,21 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
                         <>
                           <DropdownMenuItem onClick={(e) => {
                             e.stopPropagation();
-                            onStatusChange(task.id, 'todo');
+                            onStatusChange(task.id, 'En attente');
                           }}>
                             <Clock className="w-4 h-4 mr-2" />
-                            À faire
+                            En attente
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={(e) => {
                             e.stopPropagation();
-                            onStatusChange(task.id, 'in_progress');
+                            onStatusChange(task.id, 'En cours');
                           }}>
                             <PlayCircle className="w-4 h-4 mr-2" />
                             En cours
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={(e) => {
                             e.stopPropagation();
-                            onStatusChange(task.id, 'done');
+                            onStatusChange(task.id, 'Terminé');
                           }}>
                             <Check className="w-4 h-4 mr-2" />
                             Terminé
@@ -512,7 +512,7 @@ export default function ProjectDetail() {
     if (selectedTasks.size === 0) return;
     bulkUpdateMutation.mutate({
       taskIds: Array.from(selectedTasks),
-      updates: { status, completed: status === "done" },
+      updates: { status, completed: status === "done" || status === "Terminé" },
     });
   };
 
@@ -955,36 +955,19 @@ export default function ProjectDetail() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem 
-            onClick={(e) => {
-              e.stopPropagation();
-              updateTaskStatus(task.id, 'todo');
-            }}
-            className="cursor-pointer"
-          >
-            <div className="w-2 h-2 rounded-full mr-2 bg-gray-500" />
-            À faire
-          </DropdownMenuItem>
-          <DropdownMenuItem 
-            onClick={(e) => {
-              e.stopPropagation();
-              updateTaskStatus(task.id, 'in_progress');
-            }}
-            className="cursor-pointer"
-          >
-            <div className="w-2 h-2 rounded-full mr-2 bg-blue-500" />
-            En cours
-          </DropdownMenuItem>
-          <DropdownMenuItem 
-            onClick={(e) => {
-              e.stopPropagation();
-              updateTaskStatus(task.id, 'done');
-            }}
-            className="cursor-pointer"
-          >
-            <div className="w-2 h-2 rounded-full mr-2 bg-green-500" />
-            Terminé
-          </DropdownMenuItem>
+          {availableStatuses.map((statusObj) => (
+            <DropdownMenuItem 
+              key={statusObj.name}
+              onClick={(e) => {
+                e.stopPropagation();
+                updateTaskStatus(task.id, statusObj.name);
+              }}
+              className="cursor-pointer"
+            >
+              <div className="w-2 h-2 rounded-full mr-2" style={{ backgroundColor: statusObj.color }} />
+              {statusObj.name}
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -1250,41 +1233,59 @@ export default function ProjectDetail() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">À faire</CardTitle>
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {Array.isArray(tasks) ? tasks.filter(t => t.status === "todo").length : 0}
-            </div>
-          </CardContent>
-        </Card>
+        {availableStatuses.length > 0 ? (
+          availableStatuses.slice(0, 3).map((statusObj) => (
+            <Card key={statusObj.name}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{statusObj.name}</CardTitle>
+                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: statusObj.color }} />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {Array.isArray(tasks) ? tasks.filter(t => t.status === statusObj.name).length : 0}
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          <>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">À faire</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {Array.isArray(tasks) ? tasks.filter(t => t.status === "todo").length : 0}
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">En cours</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {Array.isArray(tasks) ? tasks.filter(t => t.status === "in_progress").length : 0}
-            </div>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">En cours</CardTitle>
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {Array.isArray(tasks) ? tasks.filter(t => t.status === "in_progress").length : 0}
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Terminées</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {Array.isArray(tasks) ? tasks.filter(t => t.status === "done").length : 0}
-            </div>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Terminées</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {Array.isArray(tasks) ? tasks.filter(t => t.status === "done").length : 0}
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
 
       {/* Liste des tâches */}
@@ -1332,39 +1333,19 @@ export default function ProjectDetail() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem 
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                console.log("📝 Menu: Status change to 'todo' for task:", task.id);
-                                updateTaskStatus(task.id, 'todo');
-                              }}
-                              className="cursor-pointer"
-                            >
-                              <Clock className="w-4 h-4 mr-2" />
-                              À faire
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                console.log("📝 Menu: Status change to 'in_progress' for task:", task.id);
-                                updateTaskStatus(task.id, 'in_progress');
-                              }}
-                              className="cursor-pointer"
-                            >
-                              <PlayCircle className="w-4 h-4 mr-2" />
-                              En cours
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                console.log("📝 Menu: Status change to 'done' for task:", task.id);
-                                updateTaskStatus(task.id, 'done');
-                              }}
-                              className="cursor-pointer"
-                            >
-                              <Check className="w-4 h-4 mr-2" />
-                              Terminé
-                            </DropdownMenuItem>
+                            {availableStatuses.map((statusObj) => (
+                              <DropdownMenuItem 
+                                key={statusObj.name}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateTaskStatus(task.id, statusObj.name);
+                                }}
+                                className="cursor-pointer"
+                              >
+                                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: statusObj.color }} />
+                                {statusObj.name}
+                              </DropdownMenuItem>
+                            ))}
                             <DropdownMenuItem onClick={(e) => {
                               e.stopPropagation();
                               handleTaskEdit(task);
@@ -1410,7 +1391,7 @@ export default function ProjectDetail() {
                           <span className="text-xs text-muted-foreground">Menu statut</span>
                         </div>
                         {task.dueDate && (
-                          <div className={`flex items-center gap-1 text-xs ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
+                          <div className={`flex items-center gap-1 text-xs ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' && task.status !== 'Terminé' ? 'text-red-500 font-medium' : 'text-muted-foreground'} cursor-pointer`} onClick={() => handleTaskEdit(task)}>
                             <Calendar className="w-3 h-3" />
                             {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Pas de date'}
                           </div>
@@ -1548,7 +1529,7 @@ export default function ProjectDetail() {
                                 </div>
                                 
                                 {task.dueDate && (
-                                  <div className={`flex items-center gap-1 text-xs mt-2 ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                  <div className={`flex items-center gap-1 text-xs mt-2 ${task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' && task.status !== 'Terminé' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
                                     <Calendar className="w-3 h-3" />
                                     {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Pas de date'}
                                   </div>
@@ -1589,13 +1570,9 @@ export default function ProjectDetail() {
                           <SelectValue placeholder="Changer statut" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="todo">À faire</SelectItem>
-                          <SelectItem value="in_progress">En cours</SelectItem>
-                          <SelectItem value="review">Révision</SelectItem>
-                          <SelectItem value="done">Terminé</SelectItem>
-                          {customStatuses?.map((status: any) => (
-                            <SelectItem key={status.id} value={status.name}>
-                              {status.name}
+                          {availableStatuses.map((statusObj) => (
+                            <SelectItem key={statusObj.name} value={statusObj.name}>
+                              {statusObj.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1754,7 +1731,7 @@ export default function ProjectDetail() {
                                 {visibleFields.includes('deadline') && (
                                   <TableCell>
                                     {task.deadline ? (
-                                      <div className={`flex items-center gap-1 text-sm ${task.deadline && new Date(task.deadline) < new Date() && task.status !== 'done' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                                      <div className={`flex items-center gap-1 text-sm ${task.deadline && new Date(task.deadline) < new Date() && task.status !== 'done' && task.status !== 'Terminé' ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
                                         <Calendar className="w-3 h-3" />
                                         {format(new Date(task.deadline), "dd/MM/yyyy HH:mm", { locale: fr })}
                                       </div>
