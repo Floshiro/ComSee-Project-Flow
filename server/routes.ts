@@ -1627,6 +1627,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Sync task to Make.com webhook (async) - always send on update
       void sendTaskToMakeWebhook(task.id);
       
+      // Sync status back to linked SEO action if applicable
+      if (taskData.status || taskData.assigneeId !== undefined || taskData.startDate !== undefined || taskData.deadline !== undefined) {
+        try {
+          const { seoActions } = await import('@shared/schema');
+          const { eq: eqOp } = await import('drizzle-orm');
+          const linkedActions = await db.select().from(seoActions).where(eqOp(seoActions.generatedTaskId, id));
+          if (linkedActions.length > 0) {
+            const taskStatusToSeoStatus: Record<string, string> = {
+              'todo': 'pending',
+              'in_progress': 'in_progress',
+              'review': 'in_progress',
+              'done': 'done',
+            };
+            const updateData: any = { updatedAt: new Date() };
+            if (taskData.status) {
+              updateData.status = taskStatusToSeoStatus[taskData.status] || taskData.status;
+            }
+            if (taskData.assigneeId !== undefined) {
+              updateData.assigneeId = taskData.assigneeId;
+            }
+            if (taskData.startDate !== undefined) {
+              updateData.startDate = taskData.startDate ? new Date(taskData.startDate as any) : null;
+            }
+            if (taskData.deadline !== undefined) {
+              updateData.deadline = taskData.deadline ? new Date(taskData.deadline as any) : null;
+            }
+            await db.update(seoActions).set(updateData).where(eqOp(seoActions.generatedTaskId, id));
+            console.log(`[SeoActionSync] Synced task ${id} changes to SEO action ${linkedActions[0].id}`);
+          }
+        } catch (syncErr) {
+          console.error('[SeoActionSync] Error syncing to SEO action:', syncErr);
+        }
+      }
+      
       // Include email notification result in response
       res.json({ ...task, emailNotification });
     } catch (error) {

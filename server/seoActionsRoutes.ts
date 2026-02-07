@@ -283,6 +283,39 @@ router.patch("/actions/:id", async (req, res) => {
       .where(eq(seoActions.id, id))
       .returning();
     
+    // Sync changes back to linked task
+    const linkedTaskId = updated[0]?.generatedTaskId || existing.generatedTaskId;
+    if (linkedTaskId) {
+      try {
+        const seoStatusToTaskStatus: Record<string, string> = {
+          'pending': 'todo',
+          'awaiting_validation': 'review',
+          'validated': 'todo',
+          'in_progress': 'in_progress',
+          'done': 'done',
+        };
+        const taskUpdate: any = {};
+        if (data.status) {
+          taskUpdate.status = seoStatusToTaskStatus[data.status] || data.status;
+          if (data.status === 'done') taskUpdate.completed = true;
+          else taskUpdate.completed = false;
+        }
+        if (data.assigneeId !== undefined) taskUpdate.assigneeId = data.assigneeId;
+        if (data.startDate !== undefined) taskUpdate.startDate = data.startDate;
+        if (data.deadline !== undefined) {
+          taskUpdate.deadline = data.deadline;
+          taskUpdate.dueDate = data.deadline;
+        }
+        if (Object.keys(taskUpdate).length > 0) {
+          await db.update(tasks).set(taskUpdate).where(eq(tasks.id, linkedTaskId));
+          console.log(`[SeoActionSync] Synced SEO action ${id} changes to task ${linkedTaskId}`);
+          void sendTaskToMakeWebhook(linkedTaskId);
+        }
+      } catch (syncErr) {
+        console.error('[SeoActionSync] Error syncing to task:', syncErr);
+      }
+    }
+
     res.json(updated[0]);
   } catch (error) {
     console.error("Error updating SEO action:", error);
