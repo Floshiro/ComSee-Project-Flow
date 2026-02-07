@@ -13,7 +13,8 @@ import {
   BarChart3, TrendingUp, TrendingDown, Users, Eye, MousePointer, Search,
   Globe, Smartphone, Monitor, Tablet, Loader2, Sparkles, RefreshCw,
   Settings, Send, ArrowUpRight, ArrowDownRight, Minus, AlertTriangle,
-  CheckCircle, Info, Trash2, Calendar, MessageSquare, Brain, ExternalLink
+  CheckCircle, Info, Trash2, Calendar, MessageSquare, Brain, ExternalLink,
+  Palette, Layout, Zap, MousePointerClick, Navigation, Accessibility
 } from "lucide-react";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -710,6 +711,66 @@ export default function AnalyticsIntelligence() {
                                 )}
                               </div>
                             ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {aiRecommendations.uiUxRecommendations?.length > 0 && (
+                      <Card className="border-indigo-200 dark:border-indigo-800">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
+                            <Palette className="h-4 w-4" /> Préconisations UI / UX
+                          </CardTitle>
+                          <CardDescription className="text-xs">Recommandations d'interface et d'expérience utilisateur basées sur les données analytics</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-3">
+                            {aiRecommendations.uiUxRecommendations.map((rec: any, i: number) => {
+                              const areaIcons: Record<string, any> = {
+                                'Navigation': Navigation, 'Layout': Layout, 'Performance': Zap,
+                                'Mobile': Smartphone, 'Accessibilité': Accessibility, 'Formulaires': MousePointerClick,
+                                'CTA': MousePointerClick, 'Contenu visuel': Eye, 'Temps de chargement': Zap,
+                                'Parcours utilisateur': Navigation,
+                              };
+                              const AreaIcon = areaIcons[rec.area] || Layout;
+                              return (
+                                <div key={i} className="p-3 rounded-lg border border-indigo-100 dark:border-indigo-900 bg-indigo-50/30 dark:bg-indigo-950/20">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <Badge
+                                      variant={rec.priority === 'haute' ? 'destructive' : rec.priority === 'moyenne' ? 'default' : 'secondary'}
+                                      className="text-[10px]"
+                                    >
+                                      {rec.priority}
+                                    </Badge>
+                                    <Badge variant="outline" className="text-[10px] border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-400">
+                                      <AreaIcon className="h-3 w-3 mr-1" />{rec.area}
+                                    </Badge>
+                                    <span className="font-medium text-sm">{rec.title}</span>
+                                  </div>
+                                  <div className="space-y-1.5 ml-1">
+                                    <div className="flex items-start gap-2">
+                                      <AlertTriangle className="h-3.5 w-3.5 text-amber-500 mt-0.5 shrink-0" />
+                                      <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Problème :</span> {rec.problem}</p>
+                                    </div>
+                                    <div className="flex items-start gap-2">
+                                      <CheckCircle className="h-3.5 w-3.5 text-indigo-500 mt-0.5 shrink-0" />
+                                      <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Solution :</span> {rec.solution}</p>
+                                    </div>
+                                    <div className="flex items-start gap-2">
+                                      <BarChart3 className="h-3.5 w-3.5 text-blue-500 mt-0.5 shrink-0" />
+                                      <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Justification :</span> {rec.justification}</p>
+                                    </div>
+                                    {rec.expectedImpact && (
+                                      <div className="flex items-start gap-2">
+                                        <TrendingUp className="h-3.5 w-3.5 text-green-500 mt-0.5 shrink-0" />
+                                        <p className="text-xs text-green-600 dark:text-green-400"><span className="font-medium">Impact attendu :</span> {rec.expectedImpact}</p>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </CardContent>
                       </Card>

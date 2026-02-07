@@ -310,14 +310,22 @@ router.post("/analyze", async (req, res) => {
       messages: [
         {
           role: "system",
-          content: `Tu es un expert SEO et analytics web. Tu analyses les données Google Analytics et Search Console pour fournir des préconisations actionnables. Réponds en français. Structure ta réponse en JSON avec les champs suivants:
+          content: `Tu es un expert SEO, UX/UI et analytics web. Tu analyses les données Google Analytics et Search Console pour fournir des préconisations actionnables, notamment des recommandations UI/UX basées sur le comportement utilisateur. Réponds en français. Structure ta réponse en JSON avec les champs suivants:
 {
   "summary": "Résumé global de la situation (2-3 phrases)",
   "kpiAnalysis": [{ "kpi": "nom", "value": "valeur", "interpretation": "explication", "status": "good|warning|critical" }],
   "recommendations": [{ "priority": "haute|moyenne|basse", "category": "SEO|UX|Contenu|Technique|Conversion", "title": "titre court", "description": "description détaillée", "expectedImpact": "impact attendu" }],
+  "uiUxRecommendations": [{ "priority": "haute|moyenne|basse", "area": "Navigation|Layout|Performance|Mobile|Accessibilité|Formulaires|CTA|Contenu visuel|Temps de chargement|Parcours utilisateur", "title": "titre court", "problem": "description du problème identifié via les données analytics", "solution": "solution UI/UX concrète et détaillée", "justification": "données analytics qui justifient cette recommandation (ex: taux de rebond élevé sur mobile)", "expectedImpact": "impact attendu sur les métriques" }],
   "opportunities": ["opportunité 1", "opportunité 2"],
   "risks": ["risque 1", "risque 2"]
-}`
+}
+IMPORTANT pour uiUxRecommendations: Base tes recommandations UI/UX sur les données réelles. Par exemple:
+- Un taux de rebond élevé peut indiquer un problème de design ou de lisibilité
+- Une faible durée de session suggère un contenu peu engageant ou une navigation confuse  
+- La répartition par appareil indique si le responsive design est prioritaire
+- Les pages les plus visitées méritent une attention UX particulière
+- Un faible CTR peut indiquer des meta descriptions ou titres peu attractifs visuellement
+Fournis au moins 3-5 recommandations UI/UX concrètes et actionnables.`
         },
         {
           role: "user",
