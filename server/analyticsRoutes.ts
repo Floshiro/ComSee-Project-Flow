@@ -61,6 +61,12 @@ async function getAuthenticatedClient(userId: string) {
     const refreshToken = decryptToken(user.googleRefreshToken);
 
     if (!accessToken || !refreshToken || accessToken.includes(':') || refreshToken.includes(':')) {
+      console.log(`[Analytics] Clearing corrupted tokens for user ${userId}`);
+      await db.update(users).set({
+        googleAccessToken: null,
+        googleRefreshToken: null,
+        googleTokenExpiry: null,
+      }).where(eq(users.id, userId));
       return null;
     }
 
@@ -71,6 +77,12 @@ async function getAuthenticatedClient(userId: string) {
     });
     return oauth2Client;
   } catch {
+    console.log(`[Analytics] Clearing corrupted tokens for user ${userId}`);
+    await db.update(users).set({
+      googleAccessToken: null,
+      googleRefreshToken: null,
+      googleTokenExpiry: null,
+    }).where(eq(users.id, userId));
     return null;
   }
 }
@@ -91,12 +103,14 @@ router.get("/auth/status", async (req: any, res) => {
 
 router.get("/auth/url", async (req: any, res) => {
   try {
+    const userId = req.session?.userId || req.user?.claims?.sub || req.user?.id || 'admin-user';
     const oauth2Client = createOAuth2Client();
+    const stateData = JSON.stringify({ type: 'analytics', userId });
     const url = oauth2Client.generateAuthUrl({
       access_type: 'offline',
       scope: ANALYTICS_SCOPES,
       prompt: 'consent',
-      state: 'analytics',
+      state: Buffer.from(stateData).toString('base64'),
     });
     res.json({ url });
   } catch (error: any) {

@@ -30,6 +30,8 @@ import imageSystemRoutes from "./imageSystemRoutes";
 import apiKeysRoutes from "./apiKeysRoutes";
 import integrationRoutes from "./integrationRoutes";
 import analyticsRoutes from "./analyticsRoutes";
+import { google } from 'googleapis';
+import { encryptToken } from "./encryption";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { jobQueue } from "./services/jobQueue";
 import session from "express-session";
@@ -108,7 +110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Skip auth for public endpoints (req.path is relative to mount point /api)
       // Integration routes use API key authentication instead of session
       // Google OAuth callback must be public because user is redirected from Google
-      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me', '/integration', '/google/callback'];
+      const publicPaths = ['/auth/login', '/auth/logout', '/auth/me', '/integration', '/google/callback', '/analytics/auth'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
@@ -129,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Skip auth for public endpoints (req.path is relative to mount point /api)
       // Integration routes use API key authentication instead of session
       // Google OAuth callback must be public because user is redirected from Google
-      const publicPaths = ['/login', '/callback', '/logout', '/auth', '/integration', '/google/callback'];
+      const publicPaths = ['/login', '/callback', '/logout', '/auth', '/integration', '/google/callback', '/analytics/auth'];
       if (publicPaths.some(p => req.path.startsWith(p))) {
         return next();
       }
@@ -216,6 +218,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // External integration API (CM Comsee, etc.)
   app.use('/api/integration', integrationRoutes);
   app.use('/api/analytics', analyticsRoutes);
+
+  // Google OAuth callback - shared between analytics and image generation
+  app.get('/api/google/callback', async (req: any, res: any) => {
+    try {
+      const { code, state, error: oauthError } = req.query;
+      
+      if (oauthError) {
+        console.error('[Google OAuth] Error from Google:', oauthError);
+        return res.redirect('/analytics-intelligence?google_auth_error=' + encodeURIComponent(String(oauthError)));
+      }
+
+      if (!code) {
+        console.error('[Google OAuth] No authorization code received');
+        return res.redirect('/analytics-intelligence?google_auth_error=no_code');
+      }
+
+      // Decode state to get type and userId
+      let stateType = 'analytics';
+      let userId = req.session?.userId || 'admin-user';
+      
+      if (state) {
+        try {
+          const stateData = JSON.parse(Buffer.from(String(state), 'base64').toString());
+          stateType = stateData.type || 'analytics';
+          if (stateData.userId) {
+            userId = stateData.userId;
+          }
+        } catch {
+          // Legacy state format (plain string like 'analytics' or 'drive_xxx')
+          stateType = String(state).startsWith('drive') ? 'drive' : 'analytics';
+        }
+      }
+
+      const redirectUri = process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/google/callback';
+      const oauth2Client = new google.auth.OAuth2(
+        process.env.GOOGLE_CLIENT_ID,
+        process.env.GOOGLE_CLIENT_SECRET,
+        redirectUri
+      );
+
+      // Exchange code for tokens
+      const { tokens } = await oauth2Client.getToken(String(code));
+      console.log('[Google OAuth] Tokens received successfully for user', userId);
+
+      // Encrypt and store tokens
+      const encryptedAccessToken = encryptToken(tokens.access_token || null);
+      const encryptedRefreshToken = encryptToken(tokens.refresh_token || null);
+      const tokenExpiry = tokens.expiry_date ? new Date(tokens.expiry_date) : null;
+
+      await db
+        .update(schema.users)
+        .set({
+          googleAccessToken: encryptedAccessToken,
+          googleRefreshToken: encryptedRefreshToken,
+          googleTokenExpiry: tokenExpiry,
+        })
+        .where(eq(schema.users.id, userId));
+
+      console.log(`[Google OAuth] Tokens stored for user ${userId}`);
+
+      // Redirect based on type
+      if (stateType === 'drive') {
+        return res.redirect('/batch-image-generator?google_auth=success');
+      }
+      return res.redirect('/analytics-intelligence?google_auth=success');
+    } catch (error: any) {
+      console.error('[Google OAuth] Callback error:', error);
+      return res.redirect('/analytics-intelligence?google_auth_error=' + encodeURIComponent(error.message || 'unknown'));
+    }
+  });
   
   // Object Storage routes for file uploads (cloud storage in production)
   registerObjectStorageRoutes(app);
