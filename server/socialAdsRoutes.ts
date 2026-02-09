@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "./db";
 import { socialAdsTracking, clients, clientProducts, products, users, tasks, projects, spaces } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, ilike, and } from "drizzle-orm";
 import { insertSocialAdsTrackingSchema } from "@shared/schema";
 import { sendTaskToMakeWebhook } from "./webhookService";
 
@@ -120,27 +120,31 @@ router.get("/clients", async (req, res) => {
     const socialAdsProducts = await db
       .select()
       .from(products)
-      .where(eq(products.name, "Gestion des campagnes Social Ads"));
+      .where(ilike(products.name, '%social ads%'));
     
     if (socialAdsProducts.length === 0) {
       return res.json([]);
     }
 
-    const socialAdsProductId = socialAdsProducts[0].id;
+    const socialAdsProductIds = socialAdsProducts.map(p => p.id);
 
-    const assignments = await db
-      .select({
-        clientId: clientProducts.clientId,
-        assignedAt: clientProducts.assignedAt,
-      })
-      .from(clientProducts)
-      .where(eq(clientProducts.productId, socialAdsProductId));
+    const allAssignments = [];
+    for (const productId of socialAdsProductIds) {
+      const assignments = await db
+        .select({
+          clientId: clientProducts.clientId,
+          assignedAt: clientProducts.assignedAt,
+        })
+        .from(clientProducts)
+        .where(eq(clientProducts.productId, productId));
+      allAssignments.push(...assignments);
+    }
 
-    if (assignments.length === 0) {
+    if (allAssignments.length === 0) {
       return res.json([]);
     }
 
-    const clientIds = assignments.map(a => a.clientId);
+    const clientIds = Array.from(new Set(allAssignments.map(a => a.clientId)));
     const clientsData = await db
       .select()
       .from(clients)
