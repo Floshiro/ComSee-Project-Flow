@@ -22,6 +22,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWorkflowType, Task } from "@shared/schema";
+import RichTextEditor from "@/components/RichTextEditor";
 
 const STEPS = [
   { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
@@ -1525,7 +1526,7 @@ export default function ContentWorkflow() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="title">Titre (H1)</Label>
+                      <Label htmlFor="title">Slug</Label>
                       <Input
                         id="title"
                         placeholder="Titre principal de la page"
@@ -1563,17 +1564,13 @@ export default function ContentWorkflow() {
 
                   <div className="space-y-2">
                     <Label htmlFor="content">Contenu</Label>
-                    <Textarea
-                      id="content"
-                      placeholder="Rédigez votre contenu ici... Utilisez les suggestions de H2 comme structure."
+                    <RichTextEditor
                       value={contentDraft.content}
-                      onChange={(e) => setContentDraft(prev => ({ ...prev, content: e.target.value }))}
-                      rows={12}
-                      className="font-mono text-sm"
-                      data-testid="textarea-content"
+                      onChange={(html) => setContentDraft(prev => ({ ...prev, content: html }))}
+                      placeholder="Rédigez votre contenu ici... Utilisez les suggestions de H2 comme structure."
                     />
                     <p className="text-xs text-muted-foreground">
-                      {contentDraft.content.split(/\s+/).filter(w => w).length} mots 
+                      {contentDraft.content.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(w => w).length} mots 
                       {insights?.averageWordCount && (
                         <> • Objectif : ~{insights.averageWordCount} mots</>
                       )}
@@ -2348,7 +2345,7 @@ export default function ContentWorkflow() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Titre (H1)</Label>
+                  <Label>Slug</Label>
                   <Input
                     value={contentDraft.title}
                     onChange={(e) => setContentDraft(prev => ({ ...prev, title: e.target.value }))}
@@ -2373,13 +2370,11 @@ export default function ContentWorkflow() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Contenu ({contentDraft.content.split(/\s+/).filter(w => w).length} mots)</Label>
-                  <Textarea
+                  <Label>Contenu ({contentDraft.content.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(w => w).length} mots)</Label>
+                  <RichTextEditor
                     value={contentDraft.content}
-                    onChange={(e) => setContentDraft(prev => ({ ...prev, content: e.target.value }))}
-                    rows={10}
-                    className="font-mono text-sm"
-                    data-testid="textarea-revision-content"
+                    onChange={(html) => setContentDraft(prev => ({ ...prev, content: html }))}
+                    placeholder="Contenu de la page..."
                   />
                 </div>
               </CardContent>
