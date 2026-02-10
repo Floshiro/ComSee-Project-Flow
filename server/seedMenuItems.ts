@@ -47,7 +47,7 @@ const essentialMenuItems: MenuItemSeed[] = [
     label: "Configuration",
     path: "/configuration",
     icon: "Settings",
-    order: 4,
+    order: 999,
     isVisible: true,
     roleScope: ["admin"]
   },
@@ -279,7 +279,7 @@ export async function seedMenuItems(): Promise<void> {
     if (adminSection.length > 0) {
       console.log("[MenuSeed] Migrating 'Administration' to 'Configuration'");
       await db.update(menuItems)
-        .set({ label: "Configuration", icon: "Settings", order: 4 })
+        .set({ label: "Configuration", icon: "Settings", order: 999 })
         .where(eq(menuItems.id, adminSection[0].id));
       sectionMap.set("Configuration", adminSection[0].id);
     }
