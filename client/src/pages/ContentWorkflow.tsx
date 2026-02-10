@@ -561,10 +561,8 @@ export default function ContentWorkflow() {
   const generateContentMutation = useMutation({
     mutationFn: async () => {
       if (!selectedAudit) throw new Error("Audit non sélectionné");
-      if (!generatedWireframe) throw new Error("Wireframe non sélectionné - veuillez d'abord créer ou lier un wireframe");
       
-      // Prepare wireframe data for content generation
-      const wireframeData = {
+      const wireframeData = generatedWireframe ? {
         name: generatedWireframe.name,
         description: generatedWireframe.description,
         pages: generatedWireframe.pages?.map(page => ({
@@ -574,7 +572,7 @@ export default function ContentWorkflow() {
             label: el.label,
           })) || [],
         })) || [],
-      };
+      } : null;
       
       const response = await apiRequest("POST", "/api/seo/generate-content-from-audit", {
         keyword: selectedAudit.keyword,
@@ -623,7 +621,7 @@ export default function ContentWorkflow() {
         contentMetaDescription: contentDraft.metaDescription || null,
         contentBody: contentDraft.content || null,
         wireframeId: generatedWireframeId || null,
-        status: currentStep === 3 && generatedWireframeId ? "completed" : "in_progress",
+        status: currentStep === 3 ? "completed" : "in_progress",
       };
 
       if (workflowId) {
@@ -702,7 +700,7 @@ export default function ContentWorkflow() {
 
   const canGoNext = () => {
     if (currentStep === 1) return !!selectedAuditId && selectedAudit?.status === "completed";
-    if (currentStep === 2) return !!generatedWireframeId;
+    if (currentStep === 2) return true;
     if (currentStep === 3) return contentDraft.title.trim().length > 0;
     return false;
   };
