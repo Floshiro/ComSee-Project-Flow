@@ -2820,7 +2820,7 @@ router.post("/create-task-with-pdf", async (req, res) => {
       doc.moveDown(1);
 
       if (hasRealContentInDraft(contentDraft.title)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):', { lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Slug:', { lineBreak: false });
         doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20, lineBreak: false });
         doc.moveDown(1.5);
       }
