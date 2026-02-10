@@ -24,6 +24,12 @@ import {
 } from "@shared/schema";
 import keywordStrategyService from "./services/keywordStrategyService";
 
+function safeParseInt(value: any): number | null {
+  if (value === undefined || value === null || value === '' || value === 'undefined' || value === 'null') return null;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
 const router = Router();
 
 // ========== STRATEGY PROJECTS ==========
@@ -453,7 +459,7 @@ router.delete("/projects/:projectId/keywords/:id", async (req, res) => {
 router.get("/keywords/:keywordId/metrics", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -475,7 +481,7 @@ router.get("/keywords/:keywordId/metrics", async (req, res) => {
 router.put("/keywords/:keywordId/metrics", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -545,7 +551,7 @@ router.post("/projects/:projectId/keywords/bulk-metrics", async (req, res) => {
 router.get("/keywords/:keywordId/intent", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -567,7 +573,7 @@ router.get("/keywords/:keywordId/intent", async (req, res) => {
 router.put("/keywords/:keywordId/intent", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -740,7 +746,7 @@ router.delete("/projects/:projectId/clusters/:id", async (req, res) => {
 router.get("/clusters/:clusterId/keywords", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -762,7 +768,7 @@ router.get("/clusters/:clusterId/keywords", async (req, res) => {
 router.post("/clusters/:clusterId/keywords", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -802,7 +808,7 @@ router.delete("/clusters/:clusterId/keywords/:keywordId", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
     const keywordId = parseInt(req.params.keywordId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -907,7 +913,7 @@ router.get("/keywords/:keywordId/scores/:configId", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
     const configId = parseInt(req.params.configId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -936,7 +942,7 @@ router.get("/keywords/:keywordId/scores/:configId", async (req, res) => {
 router.put("/keywords/:keywordId/scores", async (req, res) => {
   try {
     const keywordId = parseInt(req.params.keywordId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -1025,7 +1031,7 @@ router.post("/projects/:projectId/keywords/bulk-scores", async (req, res) => {
 router.get("/clusters/:clusterId/brief", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -1047,7 +1053,7 @@ router.get("/clusters/:clusterId/brief", async (req, res) => {
 router.post("/clusters/:clusterId/brief", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -1077,7 +1083,7 @@ router.put("/clusters/:clusterId/brief/:id", async (req, res) => {
   try {
     const clusterId = parseInt(req.params.clusterId);
     const id = parseInt(req.params.id);
-    const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : null;
+    const projectId = safeParseInt(req.query.projectId);
     if (!projectId) {
       return res.status(400).json({ message: "projectId query parameter is required" });
     }
@@ -1422,7 +1428,7 @@ router.post("/projects/:projectId/classify-intents", async (req, res) => {
 router.post("/projects/:projectId/auto-cluster", async (req, res) => {
   try {
     const projectId = parseInt(req.params.projectId);
-    const maxClusters = parseInt(req.query.maxClusters as string) || 10;
+    const maxClusters = safeParseInt(req.query.maxClusters) || 10;
     const clusters = await keywordStrategyService.clusterKeywordsWithLLM(projectId, maxClusters);
     res.json({ count: clusters.length, clusters });
   } catch (error) {

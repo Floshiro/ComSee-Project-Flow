@@ -8,6 +8,12 @@ import { decryptToken } from "./encryption";
 import OpenAI from "openai";
 import { z } from "zod";
 
+function safeParseInt(value: any): number | null {
+  if (value === undefined || value === null || value === '' || value === 'undefined' || value === 'null') return null;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
 const router = Router();
 
 const configSchema = z.object({

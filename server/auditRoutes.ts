@@ -5,6 +5,12 @@ import { seoAudits, serpResults } from "@shared/schema";
 import { serpAuditService } from "./serpAuditService";
 import { openaiService } from "./openaiService";
 
+function safeParseInt(value: any): number | null {
+  if (value === undefined || value === null || value === '' || value === 'undefined' || value === 'null') return null;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
 const router = Router();
 
 router.post("/run", async (req, res) => {
@@ -93,7 +99,7 @@ router.post("/run", async (req, res) => {
 
 router.get("/list", async (req, res) => {
   try {
-    const clientId = req.query.clientId ? parseInt(req.query.clientId as string) : undefined;
+    const clientId = safeParseInt(req.query.clientId) ?? undefined;
 
     let query = db.select().from(seoAudits).orderBy(desc(seoAudits.createdAt));
     

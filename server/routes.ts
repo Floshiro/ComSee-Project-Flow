@@ -66,6 +66,12 @@ import { eq, desc } from "drizzle-orm";
 import Papa from "papaparse";
 import fs from "fs";
 
+function safeParseInt(value: any): number | null {
+  if (value === undefined || value === null || value === '' || value === 'undefined' || value === 'null') return null;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
 // Configure multer for file uploads
 const upload = multer({
   dest: "uploads/",
@@ -296,12 +302,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/seo-kpi-snapshots', async (req, res) => {
     try {
       const { clientId } = req.query;
+      const parsedClientId = safeParseInt(clientId);
       let snapshots;
-      if (clientId) {
+      if (parsedClientId !== null) {
         snapshots = await db
           .select()
           .from(schema.seoKpiSnapshots)
-          .where(eq(schema.seoKpiSnapshots.clientId, parseInt(clientId as string)))
+          .where(eq(schema.seoKpiSnapshots.clientId, parsedClientId))
           .orderBy(schema.seoKpiSnapshots.date);
       } else {
         snapshots = await db
@@ -1153,7 +1160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/tasks', simulateDemoSession, async (req: any, res) => {
     try {
       const userId = req.session.userId;
-      const projectId = req.query.projectId ? parseInt(req.query.projectId) : null;
+      const projectId = safeParseInt(req.query.projectId);
       
       if (projectId) {
         const tasks = await storage.getTasks(projectId);
@@ -3878,7 +3885,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/task-display-preferences", async (req: any, res) => {
     try {
       const userId = req.session.userId || 'admin-user';
-      const projectId = req.query.projectId ? parseInt(req.query.projectId) : null;
+      const projectId = safeParseInt(req.query.projectId);
       const viewType = req.query.viewType || 'list';
       
       // First try to find project-specific preferences
@@ -3986,7 +3993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all WordPress sites (with optional client filter)
   app.get("/api/wordpress-sites", simulateDemoSession, async (req: any, res) => {
     try {
-      const clientId = req.query.clientId ? parseInt(req.query.clientId) : undefined;
+      const clientId = safeParseInt(req.query.clientId) ?? undefined;
       const sites = await wordpressService.getSites(clientId);
       // Don't send application password to client
       const safeSites = sites.map(s => ({ ...s, applicationPassword: s.applicationPassword ? '***' : null }));

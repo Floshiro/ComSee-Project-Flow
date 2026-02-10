@@ -6,6 +6,12 @@ import {
 } from '@shared/schema';
 import { eq, desc, asc } from 'drizzle-orm';
 
+function safeParseInt(value: any): number | null {
+  if (value === undefined || value === null || value === '' || value === 'undefined' || value === 'null') return null;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
 const router = Router();
 
 // ============================================
@@ -70,7 +76,7 @@ router.delete('/brand-kits/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/styles', async (req: any, res: Response) => {
   try {
-    const brandKitId = req.query.brandKitId ? parseInt(req.query.brandKitId) : null;
+    const brandKitId = safeParseInt(req.query.brandKitId);
     const styles = brandKitId 
       ? await db.select().from(imageStyles).where(eq(imageStyles.brandKitId, brandKitId)).orderBy(asc(imageStyles.order))
       : await db.select().from(imageStyles).orderBy(asc(imageStyles.order));
@@ -115,7 +121,7 @@ router.delete('/styles/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/formats', async (req: any, res: Response) => {
   try {
-    const brandKitId = req.query.brandKitId ? parseInt(req.query.brandKitId) : null;
+    const brandKitId = safeParseInt(req.query.brandKitId);
     const formats = brandKitId
       ? await db.select().from(imageFormats).where(eq(imageFormats.brandKitId, brandKitId)).orderBy(asc(imageFormats.order))
       : await db.select().from(imageFormats).orderBy(asc(imageFormats.order));
@@ -160,7 +166,7 @@ router.delete('/formats/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/templates', async (req: any, res: Response) => {
   try {
-    const brandKitId = req.query.brandKitId ? parseInt(req.query.brandKitId) : null;
+    const brandKitId = safeParseInt(req.query.brandKitId);
     const templates = brandKitId
       ? await db.select().from(imageTemplates).where(eq(imageTemplates.brandKitId, brandKitId)).orderBy(asc(imageTemplates.order))
       : await db.select().from(imageTemplates).orderBy(asc(imageTemplates.order));
@@ -205,7 +211,7 @@ router.delete('/templates/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/pages', async (req: any, res: Response) => {
   try {
-    const brandKitId = req.query.brandKitId ? parseInt(req.query.brandKitId) : null;
+    const brandKitId = safeParseInt(req.query.brandKitId);
     const pages = brandKitId
       ? await db.select().from(imagePages).where(eq(imagePages.brandKitId, brandKitId)).orderBy(desc(imagePages.createdAt))
       : await db.select().from(imagePages).orderBy(desc(imagePages.createdAt));
@@ -250,7 +256,7 @@ router.delete('/pages/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/slots', async (req: any, res: Response) => {
   try {
-    const pageId = req.query.pageId ? parseInt(req.query.pageId) : null;
+    const pageId = safeParseInt(req.query.pageId);
     const slots = pageId
       ? await db.select().from(imageSlots).where(eq(imageSlots.pageId, pageId)).orderBy(asc(imageSlots.order))
       : await db.select().from(imageSlots).orderBy(asc(imageSlots.order));
@@ -295,7 +301,7 @@ router.delete('/slots/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/generated-prompts', async (req: any, res: Response) => {
   try {
-    const slotId = req.query.slotId ? parseInt(req.query.slotId) : null;
+    const slotId = safeParseInt(req.query.slotId);
     const prompts = slotId
       ? await db.select().from(imageGeneratedPrompts).where(eq(imageGeneratedPrompts.slotId, slotId)).orderBy(desc(imageGeneratedPrompts.createdAt))
       : await db.select().from(imageGeneratedPrompts).orderBy(desc(imageGeneratedPrompts.createdAt));
@@ -331,7 +337,7 @@ router.delete('/generated-prompts/:id', async (req: any, res: Response) => {
 // ============================================
 router.get('/page-models', async (req: any, res: Response) => {
   try {
-    const brandKitId = req.query.brandKitId ? parseInt(req.query.brandKitId) : null;
+    const brandKitId = safeParseInt(req.query.brandKitId);
     const query = brandKitId 
       ? db.select().from(imagePageModels).where(eq(imagePageModels.brandKitId, brandKitId)).orderBy(desc(imagePageModels.createdAt))
       : db.select().from(imagePageModels).orderBy(desc(imagePageModels.createdAt));
