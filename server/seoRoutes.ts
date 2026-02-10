@@ -1772,20 +1772,773 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
   }
 });
 
+// Shared PDF generation function - used by both export-workflow-pdf and create-task-with-pdf
+async function generateWorkflowPdfBuffer(params: {
+  audit: any;
+  clientName: string;
+  contentDraft: any;
+  wireframeId: number | null;
+  wireframeImages: string[];
+  revisionData: any;
+  wireframe: any;
+  pages: any[];
+  elements: any[];
+}): Promise<Buffer> {
+  const { audit, clientName, contentDraft, wireframeImages, revisionData, wireframe, pages, elements } = params;
+
+  const insights = audit?.summaryInsights as any || {};
+  const recommendations = revisionData?.recommendations || insights.recommendations || [];
+  const pageConstruction = {
+    suggestedStructure: revisionData?.suggestedStructure || insights.pageConstructionRecommendations?.suggestedStructure || [],
+    suggestedContentTypes: revisionData?.suggestedContentTypes || insights.pageConstructionRecommendations?.suggestedContentTypes || [],
+    keyDifferentiators: revisionData?.keyDifferentiators || insights.pageConstructionRecommendations?.keyDifferentiators || [],
+    seoTips: revisionData?.seoTips || insights.pageConstructionRecommendations?.seoTips || [],
+  };
+
+  const COLORS = {
+    primary: '#1E3A5F',
+    accent: '#4FB3BF',
+    lightBg: '#F8FAFC',
+    darkText: '#1E293B',
+    mutedText: '#64748B',
+    success: '#10B981',
+    warning: '#F59E0B',
+    h1: '#1E40AF',
+    h2: '#059669',
+    h3: '#7C3AED',
+    h4: '#EA580C',
+    white: '#FFFFFF',
+    border: '#E2E8F0',
+  };
+  const FONTS = { size: { xl: 28, lg: 20, md: 14, sm: 11, xs: 9 } };
+  const SPACING = { section: 25, paragraph: 12, small: 6 };
+  const MARGIN = 50;
+  let pageNumber = 0;
+
+  const doc = new PDFDocument({ 
+    margin: MARGIN,
+    size: 'A4',
+    bufferPages: true,
+    info: {
+      Title: `Workflow SEO - ${audit.keyword}`,
+      Author: 'ProjectFlow SEO',
+    }
+  });
+
+  const chunks: Buffer[] = [];
+  doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+
+  const pdfPromise = new Promise<Buffer>((resolve, reject) => {
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+  });
+
+  let currentSectionTitle = '';
+  let isManualPageAdd = false;
+  
+  let pageContentCount = 0;
+  const pageContentCounts: number[] = [0];
+  
+  const markContentRendered = () => {
+    pageContentCount++;
+    const currentPageIndex = pageNumber > 0 ? pageNumber - 1 : 0;
+    if (pageContentCounts[currentPageIndex] !== undefined) {
+      pageContentCounts[currentPageIndex]++;
+    } else {
+      pageContentCounts[currentPageIndex] = 1;
+    }
+  };
+  
+  doc.on('pageAdded', () => {
+    console.log(`PDF Export - Page ${pageNumber} had ${pageContentCount} content items`);
+    
+    if (isManualPageAdd) {
+      pageContentCount = 0;
+      pageContentCounts.push(0);
+    } else {
+      const stack = new Error().stack;
+      console.log(`PDF Export - WARNING: Auto page created at doc.y=${doc.y}, page.height=${doc.page.height}`);
+      console.log(`PDF Export - Stack trace: ${stack?.split('\n').slice(1, 6).join('\n')}`);
+      pageNumber++;
+      pageContentCount = 0;
+      pageContentCounts.push(0);
+      doc.y = MARGIN;
+    }
+  });
+
+  const drawSectionHeader = (title: string, color: string = COLORS.primary) => {
+    const y = doc.y;
+    doc.save();
+    doc.rect(MARGIN, y, 4, 24).fill(color);
+    doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color);
+    doc.text(title, MARGIN + 12, y + 4);
+    doc.restore();
+    doc.y = y + 36;
+  };
+
+  const drawMiniHeader = (title: string) => {
+    doc.save();
+    doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+    doc.text(title, MARGIN, 18);
+    doc.restore();
+    doc.y = 70;
+  };
+
+  const CONTENT_START_Y = 70;
+  const FOOTER_MARGIN = 50;
+  const PAGE_USABLE_HEIGHT = doc.page.height - CONTENT_START_Y - FOOTER_MARGIN;
+  
+  const hasSpace = (requiredHeight: number): boolean => {
+    const availableSpace = doc.page.height - FOOTER_MARGIN - doc.y;
+    return requiredHeight <= availableSpace;
+  };
+  
+  const createContinuationPage = (headerTitle: string): void => {
+    addFooter(pageNumber, audit.keyword, clientName);
+    
+    isManualPageAdd = true;
+    doc.addPage();
+    isManualPageAdd = false;
+    pageNumber++;
+    currentSectionTitle = headerTitle;
+    
+    doc.save();
+    doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+    doc.text(`${headerTitle} (suite)`, MARGIN, 18);
+    doc.restore();
+    doc.y = 70;
+    markContentRendered();
+  };
+  
+  const ensureSpace = (requiredHeight: number, headerTitle: string): boolean => {
+    if (!hasSpace(requiredHeight)) {
+      createContinuationPage(headerTitle);
+    }
+    return true;
+  };
+  
+  const renderTextSafely = (text: string, options: { fontSize: number, font: string, color: string, width: number, x?: number, align?: 'left' | 'right' | 'center' | 'justify', lineGap?: number }, headerTitle: string) => {
+    const { fontSize, font, color, width, x = MARGIN + 5, lineGap = 2 } = options;
+    
+    doc.fontSize(fontSize).font(font).fillColor(color);
+    
+    const words = text.split(/\s+/);
+    let currentLine = '';
+    const lines: string[] = [];
+    
+    words.forEach(word => {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      const testWidth = doc.widthOfString(testLine);
+      
+      if (testWidth <= width) {
+        currentLine = testLine;
+      } else {
+        if (currentLine) lines.push(currentLine);
+        currentLine = word;
+      }
+    });
+    if (currentLine) lines.push(currentLine);
+    
+    const lineHeight = fontSize * 1.4 + lineGap;
+    
+    for (const line of lines) {
+      if (!hasSpace(lineHeight + 2)) {
+        createContinuationPage(headerTitle);
+      }
+      const lineY = doc.y;
+      doc.save();
+      doc.fontSize(fontSize).font(font).fillColor(color);
+      doc.text(line, x, lineY, { width, align: 'left' });
+      doc.restore();
+      doc.y = lineY + lineHeight;
+    }
+  };
+
+  const splitTextIntoLines = (text: string, fontSize: number, font: string, maxWidth: number): string[] => {
+    doc.fontSize(fontSize).font(font);
+    const words = text.split(/\s+/);
+    let currentLine = '';
+    const lines: string[] = [];
+    
+    words.forEach(word => {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      const testWidth = doc.widthOfString(testLine);
+      
+      if (testWidth <= maxWidth) {
+        currentLine = testLine;
+      } else {
+        if (currentLine) lines.push(currentLine);
+        currentLine = word;
+      }
+    });
+    if (currentLine) lines.push(currentLine);
+    return lines;
+  };
+
+  const sanitizeItems = (items: string[] | undefined | null): string[] => {
+    if (!items || !Array.isArray(items)) return [];
+    return items.map(item => (item || '').trim()).filter(item => item.length > 0);
+  };
+  
+  const hasRealContent = (str: string | undefined | null): boolean => {
+    return !!(str && str.trim().length > 0);
+  };
+
+  const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO'): number => {
+    const sanitizedItems = sanitizeItems(items);
+    if (sanitizedItems.length === 0) {
+      console.log(`PDF Export - drawSubsection skipped (no content after sanitization): ${title}`);
+      return 0;
+    }
+    
+    const contentWidth = doc.page.width - (MARGIN * 2);
+    
+    const titleHeight = 25;
+    if (!hasSpace(titleHeight + 5)) {
+      createContinuationPage(headerTitle);
+    }
+    
+    const titleY = doc.y;
+    doc.save();
+    doc.rect(MARGIN, titleY - 3, contentWidth, titleHeight).fill(bgColor);
+    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary);
+    doc.text(title, MARGIN + 10, titleY + 3);
+    doc.restore();
+    doc.y = titleY + titleHeight + 5;
+    markContentRendered();
+    
+    const lineHeight = FONTS.size.sm * 1.4;
+    let renderedCount = 0;
+    for (const item of sanitizedItems) {
+      const itemText = `${bullet} ${cleanSpecialChars(item)}`;
+      const lines = splitTextIntoLines(itemText, FONTS.size.sm, 'Helvetica', contentWidth - 30);
+      
+      const totalHeight = lines.length * lineHeight + 6;
+      if (!hasSpace(totalHeight + 5)) {
+        createContinuationPage(headerTitle);
+      }
+      
+      const itemY = doc.y;
+      doc.save();
+      doc.rect(MARGIN, itemY - 2, contentWidth, totalHeight).fill(bgColor);
+      doc.restore();
+      
+      let currentY = itemY;
+      lines.forEach(line => {
+        doc.save();
+        doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
+        doc.text(line, MARGIN + 15, currentY);
+        doc.restore();
+        currentY += lineHeight;
+      });
+      doc.y = itemY + totalHeight;
+      markContentRendered();
+      renderedCount++;
+    }
+    doc.y += 10;
+    return renderedCount;
+  };
+
+  const addFooter = (pageNum: number, keyword: string, client: string) => {
+    const savedY = doc.y;
+    const footerY = doc.page.height - 35;
+    doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
+    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+    doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { continued: false });
+    const pageText = `Page ${pageNum}`;
+    const pageTextWidth = doc.widthOfString(pageText);
+    doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { continued: false });
+    doc.y = savedY;
+  };
+
+  // ============ PAGE 1: TITLE PAGE ============
+  pageNumber = 1;
+  pageContentCounts[0] = 0;
+  
+  doc.rect(0, 0, doc.page.width, 120).fill(COLORS.primary);
+  markContentRendered();
+  
+  const logoPath = './attached_assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1765899993956.png';
+  try {
+    const fsModule = await import('fs');
+    if (fsModule.existsSync(logoPath)) {
+      doc.image(logoPath, (doc.page.width - 60) / 2, 30, { width: 60 });
+      markContentRendered();
+    }
+  } catch (e) {
+    console.log("Logo not found, continuing without it");
+  }
+
+  doc.y = 150;
+  doc.save();
+  doc.fontSize(FONTS.size.xl + 4).font('Helvetica-Bold').fillColor(COLORS.primary);
+  doc.text('CONTENU INTEGRATION', MARGIN, 150, { width: doc.page.width - MARGIN * 2, align: 'center' });
+  doc.restore();
+  doc.y = 180;
+  markContentRendered();
+  
+  const lineY = doc.y;
+  doc.moveTo((doc.page.width - 80) / 2, lineY)
+     .lineTo((doc.page.width + 80) / 2, lineY)
+     .lineWidth(3)
+     .stroke(COLORS.accent);
+  doc.moveDown(0.8);
+
+  const keywordBoxY = doc.y;
+  const keywordWidth = Math.min(doc.widthOfString(audit.keyword) + 40, doc.page.width - 100);
+  doc.save();
+  doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
+     .fill(COLORS.lightBg);
+  doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
+     .stroke(COLORS.accent);
+  doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.primary);
+  doc.text(audit.keyword, MARGIN, keywordBoxY + 12, { width: doc.page.width - MARGIN * 2, align: 'center' });
+  doc.restore();
+  doc.y = keywordBoxY + 60;
+  markContentRendered();
+  
+  doc.moveDown(1);
+  const cardY = doc.y;
+  const cardWidth = (doc.page.width - MARGIN * 2 - 20) / 3;
+  
+  doc.save();
+  doc.rect(MARGIN, cardY, cardWidth, 50).fill(COLORS.lightBg);
+  doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+  doc.text('CLIENT', MARGIN + 10, cardY + 10);
+  doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
+  doc.text(clientName.substring(0, 20), MARGIN + 10, cardY + 26);
+  doc.restore();
+  markContentRendered();
+  
+  doc.save();
+  doc.rect(MARGIN + cardWidth + 10, cardY, cardWidth, 50).fill(COLORS.lightBg);
+  doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+  doc.text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10);
+  doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
+  doc.text(audit.keyword.substring(0, 20), MARGIN + cardWidth + 20, cardY + 26);
+  doc.restore();
+  markContentRendered();
+  
+  doc.save();
+  doc.rect(MARGIN + (cardWidth + 10) * 2, cardY, cardWidth, 50).fill(COLORS.lightBg);
+  doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+  doc.text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10);
+  doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
+  doc.text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26);
+  doc.restore();
+  markContentRendered();
+  
+  doc.y = cardY + 80;
+  addFooter(pageNumber, audit.keyword, clientName);
+  
+  console.log(`PDF Export - Page 1 (Title) completed with ${pageContentCounts[0] || 0} items`);
+
+  // ============ PAGE 2: SEO RECOMMENDATIONS ============
+  const sanitizedRecommendations = sanitizeItems(recommendations);
+  const sanitizedStructure = sanitizeItems(pageConstruction.suggestedStructure);
+  const sanitizedContentTypes = sanitizeItems(pageConstruction.suggestedContentTypes);
+  const sanitizedDifferentiators = sanitizeItems(pageConstruction.keyDifferentiators);
+  const sanitizedSeoTips = sanitizeItems(pageConstruction.seoTips);
+  
+  const hasRecommendations = sanitizedRecommendations.length > 0 ||
+    sanitizedStructure.length > 0 ||
+    sanitizedContentTypes.length > 0 ||
+    sanitizedDifferentiators.length > 0 ||
+    sanitizedSeoTips.length > 0;
+  
+  console.log(`PDF Export - Recommendations check: recs=${sanitizedRecommendations.length}, struct=${sanitizedStructure.length}, types=${sanitizedContentTypes.length}, diff=${sanitizedDifferentiators.length}, tips=${sanitizedSeoTips.length}, hasRecommendations=${hasRecommendations}`);
+  
+  if (hasRecommendations) {
+    isManualPageAdd = true;
+    doc.addPage();
+    isManualPageAdd = false;
+    pageNumber = 2;
+    currentSectionTitle = 'RECOMMANDATIONS SEO';
+    
+    doc.save();
+    doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+    doc.text('RECOMMANDATIONS SEO', MARGIN, 18);
+    doc.restore();
+    doc.y = 70;
+    markContentRendered();
+
+    let recsPageContent = 0;
+
+    if (sanitizedRecommendations.length > 0) {
+      recsPageContent += drawSubsection('Recommandations generales', sanitizedRecommendations, '-', '#EFF6FF');
+    }
+
+    if (sanitizedStructure.length > 0) {
+      recsPageContent += drawSubsection('Structure de page suggeree', sanitizedStructure, '>', '#ECFDF5');
+    }
+
+    if (sanitizedContentTypes.length > 0) {
+      recsPageContent += drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '*', '#FEF3C7');
+    }
+
+    if (sanitizedDifferentiators.length > 0) {
+      recsPageContent += drawSubsection('Points de differenciation', sanitizedDifferentiators, '+', '#FCE7F3');
+    }
+
+    if (sanitizedSeoTips.length > 0) {
+      recsPageContent += drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '#', '#F0FDF4');
+    }
+    
+    console.log(`PDF Export - Recommendations page rendered ${recsPageContent} items`);
+    addFooter(pageNumber, audit.keyword, clientName);
+  }
+
+  // ============ PAGE 3+: CONTENT ============
+  const hasContentToShow = contentDraft && (
+    hasRealContent(contentDraft.title) || 
+    hasRealContent(contentDraft.metaTitle) || 
+    hasRealContent(contentDraft.metaDescription) || 
+    hasRealContent(contentDraft.content)
+  );
+  
+  console.log(`PDF Export - Content check: hasContentToShow=${hasContentToShow}, title=${hasRealContent(contentDraft?.title)}, meta=${hasRealContent(contentDraft?.metaTitle)}, desc=${hasRealContent(contentDraft?.metaDescription)}, content=${hasRealContent(contentDraft?.content)}`);
+  
+  if (hasContentToShow) {
+    isManualPageAdd = true;
+    doc.addPage();
+    isManualPageAdd = false;
+    pageNumber++;
+    currentSectionTitle = 'CONTENU REDACTIONNEL';
+    
+    doc.save();
+    doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
+    doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+    doc.text('CONTENU REDACTIONNEL', MARGIN, 18);
+    doc.restore();
+    doc.y = 70;
+    markContentRendered();
+
+    const renderLabeledField = (label: string, text: string, fontSize: number, bold: boolean = false, extraSpacing: number = 15) => {
+      const labelY = doc.y;
+      doc.save();
+      doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+      doc.text(label, MARGIN, labelY);
+      doc.restore();
+      doc.y = labelY + 12;
+      
+      const font = bold ? 'Helvetica-Bold' : 'Helvetica';
+      const textWidth = doc.page.width - MARGIN * 2;
+      const textLines = splitTextIntoLines(text, fontSize, font, textWidth);
+      const lineHeight = fontSize * 1.3;
+      
+      let currentY = doc.y;
+      textLines.forEach(line => {
+        doc.save();
+        doc.fontSize(fontSize).font(font).fillColor(COLORS.darkText);
+        doc.text(line, MARGIN, currentY);
+        doc.restore();
+        currentY += lineHeight;
+      });
+      doc.y = currentY + extraSpacing;
+    };
+
+    if (contentDraft.title || contentDraft.metaTitle || contentDraft.metaDescription) {
+      const metaStartY = doc.y;
+      doc.save();
+      doc.rect(MARGIN, metaStartY, doc.page.width - MARGIN * 2, 10).fill(COLORS.accent);
+      doc.restore();
+      doc.y = metaStartY + 15;
+      
+      if (contentDraft.title) {
+        renderLabeledField('SLUG', contentDraft.title, FONTS.size.md, true);
+      }
+
+      if (contentDraft.metaTitle) {
+        renderLabeledField('META TITLE', contentDraft.metaTitle, FONTS.size.sm);
+      }
+
+      if (contentDraft.metaDescription) {
+        renderLabeledField('META DESCRIPTION', contentDraft.metaDescription, FONTS.size.sm, false, 20);
+      }
+      
+      doc.save();
+      doc.moveTo(MARGIN, doc.y).lineTo(doc.page.width - MARGIN, doc.y).stroke(COLORS.border);
+      doc.restore();
+      doc.y += 20;
+    }
+
+    if (contentDraft.content) {
+      const plainContent = stripHtml(contentDraft.content);
+      const lines = plainContent.split('\n').filter((l: string) => l.trim());
+      
+      console.log("PDF Export - Processing", lines.length, "lines of content");
+      
+      lines.forEach((line: string, index: number) => {
+        const trimmedLine = line.trim();
+        
+        const isH1 = (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) || 
+                     trimmedLine.match(/^H1\s*[—:\-]/i);
+        const isH2 = (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) ||
+                     trimmedLine.match(/^H2\s*[—:\-]/i);
+        const isH3 = (trimmedLine.startsWith('###') && !trimmedLine.startsWith('####')) ||
+                     trimmedLine.match(/^H3\s*[—:\-]/i);
+        const isH4 = trimmedLine.startsWith('####') ||
+                     trimmedLine.match(/^H4\s*[—:\-]/i);
+        
+        const contentWidth = doc.page.width - MARGIN * 2 - 50;
+        
+        const renderHeading = (text: string, level: 'H1' | 'H2' | 'H3' | 'H4') => {
+          const config = {
+            H1: { fontSize: FONTS.size.xl, color: COLORS.h1, badgeW: 30, badgeH: 18, textX: 38, labelX: 8, labelY: 4, labelSize: FONTS.size.xs },
+            H2: { fontSize: FONTS.size.lg, color: COLORS.h2, badgeW: 28, badgeH: 16, textX: 35, labelX: 7, labelY: 3, labelSize: FONTS.size.xs },
+            H3: { fontSize: FONTS.size.md + 2, color: COLORS.h3, badgeW: 26, badgeH: 14, textX: 32, labelX: 6, labelY: 2, labelSize: FONTS.size.xs - 1 },
+            H4: { fontSize: FONTS.size.md, color: COLORS.h4, badgeW: 24, badgeH: 12, textX: 30, labelX: 5, labelY: 1, labelSize: FONTS.size.xs - 1 }
+          }[level];
+          
+          const textLines = splitTextIntoLines(text, config.fontSize, 'Helvetica-Bold', contentWidth);
+          const lineHeight = config.fontSize * 1.3;
+          const totalHeight = textLines.length * lineHeight + 10;
+          
+          if (!hasSpace(totalHeight + 5)) {
+            createContinuationPage('CONTENU REDACTIONNEL');
+          }
+          
+          const badgeY = doc.y;
+          
+          doc.save();
+          doc.rect(MARGIN, badgeY, config.badgeW, config.badgeH).fill(config.color);
+          doc.fontSize(config.labelSize).font('Helvetica-Bold').fillColor(COLORS.white);
+          doc.text(level, MARGIN + config.labelX, badgeY + config.labelY);
+          doc.restore();
+          
+          let currentY = badgeY;
+          textLines.forEach(line => {
+            doc.save();
+            doc.fontSize(config.fontSize).font('Helvetica-Bold').fillColor(config.color);
+            doc.text(line, MARGIN + config.textX, currentY);
+            doc.restore();
+            currentY += lineHeight;
+          });
+          
+          doc.y = badgeY + totalHeight;
+        };
+        
+        if (isH1) {
+          const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
+          renderHeading(cleanText, 'H1');
+        }
+        else if (isH2) {
+          const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
+          renderHeading(cleanText, 'H2');
+        }
+        else if (isH3) {
+          const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
+          renderHeading(cleanText, 'H3');
+        }
+        else if (isH4) {
+          const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
+          renderHeading(cleanText, 'H4');
+        }
+        else if (trimmedLine) {
+          renderTextSafely(trimmedLine, {
+            fontSize: FONTS.size.sm,
+            font: 'Helvetica',
+            color: COLORS.darkText,
+            width: doc.page.width - MARGIN * 2 - 10,
+            x: MARGIN + 5,
+            align: 'justify',
+            lineGap: 2
+          }, 'CONTENU REDACTIONNEL');
+          doc.moveDown(0.2);
+        }
+      });
+    }
+    
+    addFooter(pageNumber, audit.keyword, clientName);
+  }
+
+  const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
+  if (wireframe || hasWireframeImages) {
+    if (hasWireframeImages) {
+      for (let i = 0; i < wireframeImages.length; i++) {
+        const imgDataUrl = wireframeImages[i];
+        
+        isManualPageAdd = true;
+        doc.addPage({ layout: 'landscape', size: 'A4' });
+        isManualPageAdd = false;
+        pageNumber++;
+        currentSectionTitle = 'WIREFRAME';
+        
+        const wfMargin = 30;
+        const landscapeWidth = doc.page.width;
+        const landscapeHeight = doc.page.height;
+        const pdfPageWidth = landscapeWidth - (wfMargin * 2);
+        
+        doc.save();
+        doc.rect(0, 0, landscapeWidth, 45).fill(COLORS.primary);
+        const headerText = `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`;
+        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
+        doc.text(headerText, wfMargin, 15);
+        doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent);
+        doc.text(`Page ${i + 1} / ${wireframeImages.length}`, landscapeWidth - wfMargin - 80, 17, { width: 80, align: 'right' });
+        doc.restore();
+        
+        if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
+          try {
+            const base64Data = imgDataUrl.split(',')[1];
+            const imageBuffer = Buffer.from(base64Data, 'base64');
+            
+            const imageY = 55;
+            const imageMaxHeight = landscapeHeight - imageY - 40;
+            
+            doc.save();
+            doc.rect(wfMargin - 2, imageY - 2, pdfPageWidth + 4, imageMaxHeight + 4)
+               .fill('#E2E8F0');
+            
+            doc.image(imageBuffer, wfMargin, imageY, {
+              fit: [pdfPageWidth, imageMaxHeight],
+              align: 'center'
+            });
+            doc.restore();
+            markContentRendered();
+            
+            console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length} (landscape)`);
+          } catch (imgError) {
+            console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
+          }
+        }
+        
+        doc.save();
+        const wfFooterY = landscapeHeight - 25;
+        doc.moveTo(wfMargin, wfFooterY).lineTo(landscapeWidth - wfMargin, wfFooterY).stroke(COLORS.border);
+        doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
+        doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { continued: false });
+        doc.text(`Page ${pageNumber}`, landscapeWidth - wfMargin - 50, wfFooterY + 5, { continued: false });
+        doc.restore();
+        
+        doc.x = wfMargin;
+        doc.y = 60;
+      }
+      
+      console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
+    } else if (wireframe) {
+      isManualPageAdd = true;
+      doc.addPage({ layout: 'landscape', size: 'A4' });
+      isManualPageAdd = false;
+      pageNumber++;
+      currentSectionTitle = 'WIREFRAME';
+      
+      doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
+      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
+         .text('WIREFRAME', 30, 15);
+      doc.y = 60;
+      
+      const wfMargin = 30;
+      const pdfPageWidth = doc.page.width - (wfMargin * 2);
+      const availableHeight = doc.page.height - doc.y - 60;
+      
+      const wireframeWidth = wireframe.width || 1200;
+      const wireframeHeight = wireframe.height || 800;
+      const scaleX = pdfPageWidth / wireframeWidth;
+      const scaleY = availableHeight / wireframeHeight;
+      const scale = Math.min(scaleX, scaleY);
+      
+      const scaledWidth = wireframeWidth * scale;
+      const scaledHeight = wireframeHeight * scale;
+      const startX = (doc.page.width - scaledWidth) / 2;
+      const startY = doc.y;
+      
+      doc.rect(startX, startY, scaledWidth, scaledHeight).stroke('#cccccc');
+
+      if (pages.length > 0) {
+        const firstPage = pages[0];
+        const pageEls = elements.filter((el: any) => el.pageId === firstPage.id);
+        pageEls.sort((a: any, b: any) => (a.y || 0) - (b.y || 0));
+        
+        pageEls.forEach((el: any) => {
+          const x = startX + (el.x || 0) * scale;
+          const y = startY + (el.y || 0) * scale;
+          const w = Math.max((el.width || 100) * scale, 20);
+          const h = Math.max((el.height || 50) * scale, 15);
+          
+          let fillColor = '#f0f0f0';
+          let strokeColor = '#999999';
+          let label = el.type;
+          
+          switch (el.type) {
+            case 'header':
+              fillColor = '#e3f2fd'; strokeColor = '#2196f3'; label = 'HEADER'; break;
+            case 'hero':
+              fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
+            case 'heading':
+              fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
+              label = el.label?.substring(0, 30) || 'H2'; break;
+            case 'text': case 'paragraph':
+              fillColor = '#fafafa'; strokeColor = '#bdbdbd'; 
+              label = el.label?.substring(0, 30) || 'Texte'; break;
+            case 'image':
+              fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
+            case 'cta': case 'button':
+              fillColor = '#ede7f6'; strokeColor = '#673ab7'; 
+              label = el.label || 'CTA'; break;
+            case 'list':
+              fillColor = '#e0f7fa'; strokeColor = '#00bcd4'; label = 'Liste'; break;
+            case 'footer':
+              fillColor = '#eceff1'; strokeColor = '#607d8b'; label = 'FOOTER'; break;
+            case 'section':
+              fillColor = '#f3e5f5'; strokeColor = '#9c27b0'; 
+              label = el.label || 'Section'; break;
+            default:
+              label = el.type.toUpperCase();
+          }
+          
+          doc.rect(x, y, w, h).fillAndStroke(fillColor, strokeColor);
+          
+          const fontSize = Math.max(6, Math.min(8, h * 0.25));
+          doc.fontSize(fontSize).fillColor('#333333')
+             .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
+               width: w - 4, 
+               height: h,
+               align: 'center'
+             });
+        });
+      }
+      
+      doc.y = startY + scaledHeight + 10;
+      doc.fontSize(9).font('Helvetica').fillColor('#666666')
+         .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
+           width: doc.page.width, 
+           align: 'center'
+         });
+    }
+  }
+
+  console.log(`PDF Export - Final page count: ${pageNumber}`);
+  console.log(`PDF Export - Content counts per page:`, pageContentCounts);
+  
+  const emptyPages = pageContentCounts.map((count, idx) => count === 0 ? idx + 1 : null).filter(p => p !== null);
+  if (emptyPages.length > 0) {
+    console.warn(`PDF Export - WARNING: Pages with no content: ${emptyPages.join(', ')}`);
+  }
+
+  const range = doc.bufferedPageRange();
+  console.log(`PDF Export - Buffered page range: start=${range.start}, count=${range.count}`);
+  
+  doc.flushPages();
+  doc.end();
+
+  return pdfPromise;
+}
+
 // Direct export from audit (without saved workflow)
 router.post("/export-workflow-pdf", async (req, res) => {
   try {
     const { auditId, contentDraft, wireframeId, wireframeImages, revisionData } = req.body;
     
     console.log("PDF Export - Received wireframeId:", wireframeId, "auditId:", auditId, "wireframeImages:", wireframeImages?.length || 0, "slices");
-    console.log("PDF Export - contentDraft.content sample:", contentDraft?.content?.substring(0, 300));
-    console.log("PDF Export - revisionData received:", revisionData ? "yes" : "no");
     
     if (!auditId) {
       return res.status(400).json({ error: "Audit ID requis" });
     }
 
-    // Get audit data
     const [audit] = await db
       .select()
       .from(seoAudits)
@@ -1795,7 +2548,6 @@ router.post("/export-workflow-pdf", async (req, res) => {
       return res.status(404).json({ error: "Audit non trouvé" });
     }
 
-    // Get wireframe if exists
     let wireframe = null;
     let pages: any[] = [];
     let elements: any[] = [];
@@ -1807,15 +2559,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
         .where(eq(wireframes.id, wireframeId));
       wireframe = wf;
       
-      console.log("PDF Export - Found wireframe:", wireframe?.id, wireframe?.name);
-      
       if (wireframe) {
         pages = await db
           .select()
           .from(wireframePages)
           .where(eq(wireframePages.wireframeId, wireframe.id));
-        
-        console.log("PDF Export - Found pages:", pages.length, "for wireframe", wireframe.id);
         
         for (const page of pages) {
           const pageElements = await db
@@ -1824,12 +2572,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
             .where(eq(wireframeElements.pageId, page.id));
           elements.push(...pageElements);
         }
-        
-        console.log("PDF Export - Total elements:", elements.length);
       }
     }
 
-    // Get client name
     let clientName = "Non assigné";
     if (audit.clientId) {
       const [client] = await db
@@ -1839,829 +2584,13 @@ router.post("/export-workflow-pdf", async (req, res) => {
       if (client) clientName = client.name;
     }
 
-    // Parse insights from audit - use revisionData if provided (from step 4)
-    const insights = audit?.summaryInsights as any || {};
-    const recommendations = revisionData?.recommendations || insights.recommendations || [];
-    const pageConstruction = {
-      suggestedStructure: revisionData?.suggestedStructure || insights.pageConstructionRecommendations?.suggestedStructure || [],
-      suggestedContentTypes: revisionData?.suggestedContentTypes || insights.pageConstructionRecommendations?.suggestedContentTypes || [],
-      keyDifferentiators: revisionData?.keyDifferentiators || insights.pageConstructionRecommendations?.keyDifferentiators || [],
-      seoTips: revisionData?.seoTips || insights.pageConstructionRecommendations?.seoTips || [],
-    };
-
-    // === DESIGN CONSTANTS ===
-    const COLORS = {
-      primary: '#1E3A5F',      // Deep navy blue
-      accent: '#4FB3BF',       // Teal accent
-      lightBg: '#F8FAFC',      // Light gray background
-      darkText: '#1E293B',     // Dark text
-      mutedText: '#64748B',    // Muted gray text
-      success: '#10B981',      // Green
-      warning: '#F59E0B',      // Orange/amber
-      h1: '#1E40AF',           // Blue for H1
-      h2: '#059669',           // Green for H2
-      h3: '#7C3AED',           // Purple for H3
-      h4: '#EA580C',           // Orange for H4
-      white: '#FFFFFF',
-      border: '#E2E8F0',
-    };
-    const FONTS = { size: { xl: 28, lg: 20, md: 14, sm: 11, xs: 9 } };
-    const SPACING = { section: 25, paragraph: 12, small: 6 };
-    const MARGIN = 50;
-    let pageNumber = 0;
-
-    // Create PDF
-    const doc = new PDFDocument({ 
-      margin: MARGIN,
-      size: 'A4',
-      bufferPages: true,
-      info: {
-        Title: `Workflow SEO - ${audit.keyword}`,
-        Author: 'ProjectFlow SEO',
-      }
+    const pdfBuffer = await generateWorkflowPdfBuffer({
+      audit, clientName, contentDraft, wireframeId, wireframeImages, revisionData, wireframe, pages, elements
     });
-
-    // Set response headers
+    
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="workflow-seo-${audit.keyword.replace(/[^a-z0-9]/gi, '-')}.pdf"`);
-    
-    doc.pipe(res);
-
-    // Track current section for auto-page handling
-    // Initialize to empty - auto-pages should NOT have headers
-    let currentSectionTitle = '';
-    let isManualPageAdd = false;
-    
-    // CONTENT TRACKER: Track how many content items rendered per page
-    let pageContentCount = 0;
-    const pageContentCounts: number[] = [0]; // Track content per page index
-    
-    // Helper to mark content as rendered (call after each visible element)
-    const markContentRendered = () => {
-      pageContentCount++;
-      const currentPageIndex = pageNumber > 0 ? pageNumber - 1 : 0;
-      if (pageContentCounts[currentPageIndex] !== undefined) {
-        pageContentCounts[currentPageIndex]++;
-      } else {
-        pageContentCounts[currentPageIndex] = 1;
-      }
-    };
-    
-    // Handle page additions - only track manual pages, ignore auto-generated
-    // Since lineBreak: false is used everywhere, PDFKit should NOT auto-create pages
-    // If it does, we DON'T draw headers to avoid empty pages with headers
-    doc.on('pageAdded', () => {
-      console.log(`PDF Export - Page ${pageNumber} had ${pageContentCount} content items`);
-      
-      if (isManualPageAdd) {
-        // Manual page add - reset counter (header drawn by calling code)
-        pageContentCount = 0;
-        pageContentCounts.push(0);
-      } else {
-        // Auto-generated page - this should NOT happen with lineBreak: false
-        // Capture stack trace to find the culprit
-        const stack = new Error().stack;
-        console.log(`PDF Export - WARNING: Auto page created at doc.y=${doc.y}, page.height=${doc.page.height}`);
-        console.log(`PDF Export - Stack trace: ${stack?.split('\n').slice(1, 6).join('\n')}`);
-        pageNumber++;
-        pageContentCount = 0;
-        pageContentCounts.push(0);
-        doc.y = 50; // Position below where header would be
-      }
-    });
-
-    // Helper function to draw a section header with colored bar
-    const drawSectionHeader = (title: string, color: string = COLORS.primary) => {
-      const y = doc.y;
-      // Colored left bar
-      doc.save();
-      doc.rect(MARGIN, y, 4, 24).fill(color);
-      // Title
-      doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color);
-      doc.text(title, MARGIN + 12, y + 4);
-      doc.restore();
-      doc.y = y + 36;
-    };
-
-    // Helper to draw mini header banner on content overflow pages
-    const drawMiniHeader = (title: string) => {
-      doc.save();
-      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text(title, MARGIN, 18);
-      doc.restore();
-      doc.y = 70;
-    };
-
-    // Helper to check if enough space for content
-    const CONTENT_START_Y = 70; // Y position after mini header
-    const FOOTER_MARGIN = 50; // Space reserved for footer
-    const PAGE_USABLE_HEIGHT = doc.page.height - CONTENT_START_Y - FOOTER_MARGIN;
-    
-    // Returns true if there's enough space
-    const hasSpace = (requiredHeight: number): boolean => {
-      const availableSpace = doc.page.height - FOOTER_MARGIN - doc.y;
-      return requiredHeight <= availableSpace;
-    };
-    
-    // Creates a new continuation page with header and returns true
-    const createContinuationPage = (headerTitle: string): void => {
-      // Add footer to current page before switching
-      addFooter(pageNumber, audit.keyword, clientName);
-      
-      isManualPageAdd = true;
-      doc.addPage();
-      isManualPageAdd = false;
-      pageNumber++;
-      currentSectionTitle = headerTitle;
-      
-      // Draw mini header on continuation page
-      doc.save();
-      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text(`${headerTitle} (suite)`, MARGIN, 18);
-      doc.restore();
-      doc.y = 70;
-      markContentRendered();
-    };
-    
-    // Ensures space for content, creating continuation page if needed
-    const ensureSpace = (requiredHeight: number, headerTitle: string): boolean => {
-      if (!hasSpace(requiredHeight)) {
-        createContinuationPage(headerTitle);
-      }
-      return true;
-    };
-    
-    // Helper to render long text - creates continuation pages as needed
-    const renderTextSafely = (text: string, options: { fontSize: number, font: string, color: string, width: number, x?: number, align?: 'left' | 'right' | 'center' | 'justify', lineGap?: number }, headerTitle: string) => {
-      const { fontSize, font, color, width, x = MARGIN + 5, lineGap = 2 } = options;
-      
-      doc.fontSize(fontSize).font(font).fillColor(color);
-      
-      // Split text into words and build lines that fit within width
-      const words = text.split(/\s+/);
-      let currentLine = '';
-      const lines: string[] = [];
-      
-      words.forEach(word => {
-        const testLine = currentLine ? `${currentLine} ${word}` : word;
-        const testWidth = doc.widthOfString(testLine);
-        
-        if (testWidth <= width) {
-          currentLine = testLine;
-        } else {
-          if (currentLine) lines.push(currentLine);
-          currentLine = word;
-        }
-      });
-      if (currentLine) lines.push(currentLine);
-      
-      // Render each line - create continuation page if needed
-      const lineHeight = fontSize * 1.4 + lineGap;
-      
-      for (const line of lines) {
-        // Check if there's space for this line - if not, create continuation page
-        if (!hasSpace(lineHeight + 2)) {
-          createContinuationPage(headerTitle);
-        }
-        const lineY = doc.y;
-        doc.save();
-        doc.fontSize(fontSize).font(font).fillColor(color);
-        doc.text(line, x, lineY, { width, align: 'left' });
-        doc.restore();
-        doc.y = lineY + lineHeight;
-      }
-    };
-
-    // Helper function to split text into lines that fit within a given width
-    const splitTextIntoLines = (text: string, fontSize: number, font: string, maxWidth: number): string[] => {
-      doc.fontSize(fontSize).font(font);
-      const words = text.split(/\s+/);
-      let currentLine = '';
-      const lines: string[] = [];
-      
-      words.forEach(word => {
-        const testLine = currentLine ? `${currentLine} ${word}` : word;
-        const testWidth = doc.widthOfString(testLine);
-        
-        if (testWidth <= maxWidth) {
-          currentLine = testLine;
-        } else {
-          if (currentLine) lines.push(currentLine);
-          currentLine = word;
-        }
-      });
-      if (currentLine) lines.push(currentLine);
-      return lines;
-    };
-
-    // Helper to sanitize content arrays - filter empty/whitespace strings
-    const sanitizeItems = (items: string[] | undefined | null): string[] => {
-      if (!items || !Array.isArray(items)) return [];
-      return items.map(item => (item || '').trim()).filter(item => item.length > 0);
-    };
-    
-    // Helper to check if string has real content
-    const hasRealContent = (str: string | undefined | null): boolean => {
-      return !!(str && str.trim().length > 0);
-    };
-
-    // Helper function to draw a subsection - creates continuation pages as needed
-    // Returns number of items actually rendered
-    const drawSubsection = (title: string, items: string[], bullet: string = '•', bgColor: string = COLORS.lightBg, headerTitle: string = 'RECOMMANDATIONS SEO'): number => {
-      // SANITIZE FIRST - before any page operations
-      const sanitizedItems = sanitizeItems(items);
-      if (sanitizedItems.length === 0) {
-        console.log(`PDF Export - drawSubsection skipped (no content after sanitization): ${title}`);
-        return 0;
-      }
-      
-      const contentWidth = doc.page.width - (MARGIN * 2);
-      
-      // Draw section title with small background - create continuation page if needed
-      const titleHeight = 25;
-      if (!hasSpace(titleHeight + 5)) {
-        createContinuationPage(headerTitle);
-      }
-      
-      const titleY = doc.y;
-      doc.save();
-      doc.rect(MARGIN, titleY - 3, contentWidth, titleHeight).fill(bgColor);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary);
-      doc.text(title, MARGIN + 10, titleY + 3);
-      doc.restore();
-      doc.y = titleY + titleHeight + 5;
-      markContentRendered(); // Title counts as content
-      
-      // Render each SANITIZED item individually - create continuation page if needed
-      const lineHeight = FONTS.size.sm * 1.4;
-      let renderedCount = 0;
-      for (const item of sanitizedItems) {
-        const itemText = `${bullet} ${cleanSpecialChars(item)}`;
-        const lines = splitTextIntoLines(itemText, FONTS.size.sm, 'Helvetica', contentWidth - 30);
-        
-        // Check if there's space for this item - create continuation page if not
-        const totalHeight = lines.length * lineHeight + 6;
-        if (!hasSpace(totalHeight + 5)) {
-          createContinuationPage(headerTitle);
-        }
-        
-        const itemY = doc.y;
-        doc.save();
-        doc.rect(MARGIN, itemY - 2, contentWidth, totalHeight).fill(bgColor);
-        doc.restore();
-        
-        // Render each line with lineBreak: false
-        let currentY = itemY;
-        lines.forEach(line => {
-          doc.save();
-          doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
-          doc.text(line, MARGIN + 15, currentY);
-          doc.restore();
-          currentY += lineHeight;
-        });
-        doc.y = itemY + totalHeight;
-        markContentRendered(); // Each item counts as content
-        renderedCount++;
-      }
-      doc.y += 10;
-      return renderedCount;
-    };
-
-    // Helper function to add footer - uses direct positioning to prevent auto-pagination
-    const addFooter = (pageNum: number, keyword: string, client: string) => {
-      const savedY = doc.y;
-      const footerY = doc.page.height - 35;
-      // Footer line
-      doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
-      // Footer text - NO width option to avoid line_wrapper triggering pagination
-      doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { continued: false });
-      // Page number - calculate position manually
-      const pageText = `Page ${pageNum}`;
-      const pageTextWidth = doc.widthOfString(pageText);
-      doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { continued: false });
-      // Restore Y position to prevent side effects
-      doc.y = savedY;
-    };
-
-    // ============ PAGE 1: TITLE PAGE ============
-    pageNumber = 1;
-    pageContentCounts[0] = 0; // Initialize first page counter
-    
-    // Header banner
-    doc.rect(0, 0, doc.page.width, 120).fill(COLORS.primary);
-    markContentRendered(); // Banner counts as content
-    
-    // Logo in banner
-    const logoPath = './attached_assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1765899993956.png';
-    try {
-      const fs = await import('fs');
-      if (fs.existsSync(logoPath)) {
-        doc.image(logoPath, (doc.page.width - 60) / 2, 30, { width: 60 });
-        markContentRendered(); // Logo counts as content
-      }
-    } catch (e) {
-      console.log("Logo not found, continuing without it");
-    }
-
-    // Title section
-    doc.y = 150;
-    doc.save();
-    doc.fontSize(FONTS.size.xl + 4).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text('CONTENU INTEGRATION', MARGIN, 150, { width: doc.page.width - MARGIN * 2, align: 'center' });
-    doc.restore();
-    doc.y = 180;
-    markContentRendered(); // Title counts as content
-    
-    // Accent line under title
-    const lineY = doc.y;
-    doc.moveTo((doc.page.width - 80) / 2, lineY)
-       .lineTo((doc.page.width + 80) / 2, lineY)
-       .lineWidth(3)
-       .stroke(COLORS.accent);
-    doc.moveDown(0.8);
-
-    // Keyword in accent box
-    const keywordBoxY = doc.y;
-    const keywordWidth = Math.min(doc.widthOfString(audit.keyword) + 40, doc.page.width - 100);
-    doc.save();
-    doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
-       .fill(COLORS.lightBg);
-    doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
-       .stroke(COLORS.accent);
-    doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text(audit.keyword, MARGIN, keywordBoxY + 12, { width: doc.page.width - MARGIN * 2, align: 'center' });
-    doc.restore();
-    doc.y = keywordBoxY + 60;
-    markContentRendered(); // Keyword box counts as content
-    
-    // Meta info cards
-    doc.moveDown(1);
-    const cardY = doc.y;
-    const cardWidth = (doc.page.width - MARGIN * 2 - 20) / 3;
-    
-    // Client card
-    doc.save();
-    doc.rect(MARGIN, cardY, cardWidth, 50).fill(COLORS.lightBg);
-    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text('CLIENT', MARGIN + 10, cardY + 10);
-    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
-    doc.text(clientName.substring(0, 20), MARGIN + 10, cardY + 26);
-    doc.restore();
-    markContentRendered(); // Client card counts as content
-    
-    // Keyword card
-    doc.save();
-    doc.rect(MARGIN + cardWidth + 10, cardY, cardWidth, 50).fill(COLORS.lightBg);
-    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10);
-    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
-    doc.text(audit.keyword.substring(0, 20), MARGIN + cardWidth + 20, cardY + 26);
-    doc.restore();
-    markContentRendered(); // Keyword card counts as content
-    
-    // Date card
-    doc.save();
-    doc.rect(MARGIN + (cardWidth + 10) * 2, cardY, cardWidth, 50).fill(COLORS.lightBg);
-    doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10);
-    doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
-    doc.text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26);
-    doc.restore();
-    markContentRendered(); // Date card counts as content
-    
-    doc.y = cardY + 80;
-    addFooter(pageNumber, audit.keyword, clientName);
-    
-    console.log(`PDF Export - Page 1 (Title) completed with ${pageContentCounts[0] || 0} items`);
-
-    // ============ PAGE 2: SEO RECOMMENDATIONS ============
-    // PRE-SANITIZE all content arrays BEFORE checking if page should be created
-    const sanitizedRecommendations = sanitizeItems(recommendations);
-    const sanitizedStructure = sanitizeItems(pageConstruction.suggestedStructure);
-    const sanitizedContentTypes = sanitizeItems(pageConstruction.suggestedContentTypes);
-    const sanitizedDifferentiators = sanitizeItems(pageConstruction.keyDifferentiators);
-    const sanitizedSeoTips = sanitizeItems(pageConstruction.seoTips);
-    
-    // Only add page if there's REAL sanitized content
-    const hasRecommendations = sanitizedRecommendations.length > 0 ||
-      sanitizedStructure.length > 0 ||
-      sanitizedContentTypes.length > 0 ||
-      sanitizedDifferentiators.length > 0 ||
-      sanitizedSeoTips.length > 0;
-    
-    console.log(`PDF Export - Recommendations check: recs=${sanitizedRecommendations.length}, struct=${sanitizedStructure.length}, types=${sanitizedContentTypes.length}, diff=${sanitizedDifferentiators.length}, tips=${sanitizedSeoTips.length}, hasRecommendations=${hasRecommendations}`);
-    
-    if (hasRecommendations) {
-      // Add page for recommendations - content will definitely fit since we have sanitized data
-      isManualPageAdd = true;
-      doc.addPage();
-      isManualPageAdd = false;
-      pageNumber = 2;
-      currentSectionTitle = 'RECOMMANDATIONS SEO';
-      
-      // Mini header banner - use lineBreak: false
-      doc.save();
-      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text('RECOMMANDATIONS SEO', MARGIN, 18);
-      doc.restore();
-      doc.y = 70;
-      markContentRendered(); // Header banner counts as content
-
-      // Track how many items actually rendered
-      let recsPageContent = 0;
-
-      // Use pre-sanitized arrays - on a fresh page, content WILL fit
-      if (sanitizedRecommendations.length > 0) {
-        recsPageContent += drawSubsection('Recommandations generales', sanitizedRecommendations, '-', '#EFF6FF');
-      }
-
-      if (sanitizedStructure.length > 0) {
-        recsPageContent += drawSubsection('Structure de page suggeree', sanitizedStructure, '>', '#ECFDF5');
-      }
-
-      if (sanitizedContentTypes.length > 0) {
-        recsPageContent += drawSubsection('Types de contenu recommandes', sanitizedContentTypes, '*', '#FEF3C7');
-      }
-
-      if (sanitizedDifferentiators.length > 0) {
-        recsPageContent += drawSubsection('Points de differenciation', sanitizedDifferentiators, '+', '#FCE7F3');
-      }
-
-      if (sanitizedSeoTips.length > 0) {
-        recsPageContent += drawSubsection('Conseils SEO techniques', sanitizedSeoTips, '#', '#F0FDF4');
-      }
-      
-      console.log(`PDF Export - Recommendations page rendered ${recsPageContent} items`);
-      addFooter(pageNumber, audit.keyword, clientName);
-    }
-
-    // ============ PAGE 3+: CONTENT ============
-    // Only add content page if there's REAL content to display (sanitized check)
-    const hasContentToShow = contentDraft && (
-      hasRealContent(contentDraft.title) || 
-      hasRealContent(contentDraft.metaTitle) || 
-      hasRealContent(contentDraft.metaDescription) || 
-      hasRealContent(contentDraft.content)
-    );
-    
-    console.log(`PDF Export - Content check: hasContentToShow=${hasContentToShow}, title=${hasRealContent(contentDraft?.title)}, meta=${hasRealContent(contentDraft?.metaTitle)}, desc=${hasRealContent(contentDraft?.metaDescription)}, content=${hasRealContent(contentDraft?.content)}`);
-    
-    if (hasContentToShow) {
-      isManualPageAdd = true;
-      doc.addPage();
-      isManualPageAdd = false;
-      pageNumber++;
-      currentSectionTitle = 'CONTENU REDACTIONNEL';
-      
-      // Mini header banner - use lineBreak: false
-      doc.save();
-      doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
-      doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text('CONTENU REDACTIONNEL', MARGIN, 18);
-      doc.restore();
-      doc.y = 70;
-      markContentRendered(); // Header banner counts as content
-
-      // Helper to render a labeled field with lineBreak: false
-      const renderLabeledField = (label: string, text: string, fontSize: number, bold: boolean = false, extraSpacing: number = 15) => {
-        const labelY = doc.y;
-        doc.save();
-        doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-        doc.text(label, MARGIN, labelY);
-        doc.restore();
-        doc.y = labelY + 12;
-        
-        const font = bold ? 'Helvetica-Bold' : 'Helvetica';
-        const textWidth = doc.page.width - MARGIN * 2;
-        const textLines = splitTextIntoLines(text, fontSize, font, textWidth);
-        const lineHeight = fontSize * 1.3;
-        
-        let currentY = doc.y;
-        textLines.forEach(line => {
-          doc.save();
-          doc.fontSize(fontSize).font(font).fillColor(COLORS.darkText);
-          doc.text(line, MARGIN, currentY);
-          doc.restore();
-          currentY += lineHeight;
-        });
-        doc.y = currentY + extraSpacing;
-      };
-
-      // Meta info section with cards
-      if (contentDraft.title || contentDraft.metaTitle || contentDraft.metaDescription) {
-        const metaStartY = doc.y;
-        doc.save();
-        doc.rect(MARGIN, metaStartY, doc.page.width - MARGIN * 2, 10).fill(COLORS.accent);
-        doc.restore();
-        doc.y = metaStartY + 15;
-        
-        if (contentDraft.title) {
-          renderLabeledField('TITRE H1', contentDraft.title, FONTS.size.md, true);
-        }
-
-        if (contentDraft.metaTitle) {
-          renderLabeledField('META TITLE', contentDraft.metaTitle, FONTS.size.sm);
-        }
-
-        if (contentDraft.metaDescription) {
-          renderLabeledField('META DESCRIPTION', contentDraft.metaDescription, FONTS.size.sm, false, 20);
-        }
-        
-        // Divider
-        doc.save();
-        doc.moveTo(MARGIN, doc.y).lineTo(doc.page.width - MARGIN, doc.y).stroke(COLORS.border);
-        doc.restore();
-        doc.y += 20;
-      }
-
-      if (contentDraft.content) {
-        const plainContent = stripHtml(contentDraft.content);
-        const lines = plainContent.split('\n').filter((l: string) => l.trim());
-        
-        console.log("PDF Export - Processing", lines.length, "lines of content");
-        
-        lines.forEach((line: string, index: number) => {
-          const trimmedLine = line.trim();
-          
-          // Check for headings
-          const isH1 = (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) || 
-                       trimmedLine.match(/^H1\s*[—:\-]/i);
-          const isH2 = (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) ||
-                       trimmedLine.match(/^H2\s*[—:\-]/i);
-          const isH3 = (trimmedLine.startsWith('###') && !trimmedLine.startsWith('####')) ||
-                       trimmedLine.match(/^H3\s*[—:\-]/i);
-          const isH4 = trimmedLine.startsWith('####') ||
-                       trimmedLine.match(/^H4\s*[—:\-]/i);
-          
-          const contentWidth = doc.page.width - MARGIN * 2 - 50;
-          
-          // Helper to render heading with badge - creates continuation page if needed
-          const renderHeading = (text: string, level: 'H1' | 'H2' | 'H3' | 'H4') => {
-            const config = {
-              H1: { fontSize: FONTS.size.xl, color: COLORS.h1, badgeW: 30, badgeH: 18, textX: 38, labelX: 8, labelY: 4, labelSize: FONTS.size.xs },
-              H2: { fontSize: FONTS.size.lg, color: COLORS.h2, badgeW: 28, badgeH: 16, textX: 35, labelX: 7, labelY: 3, labelSize: FONTS.size.xs },
-              H3: { fontSize: FONTS.size.md + 2, color: COLORS.h3, badgeW: 26, badgeH: 14, textX: 32, labelX: 6, labelY: 2, labelSize: FONTS.size.xs - 1 },
-              H4: { fontSize: FONTS.size.md, color: COLORS.h4, badgeW: 24, badgeH: 12, textX: 30, labelX: 5, labelY: 1, labelSize: FONTS.size.xs - 1 }
-            }[level];
-            
-            // Split text into lines to prevent auto-pagination
-            const textLines = splitTextIntoLines(text, config.fontSize, 'Helvetica-Bold', contentWidth);
-            const lineHeight = config.fontSize * 1.3;
-            const totalHeight = textLines.length * lineHeight + 10;
-            
-            // Check if there's space - if not, create continuation page
-            if (!hasSpace(totalHeight + 5)) {
-              createContinuationPage('CONTENU REDACTIONNEL');
-            }
-            
-            const badgeY = doc.y;
-            
-            // Draw badge
-            doc.save();
-            doc.rect(MARGIN, badgeY, config.badgeW, config.badgeH).fill(config.color);
-            doc.fontSize(config.labelSize).font('Helvetica-Bold').fillColor(COLORS.white);
-            doc.text(level, MARGIN + config.labelX, badgeY + config.labelY);
-            doc.restore();
-            
-            // Render each line of heading with lineBreak: false
-            let currentY = badgeY;
-            textLines.forEach(line => {
-              doc.save();
-              doc.fontSize(config.fontSize).font('Helvetica-Bold').fillColor(config.color);
-              doc.text(line, MARGIN + config.textX, currentY);
-              doc.restore();
-              currentY += lineHeight;
-            });
-            
-            doc.y = badgeY + totalHeight;
-          };
-          
-          // Use ensureSpace to prevent orphaned headers - calculate actual height
-          if (isH1) {
-            const cleanText = trimmedLine.replace(/^#\s*/, '').replace(/^H1\s*[—:\-]\s*/i, '');
-            renderHeading(cleanText, 'H1');
-          }
-          else if (isH2) {
-            const cleanText = trimmedLine.replace(/^##\s*/, '').replace(/^H2\s*[—:\-]\s*/i, '');
-            renderHeading(cleanText, 'H2');
-          }
-          else if (isH3) {
-            const cleanText = trimmedLine.replace(/^###\s*/, '').replace(/^H3\s*[—:\-]\s*/i, '');
-            renderHeading(cleanText, 'H3');
-          }
-          else if (isH4) {
-            const cleanText = trimmedLine.replace(/^####\s*/, '').replace(/^H4\s*[—:\-]\s*/i, '');
-            renderHeading(cleanText, 'H4');
-          }
-          else if (trimmedLine) {
-            // Use safe text rendering that handles page breaks manually
-            renderTextSafely(trimmedLine, {
-              fontSize: FONTS.size.sm,
-              font: 'Helvetica',
-              color: COLORS.darkText,
-              width: doc.page.width - MARGIN * 2 - 10,
-              x: MARGIN + 5,
-              align: 'justify',
-              lineGap: 2
-            }, 'CONTENU REDACTIONNEL');
-            doc.moveDown(0.2);
-          }
-        });
-      }
-      
-      addFooter(pageNumber, audit.keyword, clientName);
-    }
-
-    // Section: Wireframe (visual representation - use screenshots if available)
-    const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
-    if (wireframe || hasWireframeImages) {
-      // If we have captured images from the frontend (slices), add each on its own LANDSCAPE page for better readability
-      if (hasWireframeImages) {
-        for (let i = 0; i < wireframeImages.length; i++) {
-          const imgDataUrl = wireframeImages[i];
-          
-          // Add a new landscape page for each wireframe slice
-          isManualPageAdd = true;
-          doc.addPage({ layout: 'landscape', size: 'A4' });
-          isManualPageAdd = false;
-          pageNumber++;
-          currentSectionTitle = 'WIREFRAME';
-          
-          const wfMargin = 30;
-          const landscapeWidth = doc.page.width;
-          const landscapeHeight = doc.page.height;
-          const pdfPageWidth = landscapeWidth - (wfMargin * 2);
-          
-          // Header banner - absolute positioning only
-          doc.save();
-          doc.rect(0, 0, landscapeWidth, 45).fill(COLORS.primary);
-          const headerText = `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`;
-          doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-          doc.text(headerText, wfMargin, 15);
-          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent);
-          doc.text(`Page ${i + 1} / ${wireframeImages.length}`, landscapeWidth - wfMargin - 80, 17, { width: 80, align: 'right' });
-          doc.restore();
-          
-          if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
-            try {
-              const base64Data = imgDataUrl.split(',')[1];
-              const imageBuffer = Buffer.from(base64Data, 'base64');
-              
-              // Use available space for the image
-              const imageY = 55;
-              const imageMaxHeight = landscapeHeight - imageY - 40; // Leave room for footer
-              
-              // Add subtle shadow/frame effect
-              doc.save();
-              doc.rect(wfMargin - 2, imageY - 2, pdfPageWidth + 4, imageMaxHeight + 4)
-                 .fill('#E2E8F0');
-              
-              doc.image(imageBuffer, wfMargin, imageY, {
-                fit: [pdfPageWidth, imageMaxHeight],
-                align: 'center'
-              });
-              doc.restore();
-              markContentRendered(); // Image counts as content
-              
-              console.log(`PDF Export - Added wireframe slice ${i + 1}/${wireframeImages.length} (landscape)`);
-            } catch (imgError) {
-              console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
-            }
-          }
-          
-          // Footer - absolute positioning, no text wrapping
-          doc.save();
-          const wfFooterY = landscapeHeight - 25;
-          doc.moveTo(wfMargin, wfFooterY).lineTo(landscapeWidth - wfMargin, wfFooterY).stroke(COLORS.border);
-          doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { continued: false });
-          doc.text(`Page ${pageNumber}`, landscapeWidth - wfMargin - 50, wfFooterY + 5, { continued: false });
-          doc.restore();
-          
-          // CRITICAL: Force Y to safe position at top of page
-          doc.x = wfMargin;
-          doc.y = 60;
-        }
-        
-        console.log("PDF Export - Used", wireframeImages.length, "wireframe slices in landscape format");
-      } else if (wireframe) {
-        // Fallback to vector rendering if no screenshot available - use landscape
-        isManualPageAdd = true;
-        doc.addPage({ layout: 'landscape', size: 'A4' });
-        isManualPageAdd = false;
-        pageNumber++;
-        currentSectionTitle = 'WIREFRAME';
-        
-        // Header banner for vector wireframe
-        doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
-        doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-           .text('WIREFRAME', 30, 15);
-        doc.y = 60;
-        
-        const wfMargin = 30;
-        const pdfPageWidth = doc.page.width - (wfMargin * 2);
-        const availableHeight = doc.page.height - doc.y - 60;
-        
-        const wireframeWidth = wireframe.width || 1200;
-        const wireframeHeight = wireframe.height || 800;
-        const scaleX = pdfPageWidth / wireframeWidth;
-        const scaleY = availableHeight / wireframeHeight;
-        const scale = Math.min(scaleX, scaleY);
-        
-        const scaledWidth = wireframeWidth * scale;
-        const scaledHeight = wireframeHeight * scale;
-        const startX = (doc.page.width - scaledWidth) / 2;
-        const startY = doc.y;
-        
-        doc.rect(startX, startY, scaledWidth, scaledHeight).stroke('#cccccc');
-
-        if (pages.length > 0) {
-          const firstPage = pages[0];
-          const pageEls = elements.filter((el: any) => el.pageId === firstPage.id);
-          pageEls.sort((a: any, b: any) => (a.y || 0) - (b.y || 0));
-          
-          pageEls.forEach((el: any) => {
-            const x = startX + (el.x || 0) * scale;
-            const y = startY + (el.y || 0) * scale;
-            const w = Math.max((el.width || 100) * scale, 20);
-            const h = Math.max((el.height || 50) * scale, 15);
-            
-            let fillColor = '#f0f0f0';
-            let strokeColor = '#999999';
-            let label = el.type;
-            
-            switch (el.type) {
-              case 'header':
-                fillColor = '#e3f2fd'; strokeColor = '#2196f3'; label = 'HEADER'; break;
-              case 'hero':
-                fillColor = '#fff3e0'; strokeColor = '#ff9800'; label = 'HERO'; break;
-              case 'heading':
-                fillColor = '#e8f5e9'; strokeColor = '#4caf50'; 
-                label = el.label?.substring(0, 30) || 'H2'; break;
-              case 'text': case 'paragraph':
-                fillColor = '#fafafa'; strokeColor = '#bdbdbd'; 
-                label = el.label?.substring(0, 30) || 'Texte'; break;
-              case 'image':
-                fillColor = '#fce4ec'; strokeColor = '#e91e63'; label = 'Image'; break;
-              case 'cta': case 'button':
-                fillColor = '#ede7f6'; strokeColor = '#673ab7'; 
-                label = el.label || 'CTA'; break;
-              case 'list':
-                fillColor = '#e0f7fa'; strokeColor = '#00bcd4'; label = 'Liste'; break;
-              case 'footer':
-                fillColor = '#eceff1'; strokeColor = '#607d8b'; label = 'FOOTER'; break;
-              case 'section':
-                fillColor = '#f3e5f5'; strokeColor = '#9c27b0'; 
-                label = el.label || 'Section'; break;
-              default:
-                label = el.type.toUpperCase();
-            }
-            
-            doc.rect(x, y, w, h).fillAndStroke(fillColor, strokeColor);
-            
-            const fontSize = Math.max(6, Math.min(8, h * 0.25));
-            doc.fontSize(fontSize).fillColor('#333333')
-               .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
-                 width: w - 4, 
-                 height: h,
-                 align: 'center'
-               });
-          });
-        }
-        
-        doc.y = startY + scaledHeight + 10;
-        doc.fontSize(9).font('Helvetica').fillColor('#666666')
-           .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
-             width: doc.page.width, 
-             align: 'center'
-           });
-      }
-    }
-
-    // FINAL VALIDATION: Log content counts per page
-    console.log(`PDF Export - Final page count: ${pageNumber}`);
-    console.log(`PDF Export - Content counts per page:`, pageContentCounts);
-    
-    // Check for empty pages (pages with 0 content items)
-    const emptyPages = pageContentCounts.map((count, idx) => count === 0 ? idx + 1 : null).filter(p => p !== null);
-    if (emptyPages.length > 0) {
-      console.warn(`PDF Export - WARNING: Pages with no content: ${emptyPages.join(', ')}`);
-    }
-
-    // With bufferPages: true, use flushPages to output only pages with content
-    // Get the buffered page range
-    const range = doc.bufferedPageRange();
-    console.log(`PDF Export - Buffered page range: start=${range.start}, count=${range.count}`);
-    
-    // Flush pages - this outputs all buffered pages
-    // Note: PDFKit doesn't support selective page deletion, but we've minimized empty pages
-    doc.flushPages();
-    
-    doc.end();
+    res.send(pdfBuffer);
   } catch (error) {
     console.error("Error generating PDF:", error);
     res.status(500).json({ error: "Erreur lors de la génération du PDF" });
@@ -2725,183 +2654,11 @@ router.post("/create-task-with-pdf", async (req, res) => {
       if (client) clientName = client.name;
     }
 
-    const insights = audit?.summaryInsights as any || {};
-    const recommendations = insights.recommendations || [];
-    const pageConstruction = insights.pageConstructionRecommendations || {};
-
-    // Create PDF
-    const doc = new PDFDocument({ 
-      margin: 50,
-      size: 'A4',
-      info: {
-        Title: `Workflow SEO - ${audit.keyword}`,
-        Author: 'ProjectFlow SEO',
-      }
+    const pdfBuffer = await generateWorkflowPdfBuffer({
+      audit, clientName, contentDraft, wireframeId, wireframeImages,
+      revisionData: req.body.revisionData,
+      wireframe, pages, elements
     });
-
-    // Collect PDF data into buffer
-    const chunks: Buffer[] = [];
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-
-    const pdfPromise = new Promise<Buffer>((resolve, reject) => {
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', reject);
-    });
-
-    // Add logo header
-    const logoPath = './attached_assets/cropped-Design-sans-titre-2023-10-19T100036.844-e1704272345439_1765899993956.png';
-    try {
-      if (fs.existsSync(logoPath)) {
-        doc.image(logoPath, (doc.page.width - 80) / 2, 30, { width: 80 });
-        doc.moveDown(5);
-      }
-    } catch (e) {
-      console.log("Logo not found, continuing without it");
-    }
-
-    // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
-    doc.moveDown(0.5);
-    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
-    doc.moveDown(1);
-    
-    doc.fontSize(12).font('Helvetica');
-    doc.text(`Client: ${clientName}`, { align: 'center' });
-    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
-    
-    doc.moveDown(1.5);
-
-    // Section 1: Recommandations SEO
-    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true });
-    doc.moveDown(0.5);
-
-    if (recommendations.length > 0) {
-      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      recommendations.forEach((rec: string) => {
-        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
-      });
-      doc.moveDown(1);
-    }
-
-    if (pageConstruction.suggestedStructure?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
-      doc.moveDown(0.5);
-      doc.fontSize(11).font('Helvetica');
-      pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20 });
-      });
-      doc.moveDown(1);
-    }
-
-    // Section 2: Contenu Rédactionnel
-    // Only add content page if there's REAL sanitized content to display
-    const hasRealContentInDraft = (str: string | undefined | null): boolean => {
-      return !!(str && str.trim().length > 0);
-    };
-    
-    const hasContentInDraft = contentDraft && (
-      hasRealContentInDraft(contentDraft.title) || 
-      hasRealContentInDraft(contentDraft.metaTitle) || 
-      hasRealContentInDraft(contentDraft.metaDescription) || 
-      hasRealContentInDraft(contentDraft.content)
-    );
-    
-    console.log(`PDF Export (simple) - Content check: hasContentInDraft=${hasContentInDraft}`);
-    
-    if (hasContentInDraft) {
-      doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
-      doc.moveDown(1);
-
-      if (hasRealContentInDraft(contentDraft.title)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Slug:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
-        doc.moveDown(1.5);
-      }
-
-      if (hasRealContentInDraft(contentDraft.metaTitle)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
-        doc.moveDown(1.5);
-      }
-
-      if (hasRealContentInDraft(contentDraft.metaDescription)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
-        doc.moveDown(1.5);
-      }
-
-      if (hasRealContentInDraft(contentDraft.content)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
-        doc.moveDown(1);
-        doc.fontSize(11).font('Helvetica');
-        
-        const plainContent = stripHtml(contentDraft.content);
-        const lines = plainContent.split('\n').filter((l: string) => l.trim());
-        
-        lines.forEach((line: string) => {
-          const trimmedLine = line.trim();
-          if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) {
-            doc.moveDown(1.5);
-            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
-            doc.moveDown(0.5);
-            doc.fontSize(11).font('Helvetica');
-          } else if (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) {
-            doc.moveDown(1.5);
-            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
-            doc.moveDown(0.5);
-            doc.fontSize(11).font('Helvetica');
-          } else if (trimmedLine.startsWith('###')) {
-            doc.moveDown(1);
-            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
-            doc.moveDown(0.3);
-            doc.fontSize(11).font('Helvetica');
-          } else if (trimmedLine) {
-            doc.text(trimmedLine, { indent: 20, align: 'justify' });
-          }
-        });
-      }
-    }
-
-    // Section 3: Wireframe images
-    const hasWireframeImages = wireframeImages && Array.isArray(wireframeImages) && wireframeImages.length > 0;
-    if (hasWireframeImages) {
-      for (let i = 0; i < wireframeImages.length; i++) {
-        const imgDataUrl = wireframeImages[i];
-        doc.addPage({ layout: 'landscape', size: 'A4' });
-        
-        const margin = 20;
-        const pdfPageWidth = doc.page.width - (margin * 2);
-        const pdfPageHeight = doc.page.height - (margin * 2);
-        
-        const headerText = i === 0 
-          ? `Wireframe${wireframe ? ': ' + wireframe.name : ''} (${i + 1}/${wireframeImages.length})`
-          : `Wireframe (${i + 1}/${wireframeImages.length})`;
-        doc.fontSize(11).font('Helvetica-Bold').text(headerText, margin, margin, { align: 'left' });
-        
-        if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
-          try {
-            const base64Data = imgDataUrl.split(',')[1];
-            const imgBuffer = Buffer.from(base64Data, 'base64');
-            doc.image(imgBuffer, margin, margin + 20, { 
-              fit: [pdfPageWidth, pdfPageHeight - 30],
-              align: 'center',
-              valign: 'center'
-            });
-          } catch (imgError) {
-            console.error(`Error adding wireframe slice ${i + 1}:`, imgError);
-          }
-        }
-      }
-    }
-
-    doc.end();
-
-    // Wait for PDF to be generated
-    const pdfBuffer = await pdfPromise;
 
     // Save PDF to uploads folder
     const uploadsDir = path.join(process.cwd(), 'uploads');

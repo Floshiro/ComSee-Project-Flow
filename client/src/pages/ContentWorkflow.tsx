@@ -1032,6 +1032,13 @@ export default function ContentWorkflow() {
           },
           wireframeId: generatedWireframeId,
           wireframeImages,
+          revisionData: {
+            recommendations: revisionData.recommendations,
+            suggestedStructure: revisionData.suggestedStructure,
+            suggestedContentTypes: revisionData.suggestedContentTypes,
+            keyDifferentiators: revisionData.keyDifferentiators,
+            seoTips: revisionData.seoTips,
+          },
           mode: taskMode,
           taskId: taskMode === "update" ? selectedTaskForUpdate : undefined,
           projectId: taskMode === "create" ? selectedProjectForTask : undefined,
