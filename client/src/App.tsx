@@ -65,6 +65,7 @@ import ImageStudio from "@/pages/ImageStudio";
 import ApiKeysAdmin from "@/pages/ApiKeysAdmin";
 import DocumentEditor from "@/pages/DocumentEditor";
 import AnalyticsIntelligence from "@/pages/AnalyticsIntelligence";
+import Configuration from "@/pages/Configuration";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -155,6 +156,7 @@ function Router() {
         <Route path="/image-studio" component={ImageStudio} />
         <Route path="/documents/:id" component={DocumentEditor} />
         <Route path="/analytics-intelligence" component={AnalyticsIntelligence} />
+        <Route path="/configuration" component={Configuration} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

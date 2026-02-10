@@ -43,9 +43,9 @@ const essentialMenuItems: MenuItemSeed[] = [
     roleScope: ["admin", "collaborator"]
   },
   {
-    type: "section",
+    type: "link",
     label: "Configuration",
-    path: "",
+    path: "/configuration",
     icon: "Settings",
     order: 4,
     isVisible: true,
@@ -214,127 +214,7 @@ const essentialMenuItems: MenuItemSeed[] = [
     isVisible: true,
     roleScope: ["admin"]
   },
-  // Liens Configuration
-  {
-    type: "link",
-    label: "Équipe",
-    path: "/team",
-    icon: "Users",
-    order: 1,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Dashboard Admin",
-    path: "/admin",
-    icon: "Shield",
-    order: 2,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Modèles de Projets",
-    path: "/project-templates",
-    icon: "FolderOpen",
-    order: 3,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Gestion des Statuts",
-    path: "/status-manager",
-    icon: "Settings",
-    order: 4,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Intégrations Email",
-    path: "/email-integrations",
-    icon: "Mail",
-    order: 5,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Emails SAV",
-    path: "/admin/sav-emails",
-    icon: "MailCheck",
-    order: 6,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Administration Webhooks",
-    path: "/webhook-administration",
-    icon: "Webhook",
-    order: 7,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Automatisations",
-    path: "/automation",
-    icon: "Zap",
-    order: 8,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Gestion du Menu",
-    path: "/menu-administration",
-    icon: "Menu",
-    order: 9,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Prompts ChatGPT",
-    path: "/admin/ai-prompts",
-    icon: "MessageSquare",
-    order: 10,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Config. Découverte",
-    path: "/discovery-fields-admin",
-    icon: "Sliders",
-    order: 11,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
-  {
-    type: "link",
-    label: "Config. Onboarding",
-    path: "/onboarding-tabs-admin",
-    icon: "Sliders",
-    order: 12,
-    parentLabel: "Configuration",
-    isVisible: true,
-    roleScope: ["admin"]
-  },
+  // Configuration is now a single link (no children - all sub-pages are tabs in /configuration)
   {
     type: "link",
     label: "Analytics Intelligence",
