@@ -1404,34 +1404,32 @@ router.delete("/workflows/:id", async (req, res) => {
 
 // Helper to strip HTML tags while preserving headings as markdown
 function stripHtml(html: string): string {
-  // First, convert HTML headings to markdown format so they're preserved
   let result = html
-    // Convert <h1> to # 
+    // First handle <li> with nested <p> tags: <li><p>text</p></li> → \n- text
+    .replace(/<li[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>\s*<\/li>/gi, '\n- $1')
+    // Convert remaining <li> to bullet points
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<\/li>/gi, '')
+    // Remove <ul> and <ol> tags
+    .replace(/<\/?(ul|ol)[^>]*>/gi, '')
+    // Convert HTML headings to markdown format
     .replace(/<h1[^>]*>(.*?)<\/h1>/gi, '\n# $1\n')
-    // Convert <h2> to ##
     .replace(/<h2[^>]*>(.*?)<\/h2>/gi, '\n## $1\n')
-    // Convert <h3> to ###
     .replace(/<h3[^>]*>(.*?)<\/h3>/gi, '\n### $1\n')
-    // Convert <h4> to ####
     .replace(/<h4[^>]*>(.*?)<\/h4>/gi, '\n#### $1\n')
-    // Convert <h5> to #####
     .replace(/<h5[^>]*>(.*?)<\/h5>/gi, '\n##### $1\n')
-    // Convert <h6> to ######
     .replace(/<h6[^>]*>(.*?)<\/h6>/gi, '\n###### $1\n')
     // Convert <p> to line breaks
     .replace(/<p[^>]*>/gi, '\n')
     .replace(/<\/p>/gi, '\n')
     // Convert <br> to line breaks
     .replace(/<br\s*\/?>/gi, '\n')
-    // Convert <li> to bullet points
-    .replace(/<li[^>]*>/gi, '\n• ')
-    .replace(/<\/li>/gi, '')
     // Convert <strong> and <b> (keep text, remove tags)
     .replace(/<(strong|b)[^>]*>(.*?)<\/(strong|b)>/gi, '$2')
     // Convert <em> and <i> (keep text, remove tags)
     .replace(/<(em|i)[^>]*>(.*?)<\/(em|i)>/gi, '$2');
   
-  // Now strip remaining HTML tags
+  // Strip remaining HTML tags
   result = result
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
@@ -1439,33 +1437,59 @@ function stripHtml(html: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    // Clean up multiple line breaks
-    .replace(/\n{3,}/g, '\n\n');
+    .replace(/&#39;/g, "'");
+
+  // Fix bullet lines: merge bullet marker with text on next line
+  result = result.replace(/-\s*\n\s*/g, '- ');
+  
+  // Clean up multiple line breaks
+  result = result.replace(/\n{3,}/g, '\n\n');
   
   return result;
 }
 
-// Helper to clean special characters from recommendations - replaces problematic Unicode with ASCII
 function cleanSpecialChars(text: string): string {
   return text
-    // Replace smart quotes with regular quotes
     .replace(/[''`´]/g, "'")
     .replace(/[""]/g, '"')
-    // Replace em/en dashes with regular dash
     .replace(/[—–]/g, '-')
-    // Replace ellipsis
     .replace(/…/g, '...')
-    // Replace bullet-like characters with nothing (we add our own bullets)
-    .replace(/[•●◆★✓→►▶▸◦○]/g, '')
-    // Replace other problematic characters
-    .replace(/[æÆœŒ]/g, 'ae')
-    .replace(/[ïÏ]/g, 'i')
-    // Remove other non-ASCII that might cause issues (but keep accented chars)
-    .replace(/[^\x00-\x7F\u00C0-\u00FF]/g, '')
-    // Clean up multiple spaces
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+    .replace(/[•●◆◦○]/g, '-')
+    .replace(/[★⭐🌟]/g, '*')
+    .replace(/[✓✔☑️]/g, '[ok]')
+    .replace(/[✗✘❌]/g, '[x]')
+    .replace(/[→►▶▸➜➔➡️]/g, '->')
+    .replace(/[←◄◀]/g, '<-')
+    .replace(/[📌📍]/g, '[!]')
+    .replace(/[📈📊]/g, '[graph]')
+    .replace(/[💡🔑]/g, '[*]')
+    .replace(/[🔗🌐]/g, '[lien]')
+    .replace(/[📝✏️]/g, '[note]')
+    .replace(/[⚠️🚨]/g, '[!]')
+    .replace(/[👉🔹🔸]/g, '>')
+    .replace(/[📋📄📃]/g, '[doc]')
+    .replace(/[🎯]/g, '[cible]')
+    .replace(/[🚀]/g, '[go]')
+    .replace(/[✨]/g, '*')
+    .replace(/[❤️💚💙💛🧡💜🤍]/g, '')
+    .replace(/[🔍🔎]/g, '[recherche]')
+    .replace(/[📞📱]/g, '[tel]')
+    .replace(/[📧✉️]/g, '[email]')
+    .replace(/[🏠🏡]/g, '[maison]')
+    .replace(/[👤👥]/g, '[user]')
+    .replace(/[💰💵💶]/g, '[prix]')
+    .replace(/[🕐🕑🕒⏰]/g, '[heure]')
+    .replace(/[📅📆🗓️]/g, '[date]')
+    .replace(/[ℹ️]/g, '[i]')
+    .replace(/[æÆ]/g, 'ae')
+    .replace(/[œŒ]/g, 'oe')
+    .replace(/\u200B/g, '')
+    .replace(/\uFEFF/g, '')
+    .replace(/\u200D/g, '')
+    // Remove remaining non-printable and special Unicode (keep ASCII + Latin accented chars)
+    .replace(/[^\x20-\x7E\n\r\t\u00A0-\u024F]/g, '')
+    // Clean up multiple spaces (but preserve newlines)
+    .replace(/[^\S\n\r]{2,}/g, ' ');
 }
 
 // Export workflow as PDF
@@ -2252,15 +2276,15 @@ async function generateWorkflowPdfBuffer(params: {
       doc.y = metaStartY + 15;
       
       if (contentDraft.title) {
-        renderLabeledField('SLUG', contentDraft.title, FONTS.size.md, true);
+        renderLabeledField('SLUG', cleanSpecialChars(contentDraft.title), FONTS.size.md, true);
       }
 
       if (contentDraft.metaTitle) {
-        renderLabeledField('META TITLE', contentDraft.metaTitle, FONTS.size.sm);
+        renderLabeledField('META TITLE', cleanSpecialChars(contentDraft.metaTitle), FONTS.size.sm);
       }
 
       if (contentDraft.metaDescription) {
-        renderLabeledField('META DESCRIPTION', contentDraft.metaDescription, FONTS.size.sm, false, 20);
+        renderLabeledField('META DESCRIPTION', cleanSpecialChars(contentDraft.metaDescription), FONTS.size.sm, false, 20);
       }
       
       doc.save();
@@ -2270,7 +2294,7 @@ async function generateWorkflowPdfBuffer(params: {
     }
 
     if (contentDraft.content) {
-      const plainContent = stripHtml(contentDraft.content);
+      const plainContent = cleanSpecialChars(stripHtml(contentDraft.content));
       const lines = plainContent.split('\n').filter((l: string) => l.trim());
       
       console.log("PDF Export - Processing", lines.length, "lines of content");
