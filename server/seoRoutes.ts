@@ -1492,6 +1492,22 @@ function cleanSpecialChars(text: string): string {
     .replace(/[^\S\n\r]{2,}/g, ' ');
 }
 
+function extractHeadingsFromContent(htmlContent: string): string[] {
+  if (!htmlContent) return [];
+  const headings: string[] = [];
+  const headingRegex = /<(h[1-3])[^>]*>([\s\S]*?)<\/\1>/gi;
+  let match;
+  while ((match = headingRegex.exec(htmlContent)) !== null) {
+    const tag = match[1].toUpperCase();
+    const text = match[2].replace(/<[^>]+>/g, '').trim();
+    if (text) {
+      const indent = tag === 'H1' ? '' : tag === 'H2' ? '  ' : '    ';
+      headings.push(`${indent}${tag}: ${text}`);
+    }
+  }
+  return headings;
+}
+
 // Export workflow as PDF
 router.get("/workflows/:id/export-pdf", async (req, res) => {
   try {
@@ -1600,12 +1616,13 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
       doc.moveDown(1);
     }
 
-    if (pageConstruction.suggestedStructure?.length > 0) {
+    const contentHeadings = extractHeadingsFromContent(workflow.contentBody || '');
+    if (contentHeadings.length > 0) {
       doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
-      pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${item}`, { indent: 20 });
+      contentHeadings.forEach((item: string) => {
+        doc.text(`> ${cleanSpecialChars(item)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -2161,7 +2178,8 @@ async function generateWorkflowPdfBuffer(params: {
 
   // ============ PAGE 2: SEO RECOMMENDATIONS ============
   const sanitizedRecommendations = sanitizeItems(recommendations);
-  const sanitizedStructure = sanitizeItems(pageConstruction.suggestedStructure);
+  const contentHeadings = extractHeadingsFromContent(contentDraft?.content || '');
+  const sanitizedStructure = sanitizeItems(contentHeadings.length > 0 ? contentHeadings : pageConstruction.suggestedStructure);
   const sanitizedContentTypes = sanitizeItems(pageConstruction.suggestedContentTypes);
   const sanitizedDifferentiators = sanitizeItems(pageConstruction.keyDifferentiators);
   const sanitizedSeoTips = sanitizeItems(pageConstruction.seoTips);
