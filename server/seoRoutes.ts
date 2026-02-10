@@ -1549,67 +1549,67 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     doc.pipe(res);
 
     // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center', lineBreak: false });
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
     doc.moveDown(0.5);
-    doc.fontSize(20).font('Helvetica').text(workflow.name, { align: 'center', lineBreak: false });
+    doc.fontSize(20).font('Helvetica').text(workflow.name, { align: 'center' });
     doc.moveDown(1);
     
     doc.fontSize(12).font('Helvetica');
-    doc.text(`Client: ${clientName}`, { align: 'center', lineBreak: false });
-    doc.text(`Mot-clé: ${audit?.keyword || 'N/A'}`, { align: 'center', lineBreak: false });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center', lineBreak: false });
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Mot-clé: ${audit?.keyword || 'N/A'}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
     
     doc.moveDown(1.5);
 
     // Section 1: Recommandations SEO (sur la première page)
-    doc.fontSize(18).font('Helvetica-Bold').fillColor('#2563eb').text('Recommandations SEO', { underline: true, lineBreak: false });
+    doc.fontSize(18).font('Helvetica-Bold').fillColor('#2563eb').text('Recommandations SEO', { underline: true });
     doc.fillColor('#000000');
     doc.moveDown(0.5);
 
     if (recommendations.length > 0) {
-      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:', { lineBreak: false });
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string, i: number) => {
-        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20, lineBreak: false });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.suggestedStructure?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:', { lineBreak: false });
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${item}`, { indent: 20, lineBreak: false });
+        doc.text(`→ ${item}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.suggestedContentTypes?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:', { lineBreak: false });
+      doc.fontSize(14).font('Helvetica-Bold').text('Types de contenu recommandés:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
-      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20, lineBreak: false });
+      doc.text(pageConstruction.suggestedContentTypes.join(', '), { indent: 20 });
       doc.moveDown(1);
     }
 
     if (pageConstruction.keyDifferentiators?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:', { lineBreak: false });
+      doc.fontSize(14).font('Helvetica-Bold').text('Points de différenciation:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.keyDifferentiators.forEach((item: string) => {
-        doc.text(`★ ${item}`, { indent: 20, lineBreak: false });
+        doc.text(`★ ${item}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.seoTips?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:', { lineBreak: false });
+      doc.fontSize(14).font('Helvetica-Bold').text('Conseils SEO techniques:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.seoTips.forEach((tip: string) => {
-        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20, lineBreak: false });
+        doc.text(`✓ ${cleanSpecialChars(tip)}`, { indent: 20 });
       });
     }
 
@@ -1621,30 +1621,30 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     
     if (hasWorkflowContent) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true, lineBreak: false });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#16a34a').text('2. Contenu Rédactionnel', { underline: true });
       doc.fillColor('#000000');
       doc.moveDown(1);
 
       if (workflow.contentTitle && workflow.contentTitle.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):', { lineBreak: false });
-        doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20, lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Titre (H1):');
+        doc.fontSize(12).font('Helvetica').text(workflow.contentTitle, { indent: 20 });
         doc.moveDown(1);
       }
 
       if (workflow.contentMetaTitle && workflow.contentMetaTitle.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:', { lineBreak: false });
-        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20, lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
+        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaTitle, { indent: 20 });
         doc.moveDown(1);
       }
 
       if (workflow.contentMetaDescription && workflow.contentMetaDescription.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:', { lineBreak: false });
-        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20, lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
+        doc.fontSize(12).font('Helvetica').text(workflow.contentMetaDescription, { indent: 20 });
         doc.moveDown(1);
       }
 
       if (workflow.contentBody && workflow.contentBody.trim()) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:', { lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
         doc.moveDown(0.5);
         doc.fontSize(11).font('Helvetica');
         
@@ -1656,10 +1656,10 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
           const trimmedLine = line.trim();
           if (trimmedLine.startsWith('##')) {
             doc.moveDown(0.5);
-            doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''), { lineBreak: false });
+            doc.fontSize(13).font('Helvetica-Bold').text(trimmedLine.replace(/^#+\s*/, ''));
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine) {
-            doc.text(trimmedLine, { indent: 20, align: 'justify', lineBreak: false });
+            doc.text(trimmedLine, { indent: 20, align: 'justify' });
           }
         });
       }
@@ -1668,10 +1668,10 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
     // Section 3: Wireframe (visual representation)
     if (wireframe) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true, lineBreak: false });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor('#9333ea').text('3. Wireframe', { underline: true });
       doc.fillColor('#000000');
       doc.moveDown(0.5);
-      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center', lineBreak: false });
+      doc.fontSize(12).font('Helvetica').text(`${wireframe.name}`, { align: 'center' });
       doc.moveDown(1);
 
       // Draw wireframe representation - CENTERED, FIT ON ONE PAGE
@@ -1751,8 +1751,7 @@ router.get("/workflows/:id/export-pdf", async (req, res) => {
              .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
                width: w - 4, 
                height: h,
-               align: 'center',
-               lineBreak: false
+               align: 'center'
              });
         });
       }
@@ -1939,7 +1938,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.rect(MARGIN, y, 4, 24).fill(color);
       // Title
       doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color);
-      doc.text(title, MARGIN + 12, y + 4, { lineBreak: false });
+      doc.text(title, MARGIN + 12, y + 4);
       doc.restore();
       doc.y = y + 36;
     };
@@ -1949,7 +1948,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
       doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text(title, MARGIN, 18, { lineBreak: false });
+      doc.text(title, MARGIN, 18);
       doc.restore();
       doc.y = 70;
     };
@@ -1980,7 +1979,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
       doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text(`${headerTitle} (suite)`, MARGIN, 18, { lineBreak: false });
+      doc.text(`${headerTitle} (suite)`, MARGIN, 18);
       doc.restore();
       doc.y = 70;
       markContentRendered();
@@ -2029,7 +2028,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         const lineY = doc.y;
         doc.save();
         doc.fontSize(fontSize).font(font).fillColor(color);
-        doc.text(line, x, lineY, { width, align: 'left', lineBreak: false });
+        doc.text(line, x, lineY, { width, align: 'left' });
         doc.restore();
         doc.y = lineY + lineHeight;
       }
@@ -2090,7 +2089,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.save();
       doc.rect(MARGIN, titleY - 3, contentWidth, titleHeight).fill(bgColor);
       doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary);
-      doc.text(title, MARGIN + 10, titleY + 3, { lineBreak: false });
+      doc.text(title, MARGIN + 10, titleY + 3);
       doc.restore();
       doc.y = titleY + titleHeight + 5;
       markContentRendered(); // Title counts as content
@@ -2118,7 +2117,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         lines.forEach(line => {
           doc.save();
           doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
-          doc.text(line, MARGIN + 15, currentY, { lineBreak: false });
+          doc.text(line, MARGIN + 15, currentY);
           doc.restore();
           currentY += lineHeight;
         });
@@ -2138,11 +2137,11 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
       // Footer text - NO width option to avoid line_wrapper triggering pagination
       doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { lineBreak: false, continued: false });
+      doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { continued: false });
       // Page number - calculate position manually
       const pageText = `Page ${pageNum}`;
       const pageTextWidth = doc.widthOfString(pageText);
-      doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { lineBreak: false, continued: false });
+      doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { continued: false });
       // Restore Y position to prevent side effects
       doc.y = savedY;
     };
@@ -2171,7 +2170,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.y = 150;
     doc.save();
     doc.fontSize(FONTS.size.xl + 4).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text('CONTENU INTEGRATION', MARGIN, 150, { width: doc.page.width - MARGIN * 2, align: 'center', lineBreak: false });
+    doc.text('CONTENU INTEGRATION', MARGIN, 150, { width: doc.page.width - MARGIN * 2, align: 'center' });
     doc.restore();
     doc.y = 180;
     markContentRendered(); // Title counts as content
@@ -2193,7 +2192,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.rect((doc.page.width - keywordWidth) / 2, keywordBoxY, keywordWidth, 40)
        .stroke(COLORS.accent);
     doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text(audit.keyword, MARGIN, keywordBoxY + 12, { width: doc.page.width - MARGIN * 2, align: 'center', lineBreak: false });
+    doc.text(audit.keyword, MARGIN, keywordBoxY + 12, { width: doc.page.width - MARGIN * 2, align: 'center' });
     doc.restore();
     doc.y = keywordBoxY + 60;
     markContentRendered(); // Keyword box counts as content
@@ -2207,9 +2206,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.save();
     doc.rect(MARGIN, cardY, cardWidth, 50).fill(COLORS.lightBg);
     doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text('CLIENT', MARGIN + 10, cardY + 10, { lineBreak: false });
+    doc.text('CLIENT', MARGIN + 10, cardY + 10);
     doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
-    doc.text(clientName.substring(0, 20), MARGIN + 10, cardY + 26, { lineBreak: false });
+    doc.text(clientName.substring(0, 20), MARGIN + 10, cardY + 26);
     doc.restore();
     markContentRendered(); // Client card counts as content
     
@@ -2217,9 +2216,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.save();
     doc.rect(MARGIN + cardWidth + 10, cardY, cardWidth, 50).fill(COLORS.lightBg);
     doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10, { lineBreak: false });
+    doc.text('MOT-CLE', MARGIN + cardWidth + 20, cardY + 10);
     doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
-    doc.text(audit.keyword.substring(0, 20), MARGIN + cardWidth + 20, cardY + 26, { lineBreak: false });
+    doc.text(audit.keyword.substring(0, 20), MARGIN + cardWidth + 20, cardY + 26);
     doc.restore();
     markContentRendered(); // Keyword card counts as content
     
@@ -2227,9 +2226,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
     doc.save();
     doc.rect(MARGIN + (cardWidth + 10) * 2, cardY, cardWidth, 50).fill(COLORS.lightBg);
     doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10, { lineBreak: false });
+    doc.text('DATE', MARGIN + (cardWidth + 10) * 2 + 10, cardY + 10);
     doc.fontSize(FONTS.size.sm).font('Helvetica-Bold').fillColor(COLORS.darkText);
-    doc.text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26, { lineBreak: false });
+    doc.text(new Date().toLocaleDateString('fr-FR'), MARGIN + (cardWidth + 10) * 2 + 10, cardY + 26);
     doc.restore();
     markContentRendered(); // Date card counts as content
     
@@ -2267,7 +2266,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
       doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text('RECOMMANDATIONS SEO', MARGIN, 18, { lineBreak: false });
+      doc.text('RECOMMANDATIONS SEO', MARGIN, 18);
       doc.restore();
       doc.y = 70;
       markContentRendered(); // Header banner counts as content
@@ -2322,7 +2321,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
       doc.save();
       doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
       doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-      doc.text('CONTENU REDACTIONNEL', MARGIN, 18, { lineBreak: false });
+      doc.text('CONTENU REDACTIONNEL', MARGIN, 18);
       doc.restore();
       doc.y = 70;
       markContentRendered(); // Header banner counts as content
@@ -2332,7 +2331,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         const labelY = doc.y;
         doc.save();
         doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-        doc.text(label, MARGIN, labelY, { lineBreak: false });
+        doc.text(label, MARGIN, labelY);
         doc.restore();
         doc.y = labelY + 12;
         
@@ -2345,7 +2344,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         textLines.forEach(line => {
           doc.save();
           doc.fontSize(fontSize).font(font).fillColor(COLORS.darkText);
-          doc.text(line, MARGIN, currentY, { lineBreak: false });
+          doc.text(line, MARGIN, currentY);
           doc.restore();
           currentY += lineHeight;
         });
@@ -2425,7 +2424,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
             doc.save();
             doc.rect(MARGIN, badgeY, config.badgeW, config.badgeH).fill(config.color);
             doc.fontSize(config.labelSize).font('Helvetica-Bold').fillColor(COLORS.white);
-            doc.text(level, MARGIN + config.labelX, badgeY + config.labelY, { lineBreak: false });
+            doc.text(level, MARGIN + config.labelX, badgeY + config.labelY);
             doc.restore();
             
             // Render each line of heading with lineBreak: false
@@ -2433,7 +2432,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
             textLines.forEach(line => {
               doc.save();
               doc.fontSize(config.fontSize).font('Helvetica-Bold').fillColor(config.color);
-              doc.text(line, MARGIN + config.textX, currentY, { lineBreak: false });
+              doc.text(line, MARGIN + config.textX, currentY);
               doc.restore();
               currentY += lineHeight;
             });
@@ -2502,9 +2501,9 @@ router.post("/export-workflow-pdf", async (req, res) => {
           doc.rect(0, 0, landscapeWidth, 45).fill(COLORS.primary);
           const headerText = `WIREFRAME${wireframe ? ' - ' + wireframe.name : ''}`;
           doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-          doc.text(headerText, wfMargin, 15, { lineBreak: false });
+          doc.text(headerText, wfMargin, 15);
           doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.accent);
-          doc.text(`Page ${i + 1} / ${wireframeImages.length}`, landscapeWidth - wfMargin - 80, 17, { width: 80, align: 'right', lineBreak: false });
+          doc.text(`Page ${i + 1} / ${wireframeImages.length}`, landscapeWidth - wfMargin - 80, 17, { width: 80, align: 'right' });
           doc.restore();
           
           if (imgDataUrl && imgDataUrl.startsWith('data:image/')) {
@@ -2539,8 +2538,8 @@ router.post("/export-workflow-pdf", async (req, res) => {
           const wfFooterY = landscapeHeight - 25;
           doc.moveTo(wfMargin, wfFooterY).lineTo(landscapeWidth - wfMargin, wfFooterY).stroke(COLORS.border);
           doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { lineBreak: false, continued: false });
-          doc.text(`Page ${pageNumber}`, landscapeWidth - wfMargin - 50, wfFooterY + 5, { lineBreak: false, continued: false });
+          doc.text(`${audit.keyword} | ${clientName}`, wfMargin, wfFooterY + 5, { continued: false });
+          doc.text(`Page ${pageNumber}`, landscapeWidth - wfMargin - 50, wfFooterY + 5, { continued: false });
           doc.restore();
           
           // CRITICAL: Force Y to safe position at top of page
@@ -2560,7 +2559,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         // Header banner for vector wireframe
         doc.rect(0, 0, doc.page.width, 45).fill(COLORS.primary);
         doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white)
-           .text('WIREFRAME', 30, 15, { lineBreak: false });
+           .text('WIREFRAME', 30, 15);
         doc.y = 60;
         
         const wfMargin = 30;
@@ -2629,8 +2628,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
                .text(label.substring(0, 20), x + 2, y + h/2 - fontSize/2, { 
                  width: w - 4, 
                  height: h,
-                 align: 'center',
-                 lineBreak: false
+                 align: 'center'
                });
           });
         }
@@ -2639,8 +2637,7 @@ router.post("/export-workflow-pdf", async (req, res) => {
         doc.fontSize(9).font('Helvetica').fillColor('#666666')
            .text(`${pages.length} page(s) - ${elements.length} éléments`, 0, doc.y, { 
              width: doc.page.width, 
-             align: 'center',
-             lineBreak: false
+             align: 'center'
            });
       }
     }
@@ -2763,38 +2760,38 @@ router.post("/create-task-with-pdf", async (req, res) => {
     }
 
     // Title page
-    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center', lineBreak: false });
+    doc.fontSize(28).font('Helvetica-Bold').text('Contenu Intégration', { align: 'center' });
     doc.moveDown(0.5);
-    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center', lineBreak: false });
+    doc.fontSize(20).font('Helvetica').text(audit.keyword, { align: 'center' });
     doc.moveDown(1);
     
     doc.fontSize(12).font('Helvetica');
-    doc.text(`Client: ${clientName}`, { align: 'center', lineBreak: false });
-    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center', lineBreak: false });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center', lineBreak: false });
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Mot-clé: ${audit.keyword}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
     
     doc.moveDown(1.5);
 
     // Section 1: Recommandations SEO
-    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true, lineBreak: false });
+    doc.fontSize(18).font('Helvetica-Bold').text('Recommandations SEO', { underline: true });
     doc.moveDown(0.5);
 
     if (recommendations.length > 0) {
-      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:', { lineBreak: false });
+      doc.fontSize(12).font('Helvetica-Bold').text('Recommandations générales:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       recommendations.forEach((rec: string) => {
-        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20, lineBreak: false });
+        doc.text(`• ${cleanSpecialChars(rec)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
 
     if (pageConstruction.suggestedStructure?.length > 0) {
-      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:', { lineBreak: false });
+      doc.fontSize(14).font('Helvetica-Bold').text('Structure de page suggérée:');
       doc.moveDown(0.5);
       doc.fontSize(11).font('Helvetica');
       pageConstruction.suggestedStructure.forEach((item: string) => {
-        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20, lineBreak: false });
+        doc.text(`→ ${cleanSpecialChars(item)}`, { indent: 20 });
       });
       doc.moveDown(1);
     }
@@ -2816,29 +2813,29 @@ router.post("/create-task-with-pdf", async (req, res) => {
     
     if (hasContentInDraft) {
       doc.addPage();
-      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true, lineBreak: false });
+      doc.fontSize(22).font('Helvetica-Bold').text('2. Contenu Rédactionnel', { underline: true });
       doc.moveDown(1);
 
       if (hasRealContentInDraft(contentDraft.title)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Slug:', { lineBreak: false });
-        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20, lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Slug:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.title, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (hasRealContentInDraft(contentDraft.metaTitle)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:', { lineBreak: false });
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20, lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Title:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaTitle, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (hasRealContentInDraft(contentDraft.metaDescription)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:', { lineBreak: false });
-        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20, lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Meta Description:');
+        doc.fontSize(12).font('Helvetica').text(contentDraft.metaDescription, { indent: 20 });
         doc.moveDown(1.5);
       }
 
       if (hasRealContentInDraft(contentDraft.content)) {
-        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:', { lineBreak: false });
+        doc.fontSize(14).font('Helvetica-Bold').text('Contenu:');
         doc.moveDown(1);
         doc.fontSize(11).font('Helvetica');
         
@@ -2849,21 +2846,21 @@ router.post("/create-task-with-pdf", async (req, res) => {
           const trimmedLine = line.trim();
           if (trimmedLine.match(/^#\s/) && !trimmedLine.startsWith('##')) {
             doc.moveDown(1.5);
-            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''), { lineBreak: false });
+            doc.fontSize(16).font('Helvetica-Bold').text(trimmedLine.replace(/^#\s*/, ''));
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine.startsWith('##') && !trimmedLine.startsWith('###')) {
             doc.moveDown(1.5);
-            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''), { lineBreak: false });
+            doc.fontSize(14).font('Helvetica-Bold').text(trimmedLine.replace(/^##\s*/, ''));
             doc.moveDown(0.5);
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine.startsWith('###')) {
             doc.moveDown(1);
-            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''), { lineBreak: false });
+            doc.fontSize(12).font('Helvetica-Bold').text(trimmedLine.replace(/^###\s*/, ''));
             doc.moveDown(0.3);
             doc.fontSize(11).font('Helvetica');
           } else if (trimmedLine) {
-            doc.text(trimmedLine, { indent: 20, align: 'justify', lineBreak: false });
+            doc.text(trimmedLine, { indent: 20, align: 'justify' });
           }
         });
       }
@@ -3070,12 +3067,12 @@ router.post("/export-wireframe-pdf", async (req, res) => {
     // Title - positioned below logo
     doc.y = 80;
     doc.fontSize(28).font('Helvetica-Bold').fillColor('#000000')
-       .text(`Wireframe: ${wireframeName || wireframe.name}`, { align: 'center', lineBreak: false });
+       .text(`Wireframe: ${wireframeName || wireframe.name}`, { align: 'center' });
     doc.moveDown(1);
     
     doc.fontSize(14).font('Helvetica').fillColor('#666666');
-    doc.text(`Client: ${clientName}`, { align: 'center', lineBreak: false });
-    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center', lineBreak: false });
+    doc.text(`Client: ${clientName}`, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, { align: 'center' });
     doc.moveDown(3);
 
     // Page dimensions for images
