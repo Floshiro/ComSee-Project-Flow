@@ -24,6 +24,22 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { SeoAudit, Client, Project, Wireframe, ContentWorkflow as ContentWorkflowType, Task } from "@shared/schema";
 import RichTextEditor from "@/components/RichTextEditor";
 
+function extractHeadingsFromHtml(html: string): string[] {
+  if (!html) return [];
+  const headings: string[] = [];
+  const regex = /<(h[1-3])[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  while ((m = regex.exec(html)) !== null) {
+    const tag = m[1].toUpperCase();
+    const text = m[2].replace(/<[^>]+>/g, '').trim();
+    if (text) {
+      const indent = tag === 'H1' ? '' : tag === 'H2' ? '  ' : '    ';
+      headings.push(`${indent}${tag}: ${text}`);
+    }
+  }
+  return headings;
+}
+
 const STEPS = [
   { id: 1, title: "Audit de Contenu", icon: Search, description: "Analyser la SERP" },
   { id: 2, title: "Wireframe", icon: Layout, description: "Créer la structure" },
@@ -716,9 +732,10 @@ export default function ContentWorkflow() {
       // Initialize revision data when going to step 4 (from step 3 rédaction)
       if (currentStep === 3) {
         const pageConstruction = insights?.pageConstructionRecommendations || {};
+        const extractedHeadings = extractHeadingsFromHtml(contentDraft.content);
         setRevisionData({
           recommendations: insights?.recommendations || [],
-          suggestedStructure: pageConstruction.suggestedStructure || [],
+          suggestedStructure: extractedHeadings.length > 0 ? extractedHeadings : (pageConstruction.suggestedStructure || []),
           suggestedContentTypes: pageConstruction.suggestedContentTypes || [],
           keyDifferentiators: pageConstruction.keyDifferentiators || [],
           seoTips: pageConstruction.seoTips || [],
