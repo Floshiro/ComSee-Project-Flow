@@ -2178,8 +2178,7 @@ async function generateWorkflowPdfBuffer(params: {
 
   // ============ PAGE 2: SEO RECOMMENDATIONS ============
   const sanitizedRecommendations = sanitizeItems(recommendations);
-  const contentHeadings = extractHeadingsFromContent(contentDraft?.content || '');
-  const sanitizedStructure = sanitizeItems(contentHeadings.length > 0 ? contentHeadings : pageConstruction.suggestedStructure);
+  const sanitizedStructure = sanitizeItems(pageConstruction.suggestedStructure);
   const sanitizedContentTypes = sanitizeItems(pageConstruction.suggestedContentTypes);
   const sanitizedDifferentiators = sanitizeItems(pageConstruction.keyDifferentiators);
   const sanitizedSeoTips = sanitizeItems(pageConstruction.seoTips);
