@@ -110,7 +110,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
   // Menu items are already filtered by the server based on user role
   // We just separate root items and sections here
-  const rootItems = menuItems.filter(item => item.type === "link");
+  const rootItems = menuItems.filter(item => item.type === "link" && item.path !== "/configuration");
+  const configItem = menuItems.find(item => item.type === "link" && item.path === "/configuration");
   const sections = menuItems.filter(item => item.type === "section");
 
   const toggleSpaceExpansion = (spaceId: number) => {
@@ -329,7 +330,21 @@ export function Sidebar({ currentPath }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-[hsl(var(--sidebar-border))">
+      <div className="p-4 border-t border-[hsl(var(--sidebar-border))]">
+        {configItem && (
+          <Link href={configItem.path || "/configuration"}>
+            <div
+              className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer mb-1 ${
+                currentPath === configItem.path
+                  ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                  : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+              }`}
+            >
+              <Settings className="w-4 h-4 mr-3" />
+              {configItem.label}
+            </div>
+          </Link>
+        )}
         <Button 
           variant="ghost" 
           className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
