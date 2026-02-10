@@ -1850,19 +1850,16 @@ async function generateWorkflowPdfBuffer(params: {
   };
   
   doc.on('pageAdded', () => {
-    console.log(`PDF Export - Page ${pageNumber} had ${pageContentCount} content items`);
-    
     if (isManualPageAdd) {
       pageContentCount = 0;
       pageContentCounts.push(0);
     } else {
-      const stack = new Error().stack;
-      console.log(`PDF Export - WARNING: Auto page created at doc.y=${doc.y}, page.height=${doc.page.height}`);
-      console.log(`PDF Export - Stack trace: ${stack?.split('\n').slice(1, 6).join('\n')}`);
+      console.log(`PDF Export - WARNING: Auto page created (suppressing). doc.y=${doc.y}`);
       pageNumber++;
       pageContentCount = 0;
       pageContentCounts.push(0);
-      doc.y = MARGIN;
+      drawMiniHeader(currentSectionTitle ? `${currentSectionTitle} (suite)` : '');
+      markContentRendered();
     }
   });
 
@@ -1871,7 +1868,7 @@ async function generateWorkflowPdfBuffer(params: {
     doc.save();
     doc.rect(MARGIN, y, 4, 24).fill(color);
     doc.fontSize(FONTS.size.lg).font('Helvetica-Bold').fillColor(color);
-    doc.text(title, MARGIN + 12, y + 4);
+    doc.text(title, MARGIN + 12, y + 4, { lineBreak: false });
     doc.restore();
     doc.y = y + 36;
   };
@@ -1880,7 +1877,7 @@ async function generateWorkflowPdfBuffer(params: {
     doc.save();
     doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
     doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-    doc.text(title, MARGIN, 18);
+    doc.text(title, MARGIN, 18, { lineBreak: false });
     doc.restore();
     doc.y = 70;
   };
@@ -1906,7 +1903,7 @@ async function generateWorkflowPdfBuffer(params: {
     doc.save();
     doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
     doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-    doc.text(`${headerTitle} (suite)`, MARGIN, 18);
+    doc.text(`${headerTitle} (suite)`, MARGIN, 18, { lineBreak: false });
     doc.restore();
     doc.y = 70;
     markContentRendered();
@@ -1950,7 +1947,7 @@ async function generateWorkflowPdfBuffer(params: {
       const lineY = doc.y;
       doc.save();
       doc.fontSize(fontSize).font(font).fillColor(color);
-      doc.text(line, x, lineY, { width, align: 'left' });
+      doc.text(line, x, lineY, { width, lineBreak: false });
       doc.restore();
       doc.y = lineY + lineHeight;
     }
@@ -2004,7 +2001,7 @@ async function generateWorkflowPdfBuffer(params: {
     doc.save();
     doc.rect(MARGIN, titleY - 3, contentWidth, titleHeight).fill(bgColor);
     doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text(title, MARGIN + 10, titleY + 3);
+    doc.text(title, MARGIN + 10, titleY + 3, { lineBreak: false });
     doc.restore();
     doc.y = titleY + titleHeight + 5;
     markContentRendered();
@@ -2015,25 +2012,28 @@ async function generateWorkflowPdfBuffer(params: {
       const itemText = `${bullet} ${cleanSpecialChars(item)}`;
       const lines = splitTextIntoLines(itemText, FONTS.size.sm, 'Helvetica', contentWidth - 30);
       
-      const totalHeight = lines.length * lineHeight + 6;
-      if (!hasSpace(totalHeight + 5)) {
+      const firstLineHeight = lineHeight + 6;
+      if (!hasSpace(firstLineHeight + 5)) {
         createContinuationPage(headerTitle);
       }
       
-      const itemY = doc.y;
-      doc.save();
-      doc.rect(MARGIN, itemY - 2, contentWidth, totalHeight).fill(bgColor);
-      doc.restore();
+      const itemStartY = doc.y;
       
-      let currentY = itemY;
-      lines.forEach(line => {
+      for (const line of lines) {
+        if (!hasSpace(lineHeight + 4)) {
+          createContinuationPage(headerTitle);
+        }
+        const lineY = doc.y;
+        doc.save();
+        doc.rect(MARGIN, lineY - 2, contentWidth, lineHeight + 4).fill(bgColor);
+        doc.restore();
         doc.save();
         doc.fontSize(FONTS.size.sm).font('Helvetica').fillColor(COLORS.darkText);
-        doc.text(line, MARGIN + 15, currentY);
+        doc.text(line, MARGIN + 15, lineY, { lineBreak: false });
         doc.restore();
-        currentY += lineHeight;
-      });
-      doc.y = itemY + totalHeight;
+        doc.y = lineY + lineHeight;
+      }
+      doc.y += 2;
       markContentRendered();
       renderedCount++;
     }
@@ -2046,10 +2046,10 @@ async function generateWorkflowPdfBuffer(params: {
     const footerY = doc.page.height - 35;
     doc.moveTo(MARGIN, footerY).lineTo(doc.page.width - MARGIN, footerY).stroke(COLORS.border);
     doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-    doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { continued: false });
+    doc.text(`${keyword} | ${client}`, MARGIN, footerY + 8, { lineBreak: false });
     const pageText = `Page ${pageNum}`;
     const pageTextWidth = doc.widthOfString(pageText);
-    doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { continued: false });
+    doc.text(pageText, doc.page.width - MARGIN - pageTextWidth, footerY + 8, { lineBreak: false });
     doc.y = savedY;
   };
 
@@ -2160,7 +2160,7 @@ async function generateWorkflowPdfBuffer(params: {
     doc.save();
     doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
     doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-    doc.text('RECOMMANDATIONS SEO', MARGIN, 18);
+    doc.text('RECOMMANDATIONS SEO', MARGIN, 18, { lineBreak: false });
     doc.restore();
     doc.y = 70;
     markContentRendered();
@@ -2211,33 +2211,37 @@ async function generateWorkflowPdfBuffer(params: {
     doc.save();
     doc.rect(0, 0, doc.page.width, 50).fill(COLORS.primary);
     doc.fontSize(FONTS.size.md).font('Helvetica-Bold').fillColor(COLORS.white);
-    doc.text('CONTENU REDACTIONNEL', MARGIN, 18);
+    doc.text('CONTENU REDACTIONNEL', MARGIN, 18, { lineBreak: false });
     doc.restore();
     doc.y = 70;
     markContentRendered();
 
     const renderLabeledField = (label: string, text: string, fontSize: number, bold: boolean = false, extraSpacing: number = 15) => {
-      const labelY = doc.y;
+      if (!hasSpace(30)) {
+        createContinuationPage('CONTENU REDACTIONNEL');
+      }
       doc.save();
       doc.fontSize(FONTS.size.xs).font('Helvetica').fillColor(COLORS.mutedText);
-      doc.text(label, MARGIN, labelY);
+      doc.text(label, MARGIN, doc.y, { lineBreak: false });
       doc.restore();
-      doc.y = labelY + 12;
+      doc.y += 12;
       
       const font = bold ? 'Helvetica-Bold' : 'Helvetica';
       const textWidth = doc.page.width - MARGIN * 2;
       const textLines = splitTextIntoLines(text, fontSize, font, textWidth);
       const lineHeight = fontSize * 1.3;
       
-      let currentY = doc.y;
-      textLines.forEach(line => {
+      for (const line of textLines) {
+        if (!hasSpace(lineHeight + 2)) {
+          createContinuationPage('CONTENU REDACTIONNEL');
+        }
         doc.save();
         doc.fontSize(fontSize).font(font).fillColor(COLORS.darkText);
-        doc.text(line, MARGIN, currentY);
+        doc.text(line, MARGIN, doc.y, { lineBreak: false });
         doc.restore();
-        currentY += lineHeight;
-      });
-      doc.y = currentY + extraSpacing;
+        doc.y += lineHeight;
+      }
+      doc.y += extraSpacing;
     };
 
     if (contentDraft.title || contentDraft.metaTitle || contentDraft.metaDescription) {
@@ -2295,9 +2299,9 @@ async function generateWorkflowPdfBuffer(params: {
           
           const textLines = splitTextIntoLines(text, config.fontSize, 'Helvetica-Bold', contentWidth);
           const lineHeight = config.fontSize * 1.3;
-          const totalHeight = textLines.length * lineHeight + 10;
+          const badgeHeight = config.badgeH + 5;
           
-          if (!hasSpace(totalHeight + 5)) {
+          if (!hasSpace(badgeHeight + lineHeight)) {
             createContinuationPage('CONTENU REDACTIONNEL');
           }
           
@@ -2306,19 +2310,21 @@ async function generateWorkflowPdfBuffer(params: {
           doc.save();
           doc.rect(MARGIN, badgeY, config.badgeW, config.badgeH).fill(config.color);
           doc.fontSize(config.labelSize).font('Helvetica-Bold').fillColor(COLORS.white);
-          doc.text(level, MARGIN + config.labelX, badgeY + config.labelY);
+          doc.text(level, MARGIN + config.labelX, badgeY + config.labelY, { lineBreak: false });
           doc.restore();
           
-          let currentY = badgeY;
-          textLines.forEach(line => {
+          for (const line of textLines) {
+            if (!hasSpace(lineHeight + 2)) {
+              createContinuationPage('CONTENU REDACTIONNEL');
+            }
             doc.save();
             doc.fontSize(config.fontSize).font('Helvetica-Bold').fillColor(config.color);
-            doc.text(line, MARGIN + config.textX, currentY);
+            doc.text(line, MARGIN + config.textX, doc.y, { lineBreak: false });
             doc.restore();
-            currentY += lineHeight;
-          });
+            doc.y += lineHeight;
+          }
           
-          doc.y = badgeY + totalHeight;
+          doc.y += 10;
         };
         
         if (isH1) {
@@ -2347,7 +2353,9 @@ async function generateWorkflowPdfBuffer(params: {
             align: 'justify',
             lineGap: 2
           }, 'CONTENU REDACTIONNEL');
-          doc.moveDown(0.2);
+          if (hasSpace(5)) {
+            doc.y += 3;
+          }
         }
       });
     }
