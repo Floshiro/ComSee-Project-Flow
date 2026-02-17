@@ -94,6 +94,7 @@ const ACTION_TYPE_OPTIONS = [
   { value: "creation_page", label: "Création de page" },
   { value: "page_speed", label: "Page speed" },
   { value: "article", label: "Article" },
+  { value: "optimisation_gmb", label: "Optimisation fiche GMB" },
 ];
 
 const MONTH_OPTIONS = [
