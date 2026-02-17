@@ -80,9 +80,9 @@ type SeoActionWithClient = SeoAction & {
 };
 
 const STATUS_OPTIONS = [
-  { value: "En attente", label: "En attente", color: "bg-gray-500" },
+  { value: "Audit à faire", label: "Audit à faire", color: "bg-gray-500" },
   { value: "En attente validation Florian", label: "En attente validation Florian", color: "bg-orange-500" },
-  { value: "Idée validée", label: "Idée validée", color: "bg-purple-500" },
+  { value: "En attente validation client", label: "En attente validation client", color: "bg-purple-500" },
   { value: "En cours", label: "En cours", color: "bg-blue-500" },
   { value: "Terminé", label: "Terminé", color: "bg-green-500" },
 ];
