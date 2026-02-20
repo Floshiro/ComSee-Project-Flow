@@ -24,11 +24,16 @@ import {
   FileText,
   Info,
   Smartphone,
-  Star
+  Star,
+  CalendarDays,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Trash2
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertClientSchema, type Client, type InsertClient, type Project, type Task, type ClientContact, type ClientLifecycle } from "@shared/schema";
+import { insertClientSchema, type Client, type InsertClient, type Project, type Task, type ClientContact, type ClientLifecycle, type MarketingPlan } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -45,6 +50,17 @@ export default function ClientDetail() {
   const [contactsModalOpen, setContactsModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
+  const [isPlanningModalOpen, setIsPlanningModalOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<any>(null);
+  const [planningYear, setPlanningYear] = useState(() => new Date().getFullYear());
+  const [planFormData, setPlanFormData] = useState({
+    title: "",
+    description: "",
+    month: "",
+    category: "autre",
+    status: "planned",
+    assigneeId: "",
+  });
   const lastInitializedClientId = useRef<number | null>(null);
 
   // Récupérer les détails du client
@@ -95,6 +111,25 @@ export default function ClientDetail() {
     queryFn: async () => {
       const response = await fetch("/api/client-lifecycle");
       if (!response.ok) throw new Error("Failed to fetch lifecycle documents");
+      return response.json();
+    },
+  });
+
+  const { data: marketingPlansData = [] } = useQuery<MarketingPlan[]>({
+    queryKey: ["/api/marketing-plans", clientId],
+    queryFn: async () => {
+      const response = await fetch(`/api/marketing-plans?clientId=${clientId}`);
+      if (!response.ok) throw new Error("Failed to fetch marketing plans");
+      return response.json();
+    },
+    enabled: !!clientId,
+  });
+
+  const { data: teamMembers = [] } = useQuery<{id: string; username: string; firstName: string | null; lastName: string | null}[]>({
+    queryKey: ["/api/team/users"],
+    queryFn: async () => {
+      const response = await fetch("/api/team/users");
+      if (!response.ok) throw new Error("Failed");
       return response.json();
     },
   });
@@ -229,6 +264,78 @@ export default function ClientDetail() {
       });
     },
   });
+
+  const savePlanMutation = useMutation({
+    mutationFn: async (data: any) => {
+      if (editingPlan) {
+        const response = await fetch(`/api/marketing-plans/${editingPlan.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        if (!response.ok) throw new Error("Failed");
+        return response.json();
+      }
+      const response = await fetch("/api/marketing-plans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/marketing-plans", clientId] });
+      setIsPlanningModalOpen(false);
+      setEditingPlan(null);
+      setPlanFormData({ title: "", description: "", month: "", category: "autre", status: "planned", assigneeId: "" });
+      toast({ title: "Succès", description: editingPlan ? "Action modifiée" : "Action ajoutée" });
+    },
+  });
+
+  const deletePlanMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/marketing-plans/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Failed");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/marketing-plans", clientId] });
+      toast({ title: "Succès", description: "Action supprimée" });
+    },
+  });
+
+  const MONTH_NAMES_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+  const CATEGORY_COLORS: Record<string, string> = {
+    seo: "bg-blue-100 text-blue-800",
+    ads: "bg-orange-100 text-orange-800",
+    social: "bg-pink-100 text-pink-800",
+    emailing: "bg-green-100 text-green-800",
+    contenu: "bg-purple-100 text-purple-800",
+    autre: "bg-gray-100 text-gray-800",
+  };
+
+  const CATEGORY_LABELS: Record<string, string> = {
+    seo: "SEO",
+    ads: "Ads",
+    social: "Social",
+    emailing: "Emailing",
+    contenu: "Contenu",
+    autre: "Autre",
+  };
+
+  const STATUS_LABELS: Record<string, string> = {
+    planned: "Planifié",
+    in_progress: "En cours",
+    done: "Terminé",
+  };
+
+  const STATUS_COLORS: Record<string, string> = {
+    planned: "bg-gray-100 text-gray-800",
+    in_progress: "bg-blue-100 text-blue-800",
+    done: "bg-green-100 text-green-800",
+  };
 
   if (!clientId) {
     return (
@@ -418,6 +525,9 @@ export default function ClientDetail() {
           <TabsTrigger value="infos">
             <Info className="h-4 w-4 mr-2" />
             Infos
+          </TabsTrigger>
+          <TabsTrigger value="planning-marketing">
+            <CalendarDays className="w-4 h-4 mr-2" /> Planning Marketing
           </TabsTrigger>
         </TabsList>
 
@@ -1188,6 +1298,121 @@ export default function ClientDetail() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="planning-marketing" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Planning Marketing</h3>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" onClick={() => setPlanningYear(y => y - 1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-lg font-bold min-w-[60px] text-center">{planningYear}</span>
+              <Button variant="outline" size="icon" onClick={() => setPlanningYear(y => y + 1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {MONTH_NAMES_FR.map((monthName, idx) => {
+              const monthKey = `${planningYear}-${String(idx + 1).padStart(2, "0")}`;
+              const monthPlans = marketingPlansData.filter(p => p.month === monthKey);
+              return (
+                <Card key={monthKey} className="flex flex-col">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base">{monthName}</CardTitle>
+                      <div className="flex items-center gap-2">
+                        {monthPlans.length > 0 && (
+                          <Badge variant="secondary" className="text-xs">{monthPlans.length} action{monthPlans.length > 1 ? "s" : ""}</Badge>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => {
+                            setEditingPlan(null);
+                            setPlanFormData({
+                              title: "",
+                              description: "",
+                              month: monthKey,
+                              category: "autre",
+                              status: "planned",
+                              assigneeId: "",
+                            });
+                            setIsPlanningModalOpen(true);
+                          }}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex-1 pt-0">
+                    {monthPlans.length === 0 ? (
+                      <p className="text-xs text-gray-400 text-center py-4">Aucune action</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {monthPlans.map(plan => (
+                          <div
+                            key={plan.id}
+                            className="p-2 rounded border cursor-pointer hover:bg-gray-50 transition-colors"
+                            onClick={() => {
+                              setEditingPlan(plan);
+                              setPlanFormData({
+                                title: plan.title,
+                                description: plan.description ?? "",
+                                month: plan.month,
+                                category: plan.category,
+                                status: plan.status,
+                                assigneeId: plan.assigneeId ?? "",
+                              });
+                              setIsPlanningModalOpen(true);
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-1">
+                              <p className="text-sm font-medium truncate flex-1">{plan.title}</p>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-5 w-5 shrink-0"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (confirm("Supprimer cette action ?")) {
+                                    deletePlanMutation.mutate(plan.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-3 w-3 text-red-500" />
+                              </Button>
+                            </div>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              <Badge className={`text-xs ${CATEGORY_COLORS[plan.category] || CATEGORY_COLORS.autre}`}>
+                                {CATEGORY_LABELS[plan.category] || plan.category}
+                              </Badge>
+                              <Badge className={`text-xs ${STATUS_COLORS[plan.status] || STATUS_COLORS.planned}`}>
+                                {STATUS_LABELS[plan.status] || plan.status}
+                              </Badge>
+                            </div>
+                            {plan.assigneeId && (() => {
+                              const member = teamMembers.find(m => m.id === plan.assigneeId);
+                              if (!member) return null;
+                              return (
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {member.firstName && member.lastName ? `${member.firstName} ${member.lastName}` : member.username}
+                                </p>
+                              );
+                            })()}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </TabsContent>
       </Tabs>
 
       {/* Modal d'édition */}
@@ -1385,6 +1610,103 @@ export default function ClientDetail() {
               </Button>
               <Button type="submit" data-testid="button-save-report">
                 Enregistrer
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Planning Marketing */}
+      <Dialog open={isPlanningModalOpen} onOpenChange={(open) => {
+        setIsPlanningModalOpen(open);
+        if (!open) {
+          setEditingPlan(null);
+          setPlanFormData({ title: "", description: "", month: "", category: "autre", status: "planned", assigneeId: "" });
+        }
+      }}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>{editingPlan ? "Modifier l'action" : "Ajouter une action"}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            savePlanMutation.mutate({
+              ...planFormData,
+              clientId: clientId,
+              assigneeId: planFormData.assigneeId || null,
+            });
+          }} className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Titre *</label>
+              <Input
+                value={planFormData.title}
+                onChange={(e) => setPlanFormData(prev => ({ ...prev, title: e.target.value }))}
+                placeholder="Titre de l'action"
+                required
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Description</label>
+              <Textarea
+                value={planFormData.description}
+                onChange={(e) => setPlanFormData(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Description de l'action..."
+                rows={3}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Catégorie</label>
+                <Select value={planFormData.category} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, category: val }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="seo">SEO</SelectItem>
+                    <SelectItem value="ads">Ads</SelectItem>
+                    <SelectItem value="social">Social</SelectItem>
+                    <SelectItem value="emailing">Emailing</SelectItem>
+                    <SelectItem value="contenu">Contenu</SelectItem>
+                    <SelectItem value="autre">Autre</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium">Statut</label>
+                <Select value={planFormData.status} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, status: val }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="planned">Planifié</SelectItem>
+                    <SelectItem value="in_progress">En cours</SelectItem>
+                    <SelectItem value="done">Terminé</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Assigné à</label>
+              <Select value={planFormData.assigneeId || "none"} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, assigneeId: val === "none" ? "" : val }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Non assigné" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Non assigné</SelectItem>
+                  {teamMembers.map(member => (
+                    <SelectItem key={member.id} value={member.id}>
+                      {member.firstName && member.lastName ? `${member.firstName} ${member.lastName}` : member.username}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsPlanningModalOpen(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={savePlanMutation.isPending}>
+                {savePlanMutation.isPending ? "Enregistrement..." : "Enregistrer"}
               </Button>
             </div>
           </form>

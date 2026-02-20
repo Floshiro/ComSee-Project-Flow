@@ -30,6 +30,7 @@ import imageSystemRoutes from "./imageSystemRoutes";
 import apiKeysRoutes from "./apiKeysRoutes";
 import integrationRoutes from "./integrationRoutes";
 import analyticsRoutes from "./analyticsRoutes";
+import marketingPlanRoutes from "./marketingPlanRoutes";
 import { google } from 'googleapis';
 import { encryptToken } from "./encryption";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
@@ -224,6 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // External integration API (CM Comsee, etc.)
   app.use('/api/integration', integrationRoutes);
   app.use('/api/analytics', analyticsRoutes);
+  app.use('/api/marketing-plans', marketingPlanRoutes);
 
   // Google OAuth callback - shared between analytics and image generation
   app.get('/api/google/callback', async (req: any, res: any) => {

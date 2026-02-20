@@ -3114,3 +3114,26 @@ export type InsertAnalyticsConfig = z.infer<typeof insertAnalyticsConfigSchema>;
 export type AnalyticsConfig = typeof analyticsConfigs.$inferSelect;
 export type InsertAnalyticsSnapshot = z.infer<typeof insertAnalyticsSnapshotSchema>;
 export type AnalyticsSnapshot = typeof analyticsSnapshots.$inferSelect;
+
+// ========== PLANNING MARKETING ==========
+
+export const marketingPlans = pgTable("marketing_plans", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  month: varchar("month").notNull(),
+  category: varchar("category").notNull().default("autre"),
+  status: varchar("status").notNull().default("planned"),
+  assigneeId: varchar("assignee_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMarketingPlanSchema = createInsertSchema(marketingPlans).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertMarketingPlan = z.infer<typeof insertMarketingPlanSchema>;
+export type MarketingPlan = typeof marketingPlans.$inferSelect;
