@@ -3125,7 +3125,13 @@ export const marketingPlans = pgTable("marketing_plans", {
   month: varchar("month").notNull(),
   category: varchar("category").notNull().default("autre"),
   status: varchar("status").notNull().default("planned"),
+  priority: varchar("priority").notNull().default("medium"),
   assigneeId: varchar("assignee_id"),
+  startDate: timestamp("start_date"),
+  dueDate: timestamp("due_date"),
+  deadline: timestamp("deadline"),
+  duration: integer("duration"),
+  completed: boolean("completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

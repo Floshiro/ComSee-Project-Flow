@@ -59,7 +59,12 @@ export default function ClientDetail() {
     month: "",
     category: "autre",
     status: "planned",
+    priority: "medium",
     assigneeId: "",
+    startDate: "",
+    dueDate: "",
+    deadline: "",
+    duration: "",
   });
   const lastInitializedClientId = useRef<number | null>(null);
 
@@ -288,7 +293,7 @@ export default function ClientDetail() {
       queryClient.invalidateQueries({ queryKey: ["/api/marketing-plans", clientId] });
       setIsPlanningModalOpen(false);
       setEditingPlan(null);
-      setPlanFormData({ title: "", description: "", month: "", category: "autre", status: "planned", assigneeId: "" });
+      setPlanFormData({ title: "", description: "", month: "", category: "autre", status: "planned", priority: "medium", assigneeId: "", startDate: "", dueDate: "", deadline: "", duration: "" });
       toast({ title: "Succès", description: editingPlan ? "Action modifiée" : "Action ajoutée" });
     },
   });
@@ -1338,7 +1343,12 @@ export default function ClientDetail() {
                               month: monthKey,
                               category: "autre",
                               status: "planned",
+                              priority: "medium",
                               assigneeId: "",
+                              startDate: "",
+                              dueDate: "",
+                              deadline: "",
+                              duration: "",
                             });
                             setIsPlanningModalOpen(true);
                           }}
@@ -1365,7 +1375,12 @@ export default function ClientDetail() {
                                 month: plan.month,
                                 category: plan.category,
                                 status: plan.status,
+                                priority: plan.priority ?? "medium",
                                 assigneeId: plan.assigneeId ?? "",
+                                startDate: plan.startDate ? new Date(plan.startDate).toISOString().split("T")[0] : "",
+                                dueDate: plan.dueDate ? new Date(plan.dueDate).toISOString().split("T")[0] : "",
+                                deadline: plan.deadline ? new Date(plan.deadline).toISOString().split("T")[0] : "",
+                                duration: plan.duration ? plan.duration.toString() : "",
                               });
                               setIsPlanningModalOpen(true);
                             }}
@@ -1393,7 +1408,27 @@ export default function ClientDetail() {
                               <Badge className={`text-xs ${STATUS_COLORS[plan.status] || STATUS_COLORS.planned}`}>
                                 {STATUS_LABELS[plan.status] || plan.status}
                               </Badge>
+                              <Badge className={`text-xs ${
+                                plan.priority === "urgent" ? "bg-red-500 text-white" :
+                                plan.priority === "high" ? "bg-orange-500 text-white" :
+                                plan.priority === "medium" ? "bg-yellow-500 text-white" :
+                                "bg-gray-300 text-gray-700"
+                              }`}>
+                                {plan.priority === "urgent" ? "Urgente" :
+                                 plan.priority === "high" ? "Haute" :
+                                 plan.priority === "medium" ? "Moyenne" : "Basse"}
+                              </Badge>
                             </div>
+                            {(plan.startDate || plan.dueDate || plan.deadline) && (
+                              <div className="flex flex-wrap gap-2 mt-1 text-xs text-gray-500">
+                                {plan.startDate && <span>Début: {new Date(plan.startDate).toLocaleDateString("fr-FR")}</span>}
+                                {plan.dueDate && <span>Échéance: {new Date(plan.dueDate).toLocaleDateString("fr-FR")}</span>}
+                                {plan.deadline && <span>Date limite: {new Date(plan.deadline).toLocaleDateString("fr-FR")}</span>}
+                              </div>
+                            )}
+                            {plan.duration && (
+                              <p className="text-xs text-gray-500 mt-1">Durée: {plan.duration}h</p>
+                            )}
                             {plan.assigneeId && (() => {
                               const member = teamMembers.find(m => m.id === plan.assigneeId);
                               if (!member) return null;
@@ -1621,7 +1656,7 @@ export default function ClientDetail() {
         setIsPlanningModalOpen(open);
         if (!open) {
           setEditingPlan(null);
-          setPlanFormData({ title: "", description: "", month: "", category: "autre", status: "planned", assigneeId: "" });
+          setPlanFormData({ title: "", description: "", month: "", category: "autre", status: "planned", priority: "medium", assigneeId: "", startDate: "", dueDate: "", deadline: "", duration: "" });
         }
       }}>
         <DialogContent className="sm:max-w-[500px]">
@@ -1634,8 +1669,12 @@ export default function ClientDetail() {
               ...planFormData,
               clientId: clientId,
               assigneeId: planFormData.assigneeId || null,
+              startDate: planFormData.startDate || null,
+              dueDate: planFormData.dueDate || null,
+              deadline: planFormData.deadline || null,
+              duration: planFormData.duration ? parseInt(planFormData.duration) : null,
             });
-          }} className="space-y-4">
+          }} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
             <div>
               <label className="text-sm font-medium">Titre *</label>
               <Input
@@ -1656,18 +1695,16 @@ export default function ClientDetail() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">Catégorie</label>
-                <Select value={planFormData.category} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, category: val }))}>
+                <label className="text-sm font-medium">Priorité</label>
+                <Select value={planFormData.priority} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, priority: val }))}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="seo">SEO</SelectItem>
-                    <SelectItem value="ads">Ads</SelectItem>
-                    <SelectItem value="social">Social</SelectItem>
-                    <SelectItem value="emailing">Emailing</SelectItem>
-                    <SelectItem value="contenu">Contenu</SelectItem>
-                    <SelectItem value="autre">Autre</SelectItem>
+                    <SelectItem value="low">Basse</SelectItem>
+                    <SelectItem value="medium">Moyenne</SelectItem>
+                    <SelectItem value="high">Haute</SelectItem>
+                    <SelectItem value="urgent">Urgente</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1685,21 +1722,77 @@ export default function ClientDetail() {
                 </Select>
               </div>
             </div>
-            <div>
-              <label className="text-sm font-medium">Assigné à</label>
-              <Select value={planFormData.assigneeId || "none"} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, assigneeId: val === "none" ? "" : val }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Non assigné" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Non assigné</SelectItem>
-                  {teamMembers.map(member => (
-                    <SelectItem key={member.id} value={member.id}>
-                      {member.firstName && member.lastName ? `${member.firstName} ${member.lastName}` : member.username}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Catégorie</label>
+                <Select value={planFormData.category} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, category: val }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="seo">SEO</SelectItem>
+                    <SelectItem value="ads">Ads</SelectItem>
+                    <SelectItem value="social">Social</SelectItem>
+                    <SelectItem value="emailing">Emailing</SelectItem>
+                    <SelectItem value="contenu">Contenu</SelectItem>
+                    <SelectItem value="autre">Autre</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium">Assigné à</label>
+                <Select value={planFormData.assigneeId || "none"} onValueChange={(val) => setPlanFormData(prev => ({ ...prev, assigneeId: val === "none" ? "" : val }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Non assigné" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Non assigné</SelectItem>
+                    {teamMembers.map(member => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.firstName && member.lastName ? `${member.firstName} ${member.lastName}` : member.username}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Date de début</label>
+                <Input
+                  type="date"
+                  value={planFormData.startDate}
+                  onChange={(e) => setPlanFormData(prev => ({ ...prev, startDate: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Date d'échéance</label>
+                <Input
+                  type="date"
+                  value={planFormData.dueDate}
+                  onChange={(e) => setPlanFormData(prev => ({ ...prev, dueDate: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Date limite</label>
+                <Input
+                  type="date"
+                  value={planFormData.deadline}
+                  onChange={(e) => setPlanFormData(prev => ({ ...prev, deadline: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Durée (heures)</label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={planFormData.duration}
+                  onChange={(e) => setPlanFormData(prev => ({ ...prev, duration: e.target.value }))}
+                  placeholder="Ex: 4"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setIsPlanningModalOpen(false)}>
