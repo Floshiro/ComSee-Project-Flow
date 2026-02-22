@@ -24,10 +24,24 @@ router.get("/", async (req, res) => {
   }
 });
 
+function parseDateFields(data: any) {
+  const result = { ...data };
+  const dateFields = ["startDate", "dueDate", "deadline"];
+  for (const field of dateFields) {
+    if (field in result) {
+      result[field] = result[field] ? new Date(result[field]) : null;
+    }
+  }
+  if ("duration" in result) {
+    result.duration = result.duration ? parseInt(result.duration) : null;
+  }
+  return result;
+}
+
 router.post("/", async (req, res) => {
   try {
-    const data = insertMarketingPlanSchema.parse(req.body);
-    const [plan] = await db.insert(marketingPlans).values(data).returning();
+    const raw = parseDateFields(req.body);
+    const [plan] = await db.insert(marketingPlans).values(raw).returning();
     res.status(201).json(plan);
   } catch (error) {
     console.error("Error creating marketing plan:", error);
@@ -38,7 +52,7 @@ router.post("/", async (req, res) => {
 router.patch("/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const data = req.body;
+    const data = parseDateFields(req.body);
     const [updated] = await db
       .update(marketingPlans)
       .set({ ...data, updatedAt: new Date() })
