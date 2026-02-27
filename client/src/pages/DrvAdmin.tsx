@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -7,20 +7,39 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Calendar, Save, Settings, Users, Clock, Bell, CheckCircle2, AlertCircle, RefreshCw, Play } from "lucide-react";
-import type { User, DrvSettings as DrvSettingsType, DrvSchedule as DrvScheduleType } from "@shared/schema";
+import {
+  Calendar, Save, Settings, Users, Bell, CheckCircle2, XCircle,
+  RefreshCw, Play, Mail, MessageSquare, Clock, Star, Zap
+} from "lucide-react";
+import type { DrvSchedule as DrvScheduleType } from "@shared/schema";
+
+interface RdvConfig {
+  id: number;
+  subscriptionLevel: string;
+  label: string;
+  isEnabled: boolean;
+  frequencyMonths: number;
+  defaultDayOfMonth: number;
+  assigneeEmail: string;
+  reminderDaysBefore: number;
+  secondReminderDaysBefore: number;
+  taskTitleTemplate: string;
+  taskDescriptionTemplate: string;
+  googleChatWebhookUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
 interface DrvScheduleWithClient extends DrvScheduleType {
   clientName: string | null;
+  subscriptionLevel?: string;
 }
 
-interface PlatinumClient {
+interface ClientInfo {
   id: number;
   name: string;
   email: string | null;
@@ -32,426 +51,481 @@ const MONTHS = [
   "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
 ];
 
+const LEVEL_COLORS: Record<string, string> = {
+  platinum: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+  gold: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+  silver: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200",
+  bronze: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+};
+
+const LEVEL_ICONS: Record<string, string> = {
+  platinum: "💎",
+  gold: "🥇",
+  silver: "🥈",
+  bronze: "🥉",
+};
+
+const FREQUENCY_LABELS: Record<number, string> = {
+  1: "Mensuel",
+  3: "Trimestriel",
+  6: "Semestriel",
+  12: "Annuel",
+};
+
+function ConfigEditor({ config, onSave }: { config: RdvConfig; onSave: (id: number, data: Partial<RdvConfig>) => void }) {
+  const [form, setForm] = useState({ ...config });
+
+  const handleSave = () => {
+    onSave(config.id, {
+      isEnabled: form.isEnabled,
+      defaultDayOfMonth: form.defaultDayOfMonth,
+      assigneeEmail: form.assigneeEmail,
+      reminderDaysBefore: form.reminderDaysBefore,
+      secondReminderDaysBefore: form.secondReminderDaysBefore,
+      taskTitleTemplate: form.taskTitleTemplate,
+      taskDescriptionTemplate: form.taskDescriptionTemplate,
+      googleChatWebhookUrl: form.googleChatWebhookUrl,
+    });
+  };
+
+  const icon = LEVEL_ICONS[config.subscriptionLevel] || "📅";
+  const colorClass = LEVEL_COLORS[config.subscriptionLevel] || "bg-blue-100 text-blue-800";
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">{icon}</span>
+            <div>
+              <CardTitle className="text-lg">{config.label}</CardTitle>
+              <CardDescription>
+                <Badge className={colorClass + " mr-2"}>
+                  {FREQUENCY_LABELS[config.frequencyMonths] || `Tous les ${config.frequencyMonths} mois`}
+                </Badge>
+                Fréquence : toutes les {config.frequencyMonths} période(s)
+              </CardDescription>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor={`enabled-${config.id}`} className="text-sm">Activé</Label>
+            <Switch
+              id={`enabled-${config.id}`}
+              checked={form.isEnabled ?? true}
+              onCheckedChange={(v) => setForm({ ...form, isEnabled: v })}
+            />
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1"><Clock className="h-3 w-3" /> Jour du mois (1-28)</Label>
+            <Input
+              type="number"
+              min={1}
+              max={28}
+              value={form.defaultDayOfMonth}
+              onChange={(e) => setForm({ ...form, defaultDayOfMonth: parseInt(e.target.value) || 15 })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1"><Bell className="h-3 w-3" /> 1er rappel (jours avant)</Label>
+            <Input
+              type="number"
+              min={1}
+              value={form.reminderDaysBefore}
+              onChange={(e) => setForm({ ...form, reminderDaysBefore: parseInt(e.target.value) || 7 })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1"><Bell className="h-3 w-3" /> 2ème rappel (jours avant)</Label>
+            <Input
+              type="number"
+              min={1}
+              value={form.secondReminderDaysBefore}
+              onChange={(e) => setForm({ ...form, secondReminderDaysBefore: parseInt(e.target.value) || 1 })}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="flex items-center gap-1"><Mail className="h-3 w-3" /> Email assigné (responsable RDV)</Label>
+          <Input
+            type="email"
+            value={form.assigneeEmail}
+            onChange={(e) => setForm({ ...form, assigneeEmail: e.target.value })}
+            placeholder="johana@com-see.com"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label className="flex items-center gap-1"><MessageSquare className="h-3 w-3" /> Webhook Google Chat (optionnel)</Label>
+          <Input
+            value={form.googleChatWebhookUrl || ""}
+            onChange={(e) => setForm({ ...form, googleChatWebhookUrl: e.target.value || null })}
+            placeholder="https://chat.googleapis.com/v1/spaces/.../messages?key=..."
+          />
+          <p className="text-xs text-muted-foreground">Les rappels seront envoyés sur ce canal Google Chat en plus des emails.</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Titre de la tâche créée</Label>
+          <Input
+            value={form.taskTitleTemplate}
+            onChange={(e) => setForm({ ...form, taskTitleTemplate: e.target.value })}
+            placeholder="RDV {{level}} - {{clientName}}"
+          />
+          <p className="text-xs text-muted-foreground">Variables disponibles : {"{{clientName}}"}, {"{{level}}"}</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Description de la tâche</Label>
+          <Textarea
+            value={form.taskDescriptionTemplate}
+            onChange={(e) => setForm({ ...form, taskDescriptionTemplate: e.target.value })}
+            rows={4}
+            placeholder="Rendez-vous avec {{clientName}}..."
+          />
+        </div>
+
+        <Button onClick={handleSave} className="w-full">
+          <Save className="h-4 w-4 mr-2" /> Enregistrer la configuration
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ClientsForLevel({ level }: { level: string }) {
+  const { data: clients = [], isLoading } = useQuery<ClientInfo[]>({
+    queryKey: ["/api/drv/clients", level],
+    queryFn: () => fetch(`/api/drv/clients/${level}`).then(r => r.json()),
+  });
+
+  if (isLoading) return <p className="text-muted-foreground text-sm">Chargement...</p>;
+  if (clients.length === 0) return (
+    <p className="text-muted-foreground text-sm">
+      Aucun client actif avec un abonnement contenant "{level}".
+    </p>
+  );
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+      {clients.map(client => (
+        <div key={client.id} className="flex items-center gap-2 p-3 rounded-lg border bg-card">
+          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
+            {client.name.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <p className="font-medium text-sm">{client.name}</p>
+            {client.email && <p className="text-xs text-muted-foreground">{client.email}</p>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function DrvAdmin() {
   const { toast } = useToast();
-  const [settings, setSettings] = useState<Partial<DrvSettingsType>>({
-    isEnabled: true,
-    assigneeEmail: "",
-    defaultDayOfMonth: 15,
-    reminderDaysBefore: 7,
-    secondReminderDaysBefore: 1,
-    taskTitleTemplate: "DRV Mensuel - {{clientName}}",
-    taskDescriptionTemplate: "Rendez-vous mensuel avec le client {{clientName}} (abonnement Platinum).\n\nObjectifs:\n- Point sur les performances\n- Suivi des projets en cours\n- Nouvelles opportunités",
-    subscriptionType: "platinum"
-  });
-  const [confirmRun, setConfirmRun] = useState(false);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  const { data: users = [] } = useQuery<User[]>({
-    queryKey: ["/api/team/users"],
-  });
-
-  const { data: platinumClients = [], isLoading: loadingClients } = useQuery<PlatinumClient[]>({
-    queryKey: ["/api/drv/platinum-clients"],
+  const { data: configs = [], isLoading: loadingConfigs } = useQuery<RdvConfig[]>({
+    queryKey: ["/api/drv/configs"],
   });
 
   const { data: schedules = [], isLoading: loadingSchedules } = useQuery<DrvScheduleWithClient[]>({
-    queryKey: ["/api/drv/schedules"],
+    queryKey: ["/api/drv/schedules", selectedYear],
+    queryFn: () => fetch(`/api/drv/schedules/${selectedYear}`).then(r => r.json()),
   });
 
-  const { data: savedSettings } = useQuery<DrvSettingsType>({
-    queryKey: ["/api/drv/settings"],
-  });
-
-  useEffect(() => {
-    if (savedSettings) {
-      setSettings(savedSettings);
-    }
-  }, [savedSettings]);
-
-  const saveSettingsMutation = useMutation({
-    mutationFn: async (data: Partial<DrvSettingsType>) => {
-      return apiRequest("PUT", "/api/drv/settings", data);
-    },
+  const updateConfigMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<RdvConfig> }) =>
+      apiRequest("PUT", `/api/drv/configs/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/drv/settings"] });
-      toast({ title: "Paramètres enregistrés", description: "Les paramètres DRV ont été mis à jour" });
+      queryClient.invalidateQueries({ queryKey: ["/api/drv/configs"] });
+      toast({ title: "Configuration sauvegardée ✓" });
     },
-    onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message || "Impossible d'enregistrer les paramètres", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Erreur lors de la sauvegarde", variant: "destructive" }),
   });
 
   const runNowMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest("POST", "/api/drv/run-now", {});
-    },
-    onSuccess: (data: any) => {
+    mutationFn: () => apiRequest("POST", "/api/drv/run-now"),
+    onSuccess: async (res) => {
+      const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/drv/schedules"] });
-      toast({ 
-        title: "Génération terminée", 
-        description: `${data.created} tâches créées, ${data.skipped} ignorées` 
-      });
-      setConfirmRun(false);
+      toast({ title: `Génération terminée : ${data.created} tâche(s) créée(s), ${data.skipped} ignorée(s)` });
     },
-    onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message || "Erreur lors de la génération", variant: "destructive" });
+    onError: () => toast({ title: "Erreur lors de la génération", variant: "destructive" }),
+  });
+
+  const checkRemindersMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/drv/check-reminders"),
+    onSuccess: async (res) => {
+      const data = await res.json();
+      toast({ title: `${data.sent} rappel(s) envoyé(s)` });
+    },
+    onError: () => toast({ title: "Erreur lors de l'envoi des rappels", variant: "destructive" }),
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/drv/schedules/${id}/complete`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drv/schedules"] });
+      toast({ title: "RDV marqué comme terminé ✓" });
     },
   });
 
-  const handleSaveSettings = () => {
-    saveSettingsMutation.mutate(settings);
+  const cancelMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/drv/schedules/${id}/cancel`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drv/schedules"] });
+      toast({ title: "RDV annulé" });
+    },
+  });
+
+  const handleSaveConfig = (id: number, data: Partial<RdvConfig>) => {
+    updateConfigMutation.mutate({ id, data });
   };
 
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth() + 1;
+  const statusBadge = (status: string) => {
+    const map: Record<string, { label: string; className: string }> = {
+      scheduled: { label: "Planifié", className: "bg-blue-100 text-blue-800" },
+      completed: { label: "Terminé", className: "bg-green-100 text-green-800" },
+      cancelled: { label: "Annulé", className: "bg-red-100 text-red-800" },
+      pending: { label: "En attente", className: "bg-gray-100 text-gray-800" },
+    };
+    const s = map[status] || { label: status, className: "bg-gray-100 text-gray-800" };
+    return <Badge className={s.className}>{s.label}</Badge>;
+  };
 
   return (
-    <div className="container mx-auto p-6 max-w-6xl">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Calendar className="h-8 w-8 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Gestion DRV</h1>
-            <p className="text-muted-foreground">
-              Demandes de Renouvellement de Vente - Clients Platinum
-            </p>
-          </div>
+    <div className="max-w-6xl mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Calendar className="h-6 w-6" />
+            Gestion des Rendez-vous Récurrents
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Planification automatique des RDV selon le niveau d'abonnement client
+          </p>
         </div>
-        <Button onClick={() => setConfirmRun(true)}>
-          <Play className="h-4 w-4 mr-2" />
-          Générer maintenant
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => checkRemindersMutation.mutate()}
+            disabled={checkRemindersMutation.isPending}
+          >
+            <Bell className="h-4 w-4 mr-2" />
+            {checkRemindersMutation.isPending ? "Envoi..." : "Envoyer rappels"}
+          </Button>
+          <Button
+            onClick={() => runNowMutation.mutate()}
+            disabled={runNowMutation.isPending}
+          >
+            <Play className="h-4 w-4 mr-2" />
+            {runNowMutation.isPending ? "Génération..." : "Générer les tâches maintenant"}
+          </Button>
+        </div>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="overview">
-            <Users className="h-4 w-4 mr-2" />
-            Clients Platinum
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {configs.map(config => {
+          const icon = LEVEL_ICONS[config.subscriptionLevel] || "📅";
+          const freq = FREQUENCY_LABELS[config.frequencyMonths] || `${config.frequencyMonths}m`;
+          return (
+            <Card key={config.id} className={config.isEnabled ? "" : "opacity-50"}>
+              <CardContent className="p-4 flex items-center gap-3">
+                <span className="text-3xl">{icon}</span>
+                <div>
+                  <p className="font-semibold capitalize">{config.subscriptionLevel}</p>
+                  <p className="text-xs text-muted-foreground">{freq}</p>
+                  <Badge variant={config.isEnabled ? "default" : "secondary"} className="mt-1 text-xs">
+                    {config.isEnabled ? "Actif" : "Désactivé"}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Tabs defaultValue="configs">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="configs">
+            <Settings className="h-4 w-4 mr-2" /> Configuration
           </TabsTrigger>
-          <TabsTrigger value="schedule">
-            <Clock className="h-4 w-4 mr-2" />
-            Planification
+          <TabsTrigger value="clients">
+            <Users className="h-4 w-4 mr-2" /> Clients par niveau
           </TabsTrigger>
-          <TabsTrigger value="settings">
-            <Settings className="h-4 w-4 mr-2" />
-            Paramètres
+          <TabsTrigger value="schedules">
+            <Calendar className="h-4 w-4 mr-2" /> Planning RDV
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Clients Platinum ({platinumClients.length})</CardTitle>
-              <CardDescription>
-                Ces clients recevront automatiquement des tâches DRV mensuelles
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loadingClients ? (
-                <div className="flex items-center justify-center py-8">
-                  <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : platinumClients.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <AlertCircle className="h-12 w-12 mx-auto mb-4" />
-                  <p>Aucun client Platinum trouvé</p>
-                  <p className="text-sm">Les clients avec un produit "Platinum" seront listés ici</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Entreprise</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Statut DRV ce mois</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {platinumClients.map((client) => {
-                      const clientSchedule = schedules.find(
-                        s => s.clientId === client.id && 
-                             s.year === currentYear && 
-                             s.month === currentMonth
-                      );
-                      return (
-                        <TableRow key={client.id}>
-                          <TableCell className="font-medium">{client.name}</TableCell>
-                          <TableCell className="text-muted-foreground">{client.email || "-"}</TableCell>
-                          <TableCell>
-                            {clientSchedule?.status === 'completed' ? (
-                              <Badge className="bg-green-500 text-white">
-                                <CheckCircle2 className="h-3 w-3 mr-1" />
-                                Complété
-                              </Badge>
-                            ) : clientSchedule?.taskId ? (
-                              <Badge variant="outline">
-                                <Clock className="h-3 w-3 mr-1" />
-                                {clientSchedule.status || 'Planifié'}
-                              </Badge>
-                            ) : (
-                              <Badge variant="secondary">
-                                En attente
-                              </Badge>
-                            )}
-                          </TableCell>
+        {/* TAB: Configuration par niveau */}
+        <TabsContent value="configs" className="space-y-4 mt-4">
+          <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+            <Zap className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
+            <div className="text-sm text-blue-800 dark:text-blue-200">
+              <p className="font-medium">Comment ça fonctionne</p>
+              <p className="mt-1">
+                Chaque niveau d'abonnement génère automatiquement des tâches de RDV selon sa fréquence.
+                Les rappels sont envoyés par <strong>email</strong> et <strong>Google Chat</strong> avant chaque RDV.
+                Les produits clients sont filtrés par mot-clé correspondant au niveau.
+              </p>
+            </div>
+          </div>
+
+          {loadingConfigs ? (
+            <p className="text-muted-foreground">Chargement...</p>
+          ) : (
+            configs.map(config => (
+              <ConfigEditor key={config.id} config={config} onSave={handleSaveConfig} />
+            ))
+          )}
+        </TabsContent>
+
+        {/* TAB: Clients par niveau */}
+        <TabsContent value="clients" className="mt-4 space-y-6">
+          {configs.map(config => (
+            <div key={config.id}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xl">{LEVEL_ICONS[config.subscriptionLevel] || "📅"}</span>
+                <h3 className="font-semibold">{config.label}</h3>
+                <Badge className={LEVEL_COLORS[config.subscriptionLevel] || ""}>
+                  {FREQUENCY_LABELS[config.frequencyMonths]}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mb-2">
+                Clients dont un produit contient le mot-clé "<strong>{config.subscriptionLevel}</strong>"
+              </p>
+              <ClientsForLevel level={config.subscriptionLevel} />
+            </div>
+          ))}
+        </TabsContent>
+
+        {/* TAB: Planning RDV */}
+        <TabsContent value="schedules" className="mt-4">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" onClick={() => setSelectedYear(y => y - 1)}>‹</Button>
+              <span className="font-semibold text-lg w-16 text-center">{selectedYear}</span>
+              <Button variant="outline" size="icon" onClick={() => setSelectedYear(y => y + 1)}>›</Button>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/drv/schedules"] })}>
+              <RefreshCw className="h-4 w-4 mr-1" /> Actualiser
+            </Button>
+          </div>
+
+          {loadingSchedules ? (
+            <p className="text-muted-foreground">Chargement...</p>
+          ) : schedules.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">Aucun RDV planifié pour {selectedYear}</p>
+                <Button className="mt-4" onClick={() => runNowMutation.mutate()} disabled={runNowMutation.isPending}>
+                  <Play className="h-4 w-4 mr-2" />
+                  Générer les RDV maintenant
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-6">
+              {MONTHS.map((monthName, idx) => {
+                const month = idx + 1;
+                const monthSchedules = schedules.filter(s => s.month === month);
+                if (monthSchedules.length === 0) return null;
+                return (
+                  <div key={month}>
+                    <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide mb-2">
+                      {monthName} {selectedYear}
+                    </h3>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Client</TableHead>
+                          <TableHead>Niveau</TableHead>
+                          <TableHead>Date prévue</TableHead>
+                          <TableHead>Statut</TableHead>
+                          <TableHead>Rappels</TableHead>
+                          <TableHead>Actions</TableHead>
                         </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="schedule" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Historique des DRV</CardTitle>
-              <CardDescription>
-                Tâches DRV générées et leur statut
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loadingSchedules ? (
-                <div className="flex items-center justify-center py-8">
-                  <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : schedules.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Calendar className="h-12 w-12 mx-auto mb-4" />
-                  <p>Aucune tâche DRV planifiée</p>
-                  <p className="text-sm">Cliquez sur "Générer maintenant" pour créer les tâches</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Client</TableHead>
-                      <TableHead>Période</TableHead>
-                      <TableHead>Date prévue</TableHead>
-                      <TableHead>Rappels</TableHead>
-                      <TableHead>Statut</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {schedules.map((schedule) => (
-                      <TableRow key={schedule.id}>
-                        <TableCell className="font-medium">{schedule.clientName || `Client #${schedule.clientId}`}</TableCell>
-                        <TableCell>{MONTHS[schedule.month - 1]} {schedule.year}</TableCell>
-                        <TableCell>
-                          {schedule.scheduledDate 
-                            ? new Date(schedule.scheduledDate).toLocaleDateString("fr-FR")
-                            : "-"
-                          }
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1">
-                            {schedule.reminderSentAt && (
-                              <Badge variant="outline" className="text-xs">
-                                <Bell className="h-3 w-3 mr-1" />
-                                1er
-                              </Badge>
-                            )}
-                            {schedule.secondReminderSentAt && (
-                              <Badge variant="outline" className="text-xs">
-                                <Bell className="h-3 w-3 mr-1" />
-                                2ème
-                              </Badge>
-                            )}
-                            {!schedule.reminderSentAt && !schedule.secondReminderSentAt && (
-                              <span className="text-muted-foreground text-sm">-</span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {schedule.status === 'completed' ? (
-                            <Badge className="bg-green-500 text-white">
-                              <CheckCircle2 className="h-3 w-3 mr-1" />
-                              Complété
-                            </Badge>
-                          ) : schedule.status === 'cancelled' ? (
-                            <Badge variant="destructive">Annulé</Badge>
-                          ) : (
-                            <Badge variant="outline">{schedule.status || 'Planifié'}</Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="settings" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Paramètres de génération</CardTitle>
-              <CardDescription>
-                Configurez comment les tâches DRV sont créées automatiquement
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Génération automatique</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Créer les tâches DRV automatiquement chaque mois
-                  </p>
-                </div>
-                <Switch
-                  checked={settings.isEnabled ?? true}
-                  onCheckedChange={(checked) => setSettings({ ...settings, isEnabled: checked })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="assignee">Commercial assigné</Label>
-                  <Select
-                    value={settings.assigneeEmail || ""}
-                    onValueChange={(value) => setSettings({ ...settings, assigneeEmail: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner un membre de l'équipe" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {users.filter(u => u.email).map((user) => (
-                        <SelectItem key={user.id} value={user.email!}>
-                          {user.firstName || user.username} {user.lastName || ""} ({user.email})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    Toutes les tâches DRV seront assignées à cette personne
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="dueDay">Jour d'échéance par défaut</Label>
-                  <Select
-                    value={(settings.defaultDayOfMonth || 15).toString()}
-                    onValueChange={(value) => setSettings({ ...settings, defaultDayOfMonth: parseInt(value) })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                        <SelectItem key={day} value={day.toString()}>
-                          {day}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="reminder1">Premier rappel (jours avant)</Label>
-                  <Select
-                    value={(settings.reminderDaysBefore || 7).toString()}
-                    onValueChange={(value) => setSettings({ ...settings, reminderDaysBefore: parseInt(value) })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[14, 10, 7, 5, 3, 2, 1].map((day) => (
-                        <SelectItem key={day} value={day.toString()}>
-                          {day} jour{day > 1 ? 's' : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="reminder2">Deuxième rappel (jours avant)</Label>
-                  <Select
-                    value={(settings.secondReminderDaysBefore || 1).toString()}
-                    onValueChange={(value) => setSettings({ ...settings, secondReminderDaysBefore: parseInt(value) })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[7, 5, 3, 2, 1].map((day) => (
-                        <SelectItem key={day} value={day.toString()}>
-                          {day} jour{day > 1 ? 's' : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="title">Titre de la tâche</Label>
-                <Input
-                  id="title"
-                  value={settings.taskTitleTemplate || ""}
-                  onChange={(e) => setSettings({ ...settings, taskTitleTemplate: e.target.value })}
-                  placeholder="DRV Mensuel - {{clientName}}"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Variables disponibles: {"{{clientName}}"}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description de la tâche</Label>
-                <Textarea
-                  id="description"
-                  value={settings.taskDescriptionTemplate || ""}
-                  onChange={(e) => setSettings({ ...settings, taskDescriptionTemplate: e.target.value })}
-                  rows={4}
-                />
-              </div>
-
-              <Button onClick={handleSaveSettings} disabled={saveSettingsMutation.isPending}>
-                <Save className="h-4 w-4 mr-2" />
-                {saveSettingsMutation.isPending ? "Enregistrement..." : "Enregistrer"}
-              </Button>
-            </CardContent>
-          </Card>
+                      </TableHeader>
+                      <TableBody>
+                        {monthSchedules.map(schedule => {
+                          const level = (schedule as any).subscriptionLevel || "platinum";
+                          return (
+                            <TableRow key={schedule.id}>
+                              <TableCell className="font-medium">{schedule.clientName || "—"}</TableCell>
+                              <TableCell>
+                                <span className="flex items-center gap-1">
+                                  {LEVEL_ICONS[level] || "📅"}
+                                  <Badge className={LEVEL_COLORS[level] || ""} variant="secondary">
+                                    {level}
+                                  </Badge>
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                {new Date(schedule.scheduledDate).toLocaleDateString("fr-FR", {
+                                  day: "numeric", month: "long"
+                                })}
+                              </TableCell>
+                              <TableCell>{statusBadge(schedule.status || "pending")}</TableCell>
+                              <TableCell>
+                                <div className="flex gap-1">
+                                  {schedule.reminderSentAt ? (
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" title="1er rappel envoyé" />
+                                  ) : (
+                                    <Clock className="h-4 w-4 text-gray-400" title="1er rappel en attente" />
+                                  )}
+                                  {schedule.secondReminderSentAt ? (
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" title="2ème rappel envoyé" />
+                                  ) : (
+                                    <Clock className="h-4 w-4 text-gray-400" title="2ème rappel en attente" />
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                {schedule.status === "scheduled" && (
+                                  <div className="flex gap-1">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => completeMutation.mutate(schedule.id)}
+                                      disabled={completeMutation.isPending}
+                                    >
+                                      <CheckCircle2 className="h-3 w-3 mr-1 text-green-600" />
+                                      Terminé
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => cancelMutation.mutate(schedule.id)}
+                                      disabled={cancelMutation.isPending}
+                                    >
+                                      <XCircle className="h-3 w-3 mr-1 text-red-600" />
+                                      Annuler
+                                    </Button>
+                                  </div>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
-
-      <Dialog open={confirmRun} onOpenChange={setConfirmRun}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Générer les tâches DRV</DialogTitle>
-            <DialogDescription>
-              Cette action va créer des tâches DRV pour tous les clients Platinum 
-              pour le mois prochain. Les tâches existantes seront ignorées.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmRun(false)}>
-              Annuler
-            </Button>
-            <Button onClick={() => runNowMutation.mutate()} disabled={runNowMutation.isPending}>
-              {runNowMutation.isPending ? (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                  Génération...
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4 mr-2" />
-                  Générer
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

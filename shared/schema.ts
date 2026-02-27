@@ -2737,6 +2737,33 @@ export type DrvSettings = typeof drvSettings.$inferSelect;
 export type InsertDrvSchedule = z.infer<typeof insertDrvScheduleSchema>;
 export type DrvSchedule = typeof drvSchedule.$inferSelect;
 
+// Configuration RDV par niveau d'abonnement
+export const rdvConfigs = pgTable("rdv_configs", {
+  id: serial("id").primaryKey(),
+  subscriptionLevel: varchar("subscription_level").notNull(), // platinum, gold, silver, bronze
+  label: varchar("label").notNull().default(""), // Nom affiché (ex: "Platinum - Mensuel")
+  isEnabled: boolean("is_enabled").default(true),
+  frequencyMonths: integer("frequency_months").notNull().default(1), // 1=mensuel, 3=trimestriel, 6=semestriel, 12=annuel
+  defaultDayOfMonth: integer("default_day_of_month").default(15),
+  assigneeEmail: varchar("assignee_email").notNull().default("johana@com-see.com"),
+  reminderDaysBefore: integer("reminder_days_before").default(7),
+  secondReminderDaysBefore: integer("second_reminder_days_before").default(1),
+  taskTitleTemplate: varchar("task_title_template").default("RDV {{level}} - {{clientName}}"),
+  taskDescriptionTemplate: text("task_description_template").default("Rendez-vous avec {{clientName}} (abonnement {{level}})."),
+  googleChatWebhookUrl: text("google_chat_webhook_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertRdvConfigSchema = createInsertSchema(rdvConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertRdvConfig = z.infer<typeof insertRdvConfigSchema>;
+export type RdvConfig = typeof rdvConfigs.$inferSelect;
+
 // ============================================
 // Image Prompt Templates - AI Image Generation
 // ============================================

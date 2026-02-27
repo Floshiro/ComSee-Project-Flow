@@ -1,11 +1,11 @@
 import { db } from "../db";
-import { drvSettings, drvSchedule, clients, clientProducts, products, users, tasks, projects } from "@shared/schema";
-import { eq, and, sql, gte, lte } from "drizzle-orm";
+import { drvSettings, drvSchedule, rdvConfigs, clients, clientProducts, products, users, tasks, projects } from "@shared/schema";
+import { eq, and, sql, gte, ilike } from "drizzle-orm";
 import { storage } from "../storage";
 import { jobQueue } from "./jobQueue";
 
 export class DrvService {
-  
+
   async getSettings() {
     const [settings] = await db.select().from(drvSettings).limit(1);
     return settings;
@@ -22,7 +22,6 @@ export class DrvService {
     subscriptionType: string;
   }>) {
     const [settings] = await db.select().from(drvSettings).limit(1);
-    
     if (settings) {
       const [updated] = await db
         .update(drvSettings)
@@ -39,7 +38,29 @@ export class DrvService {
     }
   }
 
-  async getPlatinumClients() {
+  // === RDV CONFIGS (per subscription level) ===
+
+  async getRdvConfigs() {
+    return db.select().from(rdvConfigs).orderBy(rdvConfigs.frequencyMonths);
+  }
+
+  async getRdvConfig(id: number) {
+    const [config] = await db.select().from(rdvConfigs).where(eq(rdvConfigs.id, id));
+    return config;
+  }
+
+  async updateRdvConfig(id: number, updates: Partial<typeof rdvConfigs.$inferSelect>) {
+    const [updated] = await db
+      .update(rdvConfigs)
+      .set({ ...updates, updatedAt: new Date() } as any)
+      .where(eq(rdvConfigs.id, id))
+      .returning();
+    return updated;
+  }
+
+  // === CLIENTS BY LEVEL ===
+
+  async getClientsByLevel(level: string) {
     const clientsWithProducts = await db
       .select({
         id: clients.id,
@@ -52,12 +73,15 @@ export class DrvService {
       .innerJoin(products, eq(clientProducts.productId, products.id))
       .where(
         and(
-          sql`LOWER(${products.name}) LIKE '%platinum%' OR LOWER(${products.name}) LIKE '%platinium%'`,
+          ilike(products.name, `%${level}%`),
           eq(clients.status, 'active')
         )
       );
-
     return Array.from(new Map(clientsWithProducts.map(c => [c.id, c])).values());
+  }
+
+  async getPlatinumClients() {
+    return this.getClientsByLevel('platin');
   }
 
   async getScheduleForMonth(year: number, month: number) {
@@ -83,7 +107,7 @@ export class DrvService {
       .from(drvSchedule)
       .leftJoin(clients, eq(drvSchedule.clientId, clients.id))
       .where(eq(drvSchedule.year, year));
-    
+
     return schedules.map(s => ({
       ...s.schedule,
       clientName: s.clientName,
@@ -107,65 +131,122 @@ export class DrvService {
     return project;
   }
 
-  async generateMonthlyDrvTasks() {
-    const settings = await this.getSettings();
-    
-    if (!settings || !settings.isEnabled) {
-      console.log('[DRV] Service disabled, skipping task generation');
-      return { created: 0, skipped: 0 };
+  // Calculate the next RDV date based on frequency in months
+  private getNextRdvDate(frequencyMonths: number, dayOfMonth: number): { year: number; month: number; date: Date } {
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1; // 1-12
+    const currentYear = now.getFullYear();
+
+    if (frequencyMonths === 1) {
+      // Monthly → next month
+      const nextMonth = currentMonth === 12 ? 1 : currentMonth + 1;
+      const nextYear = currentMonth === 12 ? currentYear + 1 : currentYear;
+      const day = Math.min(dayOfMonth, 28);
+      return { year: nextYear, month: nextMonth, date: new Date(nextYear, nextMonth - 1, day, 10, 0, 0) };
     }
 
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1;
-    const nextMonth = currentMonth === 12 ? 1 : currentMonth + 1;
-    const nextMonthYear = currentMonth === 12 ? currentYear + 1 : currentYear;
+    // For quarterly (3), semi-annual (6), annual (12):
+    // Find the next period start that is in the future
+    // Period boundaries for quarterly: Jan, Apr, Jul, Oct (months 1, 4, 7, 10)
+    // Period boundaries for semi-annual: Jan, Jul (months 1, 7)
+    // Period boundaries for annual: Jan (month 1)
 
-    const platinumClients = await this.getPlatinumClients();
-    console.log(`[DRV] Found ${platinumClients.length} Platinum clients`);
+    const periodStarts: number[] = [];
+    for (let m = 1; m <= 12; m += frequencyMonths) {
+      periodStarts.push(m);
+    }
 
-    const assignee = await this.getUserByEmail(settings.assigneeEmail || 'johana@com-see.com');
+    // Find the next period start after current month
+    let targetMonth: number | null = null;
+    let targetYear = currentYear;
+
+    for (const ps of periodStarts) {
+      if (ps > currentMonth) {
+        targetMonth = ps;
+        break;
+      }
+    }
+
+    if (targetMonth === null) {
+      // Wrap to next year
+      targetMonth = periodStarts[0];
+      targetYear = currentYear + 1;
+    }
+
+    const day = Math.min(dayOfMonth, 28);
+    return {
+      year: targetYear,
+      month: targetMonth,
+      date: new Date(targetYear, targetMonth - 1, day, 10, 0, 0)
+    };
+  }
+
+  async generateAllRdvTasks() {
+    const configs = await this.getRdvConfigs();
+    let totalCreated = 0;
+    let totalSkipped = 0;
+
+    for (const config of configs) {
+      if (!config.isEnabled) continue;
+
+      const result = await this.generateRdvTasksForConfig(config);
+      totalCreated += result.created;
+      totalSkipped += result.skipped;
+    }
+
+    return { created: totalCreated, skipped: totalSkipped };
+  }
+
+  async generateRdvTasksForConfig(config: typeof rdvConfigs.$inferSelect) {
+    const clients = await this.getClientsByLevel(config.subscriptionLevel);
+    console.log(`[RDV] Level ${config.subscriptionLevel}: found ${clients.length} clients`);
+
+    const assignee = await this.getUserByEmail(config.assigneeEmail || 'johana@com-see.com');
     if (!assignee) {
-      console.error(`[DRV] Assignee not found: ${settings.assigneeEmail}`);
+      console.error(`[RDV] Assignee not found: ${config.assigneeEmail}`);
       return { created: 0, skipped: 0, error: 'Assignee not found' };
     }
+
+    const { year, month, date: scheduledDate } = this.getNextRdvDate(
+      config.frequencyMonths,
+      config.defaultDayOfMonth || 15
+    );
 
     let created = 0;
     let skipped = 0;
 
-    for (const client of platinumClients) {
-      const existingSchedule = await db
+    for (const client of clients) {
+      const existing = await db
         .select()
         .from(drvSchedule)
         .where(
           and(
             eq(drvSchedule.clientId, client.id),
-            eq(drvSchedule.year, nextMonthYear),
-            eq(drvSchedule.month, nextMonth)
+            eq(drvSchedule.year, year),
+            eq(drvSchedule.month, month)
           )
         );
 
-      if (existingSchedule.length > 0) {
-        console.log(`[DRV] Schedule already exists for ${client.name} (${nextMonth}/${nextMonthYear})`);
+      if (existing.length > 0) {
+        console.log(`[RDV] Schedule already exists for ${client.name} (${month}/${year})`);
         skipped++;
         continue;
       }
-
-      const dayOfMonth = Math.min(settings.defaultDayOfMonth || 15, 28);
-      const scheduledDate = new Date(nextMonthYear, nextMonth - 1, dayOfMonth, 10, 0, 0);
-
-      const title = (settings.taskTitleTemplate || 'DRV Mensuel - {{clientName}}')
-        .replace('{{clientName}}', client.name);
-      const description = (settings.taskDescriptionTemplate || '')
-        .replace(/\{\{clientName\}\}/g, client.name);
 
       const project = await this.getProjectForClient(client.id);
-
       if (!project) {
-        console.log(`[DRV] No project found for client ${client.name}, skipping`);
+        console.log(`[RDV] No project found for client ${client.name}, skipping`);
         skipped++;
         continue;
       }
+
+      const levelLabel = config.label || config.subscriptionLevel;
+      const title = (config.taskTitleTemplate || 'RDV {{level}} - {{clientName}}')
+        .replace(/\{\{clientName\}\}/g, client.name)
+        .replace(/\{\{level\}\}/g, levelLabel);
+      const description = (config.taskDescriptionTemplate || '')
+        .replace(/\{\{clientName\}\}/g, client.name)
+        .replace(/\{\{level\}\}/g, levelLabel);
 
       try {
         const task = await storage.createTask({
@@ -182,41 +263,49 @@ export class DrvService {
 
         await db.insert(drvSchedule).values({
           clientId: client.id,
-          year: nextMonthYear,
-          month: nextMonth,
+          year,
+          month,
           scheduledDate,
           taskId: task.id,
           status: 'scheduled',
-        });
+          subscriptionLevel: config.subscriptionLevel,
+        } as any);
 
         await storage.createActivity({
           action: 'created',
-          description: `Tâche DRV créée automatiquement pour ${client.name}`,
+          description: `Tâche RDV ${levelLabel} créée automatiquement pour ${client.name}`,
           userId: 'system',
           taskId: task.id,
           projectId: project.id,
         });
 
-        console.log(`[DRV] Created task for ${client.name}: ${title}`);
+        // Notification Google Chat si configurée
+        if (config.googleChatWebhookUrl) {
+          const scheduledDateStr = scheduledDate.toLocaleDateString('fr-FR', {
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+          });
+          const msg = `📅 *Nouveau RDV planifié*\nClient : *${client.name}* (${levelLabel})\nDate : ${scheduledDateStr}\nAssigné à : ${config.assigneeEmail}`;
+          await jobQueue.addJob('send_google_chat', { webhookUrl: config.googleChatWebhookUrl, message: msg });
+        }
+
+        console.log(`[RDV] Created task for ${client.name}: ${title}`);
         created++;
       } catch (error) {
-        console.error(`[DRV] Error creating task for ${client.name}:`, error);
+        console.error(`[RDV] Error creating task for ${client.name}:`, error);
       }
     }
 
     return { created, skipped };
   }
 
-  async checkAndSendReminders() {
-    const settings = await this.getSettings();
-    
-    if (!settings || !settings.isEnabled) {
-      return { sent: 0 };
-    }
+  // Keep backward compat
+  async generateMonthlyDrvTasks() {
+    return this.generateAllRdvTasks();
+  }
 
+  async checkAndSendReminders() {
+    const configs = await this.getRdvConfigs();
     const now = new Date();
-    const reminderDays = settings.reminderDaysBefore || 7;
-    const secondReminderDays = settings.secondReminderDaysBefore || 1;
 
     const upcomingSchedules = await db
       .select({
@@ -235,11 +324,22 @@ export class DrvService {
 
     let sent = 0;
 
-    for (const { schedule, clientName, clientEmail } of upcomingSchedules) {
+    // Build a map of config by subscription level
+    const configMap = new Map(configs.map(c => [c.subscriptionLevel, c]));
+
+    for (const { schedule, clientName } of upcomingSchedules) {
+      const level = (schedule as any).subscriptionLevel || 'platinum';
+      const config = configMap.get(level);
+      const reminderDays = config?.reminderDaysBefore ?? 7;
+      const secondReminderDays = config?.secondReminderDaysBefore ?? 1;
+      const assigneeEmail = config?.assigneeEmail || 'johana@com-see.com';
+      const googleChatWebhookUrl = config?.googleChatWebhookUrl;
+      const levelLabel = config?.label || level;
+
       const daysUntil = Math.ceil((schedule.scheduledDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
       if (daysUntil === reminderDays && !schedule.reminderSentAt) {
-        await this.sendReminderEmail(schedule, clientName || 'Client', settings.assigneeEmail || '', 'first');
+        await this.sendReminderNotifications(schedule, clientName || 'Client', assigneeEmail, googleChatWebhookUrl, 'first', levelLabel);
         await db
           .update(drvSchedule)
           .set({ reminderSentAt: new Date() })
@@ -248,7 +348,7 @@ export class DrvService {
       }
 
       if (daysUntil === secondReminderDays && !schedule.secondReminderSentAt) {
-        await this.sendReminderEmail(schedule, clientName || 'Client', settings.assigneeEmail || '', 'second');
+        await this.sendReminderNotifications(schedule, clientName || 'Client', assigneeEmail, googleChatWebhookUrl, 'second', levelLabel);
         await db
           .update(drvSchedule)
           .set({ secondReminderSentAt: new Date() })
@@ -260,46 +360,60 @@ export class DrvService {
     return { sent };
   }
 
-  private async sendReminderEmail(schedule: typeof drvSchedule.$inferSelect, clientName: string, assigneeEmail: string, type: 'first' | 'second') {
-    const daysText = type === 'first' ? '7 jours' : '1 jour';
-    const subject = `Rappel DRV: ${clientName} dans ${daysText}`;
+  private async sendReminderNotifications(
+    schedule: typeof drvSchedule.$inferSelect,
+    clientName: string,
+    assigneeEmail: string,
+    googleChatWebhookUrl: string | null | undefined,
+    type: 'first' | 'second',
+    levelLabel: string
+  ) {
+    const daysText = type === 'first' ? `${7} jours` : '1 jour';
     const scheduledDate = new Date(schedule.scheduledDate).toLocaleDateString('fr-FR', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     });
 
+    // Email
+    const subject = `Rappel RDV ${levelLabel}: ${clientName} dans ${daysText}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #2563eb;">Rappel DRV - ${clientName}</h2>
+        <h2 style="color: #2563eb;">Rappel RDV - ${clientName}</h2>
         <p>Bonjour,</p>
-        <p>Ceci est un rappel pour votre rendez-vous mensuel avec <strong>${clientName}</strong>.</p>
+        <p>Ceci est un rappel pour votre rendez-vous <strong>${levelLabel}</strong> avec <strong>${clientName}</strong>.</p>
         <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
-          <p style="margin: 0;"><strong>Date:</strong> ${scheduledDate}</p>
-          <p style="margin: 10px 0 0 0;"><strong>Client:</strong> ${clientName}</p>
+          <p style="margin: 0;"><strong>Date :</strong> ${scheduledDate}</p>
+          <p style="margin: 10px 0 0 0;"><strong>Client :</strong> ${clientName}</p>
+          <p style="margin: 10px 0 0 0;"><strong>Abonnement :</strong> ${levelLabel}</p>
         </div>
-        <p>N'oubliez pas de préparer les éléments suivants:</p>
+        <p>N'oubliez pas de préparer les éléments suivants :</p>
         <ul>
           <li>Rapport de performances</li>
           <li>Points sur les projets en cours</li>
           <li>Nouvelles opportunités à présenter</li>
         </ul>
         <p style="color: #6b7280; font-size: 12px; margin-top: 30px;">
-          Ce message a été envoyé automatiquement par le système de gestion DRV.
+          Ce message a été envoyé automatiquement par le système de gestion RDV.
         </p>
       </div>
     `;
 
     try {
-      await jobQueue.addJob('send_email_notification', {
-        to: assigneeEmail,
-        subject,
-        html,
-      });
-      console.log(`[DRV] Reminder email queued for ${clientName} (${type})`);
+      await jobQueue.addJob('send_email_notification', { to: assigneeEmail, subject, html });
+      console.log(`[RDV] Reminder email queued for ${clientName} (${type})`);
     } catch (error) {
-      console.error(`[DRV] Error sending reminder email:`, error);
+      console.error(`[RDV] Error queuing reminder email:`, error);
+    }
+
+    // Google Chat
+    if (googleChatWebhookUrl) {
+      const emoji = type === 'first' ? '⚠️' : '🔔';
+      const msg = `${emoji} *Rappel RDV ${levelLabel}*\nClient : *${clientName}*\nDate : ${scheduledDate}\nReste : ${daysText}`;
+      try {
+        await jobQueue.addJob('send_google_chat', { webhookUrl: googleChatWebhookUrl, message: msg });
+        console.log(`[RDV] Google Chat reminder queued for ${clientName} (${type})`);
+      } catch (error) {
+        console.error(`[RDV] Error queuing Google Chat notification:`, error);
+      }
     }
   }
 
