@@ -3179,7 +3179,8 @@ export const keywordTrackers = pgTable("keyword_trackers", {
   id: serial("id").primaryKey(),
   clientId: integer("client_id"),
   keyword: varchar("keyword").notNull(),
-  targetDomain: varchar("target_domain").notNull(),
+  targetDomain: varchar("target_domain").notNull().default(""),
+  gscSiteUrl: varchar("gsc_site_url"),
   country: varchar("country").default("fr"),
   language: varchar("language").default("fr"),
   isActive: boolean("is_active").default(true),
@@ -3197,6 +3198,10 @@ export const keywordRankingSnapshots = pgTable("keyword_ranking_snapshots", {
   position: integer("position"),
   url: varchar("url"),
   title: varchar("title"),
+  clicks: integer("clicks"),
+  impressions: integer("impressions"),
+  ctr: numeric("ctr", { precision: 5, scale: 4 }),
+  dateRange: varchar("date_range"),
   checkedAt: timestamp("checked_at").defaultNow(),
 });
 
