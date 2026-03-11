@@ -60,6 +60,7 @@ import AutomationBuilder from "@/pages/AutomationBuilder";
 import SeoAnalytics from "@/pages/SeoAnalytics";
 import WordPressManager from "@/pages/WordPressManager";
 import DrvAdmin from "@/pages/DrvAdmin";
+import RankTracker from "@/pages/RankTracker";
 import BatchImageGenerator from "@/pages/BatchImageGenerator";
 import ImageStudio from "@/pages/ImageStudio";
 import ApiKeysAdmin from "@/pages/ApiKeysAdmin";
@@ -148,6 +149,7 @@ function Router() {
         <Route path="/backlinks" component={BacklinksManager} />
         <Route path="/automation" component={AutomationBuilder} />
         <Route path="/seo-analytics" component={SeoAnalytics} />
+        <Route path="/rank-tracker" component={RankTracker} />
         <Route path="/wordpress-manager" component={WordPressManager} />
         <Route path="/admin/drv" component={DrvAdmin} />
         <Route path="/admin/api-keys" component={ApiKeysAdmin} />

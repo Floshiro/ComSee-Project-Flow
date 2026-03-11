@@ -3170,3 +3170,46 @@ export const insertMarketingPlanSchema = createInsertSchema(marketingPlans).omit
 });
 export type InsertMarketingPlan = z.infer<typeof insertMarketingPlanSchema>;
 export type MarketingPlan = typeof marketingPlans.$inferSelect;
+
+// ============================================
+// Rank Tracker - Suivi de positions Google
+// ============================================
+
+export const keywordTrackers = pgTable("keyword_trackers", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id"),
+  keyword: varchar("keyword").notNull(),
+  targetDomain: varchar("target_domain").notNull(),
+  country: varchar("country").default("fr"),
+  language: varchar("language").default("fr"),
+  isActive: boolean("is_active").default(true),
+  currentPosition: integer("current_position"),
+  previousPosition: integer("previous_position"),
+  lastCheckedAt: timestamp("last_checked_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const keywordRankingSnapshots = pgTable("keyword_ranking_snapshots", {
+  id: serial("id").primaryKey(),
+  trackerId: integer("tracker_id").notNull(),
+  position: integer("position"),
+  url: varchar("url"),
+  title: varchar("title"),
+  checkedAt: timestamp("checked_at").defaultNow(),
+});
+
+export const insertKeywordTrackerSchema = createInsertSchema(keywordTrackers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export const insertKeywordRankingSnapshotSchema = createInsertSchema(keywordRankingSnapshots).omit({
+  id: true,
+});
+
+export type InsertKeywordTracker = z.infer<typeof insertKeywordTrackerSchema>;
+export type KeywordTracker = typeof keywordTrackers.$inferSelect;
+export type InsertKeywordRankingSnapshot = z.infer<typeof insertKeywordRankingSnapshotSchema>;
+export type KeywordRankingSnapshot = typeof keywordRankingSnapshots.$inferSelect;
