@@ -713,7 +713,9 @@ export default function ProjectDetail() {
 
   // Détecter si une tâche est "terminée" (status done/Terminé, ou completed=true, ou dernier statut du projet)
   const isCompletedTask = (task: any) => {
-    return task.completed === true;
+    if (task.completed === true) return true;
+    if (task.status === 'Compléter' || task.status === 'Terminé' || task.status === 'done') return true;
+    return false;
   };
 
   const toggleTaskComplete = async (taskId: number, completed: boolean) => {
