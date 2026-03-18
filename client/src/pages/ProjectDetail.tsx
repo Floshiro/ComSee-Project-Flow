@@ -36,11 +36,12 @@ import { WorkflowSuggestions } from "@/components/WorkflowSuggestions";
 import type { TaskDisplayField } from "@shared/schema";
 
 // Component for a sortable task item
-const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, customStatuses = [], hexToRgba, visibleFields }: {
+const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, onToggleComplete, level = 0, customStatuses = [], hexToRgba, visibleFields }: {
   task: any;
   onEdit: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
   onStatusChange?: (taskId: number, newStatus: string) => Promise<void>;
+  onToggleComplete?: (taskId: number, completed: boolean) => Promise<void>;
   level: number;
   customStatuses?: Array<{ id: number; name: string; color: string; position: number; isDefault: boolean; spaceId: number | null; projectId: number | null; }>;
   hexToRgba: (hex: string, alpha: number) => string;
@@ -164,6 +165,22 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
       }`}>
         <CardContent className="p-4">
           <div className="flex items-center gap-4">
+            {/* Completion checkbox */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleComplete?.(task.id, !task.completed);
+              }}
+              className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${
+                task.completed
+                  ? 'bg-green-500 border-green-500 text-white'
+                  : 'border-gray-400 hover:border-green-500 dark:border-gray-500'
+              }`}
+              title={task.completed ? "Marquer comme non terminé" : "Marquer comme terminé"}
+            >
+              {task.completed && <Check className="w-3 h-3" />}
+            </button>
+
             {/* Drag Handle */}
             <div 
               {...attributes} 
@@ -335,6 +352,7 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
             onEdit={onEdit}
             onDelete={onDelete}
             onStatusChange={onStatusChange}
+            onToggleComplete={onToggleComplete}
             level={level + 1}
             customStatuses={customStatuses}
             hexToRgba={hexToRgba}
@@ -347,11 +365,12 @@ const SortableTaskItem = ({ task, onEdit, onDelete, onStatusChange, level = 0, c
 };
 
 // Component for displaying tasks in a tree structure with subtasks
-const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customStatuses, hexToRgba, visibleFields }: {
+const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, onToggleComplete, level = 0, customStatuses, hexToRgba, visibleFields }: {
   tasks: any[];
   onEdit: (task: TaskWithDetails) => void;
   onDelete?: (taskId: number, taskTitle: string) => Promise<void>;
   onStatusChange?: (taskId: number, newStatus: string) => Promise<void>;
+  onToggleComplete?: (taskId: number, completed: boolean) => Promise<void>;
   level?: number;
   customStatuses?: Array<{ id: number; name: string; color: string; position: number; isDefault: boolean; spaceId: number | null; projectId: number | null; }>;
   hexToRgba: (hex: string, alpha: number) => string;
@@ -368,6 +387,7 @@ const TaskTree = ({ tasks, onEdit, onDelete, onStatusChange, level = 0, customSt
           onEdit={onEdit}
           onDelete={onDelete}
           onStatusChange={onStatusChange}
+          onToggleComplete={onToggleComplete}
           level={level}
           customStatuses={customStatuses}
           hexToRgba={hexToRgba}
@@ -693,14 +713,24 @@ export default function ProjectDetail() {
 
   // Détecter si une tâche est "terminée" (status done/Terminé, ou completed=true, ou dernier statut du projet)
   const isCompletedTask = (task: any) => {
-    if (task.completed === true) return true;
-    if (task.status === 'done' || task.status === 'Terminé') return true;
-    // Détecter par position : le dernier statut dans availableStatuses est considéré comme terminé
-    if (availableStatuses.length > 0) {
-      const lastStatus = availableStatuses[availableStatuses.length - 1];
-      if (task.status === lastStatus.name) return true;
+    return task.completed === true;
+  };
+
+  const toggleTaskComplete = async (taskId: number, completed: boolean) => {
+    const updateInCache = (oldData: TaskWithDetails[] | undefined) => {
+      if (!oldData) return oldData;
+      return oldData.map(t => t.id === taskId ? { ...t, completed } : t);
+    };
+    queryClient.setQueryData(["/api/projects", projectId, "tasks"], updateInCache);
+    try {
+      await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed }),
+      });
+    } catch {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "tasks"] });
     }
-    return false;
   };
 
   // Tâches affichées (hors terminées si hideCompleted)
@@ -856,12 +886,15 @@ export default function ProjectDetail() {
     queryClient.setQueryData(["/api/projects", projectId, "tasks"], updateTaskInCache);
     
     try {
+      // Statuts considérés comme "terminés" — marquer completed=true automatiquement
+      const TERMINAL_STATUSES = ['done', 'Terminé', 'Compléter', 'Complété', 'Clos', 'Fermé', 'Résolu', 'Archived'];
+      const isTerminal = TERMINAL_STATUSES.includes(newStatus);
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ status: newStatus, ...(isTerminal ? { completed: true } : {}) }),
       });
 
       if (!response.ok) {
@@ -1454,6 +1487,7 @@ export default function ProjectDetail() {
                     onEdit={handleTaskEdit}
                     onDelete={deleteTask}
                     onStatusChange={updateTaskStatus}
+                    onToggleComplete={toggleTaskComplete}
                     customStatuses={availableStatuses}
                     hexToRgba={hexToRgba}
                     visibleFields={visibleFields}
@@ -1477,6 +1511,7 @@ export default function ProjectDetail() {
                           onEdit={handleTaskEdit}
                           onDelete={deleteTask}
                           onStatusChange={updateTaskStatus}
+                          onToggleComplete={toggleTaskComplete}
                           customStatuses={availableStatuses}
                           hexToRgba={hexToRgba}
                           visibleFields={visibleFields}
