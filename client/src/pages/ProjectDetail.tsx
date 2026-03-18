@@ -11,7 +11,7 @@ import { TaskModal } from "@/components/TaskModal";
 import { ImportCSVModal } from "@/components/ImportCSVModal";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Link } from "wouter";
-import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2, ArrowUpDown, ArrowUp, ArrowDown, X } from "lucide-react";
+import { Plus, CheckSquare, Calendar, BarChart3, Users, ArrowLeft, Grid3X3, List, Kanban, ChevronDown, Trash2, MoreVertical, Check, Clock, PlayCircle, ArrowRight, GripVertical, FileUp, Settings, LayoutList, Settings2, ArrowUpDown, ArrowUp, ArrowDown, X, Eye, EyeOff, CheckCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -449,6 +449,8 @@ export default function ProjectDetail() {
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
+  const [hideCompleted, setHideCompleted] = useState(true);
+  const [showCompletedSection, setShowCompletedSection] = useState(false);
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -535,8 +537,8 @@ export default function ProjectDetail() {
   };
 
   const toggleAllTasks = (checked: boolean) => {
-    if (checked && sortedTasks) {
-      setSelectedTasks(new Set(sortedTasks.map((t: any) => t.id)));
+    if (checked && displayedTasks) {
+      setSelectedTasks(new Set(displayedTasks.map((t: any) => t.id)));
     } else {
       setSelectedTasks(new Set());
     }
@@ -688,6 +690,23 @@ export default function ProjectDetail() {
     if (valueA > valueB) return sortDirection === 'asc' ? 1 : -1;
     return 0;
   });
+
+  // Détecter si une tâche est "terminée" (status done/Terminé, ou completed=true, ou dernier statut du projet)
+  const isCompletedTask = (task: any) => {
+    if (task.completed === true) return true;
+    if (task.status === 'done' || task.status === 'Terminé') return true;
+    // Détecter par position : le dernier statut dans availableStatuses est considéré comme terminé
+    if (availableStatuses.length > 0) {
+      const lastStatus = availableStatuses[availableStatuses.length - 1];
+      if (task.status === lastStatus.name) return true;
+    }
+    return false;
+  };
+
+  // Tâches affichées (hors terminées si hideCompleted)
+  const displayedTasks = hideCompleted ? sortedTasks.filter(t => !isCompletedTask(t)) : sortedTasks;
+  // Tâches terminées pour la section dépliable
+  const completedTasksList = sortedTasks.filter(t => isCompletedTask(t));
 
   // Composant pour l'en-tête de colonne triable
   const SortableTableHead = ({ column, children }: { column: string; children: React.ReactNode }) => (
@@ -1179,6 +1198,23 @@ export default function ProjectDetail() {
             </button>
           </div>
           
+          <Button
+            variant={hideCompleted ? "outline" : "secondary"}
+            size="sm"
+            onClick={() => setHideCompleted(!hideCompleted)}
+            title={hideCompleted ? "Afficher les tâches terminées" : "Masquer les tâches terminées"}
+            className="gap-1.5"
+          >
+            {hideCompleted ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+            <span className="hidden sm:inline text-xs">
+              {hideCompleted
+                ? completedTasksList.length > 0
+                  ? `${completedTasksList.length} terminée${completedTasksList.length > 1 ? "s" : ""}`
+                  : "Terminées"
+                : "Masquer terminées"}
+            </span>
+          </Button>
+
           <Button 
             variant="outline" 
             size="icon"
@@ -1316,7 +1352,7 @@ export default function ProjectDetail() {
             {/* Vue Grille (par défaut) */}
             {viewMode === "grid" && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {Array.isArray(tasks) && tasks.map((task) => (
+                {Array.isArray(displayedTasks) && displayedTasks.map((task) => (
                   <Card key={task.id} className="group hover:shadow-lg transition-all duration-200 border-l-4 relative" 
                         style={{ borderLeftColor: task.priority === 'high' ? '#ef4444' : task.priority === 'medium' ? '#f59e0b' : '#10b981' }}>
                     <CardContent className="p-4">
@@ -1414,7 +1450,7 @@ export default function ProjectDetail() {
                   onDragEnd={handleDragEnd}
                 >
                   <TaskTree 
-                    tasks={Array.isArray(tasks) ? organizeTasksAsTree(tasks) : []}
+                    tasks={Array.isArray(displayedTasks) ? organizeTasksAsTree(displayedTasks) : []}
                     onEdit={handleTaskEdit}
                     onDelete={deleteTask}
                     onStatusChange={updateTaskStatus}
@@ -1423,6 +1459,32 @@ export default function ProjectDetail() {
                     visibleFields={visibleFields}
                   />
                 </DndContext>
+                {/* Section tâches terminées dépliable */}
+                {hideCompleted && completedTasksList.length > 0 && (
+                  <div className="mt-4 border-t pt-3">
+                    <button
+                      onClick={() => setShowCompletedSection(!showCompletedSection)}
+                      className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors w-full text-left py-1"
+                    >
+                      <CheckCheck className="w-4 h-4 text-green-600" />
+                      <span className="font-medium">{completedTasksList.length} tâche{completedTasksList.length > 1 ? "s" : ""} terminée{completedTasksList.length > 1 ? "s" : ""}</span>
+                      <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${showCompletedSection ? "rotate-180" : ""}`} />
+                    </button>
+                    {showCompletedSection && (
+                      <div className="mt-2 opacity-70">
+                        <TaskTree 
+                          tasks={organizeTasksAsTree(completedTasksList)}
+                          onEdit={handleTaskEdit}
+                          onDelete={deleteTask}
+                          onStatusChange={updateTaskStatus}
+                          customStatuses={availableStatuses}
+                          hexToRgba={hexToRgba}
+                          visibleFields={visibleFields}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1444,12 +1506,12 @@ export default function ProjectDetail() {
                         />
                         <h3 className="font-semibold text-sm">{statusObj.name}</h3>
                         <Badge variant="secondary" className="text-xs">
-                          {Array.isArray(tasks) ? tasks.filter(t => t.status === statusName).length : 0}
+                          {Array.isArray(displayedTasks) ? displayedTasks.filter(t => t.status === statusName).length : 0}
                         </Badge>
                       </div>
                       
                       <div className="space-y-3 min-h-[200px] bg-muted/30 rounded-lg p-3">
-                        {Array.isArray(tasks) && tasks
+                        {Array.isArray(displayedTasks) && displayedTasks
                           .filter(task => task.status === statusName)
                           .map((task) => (
                             <Card key={task.id} className="group hover:shadow-md transition-all cursor-pointer bg-background relative" 
@@ -1613,7 +1675,7 @@ export default function ProjectDetail() {
                         <TableRow>
                           <TableHead className="w-10">
                             <Checkbox
-                              checked={sortedTasks && sortedTasks.length > 0 && selectedTasks.size === sortedTasks.length}
+                              checked={displayedTasks && displayedTasks.length > 0 && selectedTasks.size === displayedTasks.length}
                               onCheckedChange={(checked) => toggleAllTasks(checked === true)}
                             />
                           </TableHead>
@@ -1633,14 +1695,14 @@ export default function ProjectDetail() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {Array.isArray(sortedTasks) && sortedTasks.length === 0 ? (
+                        {Array.isArray(displayedTasks) && displayedTasks.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={visibleFields.length + 2} className="text-center py-8 text-muted-foreground">
-                              Aucune tâche dans ce projet
+                              {completedTasksList.length > 0 ? `${completedTasksList.length} tâche(s) terminée(s) masquée(s)` : "Aucune tâche dans ce projet"}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          Array.isArray(sortedTasks) && sortedTasks.map((task) => {
+                          Array.isArray(displayedTasks) && displayedTasks.map((task) => {
                             const statusObj = availableStatuses.find((s: any) => s.name === task.status);
                             const customStatusStyle = statusObj && !statusObj.isDefault ? {
                               backgroundColor: hexToRgba(statusObj.color, 0.1),
