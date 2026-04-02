@@ -27,8 +27,8 @@ const clientLifecycleSchema = z.object({
   stage: z.enum(["discovery", "quote", "onboarding", "specification"]),
   title: z.string().min(1, "Le titre est requis"),
   description: z.string().optional(),
-  status: z.enum(["draft", "in_progress", "completed", "cancelled"]).default("draft"),
-  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+  status: z.enum(["in_progress", "completed"]).default("in_progress"),
+  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium").optional(),
   
   // Champs communs
   businessContext: z.string().nullish(),
@@ -182,10 +182,8 @@ const stageConfig = {
 };
 
 const statusConfig = {
-  draft: { label: "Brouillon", color: "bg-gray-100 text-gray-800" },
   in_progress: { label: "En cours", color: "bg-blue-100 text-blue-800" },
   completed: { label: "Terminé", color: "bg-green-100 text-green-800" },
-  cancelled: { label: "Annulé", color: "bg-red-100 text-red-800" }
 };
 
 const priorityConfig = {
@@ -217,7 +215,9 @@ export default function ClientLifecycle() {
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [newClientData, setNewClientData] = useState({
     name: "",
+    firstName: "",
     email: "",
+    phone: "",
     company: "",
   });
   
@@ -243,9 +243,12 @@ export default function ClientLifecycle() {
   
   // Mutation pour créer un nouveau client
   const createClientMutation = useMutation({
-    mutationFn: async (clientData: { name: string; email: string; company: string }) => {
+    mutationFn: async (clientData: { name: string; firstName: string; email: string; phone: string; company: string }) => {
       const response = await apiRequest("POST", "/api/clients", {
-        ...clientData,
+        name: clientData.firstName ? `${clientData.name} ${clientData.firstName}`.trim() : clientData.name,
+        email: clientData.email,
+        phone: clientData.phone,
+        company: clientData.company,
         status: "active",
         ownerId: "admin-user",
       });
@@ -263,7 +266,7 @@ export default function ClientLifecycle() {
       
       // Fermer le formulaire de création
       setShowNewClientForm(false);
-      setNewClientData({ name: "", email: "", company: "" });
+      setNewClientData({ name: "", firstName: "", email: "", phone: "", company: "" });
       
       toast({
         title: "Succès",
@@ -1001,8 +1004,8 @@ export default function ClientLifecycle() {
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between">
                     <Icon className={`h-6 w-6 ${stageConfig[lifecycle.stage as keyof typeof stageConfig].color} p-1 rounded`} />
-                    <Badge className={statusConfig[lifecycle.status as keyof typeof statusConfig].color}>
-                      {statusConfig[lifecycle.status as keyof typeof statusConfig].label}
+                    <Badge className={(statusConfig[lifecycle.status as keyof typeof statusConfig] ?? statusConfig.in_progress).color}>
+                      {(statusConfig[lifecycle.status as keyof typeof statusConfig] ?? statusConfig.in_progress).label}
                     </Badge>
                   </div>
                   <CardTitle className="text-lg mt-2">{lifecycle.title}</CardTitle>
@@ -1013,15 +1016,7 @@ export default function ClientLifecycle() {
                   )}
                 </CardHeader>
                 <CardContent>
-                  {lifecycle.description && (
-                    <p className="text-sm text-gray-600 mb-4 line-clamp-2">
-                      {lifecycle.description}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between text-sm">
-                    <Badge variant="outline" className={priorityConfig[lifecycle.priority as keyof typeof priorityConfig].color}>
-                      {priorityConfig[lifecycle.priority as keyof typeof priorityConfig].label}
-                    </Badge>
+                  <div className="flex items-center justify-end text-sm">
                     <span className="text-gray-500">
                       {new Date(lifecycle.createdAt).toLocaleDateString()}
                     </span>
@@ -1163,13 +1158,24 @@ export default function ClientLifecycle() {
                               id="clientName"
                               value={newClientData.name}
                               onChange={(e) => setNewClientData(prev => ({ ...prev, name: e.target.value }))}
-                              placeholder="Nom du client"
+                              placeholder="Nom de famille"
                               data-testid="input-client-name"
                             />
                           </div>
 
                           <div className="space-y-2">
-                            <Label htmlFor="clientEmail">Email *</Label>
+                            <Label htmlFor="clientFirstName">Prénom interlocuteur principal</Label>
+                            <Input
+                              id="clientFirstName"
+                              value={newClientData.firstName}
+                              onChange={(e) => setNewClientData(prev => ({ ...prev, firstName: e.target.value }))}
+                              placeholder="Prénom"
+                              data-testid="input-client-firstname"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="clientEmail">Email</Label>
                             <Input
                               id="clientEmail"
                               type="email"
@@ -1177,6 +1183,18 @@ export default function ClientLifecycle() {
                               onChange={(e) => setNewClientData(prev => ({ ...prev, email: e.target.value }))}
                               placeholder="email@exemple.com"
                               data-testid="input-client-email"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="clientPhone">Téléphone</Label>
+                            <Input
+                              id="clientPhone"
+                              type="tel"
+                              value={newClientData.phone}
+                              onChange={(e) => setNewClientData(prev => ({ ...prev, phone: e.target.value }))}
+                              placeholder="+33 6 00 00 00 00"
+                              data-testid="input-client-phone"
                             />
                           </div>
 
@@ -1194,10 +1212,10 @@ export default function ClientLifecycle() {
                           <Button
                             type="button"
                             onClick={() => {
-                              if (!newClientData.name.trim() || !newClientData.email.trim()) {
+                              if (!newClientData.name.trim()) {
                                 toast({
                                   title: "Erreur",
-                                  description: "Le nom et l'email du client sont requis",
+                                  description: "Le nom du client est requis",
                                   variant: "destructive",
                                 });
                                 return;
@@ -1259,74 +1277,28 @@ export default function ClientLifecycle() {
 
               <FormField
                 control={form.control}
-                name="description"
+                name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        {...field} 
-                        placeholder="Description détaillée du dossier"
-                        rows={3}
-                        data-testid="textarea-description"
-                      />
-                    </FormControl>
+                    <FormLabel>Statut</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-status">
+                          <SelectValue placeholder="Sélectionner un statut" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.entries(statusConfig).map(([key, config]) => (
+                          <SelectItem key={key} value={key}>
+                            {config.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Statut</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-status">
-                            <SelectValue placeholder="Sélectionner un statut" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {Object.entries(statusConfig).map(([key, config]) => (
-                            <SelectItem key={key} value={key}>
-                              {config.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="priority"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Priorité</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-priority">
-                            <SelectValue placeholder="Sélectionner une priorité" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {Object.entries(priorityConfig).map(([key, config]) => (
-                            <SelectItem key={key} value={key}>
-                              {config.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
 
               {/* Section Discovery */}
               {form.watch("stage") === "discovery" && discoveryTabs.length > 0 && (
@@ -1794,8 +1766,8 @@ export default function ClientLifecycle() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-semibold">{viewingLifecycle.title}</h3>
-                <Badge className={statusConfig[viewingLifecycle.status as keyof typeof statusConfig].color}>
-                  {statusConfig[viewingLifecycle.status as keyof typeof statusConfig].label}
+                <Badge className={(statusConfig[viewingLifecycle.status as keyof typeof statusConfig] ?? statusConfig.in_progress).color}>
+                  {(statusConfig[viewingLifecycle.status as keyof typeof statusConfig] ?? statusConfig.in_progress).label}
                 </Badge>
               </div>
               
@@ -1813,25 +1785,12 @@ export default function ClientLifecycle() {
                   </p>
                 </div>
                 <div>
-                  <Label>Priorité</Label>
-                  <p className="text-sm mt-1">
-                    {priorityConfig[viewingLifecycle.priority as keyof typeof priorityConfig].label}
-                  </p>
-                </div>
-                <div>
                   <Label>Date de création</Label>
                   <p className="text-sm mt-1">
                     {new Date(viewingLifecycle.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
-              
-              {viewingLifecycle.description && (
-                <div>
-                  <Label>Description</Label>
-                  <p className="text-sm mt-1 whitespace-pre-wrap">{viewingLifecycle.description}</p>
-                </div>
-              )}
 
               {/* Menu déroulant pour naviguer entre les sections */}
               <div className="space-y-2">
