@@ -339,13 +339,13 @@ router.get("/:id/export", requireStaff, async (req: any, res: any) => {
     res.setHeader("Content-Disposition", `attachment; filename="checklist-${audit.id}.pdf"`);
     doc.pipe(res);
 
-    generateAuditPdf(
-      doc,
-      audit.name,
-      clientName,
-      (audit.checkData ?? { header: {}, footer: {}, pages: {} }) as unknown as CheckData,
-      (audit.pages ?? []) as unknown as PageEntry[]
-    );
+    // checkData and pages are stored as JSONB and typed loosely in the ORM
+    const checkData = (typeof audit.checkData === 'object' && audit.checkData !== null
+      ? audit.checkData
+      : { header: {}, footer: {}, pages: {} }) as CheckData;
+    const auditPages = (Array.isArray(audit.pages) ? audit.pages : []) as PageEntry[];
+
+    generateAuditPdf(doc, audit.name, clientName, checkData, auditPages);
 
     doc.end();
   } catch (error: unknown) {

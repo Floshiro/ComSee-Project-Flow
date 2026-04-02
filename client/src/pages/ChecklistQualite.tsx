@@ -23,10 +23,17 @@ interface ItemCheckState {
 
 type CheckCtx = 'header' | 'footer';
 
+interface CustomCriterion {
+  id: string;
+  label: string;
+  formats: CheckFormat[] | null;
+}
+
 interface CheckData {
   header: Record<string, ItemCheckState>;
   footer: Record<string, ItemCheckState>;
   pages: Record<string, Record<string, ItemCheckState>>;
+  customCriteria?: CustomCriterion[];
 }
 
 interface PageEntry {
@@ -312,6 +319,8 @@ export default function ChecklistQualite() {
   const [newPageName, setNewPageName] = useState('');
   const [openNotes, setOpenNotes] = useState<Set<string>>(new Set());
   const [openPillars, setOpenPillars] = useState<Set<string>>(new Set(['fonc', 'esth', 'cont']));
+  const [newCriterionLabel, setNewCriterionLabel] = useState('');
+  const [newCriterionFormats, setNewCriterionFormats] = useState<'dtm' | 'm' | 'none'>('dtm');
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -495,7 +504,13 @@ export default function ChecklistQualite() {
     const newPages = pages.filter(p => p.id !== id);
     setPages(newPages);
     if (activePage === id) setActivePage(newPages.length > 0 ? newPages[0].id : null);
-    mutateCheck(cd => { delete cd.pages[id]; });
+    // Pass authoritative newPages to avoid stale closure in scheduleSave
+    setCheckData(prev => {
+      const next: CheckData = JSON.parse(JSON.stringify(prev));
+      delete next.pages[id];
+      scheduleSave(next, newPages);
+      return next;
+    });
   }
 
   function bulkFmt(iid: string, f: CheckFormat, formats: CheckFormat[] | null, undo: boolean) {
@@ -524,6 +539,50 @@ export default function ChecklistQualite() {
       else if (section === 'footer') cd.footer = {};
       else if (activePage) delete cd.pages[activePage];
     });
+  }
+
+  // ---- CUSTOM CRITERIA ----
+  function addCustomCriterion() {
+    const label = newCriterionLabel.trim();
+    if (!label) return;
+    const formats: CheckFormat[] | null =
+      newCriterionFormats === 'dtm' ? FA :
+      newCriterionFormats === 'm' ? FM : null;
+    const criterion: CustomCriterion = {
+      id: `cc_${Date.now()}`,
+      label,
+      formats,
+    };
+    mutateCheck(cd => {
+      cd.customCriteria = [...(cd.customCriteria ?? []), criterion];
+    });
+    setNewCriterionLabel('');
+  }
+
+  function removeCustomCriterion(cid: string) {
+    mutateCheck(cd => {
+      cd.customCriteria = (cd.customCriteria ?? []).filter(c => c.id !== cid);
+    });
+  }
+
+  // ---- CLIENT PREDEFINED PAGES (copy from most recent audit) ----
+  function copyPagesFromLatestAudit() {
+    const clientAudits = audits.filter(a =>
+      clientIdParam ? a.clientId === clientIdParam : true
+    ).filter(a => a.id !== currentAuditId && a.pages && a.pages.length > 0);
+    if (clientAudits.length === 0) {
+      toast({ title: 'Aucun audit précédent avec des pages', variant: 'destructive' });
+      return;
+    }
+    const latest = clientAudits[0];
+    const freshPages: PageEntry[] = latest.pages.map(p => ({
+      id: `p${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      name: p.name,
+    }));
+    setPages(freshPages);
+    if (freshPages.length > 0) setActivePage(freshPages[0].id);
+    scheduleSave(checkData, freshPages);
+    toast({ title: `${freshPages.length} page(s) copiées du dernier audit` });
   }
 
   // ---- ITEM ROW ----
@@ -662,6 +721,64 @@ export default function ChecklistQualite() {
             </div>
           );
         })}
+
+        {/* Custom criteria section */}
+        {(checkData.customCriteria ?? []).length > 0 && (
+          <div className="bg-white border border-orange-200 rounded-xl mb-3 overflow-hidden">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-orange-100 cursor-pointer hover:bg-orange-50" onClick={() => togglePillar('custom')}>
+              <div className="w-2 h-2 rounded-full bg-orange-400 flex-shrink-0" />
+              <span className="text-xs font-semibold flex-1 text-orange-700">Critères personnalisés</span>
+              <span className="text-xs text-gray-400">{openPillars.has('custom') ? '▼' : '▶'}</span>
+            </div>
+            {openPillars.has('custom') && (
+              <div className="border-t border-orange-50">
+                {(checkData.customCriteria ?? []).map(crit => (
+                  <ItemRow key={crit.id} item={crit} ctx="pages" pid={pid} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Add custom criterion inline */}
+        {currentAuditId && (
+          <div className="bg-white border border-dashed border-gray-300 rounded-xl p-3 mt-2">
+            <div className="text-xs font-semibold text-gray-500 mb-2">+ Ajouter un critère personnalisé</div>
+            <div className="flex gap-2">
+              <input
+                className="flex-1 px-2 py-1 text-xs border border-gray-200 rounded-md outline-none focus:border-orange-400 bg-white"
+                placeholder="Ex: Logo visible sur mobile…"
+                value={newCriterionLabel}
+                onChange={e => setNewCriterionLabel(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') addCustomCriterion(); }}
+              />
+              <Select value={newCriterionFormats} onValueChange={v => setNewCriterionFormats(v as 'dtm' | 'm' | 'none')}>
+                <SelectTrigger className="h-7 w-24 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="dtm">D/T/M</SelectItem>
+                  <SelectItem value="m">Mobile</SelectItem>
+                  <SelectItem value="none">Oui/Non</SelectItem>
+                </SelectContent>
+              </Select>
+              <button onClick={addCustomCriterion}
+                className="px-3 py-1 text-xs border border-orange-300 text-orange-600 rounded-md hover:bg-orange-50 bg-white">
+                Ajouter
+              </button>
+            </div>
+            {(checkData.customCriteria ?? []).length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {(checkData.customCriteria ?? []).map(crit => (
+                  <span key={crit.id} className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] bg-orange-50 border border-orange-200 rounded-full text-orange-700">
+                    {crit.label.slice(0, 30)}{crit.label.length > 30 ? '…' : ''}
+                    <button onClick={() => removeCustomCriterion(crit.id)} className="text-orange-400 hover:text-red-500">×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -1002,6 +1119,14 @@ export default function ChecklistQualite() {
                 </button>
               ))}
             </div>
+            {currentAuditId && pages.length === 0 && audits.some(a => a.id !== currentAuditId && a.pages?.length > 0) && (
+              <button
+                onClick={copyPagesFromLatestAudit}
+                className="w-full text-[10px] text-blue-600 border-b border-blue-100 bg-blue-50 px-2 py-1.5 hover:bg-blue-100 flex items-center gap-1"
+              >
+                <Plus size={9} /> Copier pages du dernier audit
+              </button>
+            )}
             <div className="flex-1 overflow-y-auto p-1.5">
               {pages.length === 0 && <div className="text-[10px] text-gray-300 p-2">Aucune page</div>}
               {pages.map(p => {
