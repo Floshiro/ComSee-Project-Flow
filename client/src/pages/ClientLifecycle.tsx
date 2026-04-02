@@ -193,6 +193,107 @@ const priorityConfig = {
   urgent: { label: "Urgent", color: "bg-red-100 text-red-800" }
 };
 
+// Composant liste incrémentable
+function ListFieldInput({ value, onChange }: { value: any; onChange: (v: string) => void }) {
+  const [inputVal, setInputVal] = useState("");
+  const items: string[] = (() => {
+    try { const p = JSON.parse(String(value || "[]")); return Array.isArray(p) ? p : []; }
+    catch { return String(value || "").split("\n").filter(Boolean); }
+  })();
+  const add = () => {
+    const v = inputVal.trim();
+    if (!v) return;
+    onChange(JSON.stringify([...items, v]));
+    setInputVal("");
+  };
+  const remove = (i: number) => onChange(JSON.stringify(items.filter((_, idx) => idx !== i)));
+  return (
+    <div className="space-y-2">
+      {items.map((item, i) => (
+        <div key={i} className="flex items-center gap-2 bg-muted/50 rounded px-3 py-1.5">
+          <span className="flex-1 text-sm">{item}</span>
+          <button type="button" onClick={() => remove(i)} className="text-muted-foreground hover:text-destructive transition-colors">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+      <div className="flex gap-2">
+        <Input
+          value={inputVal}
+          onChange={(e) => setInputVal(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          placeholder="Ajouter un service..."
+          className="flex-1"
+        />
+        <Button type="button" variant="outline" size="sm" onClick={add}>
+          <Plus className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// Composant liste produits avec sélection + champ libre
+function ProductListInput({ value, onChange, products }: {
+  value: any;
+  onChange: (v: string) => void;
+  products: { id: number; name: string }[];
+}) {
+  const [selectedProduct, setSelectedProduct] = useState("");
+  const [note, setNote] = useState("");
+  type ProdItem = { productName: string; note: string };
+  const items: ProdItem[] = (() => {
+    try { const p = JSON.parse(String(value || "[]")); return Array.isArray(p) ? p : []; }
+    catch { return []; }
+  })();
+  const add = () => {
+    if (!selectedProduct) return;
+    onChange(JSON.stringify([...items, { productName: selectedProduct, note }]));
+    setSelectedProduct("");
+    setNote("");
+  };
+  const remove = (i: number) => onChange(JSON.stringify(items.filter((_, idx) => idx !== i)));
+  return (
+    <div className="space-y-2">
+      {items.map((item, i) => (
+        <div key={i} className="flex items-start gap-2 bg-muted/50 rounded px-3 py-2">
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium">{item.productName}</p>
+            {item.note && <p className="text-xs text-muted-foreground">{item.note}</p>}
+          </div>
+          <button type="button" onClick={() => remove(i)} className="text-muted-foreground hover:text-destructive mt-0.5">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+      <div className="space-y-2 border rounded p-3 bg-background">
+        <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+          <SelectTrigger>
+            <SelectValue placeholder="Choisir un produit..." />
+          </SelectTrigger>
+          <SelectContent>
+            {products.map((p) => (
+              <SelectItem key={p.id} value={p.name}>{p.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex gap-2">
+          <Input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Précision / note libre..."
+            className="flex-1"
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          />
+          <Button type="button" variant="outline" size="sm" onClick={add} disabled={!selectedProduct}>
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ClientLifecycle() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -1445,6 +1546,17 @@ export default function ClientLifecycle() {
                                             value={String(field.value || '')}
                                           />
                                         </FormControl>
+                                      ) : fieldConfig.type === 'list' ? (
+                                        <ListFieldInput
+                                          value={field.value}
+                                          onChange={field.onChange}
+                                        />
+                                      ) : fieldConfig.type === 'product-list' ? (
+                                        <ProductListInput
+                                          value={field.value}
+                                          onChange={field.onChange}
+                                          products={products}
+                                        />
                                       ) : (
                                         <FormControl>
                                           <Input 
@@ -1584,6 +1696,17 @@ export default function ClientLifecycle() {
                                             ))}
                                           </RadioGroup>
                                         </FormControl>
+                                      ) : fieldConfig.type === 'list' ? (
+                                        <ListFieldInput
+                                          value={field.value}
+                                          onChange={field.onChange}
+                                        />
+                                      ) : fieldConfig.type === 'product-list' ? (
+                                        <ProductListInput
+                                          value={field.value}
+                                          onChange={field.onChange}
+                                          products={products}
+                                        />
                                       ) : (
                                         <FormControl>
                                           <Input 
@@ -1845,9 +1968,39 @@ export default function ClientLifecycle() {
                                   <div key={fieldConfig.id}>
                                     <Label>{fieldConfig.label}</Label>
                                     {fieldConfig.type === 'checkbox' ? (
-                                      <p className="text-sm mt-1">
-                                        {fieldValue ? "✓ Oui" : "✗ Non"}
-                                      </p>
+                                      <p className="text-sm mt-1">{fieldValue ? "✓ Oui" : "✗ Non"}</p>
+                                    ) : fieldConfig.type === 'list' ? (
+                                      (() => {
+                                        try {
+                                          const arr = JSON.parse(String(fieldValue || "[]"));
+                                          return Array.isArray(arr) && arr.length > 0 ? (
+                                            <ul className="mt-1 space-y-1">
+                                              {arr.map((item: string, i: number) => (
+                                                <li key={i} className="text-sm flex items-center gap-2">
+                                                  <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
+                                                  {item}
+                                                </li>
+                                              ))}
+                                            </ul>
+                                          ) : <p className="text-sm mt-1 text-muted-foreground">(Non renseigné)</p>;
+                                        } catch { return <p className="text-sm mt-1">{fieldValue || "(Non renseigné)"}</p>; }
+                                      })()
+                                    ) : fieldConfig.type === 'product-list' ? (
+                                      (() => {
+                                        try {
+                                          const arr = JSON.parse(String(fieldValue || "[]"));
+                                          return Array.isArray(arr) && arr.length > 0 ? (
+                                            <ul className="mt-1 space-y-1.5">
+                                              {arr.map((item: { productName: string; note: string }, i: number) => (
+                                                <li key={i} className="text-sm bg-muted/40 rounded px-2 py-1">
+                                                  <span className="font-medium">{item.productName}</span>
+                                                  {item.note && <span className="text-muted-foreground ml-2">— {item.note}</span>}
+                                                </li>
+                                              ))}
+                                            </ul>
+                                          ) : <p className="text-sm mt-1 text-muted-foreground">(Non renseigné)</p>;
+                                        } catch { return <p className="text-sm mt-1">{fieldValue || "(Non renseigné)"}</p>; }
+                                      })()
                                     ) : fieldConfig.type === 'textarea' ? (
                                       <p className="text-sm mt-1 whitespace-pre-wrap">{fieldValue || "(Non renseigné)"}</p>
                                     ) : (
@@ -2156,9 +2309,39 @@ export default function ClientLifecycle() {
                                   <div key={fieldConfig.id}>
                                     <Label>{fieldConfig.label}</Label>
                                     {fieldConfig.type === 'checkbox' ? (
-                                      <p className="text-sm mt-1">
-                                        {fieldValue ? "✓ Oui" : "✗ Non"}
-                                      </p>
+                                      <p className="text-sm mt-1">{fieldValue ? "✓ Oui" : "✗ Non"}</p>
+                                    ) : fieldConfig.type === 'list' ? (
+                                      (() => {
+                                        try {
+                                          const arr = JSON.parse(String(fieldValue || "[]"));
+                                          return Array.isArray(arr) && arr.length > 0 ? (
+                                            <ul className="mt-1 space-y-1">
+                                              {arr.map((item: string, i: number) => (
+                                                <li key={i} className="text-sm flex items-center gap-2">
+                                                  <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
+                                                  {item}
+                                                </li>
+                                              ))}
+                                            </ul>
+                                          ) : <p className="text-sm mt-1 text-muted-foreground">(Non renseigné)</p>;
+                                        } catch { return <p className="text-sm mt-1">{fieldValue || "(Non renseigné)"}</p>; }
+                                      })()
+                                    ) : fieldConfig.type === 'product-list' ? (
+                                      (() => {
+                                        try {
+                                          const arr = JSON.parse(String(fieldValue || "[]"));
+                                          return Array.isArray(arr) && arr.length > 0 ? (
+                                            <ul className="mt-1 space-y-1.5">
+                                              {arr.map((item: { productName: string; note: string }, i: number) => (
+                                                <li key={i} className="text-sm bg-muted/40 rounded px-2 py-1">
+                                                  <span className="font-medium">{item.productName}</span>
+                                                  {item.note && <span className="text-muted-foreground ml-2">— {item.note}</span>}
+                                                </li>
+                                              ))}
+                                            </ul>
+                                          ) : <p className="text-sm mt-1 text-muted-foreground">(Non renseigné)</p>;
+                                        } catch { return <p className="text-sm mt-1">{fieldValue || "(Non renseigné)"}</p>; }
+                                      })()
                                     ) : fieldConfig.type === 'textarea' ? (
                                       <p className="text-sm mt-1 whitespace-pre-wrap">{fieldValue || "(Non renseigné)"}</p>
                                     ) : (
