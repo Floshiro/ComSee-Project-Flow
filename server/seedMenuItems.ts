@@ -173,6 +173,16 @@ const essentialMenuItems: MenuItemSeed[] = [
     isVisible: true,
     roleScope: ["admin", "collaborator"]
   },
+  {
+    type: "link",
+    label: "Checklist Qualité WP",
+    path: "/checklist-qualite",
+    icon: "ClipboardCheck",
+    order: 9,
+    parentLabel: "Marketing Digital",
+    isVisible: true,
+    roleScope: ["admin", "collaborator"]
+  },
   // Liens Clients
   {
     type: "link",

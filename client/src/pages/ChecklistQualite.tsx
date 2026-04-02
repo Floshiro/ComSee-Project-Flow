@@ -1,80 +1,151 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useRef, useCallback } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, Plus, ChevronLeft, ChevronRight, History, Save, CheckCircle } from "lucide-react";
+import { Trash2, Plus, ChevronLeft, ChevronRight, History, Save, Printer, UserCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-// ---- CHECKLIST DATA ----
-const FA = ['d','t','m'];
-const FM = ['m'];
+// ---- STRICT TYPES ----
+type CheckFormat = 'd' | 't' | 'm';
 
-const HEADER_ITEMS = [
-  {id:'h1',label:'Menu accessible',formats:FA},
-  {id:'h2',label:'Liens (menu, contact, logo…) cliquables et corrects',formats:FA},
-  {id:'h3',label:'Alignement propre',formats:FA},
-  {id:'h4',label:'Bouton appel en mobile présent',formats:FM},
-  {id:'h5',label:'Effet sticky au scroll vers le haut présent',formats:FA},
-  {id:'h6',label:'Favicon',formats:null},
-];
-
-const FOOTER_ITEMS = [
-  {id:'fo1',label:'Liens et pages Mentions légales / Politique de confidentialité / CGV présents',formats:FA},
-  {id:'fo2',label:'Liens (menu, contact, logo…)',formats:FA},
-  {id:'fo3',label:'Alignement propre',formats:FA},
-  {id:'fo4',label:"Infos sur l'entreprise",formats:FA},
-  {id:'fo5',label:'Lien vers com-see.com',formats:FA},
-  {id:'fo6',label:'Cookies présents',formats:null},
-];
-
-const PILLARS = [
-  {id:'fonc',label:'Fonctionnel',color:'#0F6E56',bg:'#E1F5EE',items:[
-    {id:'f1',label:'Liens',formats:FA},
-    {id:'f2',label:'Animations & effets hover',formats:FA},
-    {id:'f3',label:'Formulaires visibles et fonctionnels',formats:FA},
-    {id:'f4',label:'Vidéos et médias embarqués',formats:FA},
-  ]},
-  {id:'esth',label:'Esthétique',color:'#534AB7',bg:'#EEEDFE',items:[
-    {id:'e1',label:'Cohérence maquette/intégration',formats:FA},
-    {id:'e2',label:'Marges internes et décalage horizontal mobile',formats:FA},
-    {id:'e3',label:'Typographies',formats:FA},
-    {id:'e4',label:'Couleurs',formats:FA},
-    {id:'e5',label:'Images et vidéos (flou, style, cadrage, étirement)',formats:FA},
-    {id:'e6',label:'Animations fluides',formats:FA},
-  ]},
-  {id:'cont',label:'Contenus',color:'#993C1D',bg:'#FAECE7',items:[
-    {id:'c1',label:'Incohérence marque/produit/service',formats:null},
-    {id:'c2',label:'Orthographe / grammaire',formats:null},
-    {id:'c3',label:'Lorem ipsum',formats:null},
-    {id:'c4',label:'Liens maillage interne visibles et cliquables',formats:null},
-    {id:'c5',label:'Slug',formats:null},
-    {id:'c6',label:'Meta title et description renseignées et correctes',formats:null},
-    {id:'c7',label:'Structure SEO',formats:null},
-    {id:'c8',label:'Balise ALT Images',formats:null},
-  ]},
-];
-
-const ALL_PAGE_ITEMS = PILLARS.flatMap(p => p.items.map(i => ({...i, pillarId: p.id})));
-
-type ItemState = { note?: string; d?: boolean; t?: boolean; m?: boolean; checked?: boolean };
-type CheckData = {
-  header: Record<string, ItemState>;
-  footer: Record<string, ItemState>;
-  pages: Record<string, Record<string, ItemState>>;
-};
-
-function initItemState(formats: string[] | null): ItemState {
-  if (!formats) return { checked: false, note: '' };
-  const o: ItemState = { note: '' };
-  formats.forEach(f => { (o as any)[f] = false; });
-  return o;
+interface ItemCheckState {
+  d?: boolean;
+  t?: boolean;
+  m?: boolean;
+  checked?: boolean;
+  note?: string;
 }
 
-function getIS(data: CheckData, ctx: string, pid: string, iid: string, formats: string[] | null): ItemState {
+type CheckCtx = 'header' | 'footer';
+
+interface CheckData {
+  header: Record<string, ItemCheckState>;
+  footer: Record<string, ItemCheckState>;
+  pages: Record<string, Record<string, ItemCheckState>>;
+}
+
+interface PageEntry {
+  id: string;
+  name: string;
+}
+
+interface ChecklistItem {
+  id: string;
+  label: string;
+  formats: CheckFormat[] | null;
+}
+
+interface PillarDef {
+  id: string;
+  label: string;
+  color: string;
+  bg: string;
+  items: ChecklistItem[];
+}
+
+interface PageItemWithPillar extends ChecklistItem {
+  pillarId: string;
+}
+
+interface WpAudit {
+  id: number;
+  clientId: number | null;
+  name: string;
+  status: string;
+  assigneeId: string | null;
+  checkData: CheckData;
+  pages: PageEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Client {
+  id: number;
+  name: string;
+}
+
+interface TeamMember {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+
+// ---- CHECKLIST DATA ----
+const FA: CheckFormat[] = ['d', 't', 'm'];
+const FM: CheckFormat[] = ['m'];
+
+const HEADER_ITEMS: ChecklistItem[] = [
+  { id: 'h1', label: 'Menu accessible', formats: FA },
+  { id: 'h2', label: 'Liens (menu, contact, logo…) cliquables et corrects', formats: FA },
+  { id: 'h3', label: 'Alignement propre', formats: FA },
+  { id: 'h4', label: 'Bouton appel en mobile présent', formats: FM },
+  { id: 'h5', label: 'Effet sticky au scroll vers le haut présent', formats: FA },
+  { id: 'h6', label: 'Favicon', formats: null },
+];
+
+const FOOTER_ITEMS: ChecklistItem[] = [
+  { id: 'fo1', label: 'Liens et pages Mentions légales / Politique de confidentialité / CGV présents', formats: FA },
+  { id: 'fo2', label: 'Liens (menu, contact, logo…)', formats: FA },
+  { id: 'fo3', label: 'Alignement propre', formats: FA },
+  { id: 'fo4', label: "Infos sur l'entreprise", formats: FA },
+  { id: 'fo5', label: 'Lien vers com-see.com', formats: FA },
+  { id: 'fo6', label: 'Cookies présents', formats: null },
+];
+
+const PILLARS: PillarDef[] = [
+  {
+    id: 'fonc', label: 'Fonctionnel', color: '#0F6E56', bg: '#E1F5EE', items: [
+      { id: 'f1', label: 'Liens', formats: FA },
+      { id: 'f2', label: 'Animations & effets hover', formats: FA },
+      { id: 'f3', label: 'Formulaires visibles et fonctionnels', formats: FA },
+      { id: 'f4', label: 'Vidéos et médias embarqués', formats: FA },
+    ],
+  },
+  {
+    id: 'esth', label: 'Esthétique', color: '#534AB7', bg: '#EEEDFE', items: [
+      { id: 'e1', label: 'Cohérence maquette/intégration', formats: FA },
+      { id: 'e2', label: 'Marges internes et décalage horizontal mobile', formats: FA },
+      { id: 'e3', label: 'Typographies', formats: FA },
+      { id: 'e4', label: 'Couleurs', formats: FA },
+      { id: 'e5', label: 'Images et vidéos (flou, style, cadrage, étirement)', formats: FA },
+      { id: 'e6', label: 'Animations fluides', formats: FA },
+    ],
+  },
+  {
+    id: 'cont', label: 'Contenus', color: '#993C1D', bg: '#FAECE7', items: [
+      { id: 'c1', label: 'Incohérence marque/produit/service', formats: null },
+      { id: 'c2', label: 'Orthographe / grammaire', formats: null },
+      { id: 'c3', label: 'Lorem ipsum', formats: null },
+      { id: 'c4', label: 'Liens maillage interne visibles et cliquables', formats: null },
+      { id: 'c5', label: 'Slug', formats: null },
+      { id: 'c6', label: 'Meta title et description renseignées et correctes', formats: null },
+      { id: 'c7', label: 'Structure SEO', formats: null },
+      { id: 'c8', label: 'Balise ALT Images', formats: null },
+    ],
+  },
+];
+
+const ALL_PAGE_ITEMS: PageItemWithPillar[] = PILLARS.flatMap(p =>
+  p.items.map(i => ({ ...i, pillarId: p.id }))
+);
+
+// ---- STATE HELPERS ----
+function initItemState(formats: CheckFormat[] | null): ItemCheckState {
+  if (!formats) return { checked: false, note: '' };
+  return { d: false, t: false, m: false, note: '' };
+}
+
+function getItemState(
+  data: CheckData,
+  ctx: string,
+  pid: string,
+  iid: string,
+  formats: CheckFormat[] | null
+): ItemCheckState {
   if (ctx === 'header') {
     if (!data.header[iid]) data.header[iid] = initItemState(formats);
     return data.header[iid];
@@ -88,101 +159,191 @@ function getIS(data: CheckData, ctx: string, pid: string, iid: string, formats: 
   return data.pages[pid][iid];
 }
 
-function isDone(is: ItemState, formats: string[] | null): boolean {
-  if (!is) return false;
+function getFmtVal(is: ItemCheckState, f: CheckFormat): boolean {
+  return !!is[f];
+}
+
+function isDone(is: ItemCheckState, formats: CheckFormat[] | null): boolean {
   if (!formats) return !!is.checked;
-  return formats.every(f => !!(is as any)[f]);
+  return formats.every(f => getFmtVal(is, f));
 }
 
-function countC(is: ItemState, formats: string[] | null): { d: number; t: number } {
-  if (!is) return { d: 0, t: formats ? formats.length : 1 };
+function countChecks(is: ItemCheckState, formats: CheckFormat[] | null): { d: number; t: number } {
   if (!formats) return { d: is.checked ? 1 : 0, t: 1 };
-  return { d: formats.filter(f => !!(is as any)[f]).length, t: formats.length };
+  return { d: formats.filter(f => getFmtVal(is, f)).length, t: formats.length };
 }
 
-function progHF(data: CheckData, ctx: string): { d: number; t: number; pct: number } {
+function progressHF(data: CheckData, ctx: string): { d: number; t: number; pct: number } {
   const items = ctx === 'header' ? HEADER_ITEMS : FOOTER_ITEMS;
   let d = 0, t = 0;
   items.forEach(item => {
-    const c = countC(getIS(data, ctx, 'g', item.id, item.formats), item.formats);
+    const c = countChecks(getItemState(data, ctx, 'g', item.id, item.formats), item.formats);
     d += c.d; t += c.t;
   });
-  return { d, t, pct: t ? Math.round(d/t*100) : 0 };
+  return { d, t, pct: t ? Math.round(d / t * 100) : 0 };
 }
 
-function progPage(data: CheckData, pid: string): { d: number; t: number; pct: number } {
+function progressPage(data: CheckData, pid: string): { d: number; t: number; pct: number } {
   let d = 0, t = 0;
   ALL_PAGE_ITEMS.forEach(item => {
-    const c = countC(getIS(data, 'pages', pid, item.id, item.formats), item.formats);
+    const c = countChecks(getItemState(data, 'pages', pid, item.id, item.formats), item.formats);
     d += c.d; t += c.t;
   });
-  return { d, t, pct: t ? Math.round(d/t*100) : 0 };
+  return { d, t, pct: t ? Math.round(d / t * 100) : 0 };
 }
 
-function progPillar(data: CheckData, pid: string, pil: typeof PILLARS[0]): { d: number; t: number; pct: number } {
+function progressPillar(data: CheckData, pid: string, pil: PillarDef): { d: number; t: number; pct: number } {
   let d = 0, t = 0;
   pil.items.forEach(item => {
-    const c = countC(getIS(data, 'pages', pid, item.id, item.formats), item.formats);
+    const c = countChecks(getItemState(data, 'pages', pid, item.id, item.formats), item.formats);
     d += c.d; t += c.t;
   });
-  return { d, t, pct: t ? Math.round(d/t*100) : 0 };
+  return { d, t, pct: t ? Math.round(d / t * 100) : 0 };
 }
 
-const FMT_SVG: Record<string, JSX.Element> = {
-  d: <svg viewBox="0 0 16 12" width="12" height="9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x=".8" y=".8" width="14.4" height="8.5" rx="1.2"/><polyline points="5.5,9.3 4.5,11 11.5,11 10.5,9.3"/></svg>,
-  t: <svg viewBox="0 0 10 14" width="9" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x=".8" y=".8" width="8.4" height="12.4" rx="1.3"/><line x1="3.8" y1="11" x2="6.2" y2="11"/></svg>,
-  m: <svg viewBox="0 0 8 14" width="7" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x=".8" y=".8" width="6.4" height="12.4" rx="1.3"/><line x1="3.3" y1="11" x2="4.7" y2="11"/></svg>,
+// ---- ICONS ----
+const FMT_SVG: Record<CheckFormat, JSX.Element> = {
+  d: <svg viewBox="0 0 16 12" width="12" height="9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x=".8" y=".8" width="14.4" height="8.5" rx="1.2" /><polyline points="5.5,9.3 4.5,11 11.5,11 10.5,9.3" /></svg>,
+  t: <svg viewBox="0 0 10 14" width="9" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x=".8" y=".8" width="8.4" height="12.4" rx="1.3" /><line x1="3.8" y1="11" x2="6.2" y2="11" /></svg>,
+  m: <svg viewBox="0 0 8 14" width="7" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x=".8" y=".8" width="6.4" height="12.4" rx="1.3" /><line x1="3.3" y1="11" x2="4.7" y2="11" /></svg>,
 };
-const FMT_TIPS: Record<string, string> = { d: 'Desktop', t: 'Tablette', m: 'Mobile' };
+const FMT_TIPS: Record<CheckFormat, string> = { d: 'Desktop', t: 'Tablette', m: 'Mobile' };
 
+const CHECKMARK_ICON = (
+  <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
+    <path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// ---- PRINT / PDF EXPORT ----
+function printAudit(
+  auditName: string,
+  clientName: string,
+  assigneeName: string,
+  pages: PageEntry[],
+  checkData: CheckData
+): void {
+  const win = window.open('', '_blank');
+  if (!win) return;
+
+  const sections: string[] = [];
+
+  function fmtBtn(is: ItemCheckState, f: CheckFormat): string {
+    const ok = getFmtVal(is, f);
+    const label = { d: 'D', t: 'T', m: 'M' }[f];
+    return `<span style="display:inline-block;width:18px;height:16px;border-radius:3px;border:1px solid ${ok ? '#97C459' : '#ddd'};background:${ok ? '#EAF3DE' : '#fff'};color:${ok ? '#3B6D11' : '#ccc'};font-size:9px;text-align:center;line-height:16px;margin-right:2px">${label}</span>`;
+  }
+
+  function singleBox(is: ItemCheckState): string {
+    const ok = !!is.checked;
+    return `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid ${ok ? '#3B6D11' : '#bbb'};background:${ok ? '#3B6D11' : '#fff'};margin-right:4px;vertical-align:middle"></span>`;
+  }
+
+  function itemRow(item: ChecklistItem, is: ItemCheckState): string {
+    const done = isDone(is, item.formats);
+    const controls = item.formats
+      ? item.formats.map(f => fmtBtn(is, f)).join('')
+      : singleBox(is);
+    return `<tr style="border-bottom:1px solid #f0f0f0">
+      <td style="padding:5px 8px;font-size:11px;color:${done ? '#aaa' : '#222'};${done ? 'text-decoration:line-through' : ''}">${item.label}</td>
+      <td style="padding:5px 8px;white-space:nowrap">${controls}</td>
+      <td style="padding:5px 8px;font-size:10px;color:#777;max-width:200px;word-wrap:break-word">${is.note || ''}</td>
+    </tr>`;
+  }
+
+  // Header
+  const hfData = checkData.header;
+  const hRows = HEADER_ITEMS.map(item => itemRow(item, getItemState(checkData, 'header', 'g', item.id, item.formats))).join('');
+  sections.push(`<h3 style="color:#2563EB;font-size:13px;margin:18px 0 6px">Header</h3>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #eee;border-radius:6px"><thead><tr style="background:#f8f8f8"><th style="text-align:left;padding:5px 8px;font-size:10px;color:#888">Élément</th><th style="padding:5px 8px;font-size:10px;color:#888">D/T/M</th><th style="padding:5px 8px;font-size:10px;color:#888">Note</th></tr></thead><tbody>${hRows}</tbody></table>`);
+
+  // Footer
+  const foRows = FOOTER_ITEMS.map(item => itemRow(item, getItemState(checkData, 'footer', 'g', item.id, item.formats))).join('');
+  sections.push(`<h3 style="color:#7C3AED;font-size:13px;margin:18px 0 6px">Footer</h3>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #eee"><thead><tr style="background:#f8f8f8"><th style="text-align:left;padding:5px 8px;font-size:10px;color:#888">Élément</th><th style="padding:5px 8px;font-size:10px;color:#888">D/T/M</th><th style="padding:5px 8px;font-size:10px;color:#888">Note</th></tr></thead><tbody>${foRows}</tbody></table>`);
+
+  // Pages
+  pages.forEach(page => {
+    const pr = progressPage(checkData, page.id);
+    sections.push(`<h3 style="font-size:13px;margin:18px 0 4px;color:#222">📄 ${page.name} — ${pr.pct}% (${pr.d}/${pr.t})</h3>`);
+    PILLARS.forEach(pil => {
+      const pp = progressPillar(checkData, page.id, pil);
+      sections.push(`<h4 style="font-size:11px;color:${pil.color};margin:8px 0 4px">${pil.label} — ${pp.d}/${pp.t}</h4>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #eee"><thead><tr style="background:#f8f8f8"><th style="text-align:left;padding:4px 8px;font-size:10px;color:#888">Critère</th><th style="padding:4px 8px;font-size:10px;color:#888">D/T/M</th><th style="padding:4px 8px;font-size:10px;color:#888">Note</th></tr></thead><tbody>
+        ${pil.items.map(item => itemRow(item, getItemState(checkData, 'pages', page.id, item.id, item.formats))).join('')}
+        </tbody></table>`);
+    });
+  });
+
+  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${auditName}</title>
+  <style>body{font-family:-apple-system,'Segoe UI',sans-serif;padding:20px 28px;color:#222;font-size:12px}h1{font-size:18px;margin-bottom:4px}h2{font-size:14px;color:#666;font-weight:400;margin-bottom:16px}@media print{body{padding:10px}}</style>
+  </head><body>
+  <h1>✦ Checklist Qualité WP — ${auditName}</h1>
+  <h2>${clientName ? `Client : ${clientName}` : ''}${assigneeName ? ` · Responsable : ${assigneeName}` : ''} · ${new Date().toLocaleDateString('fr-FR')}</h2>
+  ${sections.join('')}
+  <script>window.print();window.onafterprint=()=>window.close()<\/script>
+  </body></html>`;
+
+  win.document.write(html);
+  win.document.close();
+}
+
+// ---- MAIN COMPONENT ----
 export default function ChecklistQualite() {
   const { toast } = useToast();
-  const qc = useQueryClient();
 
-  // ---- DB state ----
+  // UI state
   const [selectedClientId, setSelectedClientId] = useState<string>('all');
   const [currentAuditId, setCurrentAuditId] = useState<number | null>(null);
   const [auditName, setAuditName] = useState('Nouvel audit');
   const [auditStatus, setAuditStatus] = useState('en_cours');
+  const [auditAssigneeId, setAuditAssigneeId] = useState<string>('none');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // ---- Checklist state ----
-  const [section, setSection] = useState<'header'|'footer'|'pages'>('header');
-  const [pageMode, setPageMode] = useState<'page'|'critere'|'matrix'>('page');
+  // Checklist state
+  const [section, setSection] = useState<'header' | 'footer' | 'pages'>('header');
+  const [pageMode, setPageMode] = useState<'page' | 'critere' | 'matrix'>('page');
   const [activePage, setActivePage] = useState<string | null>(null);
   const [critIdx, setCritIdx] = useState(0);
-  const [pages, setPages] = useState<Array<{id: string; name: string}>>([]);
+  const [pages, setPages] = useState<PageEntry[]>([]);
   const [checkData, setCheckData] = useState<CheckData>({ header: {}, footer: {}, pages: {} });
   const [newPageName, setNewPageName] = useState('');
   const [openNotes, setOpenNotes] = useState<Set<string>>(new Set());
-  const [openPillars, setOpenPillars] = useState<Set<string>>(new Set(['fonc','esth','cont']));
+  const [openPillars, setOpenPillars] = useState<Set<string>>(new Set(['fonc', 'esth', 'cont']));
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ---- Queries ----
-  const { data: clients } = useQuery({ queryKey: ['/api/clients'] });
-  const clientIdParam = selectedClientId !== 'all' ? selectedClientId : null;
+  // Derived
+  const clientIdParam: number | null = selectedClientId !== 'all' ? parseInt(selectedClientId) : null;
 
-  const { data: audits, refetch: refetchAudits } = useQuery({
+  // Queries
+  const { data: clients = [] } = useQuery<Client[]>({ queryKey: ['/api/clients'] });
+  const { data: audits = [], refetch: refetchAudits } = useQuery<WpAudit[]>({
     queryKey: ['/api/wp-audits', selectedClientId],
-    queryFn: () => fetch(`/api/wp-audits${clientIdParam ? `?clientId=${clientIdParam}` : ''}`).then(r => r.json()),
+    queryFn: () =>
+      fetch(`/api/wp-audits${clientIdParam ? `?clientId=${clientIdParam}` : ''}`, { credentials: 'include' })
+        .then(r => r.json()),
   });
-  const { data: users } = useQuery({ queryKey: ['/api/team/members'] });
+  const { data: teamMembers = [] } = useQuery<TeamMember[]>({ queryKey: ['/api/team/members'] });
 
-  // ---- Mutations ----
+  // Mutations
   const createAudit = useMutation({
-    mutationFn: (data: any) => apiRequest('POST', '/api/wp-audits', data),
-    onSuccess: (res: any) => res.json().then((audit: any) => {
-      setCurrentAuditId(audit.id);
-      setAuditName(audit.name);
-      refetchAudits();
-      toast({ title: 'Audit créé' });
-    }),
+    mutationFn: (data: Partial<WpAudit>) => apiRequest('POST', '/api/wp-audits', data),
+    onSuccess: (res) =>
+      res.json().then((audit: WpAudit) => {
+        setCurrentAuditId(audit.id);
+        setAuditName(audit.name);
+        setAuditStatus(audit.status);
+        setAuditAssigneeId(audit.assigneeId ?? 'none');
+        refetchAudits();
+        toast({ title: 'Audit créé' });
+      }),
   });
 
   const updateAudit = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest('PATCH', `/api/wp-audits/${id}`, data),
+    mutationFn: ({ id, data }: { id: number; data: Partial<WpAudit> }) =>
+      apiRequest('PATCH', `/api/wp-audits/${id}`, data),
     onSuccess: () => { setSaving(false); refetchAudits(); },
   });
 
@@ -191,32 +352,37 @@ export default function ChecklistQualite() {
     onSuccess: () => { refetchAudits(); resetLocal(); toast({ title: 'Audit supprimé' }); },
   });
 
-  // ---- Auto-save ----
-  const scheduleSave = useCallback((cd: CheckData, pgs: Array<{id:string;name:string}>) => {
-    if (!currentAuditId) return;
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    setSaving(true);
-    saveTimerRef.current = setTimeout(() => {
-      updateAudit.mutate({ id: currentAuditId, data: { checkData: cd, pages: pgs } });
-    }, 1500);
-  }, [currentAuditId]);
+  // Auto-save
+  const scheduleSave = useCallback(
+    (cd: CheckData, pgs: PageEntry[]) => {
+      if (!currentAuditId) return;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      setSaving(true);
+      saveTimerRef.current = setTimeout(() => {
+        updateAudit.mutate({ id: currentAuditId, data: { checkData: cd, pages: pgs } });
+      }, 1500);
+    },
+    [currentAuditId]
+  );
 
   function resetLocal() {
     setCurrentAuditId(null);
     setAuditName('Nouvel audit');
     setAuditStatus('en_cours');
+    setAuditAssigneeId('none');
     setPages([]);
     setCheckData({ header: {}, footer: {}, pages: {} });
     setActivePage(null);
     setCritIdx(0);
   }
 
-  function loadAudit(audit: any) {
+  function loadAudit(audit: WpAudit) {
     setCurrentAuditId(audit.id);
     setAuditName(audit.name);
     setAuditStatus(audit.status);
-    const pgs = audit.pages || [];
-    const cd = audit.checkData || { header: {}, footer: {}, pages: {} };
+    setAuditAssigneeId(audit.assigneeId ?? 'none');
+    const pgs = audit.pages ?? [];
+    const cd: CheckData = audit.checkData ?? { header: {}, footer: {}, pages: {} };
     if (!cd.header) cd.header = {};
     if (!cd.footer) cd.footer = {};
     if (!cd.pages) cd.pages = {};
@@ -227,11 +393,13 @@ export default function ChecklistQualite() {
   }
 
   function createNewAudit() {
+    const emptyData: CheckData = { header: {}, footer: {}, pages: {} };
     createAudit.mutate({
-      clientId: clientIdParam ? parseInt(clientIdParam) : null,
+      clientId: clientIdParam,
       name: 'Nouvel audit',
       status: 'en_cours',
-      checkData: { header: {}, footer: {}, pages: {} },
+      assigneeId: null,
+      checkData: emptyData,
       pages: [],
     });
     resetLocal();
@@ -239,37 +407,52 @@ export default function ChecklistQualite() {
 
   function saveAuditMeta() {
     if (!currentAuditId) return;
-    updateAudit.mutate({ id: currentAuditId, data: { name: auditName, status: auditStatus, clientId: clientIdParam ? parseInt(clientIdParam) : null } });
+    updateAudit.mutate({
+      id: currentAuditId,
+      data: {
+        name: auditName,
+        status: auditStatus,
+        assigneeId: auditAssigneeId !== 'none' ? auditAssigneeId : null,
+        clientId: clientIdParam,
+      },
+    });
     toast({ title: 'Sauvegardé' });
   }
 
-  // ---- Checklist actions ----
+  function handlePrint() {
+    const client = clients.find(c => c.id === clientIdParam);
+    const member = teamMembers.find(m => m.id === auditAssigneeId);
+    const assigneeName = member ? `${member.firstName} ${member.lastName}` : '';
+    printAudit(auditName, client?.name ?? '', assigneeName, pages, checkData);
+  }
+
+  // Checklist mutations
   function mutateCheck(fn: (cd: CheckData) => void) {
     setCheckData(prev => {
-      const next = JSON.parse(JSON.stringify(prev)) as CheckData;
+      const next: CheckData = JSON.parse(JSON.stringify(prev));
       fn(next);
       scheduleSave(next, pages);
       return next;
     });
   }
 
-  function toggleFmt(ctx: string, pid: string, iid: string, f: string, formats: string[] | null) {
+  function toggleFmt(ctx: string, pid: string, iid: string, f: CheckFormat, formats: CheckFormat[] | null) {
     mutateCheck(cd => {
-      const is = getIS(cd, ctx, pid, iid, formats);
-      (is as any)[f] = !(is as any)[f];
+      const is = getItemState(cd, ctx, pid, iid, formats);
+      is[f] = !getFmtVal(is, f);
     });
   }
 
-  function toggleSingle(ctx: string, pid: string, iid: string, formats: null) {
+  function toggleSingle(ctx: string, pid: string, iid: string) {
     mutateCheck(cd => {
-      const is = getIS(cd, ctx, pid, iid, formats);
+      const is = getItemState(cd, ctx, pid, iid, null);
       is.checked = !is.checked;
     });
   }
 
-  function saveNote(ctx: string, pid: string, iid: string, formats: string[] | null, val: string) {
+  function saveNote(ctx: string, pid: string, iid: string, formats: CheckFormat[] | null, val: string) {
     mutateCheck(cd => {
-      const is = getIS(cd, ctx, pid, iid, formats);
+      const is = getItemState(cd, ctx, pid, iid, formats);
       is.note = val;
     });
   }
@@ -277,7 +460,7 @@ export default function ChecklistQualite() {
   function toggleNote(key: string) {
     setOpenNotes(prev => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
+      next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
   }
@@ -285,7 +468,7 @@ export default function ChecklistQualite() {
   function togglePillar(pid: string) {
     setOpenPillars(prev => {
       const next = new Set(prev);
-      if (next.has(pid)) next.delete(pid); else next.add(pid);
+      next.has(pid) ? next.delete(pid) : next.add(pid);
       return next;
     });
   }
@@ -293,7 +476,7 @@ export default function ChecklistQualite() {
   function addPage() {
     const name = newPageName.trim();
     if (!name) return;
-    const id = 'p' + Date.now();
+    const id = `p${Date.now()}`;
     const newPages = [...pages, { id, name }];
     setPages(newPages);
     if (!activePage) setActivePage(id);
@@ -309,20 +492,20 @@ export default function ChecklistQualite() {
     mutateCheck(cd => { delete cd.pages[id]; });
   }
 
-  function bulkFmt(iid: string, f: string, formats: string[] | null, undo: boolean) {
+  function bulkFmt(iid: string, f: CheckFormat, formats: CheckFormat[] | null, undo: boolean) {
     mutateCheck(cd => {
       pages.forEach(p => {
-        const is = getIS(cd, 'pages', p.id, iid, formats);
-        (is as any)[f] = !undo;
+        const is = getItemState(cd, 'pages', p.id, iid, formats);
+        is[f] = !undo;
       });
     });
   }
 
-  function bulkAll(iid: string, formats: string[] | null, undo: boolean) {
+  function bulkAll(iid: string, formats: CheckFormat[] | null, undo: boolean) {
     mutateCheck(cd => {
       pages.forEach(p => {
-        const is = getIS(cd, 'pages', p.id, iid, formats);
-        if (formats) formats.forEach(f => (is as any)[f] = !undo);
+        const is = getItemState(cd, 'pages', p.id, iid, formats);
+        if (formats) formats.forEach(f => { is[f] = !undo; });
         else is.checked = !undo;
       });
     });
@@ -333,37 +516,36 @@ export default function ChecklistQualite() {
     mutateCheck(cd => {
       if (section === 'header') cd.header = {};
       else if (section === 'footer') cd.footer = {};
-      else if (activePage) { delete cd.pages[activePage]; }
+      else if (activePage) delete cd.pages[activePage];
     });
   }
 
-  // ---- ITEM ROW COMPONENT ----
-  function ItemRow({ item, ctx, pid }: { item: any; ctx: string; pid: string }) {
-    const is = getIS(checkData, ctx, pid, item.id, item.formats);
+  // ---- ITEM ROW ----
+  function ItemRow({ item, ctx, pid }: { item: ChecklistItem; ctx: string; pid: string }) {
+    const is = getItemState(checkData, ctx, pid, item.id, item.formats);
     const done = isDone(is, item.formats);
     const noteKey = `${ctx}|${pid}|${item.id}`;
     const noteOpen = openNotes.has(noteKey);
     const hasNote = !!(is.note && is.note.trim());
 
     return (
-      <div className={`border-b border-gray-50 last:border-0 ${done ? 'opacity-60' : ''}`}>
-        <div className="flex items-center gap-2 px-3 py-2">
+      <div className={done ? 'opacity-60' : ''}>
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-50 last:border-0">
           <span className={`flex-1 text-xs leading-snug ${done ? 'line-through text-gray-400' : 'text-gray-800'}`}>
             {item.label}
           </span>
           <div className="flex items-center gap-1 flex-shrink-0">
             {item.formats ? (
               <div className="flex gap-1">
-                {item.formats.map((f: string) => (
+                {item.formats.map(f => (
                   <button
                     key={f}
                     title={FMT_TIPS[f]}
                     onClick={() => toggleFmt(ctx, pid, item.id, f, item.formats)}
-                    className={`w-6 h-5 rounded border flex items-center justify-center transition-all text-xs ${
-                      (is as any)[f]
-                        ? 'bg-green-100 border-green-400 text-green-700'
-                        : 'border-gray-200 text-gray-300 hover:border-gray-400 hover:text-gray-500'
-                    }`}
+                    className={`w-6 h-5 rounded border flex items-center justify-center transition-all ${getFmtVal(is, f)
+                      ? 'bg-green-100 border-green-400 text-green-700'
+                      : 'border-gray-200 text-gray-300 hover:border-gray-400 hover:text-gray-500'
+                      }`}
                   >
                     {FMT_SVG[f]}
                   </button>
@@ -371,32 +553,25 @@ export default function ChecklistQualite() {
               </div>
             ) : (
               <button
-                onClick={() => toggleSingle(ctx, pid, item.id, null)}
-                className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all flex-shrink-0 ${
-                  is.checked
-                    ? 'bg-green-700 border-green-700'
-                    : 'border-gray-300 hover:border-gray-500'
-                }`}
+                onClick={() => toggleSingle(ctx, pid, item.id)}
+                className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all flex-shrink-0 ${is.checked ? 'bg-green-700 border-green-700' : 'border-gray-300 hover:border-gray-500'}`}
               >
-                {is.checked && (
-                  <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
-                    <path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                )}
+                {is.checked && CHECKMARK_ICON}
               </button>
             )}
             <button
               onClick={() => toggleNote(noteKey)}
-              className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${
-                hasNote ? 'text-amber-600 border-amber-200 bg-amber-50' : 'text-gray-300 border-transparent hover:border-gray-200 hover:text-gray-500'
-              }`}
+              className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${hasNote
+                ? 'text-amber-600 border-amber-200 bg-amber-50'
+                : 'text-gray-300 border-transparent hover:border-gray-200 hover:text-gray-500'
+                }`}
               title="Note"
             >
               <svg viewBox="0 0 14 14" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
-                <rect x=".8" y=".8" width="12.4" height="12.4" rx="1.8"/>
-                <line x1="3.5" y1="4.5" x2="10.5" y2="4.5"/>
-                <line x1="3.5" y1="7" x2="10.5" y2="7"/>
-                <line x1="3.5" y1="9.5" x2="7.5" y2="9.5"/>
+                <rect x=".8" y=".8" width="12.4" height="12.4" rx="1.8" />
+                <line x1="3.5" y1="4.5" x2="10.5" y2="4.5" />
+                <line x1="3.5" y1="7" x2="10.5" y2="7" />
+                <line x1="3.5" y1="9.5" x2="7.5" y2="9.5" />
               </svg>
             </button>
           </div>
@@ -404,10 +579,10 @@ export default function ChecklistQualite() {
         {noteOpen && (
           <div className="px-3 pb-3 bg-amber-50 border-t border-amber-100">
             <textarea
-              className="w-full mt-2 p-2 text-xs border border-amber-200 rounded bg-white resize-none outline-none focus:border-amber-400 font-mono"
+              className="w-full mt-2 p-2 text-xs border border-amber-200 rounded bg-white resize-none outline-none focus:border-amber-400"
               rows={3}
               placeholder="Note…"
-              value={is.note || ''}
+              value={is.note ?? ''}
               onChange={e => saveNote(ctx, pid, item.id, item.formats, e.target.value)}
             />
           </div>
@@ -416,27 +591,23 @@ export default function ChecklistQualite() {
     );
   }
 
-  // ---- RENDER SECTIONS ----
-  function renderHF(ctx: 'header' | 'footer') {
+  // ---- SECTION RENDERS ----
+  function renderHF(ctx: CheckCtx) {
     const items = ctx === 'header' ? HEADER_ITEMS : FOOTER_ITEMS;
-    const pr = progHF(checkData, ctx);
+    const pr = progressHF(checkData, ctx);
     const dc = ctx === 'header' ? '#2563EB' : '#7C3AED';
     const title = ctx === 'header' ? 'Header' : 'Footer';
 
     return (
-      <div>
-        <div className="mb-3 bg-white border border-gray-200 rounded-xl overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100">
-            <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dc }} />
-            <span className="text-xs font-semibold flex-1">{title} — vérification globale</span>
-            <span className={`text-xs font-bold px-2 py-0.5 rounded ${pr.pct === 100 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-              {pr.d}/{pr.t}
-            </span>
-          </div>
-          {items.map(item => (
-            <ItemRow key={item.id} item={item} ctx={ctx} pid="g" />
-          ))}
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100">
+          <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dc }} />
+          <span className="text-xs font-semibold flex-1">{title} — vérification globale</span>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded ${pr.pct === 100 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+            {pr.d}/{pr.t}
+          </span>
         </div>
+        {items.map(item => <ItemRow key={item.id} item={item} ctx={ctx} pid="g" />)}
       </div>
     );
   }
@@ -450,13 +621,13 @@ export default function ChecklistQualite() {
       <div>
         <div className="flex gap-3 mb-4">
           {PILLARS.map(pil => {
-            const pp = progPillar(checkData, pid, pil);
+            const pp = progressPillar(checkData, pid, pil);
             return (
               <div key={pil.id} className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-2 min-w-0">
                 <div className="text-xs font-semibold mb-1" style={{ color: pil.color }}>{pil.label}</div>
                 <div className="text-lg font-bold font-mono" style={{ color: pp.pct === 100 ? '#3B6D11' : pil.color }}>{pp.pct}%</div>
                 <div className="text-xs text-gray-400">{pp.d}/{pp.t}</div>
-                <div className="h-1 rounded-full mt-2 overflow-hidden" style={{ background: '#E2E0D8' }}>
+                <div className="h-1 rounded-full mt-2 overflow-hidden bg-gray-200">
                   <div className="h-1 rounded-full transition-all" style={{ background: pp.pct === 100 ? '#3B6D11' : pil.color, width: `${pp.pct}%` }} />
                 </div>
               </div>
@@ -464,7 +635,7 @@ export default function ChecklistQualite() {
           })}
         </div>
         {PILLARS.map(pil => {
-          const pp = progPillar(checkData, pid, pil);
+          const pp = progressPillar(checkData, pid, pil);
           const allDone = pp.d === pp.t;
           const open = openPillars.has(pil.id);
           return (
@@ -472,16 +643,14 @@ export default function ChecklistQualite() {
               <div className="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-gray-50" onClick={() => togglePillar(pil.id)}>
                 <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: pil.color }} />
                 <span className="text-xs font-semibold flex-1">{pil.label}</span>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded`} style={{ background: allDone ? '#EAF3DE' : pil.bg, color: allDone ? '#3B6D11' : pil.color }}>
+                <span className="text-xs font-bold px-2 py-0.5 rounded" style={{ background: allDone ? '#EAF3DE' : pil.bg, color: allDone ? '#3B6D11' : pil.color }}>
                   {pp.d}/{pp.t}
                 </span>
                 <span className="text-xs text-gray-400">{open ? '▼' : '▶'}</span>
               </div>
               {open && (
                 <div className="border-t border-gray-50">
-                  {pil.items.map(item => (
-                    <ItemRow key={item.id} item={item} ctx="pages" pid={pid} />
-                  ))}
+                  {pil.items.map(item => <ItemRow key={item.id} item={item} ctx="pages" pid={pid} />)}
                 </div>
               )}
             </div>
@@ -495,7 +664,7 @@ export default function ChecklistQualite() {
     if (!pages.length) return <div className="text-center py-16 text-gray-400 text-sm">Aucune page ajoutée</div>;
     const item = ALL_PAGE_ITEMS[critIdx];
     const pil = PILLARS.find(p => p.id === item.pillarId)!;
-    const allDone = pages.every(p => isDone(getIS(checkData, 'pages', p.id, item.id, item.formats), item.formats));
+    const allDone = pages.every(p => isDone(getItemState(checkData, 'pages', p.id, item.id, item.formats), item.formats));
 
     return (
       <div>
@@ -525,15 +694,15 @@ export default function ChecklistQualite() {
 
         <div className="flex gap-2 mb-3 flex-wrap items-center">
           <span className="text-xs text-gray-400">Valider tous :</span>
-          {item.formats ? item.formats.map((f: string) => {
-            const fa = pages.every(p => { const is = getIS(checkData, 'pages', p.id, item.id, item.formats); return !!(is as any)[f]; });
+          {item.formats?.map(f => {
+            const allFmt = pages.every(p => getFmtVal(getItemState(checkData, 'pages', p.id, item.id, item.formats), f));
             return (
-              <button key={f} onClick={() => bulkFmt(item.id, f, item.formats, fa)}
+              <button key={f} onClick={() => bulkFmt(item.id, f, item.formats, allFmt)}
                 className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white hover:bg-gray-50">
-                {FMT_SVG[f]} {fa ? '✓ Décocher' : 'Valider'} {FMT_TIPS[f]}
+                {FMT_SVG[f]} {allFmt ? '✓ Décocher' : 'Valider'} {FMT_TIPS[f]}
               </button>
             );
-          }) : null}
+          })}
           <button onClick={() => bulkAll(item.id, item.formats, allDone)}
             className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white hover:bg-gray-50">
             {allDone ? '✗ Tout effacer' : '✓ Tout valider'}
@@ -542,24 +711,22 @@ export default function ChecklistQualite() {
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
           {pages.map(p => {
-            const is = getIS(checkData, 'pages', p.id, item.id, item.formats);
+            const is = getItemState(checkData, 'pages', p.id, item.id, item.formats);
             const done = isDone(is, item.formats);
             return (
               <div key={p.id} className={`bg-white border rounded-lg p-2 transition-all ${done ? 'border-green-400 bg-green-50' : 'border-gray-200'}`}>
                 <div className={`text-xs font-medium mb-2 ${done ? 'text-green-700' : 'text-gray-800'}`}>{p.name}</div>
                 <div className="flex gap-1 items-center flex-wrap">
-                  {item.formats ? item.formats.map((f: string) => (
+                  {item.formats ? item.formats.map(f => (
                     <button key={f} title={FMT_TIPS[f]} onClick={() => toggleFmt('pages', p.id, item.id, f, item.formats)}
-                      className={`w-6 h-5 rounded border flex items-center justify-center transition-all ${
-                        (is as any)[f] ? 'bg-green-100 border-green-400 text-green-700' : 'border-gray-200 text-gray-300 hover:border-gray-400'
-                      }`}>
+                      className={`w-6 h-5 rounded border flex items-center justify-center transition-all ${getFmtVal(is, f) ? 'bg-green-100 border-green-400 text-green-700' : 'border-gray-200 text-gray-300 hover:border-gray-400'}`}>
                       {FMT_SVG[f]}
                     </button>
                   )) : (
-                    <button onClick={() => toggleSingle('pages', p.id, item.id, null)}
+                    <button onClick={() => toggleSingle('pages', p.id, item.id)}
                       className={`flex items-center gap-1.5 text-xs ${is.checked ? 'text-green-700' : 'text-gray-400'}`}>
                       <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${is.checked ? 'bg-green-700 border-green-700' : 'border-gray-300'}`}>
-                        {is.checked && <svg width="8" height="6" viewBox="0 0 8 6" fill="none"><path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round"/></svg>}
+                        {is.checked && CHECKMARK_ICON}
                       </div>
                       {is.checked ? 'Validé' : 'À vérifier'}
                     </button>
@@ -590,7 +757,7 @@ export default function ChecklistQualite() {
                     <th className="border border-gray-100 bg-gray-50 px-3 py-1.5 text-left font-semibold text-gray-500 text-xs uppercase min-w-[110px]">Page</th>
                     {pil.items.map(item => (
                       <th key={item.id} title={item.label} className="border border-gray-100 bg-gray-50 px-1.5 py-1.5 font-semibold text-gray-500 text-[9px] uppercase text-center max-w-[65px]">
-                        {item.label.length > 18 ? item.label.slice(0, 17) + '…' : item.label}
+                        {item.label.length > 18 ? `${item.label.slice(0, 17)}…` : item.label}
                       </th>
                     ))}
                     <th className="border border-gray-100 bg-gray-50 px-1.5 py-1.5 font-semibold text-gray-500 text-xs uppercase text-center">%</th>
@@ -599,25 +766,28 @@ export default function ChecklistQualite() {
                 <tbody>
                   {pages.map(p => {
                     let pd = 0, pt = 0;
-                    pil.items.forEach(item => { const c = countC(getIS(checkData, 'pages', p.id, item.id, item.formats), item.formats); pd += c.d; pt += c.t; });
-                    const ppct = pt ? Math.round(pd/pt*100) : 0;
+                    pil.items.forEach(item => {
+                      const c = countChecks(getItemState(checkData, 'pages', p.id, item.id, item.formats), item.formats);
+                      pd += c.d; pt += c.t;
+                    });
+                    const ppct = pt ? Math.round(pd / pt * 100) : 0;
                     return (
                       <tr key={p.id}>
                         <td className="border border-gray-100 px-3 py-1.5 font-medium text-xs whitespace-nowrap">{p.name}</td>
                         {pil.items.map(item => {
-                          const is = getIS(checkData, 'pages', p.id, item.id, item.formats);
+                          const is = getItemState(checkData, 'pages', p.id, item.id, item.formats);
                           return (
                             <td key={item.id} className="border border-gray-100 p-1 text-center">
                               <div className="flex gap-1 justify-center items-center">
-                                {item.formats ? item.formats.map((f: string) => (
+                                {item.formats ? item.formats.map(f => (
                                   <div key={f}
                                     onClick={() => toggleFmt('pages', p.id, item.id, f, item.formats)}
                                     title={FMT_TIPS[f]}
-                                    className={`w-1.5 h-1.5 rounded-full cursor-pointer transition-colors ${(is as any)[f] ? 'bg-green-700' : 'bg-gray-200 hover:bg-gray-400'}`}
+                                    className={`w-1.5 h-1.5 rounded-full cursor-pointer transition-colors ${getFmtVal(is, f) ? 'bg-green-700' : 'bg-gray-200 hover:bg-gray-400'}`}
                                   />
                                 )) : (
                                   <div
-                                    onClick={() => toggleSingle('pages', p.id, item.id, null)}
+                                    onClick={() => toggleSingle('pages', p.id, item.id)}
                                     className={`w-1.5 h-1.5 rounded-full cursor-pointer transition-colors ${is.checked ? 'bg-green-700' : 'bg-gray-200 hover:bg-gray-400'}`}
                                   />
                                 )}
@@ -638,10 +808,10 @@ export default function ChecklistQualite() {
     );
   }
 
-  // ---- TOP BAR STATS ----
+  // ---- TOPBAR STATS ----
   function TopBarStats() {
     if (section === 'header' || section === 'footer') {
-      const pr = progHF(checkData, section);
+      const pr = progressHF(checkData, section);
       return (
         <div className="flex gap-4 items-center">
           <div className="text-center">
@@ -657,7 +827,7 @@ export default function ChecklistQualite() {
     }
     if (pageMode === 'critere') {
       const item = ALL_PAGE_ITEMS[critIdx];
-      const done = pages.filter(p => isDone(getIS(checkData, 'pages', p.id, item.id, item.formats), item.formats)).length;
+      const done = pages.filter(p => isDone(getItemState(checkData, 'pages', p.id, item.id, item.formats), item.formats)).length;
       return (
         <div className="text-center">
           <div className={`text-base font-bold font-mono ${done === pages.length && pages.length > 0 ? 'text-green-700' : 'text-gray-800'}`}>{done}/{pages.length}</div>
@@ -667,11 +837,11 @@ export default function ChecklistQualite() {
     }
     if (pageMode === 'matrix') return null;
     if (activePage) {
-      const pr = progPage(checkData, activePage);
+      const pr = progressPage(checkData, activePage);
       return (
         <div className="flex gap-3 items-center">
           {PILLARS.map(pil => {
-            const pp = progPillar(checkData, activePage, pil);
+            const pp = progressPillar(checkData, activePage, pil);
             return (
               <div key={pil.id} className="text-center">
                 <div className="text-xs font-bold font-mono" style={{ color: pp.pct === 100 ? '#3B6D11' : pil.color }}>{pp.d}/{pp.t}</div>
@@ -689,26 +859,27 @@ export default function ChecklistQualite() {
     return null;
   }
 
-  const titleText = section === 'header' ? 'Header' : section === 'footer' ? 'Footer' :
-    pageMode === 'critere' ? 'Par critère' : pageMode === 'matrix' ? 'Matrice globale' :
-    (activePage ? pages.find(p => p.id === activePage)?.name : 'Pages');
+  const titleText =
+    section === 'header' ? 'Header' :
+      section === 'footer' ? 'Footer' :
+        pageMode === 'critere' ? 'Par critère' :
+          pageMode === 'matrix' ? 'Matrice globale' :
+            activePage ? pages.find(p => p.id === activePage)?.name ?? 'Pages' : 'Pages';
 
-  // Progress bar
   let pct = 0;
-  if (section === 'header' || section === 'footer') pct = progHF(checkData, section).pct;
-  else if (pageMode === 'page' && activePage) pct = progPage(checkData, activePage).pct;
+  if (section === 'header' || section === 'footer') pct = progressHF(checkData, section).pct;
+  else if (pageMode === 'page' && activePage) pct = progressPage(checkData, activePage).pct;
 
   return (
     <div className="flex h-screen bg-[#F5F4F0] overflow-hidden">
       {/* SIDEBAR */}
       <div className="w-56 flex-shrink-0 bg-white border-r border-gray-200 flex flex-col overflow-hidden">
-        {/* Brand */}
         <div className="px-3 py-2 border-b border-gray-200">
           <div className="text-xs font-bold text-gray-800">✦ Checklist Qualité WP</div>
           <div className="text-[10px] text-gray-400 mt-0.5">Com-See — post-intégration</div>
         </div>
 
-        {/* Client + Audit selector */}
+        {/* Client + Audit management */}
         <div className="px-2 py-2 border-b border-gray-200 space-y-1.5">
           <Select value={selectedClientId} onValueChange={v => { setSelectedClientId(v); resetLocal(); }}>
             <SelectTrigger className="h-7 text-xs">
@@ -716,23 +887,24 @@ export default function ChecklistQualite() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tous les clients</SelectItem>
-              {(clients as any[])?.map((c: any) => (
+              {clients.map(c => (
                 <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
+
           <div className="flex gap-1">
             <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
               <DialogTrigger asChild>
-                <button className="flex-1 flex items-center justify-center gap-1 py-1 text-[10px] border border-gray-200 rounded-md bg-transparent hover:bg-gray-50 text-gray-600">
+                <button className="flex-1 flex items-center justify-center gap-1 py-1 text-[10px] border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
                   <History size={10} /> Historique
                 </button>
               </DialogTrigger>
               <DialogContent className="max-w-md">
                 <DialogHeader><DialogTitle>Historique des audits</DialogTitle></DialogHeader>
                 <div className="space-y-1.5 max-h-80 overflow-y-auto">
-                  {(audits as any[])?.length === 0 && <p className="text-sm text-gray-400 text-center py-4">Aucun audit</p>}
-                  {(audits as any[])?.map((a: any) => (
+                  {audits.length === 0 && <p className="text-sm text-gray-400 text-center py-4">Aucun audit</p>}
+                  {audits.map(a => (
                     <div key={a.id} className="flex items-center gap-2 p-2 border border-gray-100 rounded-lg hover:bg-gray-50 cursor-pointer" onClick={() => loadAudit(a)}>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium truncate">{a.name}</div>
@@ -753,10 +925,12 @@ export default function ChecklistQualite() {
                 </Button>
               </DialogContent>
             </Dialog>
-            <button onClick={createNewAudit} className="flex items-center justify-center gap-1 px-2 py-1 text-[10px] border border-gray-200 rounded-md bg-transparent hover:bg-gray-50 text-gray-600">
+            <button onClick={createNewAudit} title="Créer un nouvel audit"
+              className="flex items-center justify-center px-2 py-1 text-[10px] border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
               <Plus size={10} />
             </button>
           </div>
+
           {currentAuditId && (
             <div className="space-y-1">
               <Input
@@ -765,19 +939,35 @@ export default function ChecklistQualite() {
                 className="h-6 text-[10px] px-2"
                 placeholder="Nom de l'audit"
               />
+              <Select value={auditStatus} onValueChange={setAuditStatus}>
+                <SelectTrigger className="h-6 text-[10px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en_cours">En cours</SelectItem>
+                  <SelectItem value="termine">Terminé</SelectItem>
+                  <SelectItem value="envoye_client">Envoyé client</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={auditAssigneeId} onValueChange={setAuditAssigneeId}>
+                <SelectTrigger className="h-6 text-[10px]">
+                  <SelectValue placeholder="Responsable…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Aucun responsable</SelectItem>
+                  {teamMembers.map(m => (
+                    <SelectItem key={m.id} value={m.id}>{m.firstName} {m.lastName}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <div className="flex gap-1">
-                <Select value={auditStatus} onValueChange={setAuditStatus}>
-                  <SelectTrigger className="h-6 text-[10px] flex-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="en_cours">En cours</SelectItem>
-                    <SelectItem value="termine">Terminé</SelectItem>
-                    <SelectItem value="envoye_client">Envoyé client</SelectItem>
-                  </SelectContent>
-                </Select>
-                <button onClick={saveAuditMeta} className="px-2 py-1 text-[10px] border border-gray-200 rounded bg-transparent hover:bg-gray-50 text-gray-600 flex items-center gap-0.5">
-                  <Save size={9} />
+                <button onClick={saveAuditMeta}
+                  className="flex-1 flex items-center justify-center gap-1 px-2 py-1 text-[10px] border border-gray-200 rounded bg-transparent hover:bg-gray-50 text-gray-600">
+                  <Save size={9} /> Enregistrer
+                </button>
+                <button onClick={handlePrint}
+                  className="flex items-center justify-center gap-1 px-2 py-1 text-[10px] border border-gray-200 rounded bg-transparent hover:bg-gray-50 text-gray-600">
+                  <Printer size={9} />
                 </button>
               </div>
               {saving && <div className="text-[9px] text-gray-400 text-center">Sauvegarde…</div>}
@@ -785,27 +975,23 @@ export default function ChecklistQualite() {
           )}
         </div>
 
-        {/* Section nav */}
+        {/* Section navigation */}
         <div className="flex gap-1 p-2 border-b border-gray-200">
-          {(['header','footer','pages'] as const).map(s => (
+          {(['header', 'footer', 'pages'] as const).map(s => (
             <button key={s} onClick={() => setSection(s)}
-              className={`flex-1 py-1 text-[11px] font-medium border rounded-md transition-colors capitalize ${
-                section === s ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-              }`}>
+              className={`flex-1 py-1 text-[11px] font-medium border rounded-md transition-colors ${section === s ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
               {s === 'header' ? 'Header' : s === 'footer' ? 'Footer' : 'Pages'}
             </button>
           ))}
         </div>
 
-        {/* Pages mode + list */}
+        {/* Pages list (only for pages section) */}
         {section === 'pages' && (
           <>
             <div className="flex gap-1 px-2 py-1.5 border-b border-gray-200">
-              {(['page','critere','matrix'] as const).map(m => (
+              {(['page', 'critere', 'matrix'] as const).map(m => (
                 <button key={m} onClick={() => setPageMode(m)}
-                  className={`flex-1 py-0.5 text-[9px] font-medium border rounded transition-colors ${
-                    pageMode === m ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-400 hover:bg-gray-50'
-                  }`}>
+                  className={`flex-1 py-0.5 text-[9px] font-medium border rounded transition-colors ${pageMode === m ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-400 hover:bg-gray-50'}`}>
                   {m === 'page' ? 'Page' : m === 'critere' ? 'Critère' : 'Matrice'}
                 </button>
               ))}
@@ -813,14 +999,14 @@ export default function ChecklistQualite() {
             <div className="flex-1 overflow-y-auto p-1.5">
               {pages.length === 0 && <div className="text-[10px] text-gray-300 p-2">Aucune page</div>}
               {pages.map(p => {
-                const pg = progPage(checkData, p.id);
+                const pg = progressPage(checkData, p.id);
                 const ok = pg.pct === 100;
                 return (
-                  <div key={p.id}
+                  <div
+                    key={p.id}
                     onClick={() => { setActivePage(p.id); if (pageMode !== 'critere' && pageMode !== 'matrix') setPageMode('page'); }}
-                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md cursor-pointer border mb-0.5 group transition-colors ${
-                      activePage === p.id ? 'bg-gray-100 border-gray-200' : 'border-transparent hover:bg-gray-50'
-                    }`}>
+                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md cursor-pointer border mb-0.5 group transition-colors ${activePage === p.id ? 'bg-gray-100 border-gray-200' : 'border-transparent hover:bg-gray-50'}`}
+                  >
                     <span className="flex-1 text-xs truncate">{p.name}</span>
                     <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded font-mono border flex-shrink-0 ${ok ? 'bg-green-100 text-green-700 border-green-300' : 'bg-gray-100 text-gray-400 border-gray-200'}`}>
                       {pg.d}/{pg.t}
@@ -839,7 +1025,7 @@ export default function ChecklistQualite() {
                 placeholder="Nom de la page…"
                 value={newPageName}
                 onChange={e => setNewPageName(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && addPage()}
+                onKeyDown={e => { if (e.key === 'Enter') addPage(); }}
               />
               <button onClick={addPage} className="px-2 py-1 text-base border border-gray-200 rounded-md hover:bg-gray-50 text-gray-500">+</button>
             </div>
@@ -848,24 +1034,31 @@ export default function ChecklistQualite() {
         {section !== 'pages' && <div className="flex-1" />}
       </div>
 
-      {/* MAIN */}
+      {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Topbar */}
         <div className="px-5 py-2 bg-white border-b border-gray-200 flex items-center gap-3 flex-shrink-0 min-h-[46px]">
           <div className="text-sm font-semibold flex-1 text-gray-800">{titleText}</div>
           <TopBarStats />
-          <button onClick={resetCurrent}
-            className="text-xs px-3 py-1 border border-gray-200 rounded-md hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-colors text-gray-400">
+          <button
+            onClick={handlePrint}
+            disabled={!currentAuditId}
+            title="Exporter en PDF"
+            className="text-xs px-2 py-1 border border-gray-200 rounded-md hover:bg-gray-50 transition-colors text-gray-400 flex items-center gap-1 disabled:opacity-30"
+          >
+            <Printer size={12} /> PDF
+          </button>
+          <button
+            onClick={resetCurrent}
+            className="text-xs px-3 py-1 border border-gray-200 rounded-md hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-colors text-gray-400"
+          >
             Réinitialiser
           </button>
         </div>
 
-        {/* Progress bar */}
         <div className="h-[2px] bg-gray-200 flex-shrink-0">
           <div className="h-[2px] bg-green-700 transition-all duration-300" style={{ width: `${pct}%` }} />
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto p-4">
           {!currentAuditId ? (
             <div className="text-center py-20">
