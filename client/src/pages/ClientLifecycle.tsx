@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -332,6 +332,10 @@ export default function ClientLifecycle() {
   const [aiPrefillStage, setAiPrefillStage] = useState<"discovery" | "onboarding">("discovery");
   const [highlightedFields, setHighlightedFields] = useState<string[]>([]);
 
+  // Refs pour l'avancement d'étape après enregistrement
+  const advanceOnSaveRef = useRef(false);
+  const editingLifecycleRef = useRef<ClientLifecycle | null>(null);
+
   // Récupérer les dossiers du cycle de vie client
   const { data: lifecycles = [], isLoading } = useQuery<ClientLifecycle[]>({
     queryKey: ["/api/client-lifecycle"],
@@ -514,10 +518,17 @@ export default function ClientLifecycle() {
       setIsEditModalOpen(false);
       setEditingLifecycle(null);
       form.reset();
-      toast({
-        title: "Succès",
-        description: "Dossier modifié avec succès",
-      });
+      if (advanceOnSaveRef.current && editingLifecycleRef.current) {
+        const lc = editingLifecycleRef.current;
+        advanceOnSaveRef.current = false;
+        editingLifecycleRef.current = null;
+        toast({ title: "Succès", description: "Dossier enregistré et avancé à l'étape suivante" });
+        handleProgressToNext(lc);
+      } else {
+        advanceOnSaveRef.current = false;
+        editingLifecycleRef.current = null;
+        toast({ title: "Succès", description: "Dossier enregistré" });
+      }
     },
     onError: () => {
       toast({
@@ -648,6 +659,7 @@ export default function ClientLifecycle() {
 
   const onSubmit = (data: ClientLifecycleForm) => {
     if (editingLifecycle) {
+      editingLifecycleRef.current = editingLifecycle;
       updateMutation.mutate({ id: editingLifecycle.id, ...data });
     } else {
       const selectedClient = clients?.find(c => c.id === data.clientId);
@@ -1864,11 +1876,28 @@ export default function ClientLifecycle() {
                 >
                   Annuler
                 </Button>
+                {editingLifecycle && canProgressToNext(editingLifecycle.stage) && (
+                  <Button
+                    type="button"
+                    variant="default"
+                    className="bg-green-600 hover:bg-green-700"
+                    disabled={updateMutation.isPending}
+                    onClick={() => {
+                      advanceOnSaveRef.current = true;
+                      form.handleSubmit(onSubmit)();
+                    }}
+                    data-testid="button-submit-and-advance"
+                  >
+                    <ArrowRight className="mr-2 h-4 w-4" />
+                    Terminer + Enregistrer
+                  </Button>
+                )}
                 <Button 
-                  type="submit" 
+                  type="submit"
+                  disabled={updateMutation.isPending || createMutation.isPending}
                   data-testid="button-submit"
                 >
-                  {editingLifecycle ? "Modifier" : "Créer"}
+                  {editingLifecycle ? "Enregistrer" : "Créer"}
                 </Button>
               </DialogFooter>
             </form>
@@ -2451,7 +2480,7 @@ export default function ClientLifecycle() {
                   }}
                   data-testid="button-edit-from-view"
                 >
-                  <Edit className="mr-2 h-4 w-4" /> Modifier
+                  <Edit className="mr-2 h-4 w-4" /> Enregistrer
                 </Button>
               </DialogFooter>
             </div>
