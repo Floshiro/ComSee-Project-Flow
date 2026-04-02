@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checklist Qualité — Com-See</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#F5F4F0;color:#1A1916;font-size:13px;height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+/* SIDEBAR */
+.sidebar{width:232px;flex-shrink:0;background:#fff;border-right:1px solid #E2E0D8;display:flex;flex-direction:column;overflow:hidden}
+.sb-brand{padding:13px 13px 9px;border-bottom:1px solid #E2E0D8}
+.sb-brand-name{font-size:12px;font-weight:700;color:#1A1916}
+.sb-brand-sub{font-size:10px;color:#bbb;margin-top:1px}
+.sb-nav{display:flex;gap:3px;padding:8px 9px;border-bottom:1px solid #E2E0D8}
+.snav-btn{flex:1;padding:5px 3px;font-size:11px;font-weight:500;border:1px solid #E2E0D8;border-radius:6px;background:transparent;cursor:pointer;color:#999;font-family:inherit}
+.snav-btn.active{background:#1A1916;color:#fff;border-color:#1A1916}
+.sb-modes{display:flex;gap:2px;padding:6px 9px;border-bottom:1px solid #E2E0D8}
+.mode-btn{flex:1;padding:4px 2px;font-size:10px;font-weight:500;border:1px solid #E2E0D8;border-radius:5px;background:transparent;cursor:pointer;color:#aaa;font-family:inherit;text-align:center}
+.mode-btn.active{background:#1A1916;color:#fff;border-color:#1A1916}
+.sb-pages{flex:1;overflow-y:auto;padding:5px 7px}
+.pi{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.pi:hover{background:#F5F4F0}
+.pi.active{background:#F0EEE8;border-color:#E2E0D8}
+.pi-name{flex:1;font-size:12px;color:#1A1916;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi.active .pi-name{font-weight:500}
+.pi-pill{font-size:9px;font-weight:700;font-family:monospace;padding:1px 5px;border-radius:3px;background:#EEE;color:#aaa;border:1px solid #E2E0D8;flex-shrink:0}
+.pi-pill.ok{background:#EAF3DE;color:#3B6D11;border-color:#97C459}
+.pi-del{opacity:0;font-size:10px;border:none;background:none;cursor:pointer;color:#ccc;padding:2px 3px;border-radius:3px;flex-shrink:0}
+.pi:hover .pi-del{opacity:1}
+.pi-del:hover{color:#A32D2D;background:#FCEBEB}
+.sb-add{padding:7px 9px;border-top:1px solid #E2E0D8;display:flex;gap:4px}
+.sb-add-input{flex:1;padding:5px 8px;font-size:11px;border:1px solid #E2E0D8;border-radius:6px;color:#1A1916;outline:none;font-family:inherit;background:#fff}
+.sb-add-input:focus{border-color:#888}
+.sb-add-btn{padding:5px 9px;font-size:16px;line-height:1;border:1px solid #E2E0D8;border-radius:6px;background:transparent;cursor:pointer;color:#888}
+.sb-add-btn:hover{background:#F5F4F0}
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:9px 20px;background:#fff;border-bottom:1px solid #E2E0D8;display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:46px}
+.tb-title{font-size:14px;font-weight:600;flex:1;color:#1A1916}
+.tb-stats{display:flex;gap:10px;align-items:center}
+.tb-stat{text-align:center}
+.tb-val{font-size:16px;font-weight:700;font-family:monospace;line-height:1}
+.tb-lbl{font-size:9px;color:#aaa;text-transform:uppercase;letter-spacing:.05em;margin-top:1px}
+.reset-btn{font-size:11px;padding:4px 9px;border:1px solid #E2E0D8;border-radius:6px;background:transparent;cursor:pointer;color:#aaa;font-family:inherit;flex-shrink:0}
+.reset-btn:hover{border-color:#E24B4A;color:#A32D2D;background:#FCEBEB}
+.pbar-wrap{height:2px;background:#E2E0D8;flex-shrink:0}
+.pbar-fill{height:2px;background:#3B6D11;transition:width .35s}
+.content{flex:1;overflow-y:auto;padding:16px 20px}
+/* PILLAR CARDS */
+.pillar-block{border:1px solid #E2E0D8;border-radius:10px;margin-bottom:11px;overflow:hidden;background:#fff}
+.pillar-hd{display:flex;align-items:center;gap:8px;padding:9px 13px;cursor:pointer;user-select:none}
+.pillar-hd:hover{background:#FAFAF7}
+.pillar-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pillar-name{font-size:12px;font-weight:600;flex:1}
+.pillar-badge{font-size:10px;font-weight:700;font-family:monospace;padding:2px 7px;border-radius:4px}
+.pillar-chev{font-size:9px;color:#ccc;margin-left:2px;transition:transform .2s;display:inline-block}
+.pillar-chev.open{transform:rotate(180deg)}
+.pillar-body{border-top:1px solid #F0EEE8}
+.pillar-body.hidden{display:none}
+/* ITEM ROWS */
+.item-row{border-bottom:1px solid #F5F4F0}
+.item-row:last-child{border-bottom:none}
+.item-main{display:flex;align-items:center;gap:7px;padding:8px 13px}
+.item-lbl{flex:1;font-size:12px;color:#1A1916;line-height:1.4}
+.item-row.item-done .item-lbl{color:#c0bdb5;text-decoration:line-through}
+.item-controls{display:flex;align-items:center;gap:4px;flex-shrink:0}
+/* FORMAT BUTTONS */
+.fmt-group{display:flex;gap:3px}
+.fmt-btn{width:24px;height:20px;border-radius:5px;border:1px solid #E2E0D8;background:transparent;cursor:pointer;color:#ccc;display:flex;align-items:center;justify-content:center;padding:0;transition:all .1s;flex-shrink:0}
+.fmt-btn:hover{border-color:#888;color:#555}
+.fmt-btn.active{background:#EAF3DE;border-color:#97C459;color:#3B6D11}
+/* SINGLE CHECKBOX */
+.single-cb{width:15px;height:15px;border-radius:4px;border:1.5px solid #D8D6CE;background:#fff;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .1s}
+.single-cb:hover{border-color:#888}
+.single-cb.checked{background:#3B6D11;border-color:#3B6D11}
+.single-cb.checked::after{content:'';display:block;width:3px;height:6px;border:1.5px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translateY(-1px)}
+/* NOTE BUTTON */
+.note-btn{width:22px;height:20px;border-radius:5px;border:1px solid transparent;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;position:relative;transition:all .1s;color:#d0cdc5}
+.note-btn:hover{border-color:#E2E0D8;background:#F5F4F0;color:#888}
+.note-btn.has-note{color:#B45309}
+.note-dot{position:absolute;top:1px;right:1px;width:5px;height:5px;border-radius:50%;background:#D97706;border:1px solid #fff;display:none}
+.note-btn.has-note .note-dot{display:block}
+/* NOTE PANEL */
+.note-panel{display:none;padding:4px 13px 10px 13px;background:#FFFDF5;border-top:1px solid #F0EEE8}
+.note-toolbar{display:flex;align-items:center;gap:2px;padding:4px 0;flex-wrap:wrap}
+.nt-btn{padding:2px 6px;font-size:11px;border:1px solid #E2E0D8;border-radius:4px;background:#fff;cursor:pointer;color:#444;font-family:inherit;min-width:22px;text-align:center;line-height:1.5}
+.nt-btn:hover{background:#F0EEE8}
+.nt-sep{width:1px;height:14px;background:#E2E0D8;margin:0 2px;flex-shrink:0}
+.nt-color{width:14px;height:14px;border-radius:3px;border:1.5px solid rgba(0,0,0,.12);cursor:pointer;padding:0;flex-shrink:0}
+.note-ed{min-height:52px;max-height:160px;overflow-y:auto;padding:7px 9px;border:1px solid #E2E0D8;border-radius:6px;background:#fff;font-size:12px;line-height:1.6;outline:none;color:#1A1916;font-family:inherit;margin-top:4px}
+.note-ed:focus{border-color:#888}
+.note-ed h2{font-size:14px;font-weight:600;margin-bottom:3px}
+.note-ed h3{font-size:12px;font-weight:600;margin-bottom:2px}
+.note-ed ul{margin-left:14px;margin-bottom:3px}
+.note-ed li{margin-bottom:1px}
+/* HF BLOCK */
+.hf-block{border:1px solid #E2E0D8;border-radius:10px;margin-bottom:11px;overflow:hidden;background:#fff}
+.hf-hd{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid #F0EEE8}
+.hf-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.hf-title{font-size:12px;font-weight:600;flex:1}
+.hf-badge{font-size:10px;font-weight:700;font-family:monospace;padding:2px 7px;border-radius:4px}
+/* PILLLAR PROGRESS ROW */
+.pp-row{display:flex;gap:8px;margin-bottom:13px}
+.pp-card{flex:1;background:#fff;border:1px solid #E2E0D8;border-radius:8px;padding:9px 11px;min-width:0}
+.pp-lbl{font-size:10px;font-weight:600;margin-bottom:3px}
+.pp-val{font-size:18px;font-weight:700;font-family:monospace}
+.pp-sub{font-size:10px;color:#aaa}
+.pp-bar{height:3px;border-radius:2px;background:#E2E0D8;margin-top:6px;overflow:hidden}
+.pp-bar-fill{height:3px;border-radius:2px;transition:width .35s}
+/* CRITERE MODE */
+.crit-nav{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E2E0D8;border-radius:10px;padding:10px 13px;margin-bottom:12px}
+.crit-arrow{width:26px;height:26px;border-radius:6px;border:1px solid #E2E0D8;background:transparent;cursor:pointer;font-size:13px;color:#888;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.crit-arrow:hover:not(:disabled){background:#F5F4F0}
+.crit-arrow:disabled{opacity:.3;cursor:not-allowed}
+.crit-info{flex:1;min-width:0}
+.crit-num{font-size:10px;color:#bbb;font-family:monospace;margin-bottom:2px}
+.crit-name{font-size:13px;font-weight:600}
+.crit-tag{font-size:10px;font-weight:500;padding:1px 7px;border-radius:4px;display:inline-block;margin-left:6px}
+.crit-bulk{display:flex;gap:5px;margin-bottom:11px;align-items:center;flex-wrap:wrap}
+.crit-bulk-lbl{font-size:11px;color:#999}
+.bulk-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;font-size:11px;border:1px solid #E2E0D8;border-radius:6px;background:#fff;cursor:pointer;color:#555;font-family:inherit;white-space:nowrap}
+.bulk-btn:hover{background:#F5F4F0;border-color:#888}
+.crit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px}
+.crit-card{background:#fff;border:1px solid #E2E0D8;border-radius:8px;padding:9px 11px;transition:all .15s}
+.crit-card-name{font-size:12px;font-weight:500;margin-bottom:7px;color:#1A1916}
+.crit-fmts{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+/* MATRIX */
+.matrix-sec{margin-bottom:18px}
+.matrix-sec-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;display:flex;align-items:center;gap:7px}
+.matrix-sec-dot{width:6px;height:6px;border-radius:50%}
+.matrix-wrap{overflow-x:auto;background:#fff;border:1px solid #E2E0D8;border-radius:10px}
+table.mx{border-collapse:collapse;font-size:10px;min-width:100%}
+.mx th,.mx td{border:1px solid #F0EEE8;padding:4px 6px}
+.mx th{background:#F9F8F4;font-weight:600;font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#888;text-align:center;vertical-align:middle;white-space:normal;line-height:1.3}
+.mx th.pg-col{text-align:left;min-width:110px}
+.mx td.pg-name{font-weight:500;font-size:11px;background:#fff;white-space:nowrap;padding:5px 9px}
+.mx-cell{text-align:center;vertical-align:middle;padding:3px 4px!important}
+.mx-dots{display:flex;gap:2px;justify-content:center;align-items:center}
+.mx-d{width:6px;height:6px;border-radius:50%;background:#E2E0D8;cursor:pointer;transition:background .1s;flex-shrink:0}
+.mx-d.on{background:#3B6D11}
+.mx-pct{font-size:9px;font-weight:700;font-family:monospace;color:#aaa}
+.mx-pct.done{color:#3B6D11}
+.empty{text-align:center;padding:50px 20px;color:#888}
+.empty h3{font-size:14px;font-weight:500;color:#1A1916;margin-bottom:5px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <div class="sb-brand"><div class="sb-brand-name">✦ Checklist Qualité WP</div><div class="sb-brand-sub">Com-See — post-intégration</div></div>
+  <div class="sb-nav">
+    <button class="snav-btn" id="snav-header" onclick="setSection('header')">Header</button>
+    <button class="snav-btn" id="snav-footer" onclick="setSection('footer')">Footer</button>
+    <button class="snav-btn" id="snav-pages" onclick="setSection('pages')">Pages</button>
+  </div>
+  <div class="sb-modes" id="sb-modes" style="display:none">
+    <button class="mode-btn" id="mode-page" onclick="setMode('page')">Par page</button>
+    <button class="mode-btn" id="mode-critere" onclick="setMode('critere')">Par critère</button>
+    <button class="mode-btn" id="mode-matrix" onclick="setMode('matrix')">Matrice</button>
+  </div>
+  <div class="sb-pages" id="sb-pages" style="display:none"></div>
+  <div class="sb-add" id="sb-add" style="display:none">
+    <input class="sb-add-input" id="npi" placeholder="Nom de la page…" onkeydown="if(event.key==='Enter')addPage()">
+    <button class="sb-add-btn" onclick="addPage()">+</button>
+  </div>
+</div>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-title" id="tb-title">Header</div>
+    <div class="tb-stats" id="tb-stats"></div>
+    <button class="reset-btn" onclick="resetCurrent()">Réinitialiser</button>
+  </div>
+  <div class="pbar-wrap"><div class="pbar-fill" id="pbar" style="width:0%"></div></div>
+  <div class="content" id="content"></div>
+</div>
+</div>
+<script>
+/* ---- ICONS ---- */
+const IC={
+  d:`<svg viewBox="0 0 16 12" width="12" height="9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x=".8" y=".8" width="14.4" height="8.5" rx="1.2"/><polyline points="5.5,9.3 4.5,11 11.5,11 10.5,9.3"/></svg>`,
+  t:`<svg viewBox="0 0 10 14" width="9" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x=".8" y=".8" width="8.4" height="12.4" rx="1.3"/><line x1="3.8" y1="11" x2="6.2" y2="11"/></svg>`,
+  m:`<svg viewBox="0 0 8 14" width="7" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x=".8" y=".8" width="6.4" height="12.4" rx="1.3"/><line x1="3.3" y1="11" x2="4.7" y2="11"/></svg>`,
+  note:`<svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x=".8" y=".8" width="12.4" height="12.4" rx="1.8"/><line x1="3.5" y1="4.5" x2="10.5" y2="4.5"/><line x1="3.5" y1="7" x2="10.5" y2="7"/><line x1="3.5" y1="9.5" x2="7.5" y2="9.5"/></svg>`,
+};
+
+/* ---- DATA ---- */
+const FA=['d','t','m'],FM=['m'];
+
+const HEADER_ITEMS=[
+  {id:'h1',label:'Menu accessible',formats:FA},
+  {id:'h2',label:'Liens (menu, contact, logo…) cliquables et corrects',formats:FA},
+  {id:'h3',label:'Alignement propre',formats:FA},
+  {id:'h4',label:'Bouton appel en mobile présent',formats:FM},
+  {id:'h5',label:'Effet sticky au scroll vers le haut présent',formats:FA},
+  {id:'h6',label:'Favicon',formats:null},
+];
+
+const FOOTER_ITEMS=[
+  {id:'fo1',label:'Liens et pages Mentions légales / Politique de confidentialité / CGV présents',formats:FA},
+  {id:'fo2',label:'Liens (menu, contact, logo…)',formats:FA},
+  {id:'fo3',label:'Alignement propre',formats:FA},
+  {id:'fo4',label:'Infos sur l\'entreprise',formats:FA},
+  {id:'fo5',label:'Lien vers com-see.com',formats:FA,link:'https://com-see.com'},
+  {id:'fo6',label:'Cookies présents',formats:null},
+];
+
+const PILLARS=[
+  {id:'fonc',label:'Fonctionnel',color:'#0F6E56',bg:'#E1F5EE',mid:'#5DCAA5',items:[
+    {id:'f1',label:'Liens',formats:FA},
+    {id:'f2',label:'Animations & effets hover',formats:FA},
+    {id:'f3',label:'Formulaires visibles et fonctionnels',formats:FA},
+    {id:'f4',label:'Vidéos et médias embarqués',formats:FA},
+  ]},
+  {id:'esth',label:'Esthétique',color:'#534AB7',bg:'#EEEDFE',mid:'#AFA9EC',items:[
+    {id:'e1',label:'Cohérence maquette/intégration',formats:FA},
+    {id:'e2',label:'Marges internes et décalage horizontal mobile',formats:FA},
+    {id:'e3',label:'Typographies',formats:FA},
+    {id:'e4',label:'Couleurs',formats:FA},
+    {id:'e5',label:'Images et vidéos (flou, style, cadrage, étirement)',formats:FA},
+    {id:'e6',label:'Animations fluides',formats:FA},
+  ]},
+  {id:'cont',label:'Contenus',color:'#993C1D',bg:'#FAECE7',mid:'#F0997B',items:[
+    {id:'c1',label:'Incohérence marque/produit/service',formats:null},
+    {id:'c2',label:'Orthographe / grammaire',formats:null},
+    {id:'c3',label:'Lorem ipsum',formats:null},
+    {id:'c4',label:'Liens maillage interne visibles et cliquables',formats:null},
+    {id:'c5',label:'Slug',formats:null},
+    {id:'c6',label:'Meta title et description renseignées et correctes',formats:null},
+    {id:'c7',label:'Structure SEO',formats:null},
+    {id:'c8',label:'Balise ALT Images',formats:null},
+  ]},
+];
+
+const ALL_PAGE_ITEMS=PILLARS.flatMap(p=>p.items.map(i=>({...i,pillarId:p.id})));
+const DEFAULT_PAGES=['Accueil','Fenêtres','Portes d\'entrée','Volets','Portails','Portes de garage','Pergolas','Stores'];
+
+/* ---- STATE ---- */
+let S={section:'header',pageMode:'page',activePage:null,critIdx:0,pages:[],checks:{header:{},footer:{},pages:{}}};
+
+function persist(){try{localStorage.setItem('cs_wpcl2',JSON.stringify(S));}catch(e){}}
+
+function loadState(){
+  try{
+    const d=JSON.parse(localStorage.getItem('cs_wpcl2')||'null');
+    if(d){Object.assign(S,d);if(!S.checks)S.checks={header:{},footer:{},pages:{}};if(!S.checks.header)S.checks.header={};if(!S.checks.footer)S.checks.footer={};if(!S.checks.pages)S.checks.pages={};}
+  }catch(e){}
+  if(!S.pages||!S.pages.length){S.pages=DEFAULT_PAGES.map((n,i)=>({id:'dp'+i,name:n}));S.activePage='dp0';persist();}
+  if(!S.activePage&&S.pages.length)S.activePage=S.pages[0].id;
+}
+
+/* ---- HELPERS ---- */
+function findItem(ctx,id){
+  if(ctx==='header')return HEADER_ITEMS.find(i=>i.id===id);
+  if(ctx==='footer')return FOOTER_ITEMS.find(i=>i.id===id);
+  return ALL_PAGE_ITEMS.find(i=>i.id===id);
+}
+function getBag(ctx,pid){
+  if(ctx==='header')return S.checks.header;
+  if(ctx==='footer')return S.checks.footer;
+  if(!S.checks.pages[pid])S.checks.pages[pid]={};
+  return S.checks.pages[pid];
+}
+function getIS(ctx,pid,iid,formats){
+  const bag=getBag(ctx,pid);
+  if(!bag[iid]){const o={note:''};if(!formats)o.checked=false;else formats.forEach(f=>o[f]=false);bag[iid]=o;}
+  return bag[iid];
+}
+function isDone(is,fmts){if(!is)return false;if(!fmts)return !!is.checked;return fmts.every(f=>!!is[f]);}
+function countC(is,fmts){if(!is)return{d:0,t:fmts?fmts.length:1};if(!fmts)return{d:is.checked?1:0,t:1};return{d:fmts.filter(f=>!!is[f]).length,t:fmts.length};}
+function prog_hf(ctx){let d=0,t=0;const items=ctx==='header'?HEADER_ITEMS:FOOTER_ITEMS;items.forEach(item=>{const c=countC(getIS(ctx,'g',item.id,item.formats),item.formats);d+=c.d;t+=c.t;});return{d,t,pct:t?Math.round(d/t*100):0};}
+function prog_page(pid){let d=0,t=0;ALL_PAGE_ITEMS.forEach(item=>{const c=countC(getIS('pages',pid,item.id,item.formats),item.formats);d+=c.d;t+=c.t;});return{d,t,pct:t?Math.round(d/t*100):0};}
+function prog_pillar(pid,pil){let d=0,t=0;pil.items.forEach(item=>{const c=countC(getIS('pages',pid,item.id,item.formats),item.formats);d+=c.d;t+=c.t;});return{d,t,pct:t?Math.round(d/t*100):0};}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---- BUILD ITEM HTML ---- */
+function buildFmtBtns(ctx,pid,iid,fmts){
+  const is=getIS(ctx,pid,iid,fmts);
+  const tips={d:'Desktop',t:'Tablette',m:'Mobile'};
+  return`<div class="fmt-group">${fmts.map(f=>`<button class="fmt-btn${is[f]?' active':''}" title="${tips[f]}" onclick="toggleFmt('${ctx}','${pid}','${iid}','${f}',this)" data-ft="${ctx}|${pid}|${iid}|${f}">${IC[f]}</button>`).join('')}</div>`;
+}
+function buildSingleCb(ctx,pid,iid){
+  const is=getIS(ctx,pid,iid,null);
+  return`<div class="single-cb${is.checked?' checked':''}" onclick="toggleSingle('${ctx}','${pid}','${iid}',this)" data-st="${ctx}|${pid}|${iid}"></div>`;
+}
+function buildNoteBtn(ctx,pid,iid){
+  const is=getIS(ctx,pid,iid,findItem(ctx,iid)?.formats);
+  const hasNote=!!(is.note&&is.note.trim()&&is.note!=='<br>');
+  return`<button class="note-btn${hasNote?' has-note':''}" onclick="toggleNote('${ctx}','${pid}','${iid}')" data-nb="${ctx}|${pid}|${iid}" title="Note">${IC.note}<span class="note-dot"></span></button>`;
+}
+function buildNotePanel(ctx,pid,iid){
+  const is=getIS(ctx,pid,iid,findItem(ctx,iid)?.formats);
+  return`<div class="note-panel" id="np-${ctx}-${pid}-${iid}">
+    <div class="note-toolbar">
+      <button class="nt-btn" onmousedown="ntC(event,'bold')"><b>G</b></button>
+      <button class="nt-btn" onmousedown="ntC(event,'italic')"><i>I</i></button>
+      <button class="nt-btn" onmousedown="ntC(event,'underline')"><u>S</u></button>
+      <span class="nt-sep"></span>
+      <button class="nt-btn" onmousedown="ntB(event,'H2')">H2</button>
+      <button class="nt-btn" onmousedown="ntB(event,'H3')">H3</button>
+      <button class="nt-btn" onmousedown="ntB(event,'P')">¶</button>
+      <span class="nt-sep"></span>
+      <button class="nt-btn" onmousedown="ntC(event,'insertUnorderedList')">•</button>
+      <span class="nt-sep"></span>
+      <button class="nt-color" style="background:#1A1916" onmousedown="ntK(event,'#1A1916')"></button>
+      <button class="nt-color" style="background:#DC2626" onmousedown="ntK(event,'#DC2626')"></button>
+      <button class="nt-color" style="background:#2563EB" onmousedown="ntK(event,'#2563EB')"></button>
+      <button class="nt-color" style="background:#16A34A" onmousedown="ntK(event,'#16A34A')"></button>
+      <button class="nt-color" style="background:#D97706" onmousedown="ntK(event,'#D97706')"></button>
+    </div>
+    <div class="note-ed" contenteditable="true" data-ctx="${ctx}" data-pid="${pid}" data-iid="${iid}" oninput="saveNote(this)">${is.note||''}</div>
+  </div>`;
+}
+function buildItemRow(item,ctx,pid){
+  const is=getIS(ctx,pid,item.id,item.formats);
+  const done=isDone(is,item.formats);
+  const lbl=item.link?`<a href="${item.link}" target="_blank" style="color:inherit">${esc(item.label)}</a>`:esc(item.label);
+  return`<div class="item-row${done?' item-done':''}" data-ir="${ctx}|${pid}|${item.id}">
+    <div class="item-main">
+      <div class="item-lbl">${lbl}</div>
+      <div class="item-controls">
+        ${item.formats?buildFmtBtns(ctx,pid,item.id,item.formats):buildSingleCb(ctx,pid,item.id)}
+        ${buildNoteBtn(ctx,pid,item.id)}
+      </div>
+    </div>
+    ${buildNotePanel(ctx,pid,item.id)}
+  </div>`;
+}
+
+/* ---- RENDER SECTIONS ---- */
+function renderHF(ctx){
+  const items=ctx==='header'?HEADER_ITEMS:FOOTER_ITEMS;
+  const pr=prog_hf(ctx);
+  const title=ctx==='header'?'Header':'Footer';
+  const dc=ctx==='header'?'#2563EB':'#7C3AED';
+  let html=`<div class="hf-block">
+    <div class="hf-hd">
+      <div class="hf-dot" style="background:${dc}"></div>
+      <div class="hf-title">${title} — vérification globale</div>
+      <span class="hf-badge" id="hfbadge-${ctx}" style="background:${pr.pct===100?'#EAF3DE':'#F0EEE8'};color:${pr.pct===100?'#3B6D11':'#888'}">${pr.d}/${pr.t}</span>
+    </div>`;
+  items.forEach(item=>{html+=buildItemRow(item,ctx,'g');});
+  html+=`</div>`;
+  document.getElementById('content').innerHTML=html;
+  updTopbar();updPbar();
+}
+
+function renderPageMode(){
+  const pid=S.activePage;
+  if(!pid||!S.pages.find(p=>p.id===pid)){
+    document.getElementById('content').innerHTML='<div class="empty"><h3>Sélectionnez une page</h3><p>Choisissez une page dans la barre de gauche.</p></div>';
+    updTopbar();updPbar();return;
+  }
+  let html=`<div class="pp-row">`;
+  PILLARS.forEach(pil=>{
+    const pp=prog_pillar(pid,pil);
+    html+=`<div class="pp-card">
+      <div class="pp-lbl" style="color:${pil.color}">${pil.label}</div>
+      <div class="pp-val" id="ppv-${pil.id}" style="color:${pp.pct===100?'#3B6D11':pil.color}">${pp.pct}%</div>
+      <div class="pp-sub" id="pps-${pil.id}">${pp.d}/${pp.t}</div>
+      <div class="pp-bar"><div class="pp-bar-fill" id="ppb-${pil.id}" style="background:${pp.pct===100?'#3B6D11':pil.color};width:${pp.pct}%"></div></div>
+    </div>`;
+  });
+  html+=`</div>`;
+  PILLARS.forEach(pil=>{
+    const pp=prog_pillar(pid,pil);
+    const allDone=pp.d===pp.t;
+    html+=`<div class="pillar-block">
+      <div class="pillar-hd" onclick="togPillar('plb-${pil.id}','plc-${pil.id}')">
+        <div class="pillar-dot" style="background:${pil.color}"></div>
+        <div class="pillar-name">${pil.label}</div>
+        <span class="pillar-badge" id="plbadge-${pil.id}" style="background:${allDone?'#EAF3DE':pil.bg};color:${allDone?'#3B6D11':pil.color}">${pp.d}/${pp.t}</span>
+        <span class="pillar-chev open" id="plc-${pil.id}">▼</span>
+      </div>
+      <div class="pillar-body" id="plb-${pil.id}">`;
+    pil.items.forEach(item=>{html+=buildItemRow(item,'pages',pid);});
+    html+=`</div></div>`;
+  });
+  document.getElementById('content').innerHTML=html;
+  updTopbar();updPbar();updSidebarPills();
+}
+
+function renderCritereMode(){
+  if(!S.pages.length){document.getElementById('content').innerHTML='<div class="empty"><h3>Aucune page ajoutée</h3></div>';return;}
+  const item=ALL_PAGE_ITEMS[S.critIdx];
+  const pil=PILLARS.find(p=>p.id===item.pillarId);
+  let html=`<div class="crit-nav">
+    <button class="crit-arrow" onclick="moveCrit(-1)" ${S.critIdx===0?'disabled':''}>←</button>
+    <div class="crit-info">
+      <div class="crit-num">${S.critIdx+1} / ${ALL_PAGE_ITEMS.length}</div>
+      <div class="crit-name">${esc(item.label)}<span class="crit-tag" style="background:${pil.bg};color:${pil.color}">${pil.label}</span></div>
+    </div>
+    <button class="crit-arrow" onclick="moveCrit(1)" ${S.critIdx===ALL_PAGE_ITEMS.length-1?'disabled':''}>→</button>
+  </div>`;
+  const allDone=S.pages.every(p=>isDone(getIS('pages',p.id,item.id,item.formats),item.formats));
+  html+=`<div class="crit-bulk"><span class="crit-bulk-lbl">Valider tous :</span>`;
+  if(item.formats){
+    const tips={d:'Desktop',t:'Tablette',m:'Mobile'};
+    item.formats.forEach(f=>{
+      const fa=S.pages.every(p=>{const is=getIS('pages',p.id,item.id,item.formats);return!!is[f];});
+      html+=`<button class="bulk-btn" onclick="bulkFmt('${item.id}','${f}',${fa})">${IC[f]} ${fa?'✓ Décocher':'Valider'} ${tips[f]}</button>`;
+    });
+  }
+  html+=`<button class="bulk-btn" onclick="bulkAll('${item.id}',${allDone})">${allDone?'✗ Tout effacer':'✓ Tout valider'}</button></div>`;
+  html+=`<div class="crit-grid">`;
+  S.pages.forEach(p=>{
+    const is=getIS('pages',p.id,item.id,item.formats);
+    const done=isDone(is,item.formats);
+    html+=`<div class="crit-card" id="cc-${p.id}-${item.id}" style="${done?'border-color:#97C459;background:#F7FEF0':''}">
+      <div class="crit-card-name" style="${done?'color:#3B6D11':''}">${esc(p.name)}</div>
+      <div class="crit-fmts">`;
+    if(item.formats){
+      item.formats.forEach(f=>{
+        html+=`<button class="fmt-btn${is[f]?' active':''}" title="${{d:'Desktop',t:'Tablette',m:'Mobile'}[f]}"
+          onclick="toggleFmt('pages','${p.id}','${item.id}','${f}',this)"
+          data-ft="pages|${p.id}|${item.id}|${f}">${IC[f]}</button>`;
+      });
+    }else{
+      html+=`<div class="single-cb${is.checked?' checked':''}" onclick="toggleSingle('pages','${p.id}','${item.id}',this)" data-st="pages|${p.id}|${item.id}"></div>
+        <span style="font-size:11px;color:${is.checked?'#3B6D11':'#aaa'};margin-left:5px">${is.checked?'Validé':'À vérifier'}</span>`;
+    }
+    html+=`</div></div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('content').innerHTML=html;
+  updTopbar();
+}
+
+function renderMatrixMode(){
+  if(!S.pages.length){document.getElementById('content').innerHTML='<div class="empty"><h3>Aucune page</h3></div>';return;}
+  let html='';
+  PILLARS.forEach(pil=>{
+    html+=`<div class="matrix-sec"><div class="matrix-sec-title"><span class="matrix-sec-dot" style="background:${pil.color}"></span>${pil.label}</div>
+    <div class="matrix-wrap"><table class="mx"><thead><tr><th class="pg-col">Page</th>`;
+    pil.items.forEach(item=>{
+      const s=item.label.length>20?item.label.slice(0,19)+'…':item.label;
+      html+=`<th title="${esc(item.label)}" style="max-width:65px;font-size:8.5px">${esc(s)}</th>`;
+    });
+    html+=`<th>%</th></tr></thead><tbody>`;
+    S.pages.forEach(p=>{
+      let pd=0,pt=0;
+      pil.items.forEach(item=>{const c=countC(getIS('pages',p.id,item.id,item.formats),item.formats);pd+=c.d;pt+=c.t;});
+      const ppct=pt?Math.round(pd/pt*100):0;
+      html+=`<tr><td class="pg-name">${esc(p.name)}</td>`;
+      pil.items.forEach(item=>{
+        const is=getIS('pages',p.id,item.id,item.formats);
+        html+=`<td class="mx-cell"><div class="mx-dots">`;
+        if(item.formats){
+          item.formats.forEach(f=>{
+            html+=`<div class="mx-d${is[f]?' on':''}" onclick="toggleFmt('pages','${p.id}','${item.id}','${f}',this)" data-ft="pages|${p.id}|${item.id}|${f}" title="${{d:'Desktop',t:'Tablette',m:'Mobile'}[f]}"></div>`;
+          });
+        }else{
+          html+=`<div class="mx-d${is.checked?' on':''}" onclick="toggleSingle('pages','${p.id}','${item.id}',this)" data-st="pages|${p.id}|${item.id}"></div>`;
+        }
+        html+=`</div></td>`;
+      });
+      html+=`<td class="mx-pct${ppct===100?' done':''}"><span id="mxpct-${pil.id}-${p.id}">${ppct}%</span></td></tr>`;
+    });
+    html+=`</tbody></table></div></div>`;
+  });
+  document.getElementById('content').innerHTML=html;
+  updTopbar();
+}
+
+/* ---- MAIN RENDER ---- */
+function render(){
+  ['header','footer','pages'].forEach(s=>document.getElementById('snav-'+s)?.classList.toggle('active',S.section===s));
+  const isPgs=S.section==='pages';
+  document.getElementById('sb-modes').style.display=isPgs?'flex':'none';
+  document.getElementById('sb-pages').style.display=isPgs?'block':'none';
+  document.getElementById('sb-add').style.display=isPgs?'flex':'none';
+  if(isPgs){
+    ['page','critere','matrix'].forEach(m=>document.getElementById('mode-'+m)?.classList.toggle('active',S.pageMode===m));
+    renderSbPages();
+  }
+  if(S.section==='header')renderHF('header');
+  else if(S.section==='footer')renderHF('footer');
+  else if(S.pageMode==='page')renderPageMode();
+  else if(S.pageMode==='critere')renderCritereMode();
+  else renderMatrixMode();
+}
+
+function renderSbPages(){
+  const el=document.getElementById('sb-pages');
+  if(!S.pages.length){el.innerHTML='<div style="padding:8px 12px;font-size:11px;color:#ccc">Aucune page</div>';return;}
+  el.innerHTML=S.pages.map(p=>{
+    const pg=prog_page(p.id),ok=pg.pct===100;
+    return`<div class="pi${S.activePage===p.id?' active':''}" onclick="selectPage('${p.id}')">
+      <span class="pi-name">${esc(p.name)}</span>
+      <span class="pi-pill${ok?' ok':''}" id="pip-${p.id}">${pg.d}/${pg.t}</span>
+      <button class="pi-del" onclick="event.stopPropagation();delPage('${p.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+/* ---- TOPBAR & PBAR ---- */
+function updTopbar(){
+  const te=document.getElementById('tb-title'),se=document.getElementById('tb-stats');
+  if(S.section==='header'||S.section==='footer'){
+    te.textContent=S.section==='header'?'Header':'Footer';
+    const pr=prog_hf(S.section);
+    se.innerHTML=`<div class="tb-stat"><div class="tb-val" style="color:${pr.pct===100?'#3B6D11':'#1A1916'}">${pr.pct}%</div><div class="tb-lbl">Complété</div></div><div class="tb-stat"><div class="tb-val">${pr.d}/${pr.t}</div><div class="tb-lbl">Checks</div></div>`;
+    return;
+  }
+  if(S.pageMode==='critere'){
+    te.textContent='Par critère';
+    const item=ALL_PAGE_ITEMS[S.critIdx];
+    const done=S.pages.filter(p=>isDone(getIS('pages',p.id,item.id,item.formats),item.formats)).length;
+    se.innerHTML=`<div class="tb-stat"><div class="tb-val" style="color:${done===S.pages.length&&S.pages.length>0?'#3B6D11':'#1A1916'}">${done}/${S.pages.length}</div><div class="tb-lbl">Pages OK</div></div>`;
+    return;
+  }
+  if(S.pageMode==='matrix'){te.textContent='Matrice globale';se.innerHTML='';return;}
+  const pg=S.pages.find(p=>p.id===S.activePage);
+  if(!pg){te.textContent='Sélectionnez une page';se.innerHTML='';return;}
+  te.textContent=pg.name;
+  const pr=prog_page(S.activePage);
+  se.innerHTML=PILLARS.map(pil=>{
+    const pp=prog_pillar(S.activePage,pil);
+    return`<div class="tb-stat"><div class="tb-val" style="font-size:13px;color:${pp.pct===100?'#3B6D11':pil.color}">${pp.d}/${pp.t}</div><div class="tb-lbl">${pil.label}</div></div>`;
+  }).join('')+`<div class="tb-stat" style="margin-left:6px;padding-left:10px;border-left:1px solid #E2E0D8"><div class="tb-val" style="color:${pr.pct===100?'#3B6D11':'#1A1916'}">${pr.pct}%</div><div class="tb-lbl">Total</div></div>`;
+}
+
+function updPbar(){
+  let pct=0;
+  if(S.section==='header'||S.section==='footer')pct=prog_hf(S.section).pct;
+  else if(S.pageMode==='page'&&S.activePage)pct=prog_page(S.activePage).pct;
+  document.getElementById('pbar').style.width=pct+'%';
+}
+
+function updSidebarPills(){
+  S.pages.forEach(p=>{
+    const el=document.getElementById('pip-'+p.id);
+    if(!el)return;
+    const pg=prog_page(p.id);
+    el.className='pi-pill'+(pg.pct===100?' ok':'');
+    el.textContent=`${pg.d}/${pg.t}`;
+  });
+}
+
+function refreshAll(){
+  updTopbar();updPbar();updSidebarPills();
+  if(S.section==='header'||S.section==='footer'){
+    const ctx=S.section,pr=prog_hf(ctx);
+    const b=document.getElementById('hfbadge-'+ctx);
+    if(b){b.textContent=`${pr.d}/${pr.t}`;b.style.background=pr.pct===100?'#EAF3DE':'#F0EEE8';b.style.color=pr.pct===100?'#3B6D11':'#888';}
+  }
+  if(S.section==='pages'&&S.pageMode==='page'&&S.activePage){
+    PILLARS.forEach(pil=>{
+      const pp=prog_pillar(S.activePage,pil),allDone=pp.d===pp.t;
+      const ve=document.getElementById('ppv-'+pil.id),se=document.getElementById('pps-'+pil.id),be=document.getElementById('ppb-'+pil.id),bge=document.getElementById('plbadge-'+pil.id);
+      if(ve){ve.textContent=pp.pct+'%';ve.style.color=allDone?'#3B6D11':pil.color;}
+      if(se)se.textContent=`${pp.d}/${pp.t}`;
+      if(be){be.style.width=pp.pct+'%';be.style.background=allDone?'#3B6D11':pil.color;}
+      if(bge){bge.textContent=`${pp.d}/${pp.t}`;bge.style.background=allDone?'#EAF3DE':pil.bg;bge.style.color=allDone?'#3B6D11':pil.color;}
+    });
+  }
+}
+
+/* ---- TOGGLE ACTIONS ---- */
+function toggleFmt(ctx,pid,iid,f,btn){
+  const item=findItem(ctx,iid);
+  const is=getIS(ctx,pid,iid,item.formats);
+  is[f]=!is[f];persist();
+  // Update all matching buttons
+  document.querySelectorAll(`[data-ft="${ctx}|${pid}|${iid}|${f}"]`).forEach(b=>b.classList.toggle('active',is[f]));
+  const done=isDone(is,item.formats);
+  const row=document.querySelector(`[data-ir="${ctx}|${pid}|${iid}"]`);
+  if(row)row.classList.toggle('item-done',done);
+  // Crit card update
+  const cc=document.getElementById(`cc-${pid}-${iid}`);
+  if(cc){cc.style.borderColor=done?'#97C459':'';cc.style.background=done?'#F7FEF0':'';const nm=cc.querySelector('.crit-card-name');if(nm)nm.style.color=done?'#3B6D11':'';}
+  // Matrix dot
+  document.querySelectorAll(`[data-ft="${ctx}|${pid}|${iid}|${f}"].mx-d`).forEach(d=>d.classList.toggle('on',is[f]));
+  refreshAll();
+  // Update matrix pct
+  if(S.pageMode==='matrix')PILLARS.forEach(pil=>{
+    const sp=document.getElementById(`mxpct-${pil.id}-${pid}`);
+    if(!sp)return;
+    let pd=0,pt=0;pil.items.forEach(it=>{const c=countC(getIS('pages',pid,it.id,it.formats),it.formats);pd+=c.d;pt+=c.t;});
+    const pct=pt?Math.round(pd/pt*100):0;
+    sp.textContent=pct+'%';sp.parentElement.className='mx-pct'+(pct===100?' done':'');
+  });
+}
+
+function toggleSingle(ctx,pid,iid,el){
+  const item=findItem(ctx,iid);
+  const is=getIS(ctx,pid,iid,null);
+  is.checked=!is.checked;persist();
+  document.querySelectorAll(`[data-st="${ctx}|${pid}|${iid}"]`).forEach(e=>e.classList.toggle('checked',is.checked));
+  const row=document.querySelector(`[data-ir="${ctx}|${pid}|${iid}"]`);
+  if(row)row.classList.toggle('item-done',is.checked);
+  const cc=document.getElementById(`cc-${pid}-${iid}`);
+  if(cc){cc.style.borderColor=is.checked?'#97C459':'';cc.style.background=is.checked?'#F7FEF0':'';const nm=cc.querySelector('.crit-card-name');if(nm)nm.style.color=is.checked?'#3B6D11':'';}
+  refreshAll();
+}
+
+function bulkFmt(iid,f,undo){
+  const item=findItem('pages',iid);
+  S.pages.forEach(p=>{const is=getIS('pages',p.id,iid,item.formats);is[f]=!undo;});
+  persist();renderCritereMode();refreshAll();
+}
+function bulkAll(iid,undo){
+  const item=findItem('pages',iid);
+  S.pages.forEach(p=>{const is=getIS('pages',p.id,iid,item.formats);if(item.formats)item.formats.forEach(f=>is[f]=!undo);else is.checked=!undo;});
+  persist();renderCritereMode();refreshAll();
+}
+function togPillar(bid,cid){
+  const b=document.getElementById(bid),c=document.getElementById(cid);
+  if(!b)return;const h=b.classList.toggle('hidden');
+  if(c)c.textContent=h?'▶':'▼';
+}
+
+/* ---- NOTES ---- */
+function toggleNote(ctx,pid,iid){
+  const p=document.getElementById(`np-${ctx}-${pid}-${iid}`);
+  if(!p)return;
+  const hidden=p.style.display==='none'||!p.style.display;
+  p.style.display=hidden?'block':'none';
+  if(hidden)setTimeout(()=>{const ed=p.querySelector('.note-ed');if(ed)ed.focus();},30);
+}
+function saveNote(el){
+  const is=getIS(el.dataset.ctx,el.dataset.pid,el.dataset.iid,findItem(el.dataset.ctx,el.dataset.iid)?.formats);
+  is.note=el.innerHTML;persist();
+  const hasNote=!!(el.innerHTML.trim()&&el.innerHTML!=='<br>');
+  const nb=document.querySelector(`[data-nb="${el.dataset.ctx}|${el.dataset.pid}|${el.dataset.iid}"]`);
+  if(nb)nb.classList.toggle('has-note',hasNote);
+}
+function ntC(e,cmd){e.preventDefault();document.execCommand(cmd,false,null);}
+function ntB(e,tag){e.preventDefault();document.execCommand('formatBlock',false,tag);}
+function ntK(e,color){e.preventDefault();document.execCommand('foreColor',false,color);}
+
+/* ---- NAV ---- */
+function setSection(s){S.section=s;persist();render();}
+function setMode(m){S.pageMode=m;persist();render();}
+function selectPage(id){S.activePage=id;if(S.pageMode!=='critere'&&S.pageMode!=='matrix')S.pageMode='page';persist();render();}
+function moveCrit(d){S.critIdx=Math.max(0,Math.min(ALL_PAGE_ITEMS.length-1,S.critIdx+d));persist();renderCritereMode();updTopbar();}
+function addPage(){
+  const inp=document.getElementById('npi'),name=inp.value.trim();
+  if(!name)return;
+  const id='p'+Date.now();S.pages.push({id,name});inp.value='';
+  if(!S.activePage)S.activePage=id;persist();render();
+}
+function delPage(id){
+  if(!confirm('Supprimer cette page et ses données ?'))return;
+  S.pages=S.pages.filter(p=>p.id!==id);delete S.checks.pages[id];
+  if(S.activePage===id)S.activePage=S.pages.length?S.pages[0].id:null;
+  persist();render();
+}
+function resetCurrent(){
+  if(S.section==='header'){if(!confirm('Réinitialiser le Header ?'))return;S.checks.header={};}
+  else if(S.section==='footer'){if(!confirm('Réinitialiser le Footer ?'))return;S.checks.footer={};}
+  else if(S.activePage){const pg=S.pages.find(p=>p.id===S.activePage);if(!confirm(`Réinitialiser "${pg?.name}" ?`))return;S.checks.pages[S.activePage]={};}
+  persist();render();
+}
+
+/* ---- INIT ---- */
+loadState();render();
+</script>
+</body>
+</html>
+
