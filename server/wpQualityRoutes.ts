@@ -34,10 +34,17 @@ interface ItemCheckState {
   note?: string;
 }
 
+interface CustomCriterion {
+  id: string;
+  label: string;
+  formats: CheckFormat[] | null;
+}
+
 interface CheckData {
   header: Record<string, ItemCheckState>;
   footer: Record<string, ItemCheckState>;
   pages: Record<string, Record<string, ItemCheckState>>;
+  customCriteria?: CustomCriterion[];
 }
 
 interface PageEntry {
@@ -279,7 +286,7 @@ function generateAuditPdf(
     });
 
     // Custom criteria for this page
-    const customs = (cd.customCriteria ?? []) as Array<{ id: string; label: string; formats: CheckFormat[] | null }>;
+    const customs: CustomCriterion[] = cd.customCriteria ?? [];
     if (customs.length > 0) {
       let ccDone = 0, ccTotal = 0;
       customs.forEach(crit => {
