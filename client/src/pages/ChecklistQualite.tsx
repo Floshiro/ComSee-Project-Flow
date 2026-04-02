@@ -331,11 +331,14 @@ export default function ChecklistQualite() {
   const { data: clients = [] } = useQuery<Client[]>({ queryKey: ['/api/clients'] });
   const { data: audits = [], refetch: refetchAudits } = useQuery<WpAudit[]>({
     queryKey: ['/api/wp-audits', selectedClientId],
-    queryFn: () =>
-      fetch(`/api/wp-audits${clientIdParam ? `?clientId=${clientIdParam}` : ''}`, { credentials: 'include' })
-        .then(r => r.json()),
+    queryFn: async () => {
+      const url = `/api/wp-audits${clientIdParam ? `?clientId=${clientIdParam}` : ''}`;
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) throw new Error(`Erreur ${res.status} lors du chargement des audits`);
+      return res.json();
+    },
   });
-  const { data: teamMembers = [] } = useQuery<TeamMember[]>({ queryKey: ['/api/team/members'] });
+  const { data: teamMembers = [] } = useQuery<TeamMember[]>({ queryKey: ['/api/team/users'] });
 
   // Mutations
   const createAudit = useMutation({
