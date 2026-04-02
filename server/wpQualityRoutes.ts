@@ -277,6 +277,25 @@ function generateAuditPdf(
       });
       doc.moveDown(0.3);
     });
+
+    // Custom criteria for this page
+    const customs = (cd.customCriteria ?? []) as Array<{ id: string; label: string; formats: CheckFormat[] | null }>;
+    if (customs.length > 0) {
+      let ccDone = 0, ccTotal = 0;
+      customs.forEach(crit => {
+        const is = getState(cd, "pages", page.id, crit.id);
+        const c = countChecks(is, crit.formats);
+        ccDone += c.d; ccTotal += c.t;
+      });
+      doc.fontSize(9).font("Helvetica-Bold").fillColor("#c2410c")
+        .text(`Critères personnalisés — ${ccDone}/${ccTotal}`, LEFT + 5);
+      doc.moveDown(0.2);
+      customs.forEach(crit => {
+        const is = getState(cd, "pages", page.id, crit.id);
+        itemRow({ id: crit.id, label: crit.label, formats: crit.formats }, is, 10);
+      });
+      doc.moveDown(0.3);
+    }
   });
 }
 
