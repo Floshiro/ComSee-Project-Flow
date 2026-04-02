@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, Plus, ChevronLeft, ChevronRight, History, Save, Printer, UserCheck } from "lucide-react";
+import { Trash2, Plus, ChevronLeft, ChevronRight, History, Save, Printer, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import RichTextEditor from "@/components/RichTextEditor";
 
 // ---- STRICT TYPES ----
 type CheckFormat = 'd' | 't' | 'm';
@@ -426,6 +427,11 @@ export default function ChecklistQualite() {
     printAudit(auditName, client?.name ?? '', assigneeName, pages, checkData);
   }
 
+  function handleServerPdf() {
+    if (!currentAuditId) return;
+    window.open(`/api/wp-audits/${currentAuditId}/export`, '_blank');
+  }
+
   // Checklist mutations
   function mutateCheck(fn: (cd: CheckData) => void) {
     setCheckData(prev => {
@@ -578,13 +584,13 @@ export default function ChecklistQualite() {
         </div>
         {noteOpen && (
           <div className="px-3 pb-3 bg-amber-50 border-t border-amber-100">
-            <textarea
-              className="w-full mt-2 p-2 text-xs border border-amber-200 rounded bg-white resize-none outline-none focus:border-amber-400"
-              rows={3}
-              placeholder="Note…"
-              value={is.note ?? ''}
-              onChange={e => saveNote(ctx, pid, item.id, item.formats, e.target.value)}
-            />
+            <div className="mt-2 [&_.ProseMirror]:min-h-[60px] [&_.ProseMirror]:text-xs [&_.ProseMirror]:p-2">
+              <RichTextEditor
+                value={is.note ?? ''}
+                onChange={val => saveNote(ctx, pid, item.id, item.formats, val)}
+                placeholder="Ajouter une note…"
+              />
+            </div>
           </div>
         )}
       </div>
@@ -965,9 +971,9 @@ export default function ChecklistQualite() {
                   className="flex-1 flex items-center justify-center gap-1 px-2 py-1 text-[10px] border border-gray-200 rounded bg-transparent hover:bg-gray-50 text-gray-600">
                   <Save size={9} /> Enregistrer
                 </button>
-                <button onClick={handlePrint}
+                <button onClick={handleServerPdf} title="Télécharger PDF"
                   className="flex items-center justify-center gap-1 px-2 py-1 text-[10px] border border-gray-200 rounded bg-transparent hover:bg-gray-50 text-gray-600">
-                  <Printer size={9} />
+                  <Download size={9} />
                 </button>
               </div>
               {saving && <div className="text-[9px] text-gray-400 text-center">Sauvegarde…</div>}
@@ -1040,12 +1046,20 @@ export default function ChecklistQualite() {
           <div className="text-sm font-semibold flex-1 text-gray-800">{titleText}</div>
           <TopBarStats />
           <button
-            onClick={handlePrint}
+            onClick={handleServerPdf}
             disabled={!currentAuditId}
-            title="Exporter en PDF"
+            title="Télécharger PDF (rapport complet)"
             className="text-xs px-2 py-1 border border-gray-200 rounded-md hover:bg-gray-50 transition-colors text-gray-400 flex items-center gap-1 disabled:opacity-30"
           >
-            <Printer size={12} /> PDF
+            <Download size={12} /> PDF
+          </button>
+          <button
+            onClick={handlePrint}
+            disabled={!currentAuditId}
+            title="Imprimer"
+            className="text-xs px-2 py-1 border border-gray-200 rounded-md hover:bg-gray-50 transition-colors text-gray-400 flex items-center gap-1 disabled:opacity-30"
+          >
+            <Printer size={12} />
           </button>
           <button
             onClick={resetCurrent}

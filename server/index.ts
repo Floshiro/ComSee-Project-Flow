@@ -9,6 +9,7 @@ import { jobQueue } from "./services/jobQueue";
 import { registerAllJobHandlers } from "./services/jobHandlers";
 import { seedMenuItems } from "./seedMenuItems";
 import { seedAiPrompts } from "./seedAiPrompts";
+import { migrateWpQualityAudits } from "./wpQualityRoutes";
 import { startDrvJob } from "./jobs/drvJob";
 
 const app = express();
@@ -81,6 +82,9 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   }, async () => {
     log(`serving on port ${port}`);
     
+    // Ensure wp_quality_audits table exists
+    await migrateWpQualityAudits();
+
     // Seed essential menu items (ensures they exist in production)
     await seedMenuItems();
     
