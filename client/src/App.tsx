@@ -68,6 +68,7 @@ import ApiKeysAdmin from "@/pages/ApiKeysAdmin";
 import DocumentEditor from "@/pages/DocumentEditor";
 import AnalyticsIntelligence from "@/pages/AnalyticsIntelligence";
 import Configuration from "@/pages/Configuration";
+import ChecklistQualite from "@/pages/ChecklistQualite";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -161,6 +162,7 @@ function Router() {
         <Route path="/documents/:id" component={DocumentEditor} />
         <Route path="/analytics-intelligence" component={AnalyticsIntelligence} />
         <Route path="/configuration" component={Configuration} />
+        <Route path="/checklist-qualite" component={ChecklistQualite} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

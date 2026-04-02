@@ -3234,3 +3234,26 @@ export type InsertKeywordTracker = z.infer<typeof insertKeywordTrackerSchema>;
 export type KeywordTracker = typeof keywordTrackers.$inferSelect;
 export type InsertKeywordRankingSnapshot = z.infer<typeof insertKeywordRankingSnapshotSchema>;
 export type KeywordRankingSnapshot = typeof keywordRankingSnapshots.$inferSelect;
+
+// ========== CHECKLIST QUALITÉ WP ==========
+
+export const wpQualityAudits = pgTable("wp_quality_audits", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id"),
+  name: varchar("name").notNull().default("Nouvel audit"),
+  status: varchar("status").notNull().default("en_cours"), // en_cours, termine, envoye_client
+  assigneeId: varchar("assignee_id"),
+  checkData: jsonb("check_data").$type<Record<string, any>>().notNull().default({}),
+  pages: jsonb("pages").$type<Array<{ id: string; name: string }>>().notNull().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertWpQualityAuditSchema = createInsertSchema(wpQualityAudits).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertWpQualityAudit = z.infer<typeof insertWpQualityAuditSchema>;
+export type WpQualityAudit = typeof wpQualityAudits.$inferSelect;
