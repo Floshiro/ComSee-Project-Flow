@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, Edit, Trash2, Menu, MoveUp, MoveDown } from "lucide-react";
+import { Loader2, Plus, Edit, Trash2, Menu, MoveUp, MoveDown, Users } from "lucide-react";
+import { Link } from "wouter";
 import type { MenuItem } from "@shared/schema";
 import * as Icons from "lucide-react";
 
@@ -190,7 +191,14 @@ export default function MenuAdministration() {
             Gérez les éléments du menu vertical de l'application
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <div className="flex items-center gap-2">
+          <Link href="/admin/user-menu-permissions">
+            <Button variant="outline">
+              <Users className="mr-2 h-4 w-4" />
+              Permissions par utilisateur
+            </Button>
+          </Link>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={resetForm} data-testid="button-add-menu-item">
               <Plus className="mr-2 h-4 w-4" />
@@ -330,6 +338,7 @@ export default function MenuAdministration() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {isLoading ? (

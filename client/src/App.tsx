@@ -44,6 +44,7 @@ import AdminProducts from "@/pages/admin/AdminProducts";
 import AdminLabels from "@/pages/admin/AdminLabels";
 import AdminSchemaBuilder from "@/pages/admin/AdminSchemaBuilder";
 import MenuAdministration from "@/pages/MenuAdministration";
+import UserMenuPermissions from "@/pages/UserMenuPermissions";
 import GoogleAdsTracking from "@/pages/GoogleAdsTracking";
 import SocialAdsTracking from "@/pages/SocialAdsTracking";
 import AuditSeo from "@/pages/AuditSeo";
@@ -130,6 +131,7 @@ function Router() {
         <Route path="/admin/schema-builder" component={AdminSchemaBuilder} />
         <Route path="/menu-administration" component={MenuAdministration} />
         <Route path="/admin/menu" component={MenuAdministration} />
+        <Route path="/admin/user-menu-permissions" component={UserMenuPermissions} />
         <Route path="/google-ads-tracking" component={GoogleAdsTracking} />
         <Route path="/social-ads-tracking" component={SocialAdsTracking} />
         <Route path="/audit-seo" component={AuditSeo} />

@@ -1373,6 +1373,22 @@ export const insertMenuItemSchema = createInsertSchema(menuItems).omit({
 export type InsertMenuItem = z.infer<typeof insertMenuItemSchema>;
 export type MenuItem = typeof menuItems.$inferSelect;
 
+// Per-user menu overrides: hide specific menu items for specific users
+export const userMenuOverrides = pgTable("user_menu_overrides", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  menuItemId: integer("menu_item_id").notNull().references(() => menuItems.id, { onDelete: "cascade" }),
+  isHidden: boolean("is_hidden").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserMenuOverrideSchema = createInsertSchema(userMenuOverrides).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type UserMenuOverride = typeof userMenuOverrides.$inferSelect;
+
 // ========== TASK DISPLAY PREFERENCES ==========
 
 export const TASK_DISPLAY_FIELDS = [
