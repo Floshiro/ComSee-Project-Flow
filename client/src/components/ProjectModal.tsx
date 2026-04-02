@@ -40,8 +40,6 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [newClientData, setNewClientData] = useState({
     name: "",
-    email: "",
-    company: "",
   });
 
   // Récupérer les espaces pour la sélection
@@ -133,7 +131,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
 
   // Mutation pour créer un nouveau client
   const createClientMutation = useMutation({
-    mutationFn: async (clientData: { name: string; email: string; company: string }) => {
+    mutationFn: async (clientData: { name: string }) => {
       const response = await apiRequest("POST", "/api/clients", {
         ...clientData,
         status: "active",
@@ -156,7 +154,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
       
       // Fermer le formulaire de création
       setShowNewClientForm(false);
-      setNewClientData({ name: "", email: "", company: "" });
+      setNewClientData({ name: "" });
       
       toast({
         title: "Succès",
@@ -533,7 +531,7 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
                     size="sm"
                     onClick={() => {
                       setShowNewClientForm(false);
-                      setNewClientData({ name: "", email: "", company: "" });
+                      setNewClientData({ name: "" });
                     }}
                     data-testid="cancel-new-client"
                   >
@@ -548,40 +546,18 @@ export function ProjectModal({ isOpen, onClose, onProjectCreated, project, space
                     value={newClientData.name}
                     onChange={(e) => setNewClientData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="Nom du client"
+                    autoFocus
                     data-testid="input-client-name"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="clientEmail">Email *</Label>
-                  <Input
-                    id="clientEmail"
-                    type="email"
-                    value={newClientData.email}
-                    onChange={(e) => setNewClientData(prev => ({ ...prev, email: e.target.value }))}
-                    placeholder="email@exemple.com"
-                    data-testid="input-client-email"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="clientCompany">Entreprise</Label>
-                  <Input
-                    id="clientCompany"
-                    value={newClientData.company}
-                    onChange={(e) => setNewClientData(prev => ({ ...prev, company: e.target.value }))}
-                    placeholder="Nom de l'entreprise"
-                    data-testid="input-client-company"
                   />
                 </div>
 
                 <Button
                   type="button"
                   onClick={() => {
-                    if (!newClientData.name.trim() || !newClientData.email.trim()) {
+                    if (!newClientData.name.trim()) {
                       toast({
                         title: "Erreur",
-                        description: "Le nom et l'email du client sont requis",
+                        description: "Le nom du client est requis",
                         variant: "destructive",
                       });
                       return;
