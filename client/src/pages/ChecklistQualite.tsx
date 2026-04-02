@@ -140,7 +140,7 @@ export default function ChecklistQualite() {
   const qc = useQueryClient();
 
   // ---- DB state ----
-  const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [selectedClientId, setSelectedClientId] = useState<string>('all');
   const [currentAuditId, setCurrentAuditId] = useState<number | null>(null);
   const [auditName, setAuditName] = useState('Nouvel audit');
   const [auditStatus, setAuditStatus] = useState('en_cours');
@@ -162,9 +162,11 @@ export default function ChecklistQualite() {
 
   // ---- Queries ----
   const { data: clients } = useQuery({ queryKey: ['/api/clients'] });
+  const clientIdParam = selectedClientId !== 'all' ? selectedClientId : null;
+
   const { data: audits, refetch: refetchAudits } = useQuery({
     queryKey: ['/api/wp-audits', selectedClientId],
-    queryFn: () => fetch(`/api/wp-audits${selectedClientId ? `?clientId=${selectedClientId}` : ''}`).then(r => r.json()),
+    queryFn: () => fetch(`/api/wp-audits${clientIdParam ? `?clientId=${clientIdParam}` : ''}`).then(r => r.json()),
   });
   const { data: users } = useQuery({ queryKey: ['/api/team/members'] });
 
@@ -226,7 +228,7 @@ export default function ChecklistQualite() {
 
   function createNewAudit() {
     createAudit.mutate({
-      clientId: selectedClientId ? parseInt(selectedClientId) : null,
+      clientId: clientIdParam ? parseInt(clientIdParam) : null,
       name: 'Nouvel audit',
       status: 'en_cours',
       checkData: { header: {}, footer: {}, pages: {} },
@@ -237,7 +239,7 @@ export default function ChecklistQualite() {
 
   function saveAuditMeta() {
     if (!currentAuditId) return;
-    updateAudit.mutate({ id: currentAuditId, data: { name: auditName, status: auditStatus, clientId: selectedClientId ? parseInt(selectedClientId) : null } });
+    updateAudit.mutate({ id: currentAuditId, data: { name: auditName, status: auditStatus, clientId: clientIdParam ? parseInt(clientIdParam) : null } });
     toast({ title: 'Sauvegardé' });
   }
 
@@ -713,7 +715,7 @@ export default function ChecklistQualite() {
               <SelectValue placeholder="Client…" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Tous</SelectItem>
+              <SelectItem value="all">Tous les clients</SelectItem>
               {(clients as any[])?.map((c: any) => (
                 <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
               ))}
