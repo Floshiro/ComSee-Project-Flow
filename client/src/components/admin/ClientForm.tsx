@@ -230,26 +230,6 @@ export function ClientForm({ item, onClose, onSuccess }: ClientFormProps) {
 
         <FormField
           control={form.control}
-          name="seoContext"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Contexte SEO</FormLabel>
-              <FormDescription>Informations pour la génération de contenu SEO</FormDescription>
-              <FormControl>
-                <Textarea
-                  placeholder="Contexte pour le SEO..."
-                  {...field}
-                  value={field.value || ""}
-                  data-testid="input-client-seo-context"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
           name="reportContent"
           render={({ field }) => (
             <FormItem>

@@ -1566,20 +1566,6 @@ export default function ClientDetail() {
                 )}
               />
 
-              <FormField
-                control={editForm.control}
-                name="seoContext"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Contexte SEO</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} value={field.value ?? ""} rows={3} data-testid="input-seo-context" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
