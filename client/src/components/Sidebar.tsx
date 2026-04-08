@@ -51,13 +51,6 @@ export function Sidebar({ currentPath }: SidebarProps) {
     } catch {}
     return new Set([1]);
   });
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
-    try {
-      const saved = localStorage.getItem('sidebar-expanded-sections');
-      if (saved) return new Set(JSON.parse(saved) as string[]);
-    } catch {}
-    return new Set();
-  });
 
   // Fetch spaces from database
   const { data: spaces = [], isLoading: spacesLoading } = useQuery({
@@ -127,19 +120,6 @@ export function Sidebar({ currentPath }: SidebarProps) {
     });
   };
 
-  const toggleSectionExpansion = (sectionId: string) => {
-    setExpandedSections(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(sectionId)) {
-        newSet.delete(sectionId);
-      } else {
-        newSet.add(sectionId);
-      }
-      try { localStorage.setItem('sidebar-expanded-sections', JSON.stringify(Array.from(newSet))); } catch {}
-      return newSet;
-    });
-  };
-
   const getProjectsBySpace = (spaceId: number) => {
     return projects.filter(project => project.spaceId === spaceId);
   };
@@ -195,47 +175,25 @@ export function Sidebar({ currentPath }: SidebarProps) {
               );
             })}
 
-            {/* Sections with their children */}
+            {/* Sections — each is a direct link to its first child; active when any child matches */}
             {sections.map((section) => {
               const SectionIcon = getIconComponent(section.icon);
-              const sectionKey = `section-${section.id}`;
-              const isExpanded = expandedSections.has(sectionKey);
-              
+              const firstChildPath = section.children?.[0]?.path || "#";
+              const isActive = section.children?.some(child => child.path === currentPath) ?? false;
+
               return (
-                <div key={section.id} className="pt-2">
-                  <div 
-                    className="flex items-center px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))]/80 hover:bg-[hsl(var(--sidebar-accent))]/50 rounded-lg cursor-pointer transition-all duration-200"
-                    onClick={() => toggleSectionExpansion(sectionKey)}
+                <Link key={section.id} href={firstChildPath}>
+                  <div
+                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
+                        : "text-[hsl(var(--sidebar-foreground))]/80 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
+                    }`}
                   >
-                    {isExpanded ? 
-                      <ChevronDown className="w-4 h-4 mr-2" /> : 
-                      <ChevronRight className="w-4 h-4 mr-2" />
-                    }
-                    <SectionIcon className="w-4 h-4 mr-2" />
+                    <SectionIcon className="w-4 h-4 mr-3" />
                     {section.label}
                   </div>
-                  {isExpanded && section.children && section.children.length > 0 && (
-                    <div className="ml-6 space-y-1 mt-1">
-                      {section.children.map((child) => {
-                        const ChildIcon = getIconComponent(child.icon);
-                        return (
-                          <Link key={child.id} href={child.path || "#"}>
-                            <div
-                              className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer ${
-                                currentPath === child.path
-                                  ? "text-[hsl(var(--sidebar-primary))] bg-[hsl(var(--sidebar-accent))] shadow-sm"
-                                  : "text-[hsl(var(--sidebar-foreground))]/70 hover:text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]/50"
-                              }`}
-                            >
-                              <ChildIcon className="w-4 h-4 mr-3" />
-                              {child.label}
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                </Link>
               );
             })}
           </>
