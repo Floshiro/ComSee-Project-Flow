@@ -33,6 +33,7 @@ import analyticsRoutes from "./analyticsRoutes";
 import marketingPlanRoutes from "./marketingPlanRoutes";
 import rankTrackerRoutes from "./rankTrackerRoutes";
 import wpQualityRoutes from "./wpQualityRoutes";
+import mcpRouter from "./mcpServer";
 import { google } from 'googleapis';
 import { encryptToken } from "./encryption";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
@@ -230,6 +231,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/marketing-plans', marketingPlanRoutes);
   app.use('/api/rank-tracker', rankTrackerRoutes);
   app.use('/api/wp-audits', wpQualityRoutes);
+
+  // MCP Server (Model Context Protocol) — open to API key auth, no session needed
+  app.use('/mcp', mcpRouter);
 
   // Google OAuth callback - shared between analytics and image generation
   app.get('/api/google/callback', async (req: any, res: any) => {
