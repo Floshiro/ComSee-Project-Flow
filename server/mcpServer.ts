@@ -3,24 +3,14 @@
  * Compatible avec : Claude Desktop, OpenClaw, n8n, LangChain, toute librairie MCP
  *
  * Authentification : Clé API via header Authorization: Bearer <key>
- * Endpoint : POST /mcp  (initialisation + appels d'outils)
- *
- * Outils disponibles :
- *  - list_clients, get_client
- *  - list_tasks, get_task, create_task, update_task
- *  - list_projects, get_project, create_project
- *  - list_seo_articles, get_seo_article, create_seo_article
- *  - list_seo_keywords, create_seo_keyword, generate_article_ideas, approve_article_idea
- *  - list_wp_audits, create_wp_audit
- *  - list_spaces
- *  - search (cross-entity search)
+ * Endpoint : POST /mcp  (JSON-RPC 2.0)
  */
 
 import { Router, type Request, type Response } from "express";
 import { db } from "./db";
 import { validateApiKey } from "./apiKeysRoutes";
 import * as schema from "@shared/schema";
-import { eq, desc, ilike, or, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { storage } from "./storage";
 
 const router = Router();
@@ -42,12 +32,12 @@ interface McpRequest {
 
 interface McpResponse {
   jsonrpc: "2.0";
-  id: string | number;
+  id: string | number | null;
   result?: unknown;
   error?: { code: number; message: string; data?: unknown };
 }
 
-// ─── Tool definitions ─────────────────────────────────────────────────────────
+// ─── Tool catalogue ───────────────────────────────────────────────────────────
 
 const TOOLS: McpTool[] = [
   {
@@ -56,7 +46,7 @@ const TOOLS: McpTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        search: { type: "string", description: "Filtre par nom de client (optionnel)" },
+        search: { type: "string", description: "Filtre par nom (optionnel)" },
       },
     },
   },
@@ -65,21 +55,24 @@ const TOOLS: McpTool[] = [
     description: "Récupère les détails d'un client par son ID",
     inputSchema: {
       type: "object",
-      properties: {
-        id: { type: "number", description: "ID du client" },
-      },
+      properties: { id: { type: "number" } },
       required: ["id"],
     },
   },
   {
+    name: "list_spaces",
+    description: "Liste tous les espaces de travail",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
     name: "list_projects",
-    description: "Liste les projets, optionnellement filtrés par client ou espace",
+    description: "Liste les projets (filtrable par client, espace, statut)",
     inputSchema: {
       type: "object",
       properties: {
-        clientId: { type: "number", description: "Filtrer par client ID" },
-        spaceId: { type: "number", description: "Filtrer par espace ID" },
-        status: { type: "string", description: "Filtrer par statut (active, completed, archived)" },
+        clientId: { type: "number" },
+        spaceId: { type: "number" },
+        status: { type: "string", description: "active | completed | archived" },
       },
     },
   },
@@ -88,9 +81,7 @@ const TOOLS: McpTool[] = [
     description: "Récupère les détails d'un projet",
     inputSchema: {
       type: "object",
-      properties: {
-        id: { type: "number", description: "ID du projet" },
-      },
+      properties: { id: { type: "number" } },
       required: ["id"],
     },
   },
@@ -100,28 +91,28 @@ const TOOLS: McpTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Nom du projet" },
-        description: { type: "string", description: "Description" },
-        spaceId: { type: "number", description: "ID de l'espace parent" },
-        clientId: { type: "number", description: "ID du client associé" },
-        status: { type: "string", enum: ["active", "completed", "archived"], description: "Statut" },
-        color: { type: "string", description: "Couleur hex (#FF0000)" },
+        name: { type: "string" },
+        description: { type: "string" },
+        spaceId: { type: "number" },
+        clientId: { type: "number" },
+        status: { type: "string", enum: ["active", "completed", "archived"] },
+        color: { type: "string" },
       },
       required: ["name", "spaceId"],
     },
   },
   {
     name: "list_tasks",
-    description: "Liste les tâches, filtrable par projet ou client",
+    description: "Liste les tâches d'un projet (projectId requis)",
     inputSchema: {
       type: "object",
       properties: {
-        projectId: { type: "number", description: "Filtrer par projet" },
-        clientId: { type: "number", description: "Filtrer par client" },
-        status: { type: "string", description: "Filtrer par statut (todo, in_progress, done, etc.)" },
-        assigneeId: { type: "string", description: "Filtrer par assigné (user ID)" },
-        limit: { type: "number", description: "Nombre max de résultats (défaut 50)" },
+        projectId: { type: "number", description: "ID du projet (requis)" },
+        status: { type: "string" },
+        assigneeId: { type: "string" },
+        limit: { type: "number", description: "Max résultats (défaut 50)" },
       },
+      required: ["projectId"],
     },
   },
   {
@@ -129,9 +120,7 @@ const TOOLS: McpTool[] = [
     description: "Récupère les détails d'une tâche avec ses commentaires",
     inputSchema: {
       type: "object",
-      properties: {
-        id: { type: "number", description: "ID de la tâche" },
-      },
+      properties: { id: { type: "number" } },
       required: ["id"],
     },
   },
@@ -141,25 +130,25 @@ const TOOLS: McpTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        title: { type: "string", description: "Titre de la tâche" },
-        description: { type: "string", description: "Description" },
-        projectId: { type: "number", description: "ID du projet" },
-        clientId: { type: "number", description: "ID du client" },
-        status: { type: "string", description: "Statut (todo, in_progress, done)" },
-        priority: { type: "string", enum: ["low", "medium", "high", "urgent"], description: "Priorité" },
-        assigneeId: { type: "string", description: "ID de l'utilisateur assigné" },
-        dueDate: { type: "string", description: "Date d'échéance ISO 8601" },
+        title: { type: "string" },
+        description: { type: "string" },
+        projectId: { type: "number" },
+        clientId: { type: "number" },
+        status: { type: "string", description: "todo | in_progress | done" },
+        priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
+        assigneeId: { type: "string" },
+        dueDate: { type: "string", description: "ISO 8601" },
       },
       required: ["title", "projectId"],
     },
   },
   {
     name: "update_task",
-    description: "Met à jour une tâche existante (statut, priorité, assigné, etc.)",
+    description: "Met à jour une tâche (statut, priorité, assigné, etc.)",
     inputSchema: {
       type: "object",
       properties: {
-        id: { type: "number", description: "ID de la tâche" },
+        id: { type: "number" },
         title: { type: "string" },
         description: { type: "string" },
         status: { type: "string" },
@@ -172,21 +161,11 @@ const TOOLS: McpTool[] = [
     },
   },
   {
-    name: "list_spaces",
-    description: "Liste tous les espaces de travail",
-    inputSchema: {
-      type: "object",
-      properties: {},
-    },
-  },
-  {
     name: "list_seo_keywords",
     description: "Liste les mots-clés SEO d'un client",
     inputSchema: {
       type: "object",
-      properties: {
-        clientId: { type: "number", description: "ID du client (requis)" },
-      },
+      properties: { clientId: { type: "number" } },
       required: ["clientId"],
     },
   },
@@ -196,34 +175,23 @@ const TOOLS: McpTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        clientId: { type: "number", description: "ID du client" },
-        keyword: { type: "string", description: "Mot-clé cible" },
-        volume: { type: "number", description: "Volume de recherche mensuel estimé" },
-        difficulty: { type: "number", description: "Difficulté 0-100" },
+        clientId: { type: "number" },
+        keyword: { type: "string" },
+        volume: { type: "number" },
+        difficulty: { type: "number" },
       },
       required: ["clientId", "keyword"],
     },
   },
   {
-    name: "generate_article_ideas",
-    description: "Génère des idées d'articles via IA à partir d'un mot-clé SEO",
-    inputSchema: {
-      type: "object",
-      properties: {
-        keywordId: { type: "number", description: "ID du mot-clé (obtenu via list_seo_keywords)" },
-      },
-      required: ["keywordId"],
-    },
-  },
-  {
     name: "list_seo_articles",
-    description: "Liste les articles SEO générés, filtrables par client",
+    description: "Liste les articles SEO générés (filtrable par client)",
     inputSchema: {
       type: "object",
       properties: {
-        clientId: { type: "number", description: "Filtrer par client (optionnel)" },
-        status: { type: "string", description: "Filtrer par statut (draft, published, etc.)" },
-        limit: { type: "number", description: "Nombre max de résultats (défaut 20)" },
+        clientId: { type: "number" },
+        status: { type: "string" },
+        limit: { type: "number" },
       },
     },
   },
@@ -232,31 +200,27 @@ const TOOLS: McpTool[] = [
     description: "Récupère le contenu complet d'un article SEO",
     inputSchema: {
       type: "object",
-      properties: {
-        id: { type: "number", description: "ID de l'article" },
-      },
+      properties: { id: { type: "number" } },
       required: ["id"],
     },
   },
   {
     name: "list_wp_audits",
-    description: "Liste les audits qualité WordPress, filtrables par client",
+    description: "Liste les audits qualité WordPress (filtrable par client)",
     inputSchema: {
       type: "object",
-      properties: {
-        clientId: { type: "number", description: "Filtrer par client" },
-      },
+      properties: { clientId: { type: "number" } },
     },
   },
   {
     name: "create_wp_audit",
-    description: "Crée un nouvel audit qualité WordPress pour un client",
+    description: "Crée un nouvel audit qualité WordPress",
     inputSchema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Nom de l'audit" },
-        clientId: { type: "number", description: "ID du client" },
-        status: { type: "string", enum: ["en_cours", "terminé", "archivé"], description: "Statut initial" },
+        name: { type: "string" },
+        clientId: { type: "number" },
+        status: { type: "string", enum: ["en_cours", "terminé", "archivé"] },
       },
       required: ["name"],
     },
@@ -266,46 +230,43 @@ const TOOLS: McpTool[] = [
     description: "Liste les backlinks suivis pour un client",
     inputSchema: {
       type: "object",
-      properties: {
-        clientId: { type: "number", description: "ID du client (requis)" },
-      },
+      properties: { clientId: { type: "number" } },
       required: ["clientId"],
     },
   },
   {
+    name: "list_team",
+    description: "Liste les membres de l'équipe",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
     name: "search",
-    description: "Recherche globale cross-entités (clients, projets, tâches) par mot-clé",
+    description: "Recherche globale dans les clients, projets par mot-clé",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Terme de recherche" },
+        query: { type: "string" },
         entities: {
           type: "array",
-          items: { type: "string", enum: ["clients", "projects", "tasks"] },
+          items: { type: "string", enum: ["clients", "projects"] },
           description: "Entités à chercher (défaut: toutes)",
         },
       },
       required: ["query"],
     },
   },
-  {
-    name: "list_team",
-    description: "Liste les membres de l'équipe",
-    inputSchema: {
-      type: "object",
-      properties: {},
-    },
-  },
 ];
 
 // ─── Tool handlers ────────────────────────────────────────────────────────────
 
+const MCP_USER = "admin-user";
+const IS_ADMIN = true;
+
 async function handleTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
 
-    // ── Clients ──
     case "list_clients": {
-      const clients = await storage.getClients();
+      const clients = await storage.getClients(MCP_USER, IS_ADMIN);
       if (args.search && typeof args.search === "string") {
         const q = args.search.toLowerCase();
         return clients.filter(c => c.name.toLowerCase().includes(q));
@@ -314,20 +275,17 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
     }
 
     case "get_client": {
-      const clients = await storage.getClients();
-      const client = clients.find(c => c.id === args.id);
+      const client = await storage.getClient(args.id as number);
       if (!client) throw new Error(`Client ${args.id} introuvable`);
       return client;
     }
 
-    // ── Spaces ──
     case "list_spaces": {
-      return await storage.getSpaces();
+      return await storage.getSpaces(MCP_USER, IS_ADMIN);
     }
 
-    // ── Projects ──
     case "list_projects": {
-      let projects = await storage.getProjects();
+      let projects = await storage.getProjects(MCP_USER, IS_ADMIN);
       if (args.clientId) projects = projects.filter(p => p.clientId === args.clientId);
       if (args.spaceId) projects = projects.filter(p => p.spaceId === args.spaceId);
       if (args.status) projects = projects.filter(p => p.status === args.status);
@@ -341,28 +299,20 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
     }
 
     case "create_project": {
-      const project = await storage.createProject({
+      return await storage.createProject({
         name: args.name as string,
         description: (args.description as string) || "",
         spaceId: args.spaceId as number,
         clientId: (args.clientId as number) || null,
         status: (args.status as string) || "active",
         color: (args.color as string) || "#3B82F6",
-        ownerId: "mcp-agent",
+        ownerId: MCP_USER,
       });
-      return project;
     }
 
-    // ── Tasks ──
     case "list_tasks": {
       const limit = (args.limit as number) || 50;
-      let tasks: schema.Task[];
-      if (args.projectId) {
-        tasks = await storage.getTasksByProject(args.projectId as number);
-      } else {
-        tasks = (await storage.getTasks()) as schema.Task[];
-      }
-      if (args.clientId) tasks = tasks.filter(t => t.clientId === args.clientId);
+      let tasks = await storage.getTasks(args.projectId as number);
       if (args.status) tasks = tasks.filter(t => t.status === args.status);
       if (args.assigneeId) tasks = tasks.filter(t => t.assigneeId === args.assigneeId);
       return tasks.slice(0, limit);
@@ -371,12 +321,12 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
     case "get_task": {
       const task = await storage.getTask(args.id as number);
       if (!task) throw new Error(`Tâche ${args.id} introuvable`);
-      const comments = await storage.getCommentsByTask(args.id as number);
+      const comments = await storage.getComments("task", args.id as number);
       return { ...task, comments };
     }
 
     case "create_task": {
-      const task = await storage.createTask({
+      return await storage.createTask({
         title: args.title as string,
         description: (args.description as string) || null,
         projectId: args.projectId as number,
@@ -388,33 +338,29 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
         completed: false,
         position: 0,
       });
-      return task;
     }
 
     case "update_task": {
       const { id, ...updates } = args;
       const existing = await storage.getTask(id as number);
       if (!existing) throw new Error(`Tâche ${id} introuvable`);
-      const updated: Partial<schema.Task> = {};
-      if (updates.title !== undefined) updated.title = updates.title as string;
-      if (updates.description !== undefined) updated.description = updates.description as string;
-      if (updates.status !== undefined) updated.status = updates.status as string;
-      if (updates.priority !== undefined) updated.priority = updates.priority as string;
-      if (updates.assigneeId !== undefined) updated.assigneeId = updates.assigneeId as string;
-      if (updates.completed !== undefined) updated.completed = updates.completed as boolean;
+      const updated: Record<string, unknown> = {};
+      if (updates.title !== undefined) updated.title = updates.title;
+      if (updates.description !== undefined) updated.description = updates.description;
+      if (updates.status !== undefined) updated.status = updates.status;
+      if (updates.priority !== undefined) updated.priority = updates.priority;
+      if (updates.assigneeId !== undefined) updated.assigneeId = updates.assigneeId;
+      if (updates.completed !== undefined) updated.completed = updates.completed;
       if (updates.dueDate !== undefined) updated.dueDate = new Date(updates.dueDate as string);
-      const task = await storage.updateTask(id as number, updated);
-      return task;
+      return await storage.updateTask(id as number, updated as any);
     }
 
-    // ── SEO Keywords ──
     case "list_seo_keywords": {
-      const rows = await db
+      return await db
         .select()
         .from(schema.seoKeywords)
         .where(eq(schema.seoKeywords.clientId, args.clientId as number))
         .orderBy(desc(schema.seoKeywords.createdAt));
-      return rows;
     }
 
     case "create_seo_keyword": {
@@ -430,22 +376,6 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
       return row;
     }
 
-    case "generate_article_ideas": {
-      const response = await fetch(
-        `http://localhost:5000/api/seo/ideas/generate/${args.keywordId}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-mcp-internal": "1" },
-        }
-      );
-      if (!response.ok) {
-        const err = await response.text();
-        throw new Error(`Erreur génération idées: ${err}`);
-      }
-      return await response.json();
-    }
-
-    // ── SEO Articles ──
     case "list_seo_articles": {
       const limit = (args.limit as number) || 20;
       let rows: schema.SeoArticle[];
@@ -477,19 +407,13 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
       return row;
     }
 
-    // ── WP Audits ──
     case "list_wp_audits": {
       const rows = args.clientId
-        ? await db
-            .select()
-            .from(schema.wpQualityAudits)
+        ? await db.select().from(schema.wpQualityAudits)
             .where(eq(schema.wpQualityAudits.clientId, args.clientId as number))
             .orderBy(desc(schema.wpQualityAudits.createdAt))
-        : await db
-            .select()
-            .from(schema.wpQualityAudits)
+        : await db.select().from(schema.wpQualityAudits)
             .orderBy(desc(schema.wpQualityAudits.createdAt));
-      // Omit heavy checkData JSON from list
       return rows.map(({ checkData, ...rest }) => rest);
     }
 
@@ -507,50 +431,43 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
       return row;
     }
 
-    // ── Backlinks ──
     case "list_backlinks": {
-      const rows = await db
+      return await db
         .select()
         .from(schema.backlinks)
         .where(eq(schema.backlinks.clientId, args.clientId as number))
         .orderBy(desc(schema.backlinks.createdAt));
-      return rows;
     }
 
-    // ── Team ──
     case "list_team": {
-      return await storage.getUsers();
+      return await db
+        .select({
+          id: schema.users.id,
+          firstName: schema.users.firstName,
+          lastName: schema.users.lastName,
+          email: schema.users.email,
+          role: schema.users.role,
+        })
+        .from(schema.users)
+        .orderBy(schema.users.firstName);
     }
 
-    // ── Search ──
     case "search": {
-      const q = args.query as string;
-      const entities = (args.entities as string[]) || ["clients", "projects", "tasks"];
+      const q = (args.query as string).toLowerCase();
+      const entities = (args.entities as string[]) || ["clients", "projects"];
       const results: Record<string, unknown[]> = {};
 
       if (entities.includes("clients")) {
-        const all = await storage.getClients();
-        results.clients = all.filter(c =>
-          c.name.toLowerCase().includes(q.toLowerCase())
-        );
+        const all = await storage.getClients(MCP_USER, IS_ADMIN);
+        results.clients = all.filter(c => c.name.toLowerCase().includes(q));
       }
 
       if (entities.includes("projects")) {
-        const all = await storage.getProjects();
+        const all = await storage.getProjects(MCP_USER, IS_ADMIN);
         results.projects = all.filter(p =>
-          p.name.toLowerCase().includes(q.toLowerCase()) ||
-          (p.description || "").toLowerCase().includes(q.toLowerCase())
+          p.name.toLowerCase().includes(q) ||
+          (p.description || "").toLowerCase().includes(q)
         );
-      }
-
-      if (entities.includes("tasks")) {
-        const all = (await storage.getTasks()) as schema.Task[];
-        results.tasks = all
-          .filter(t =>
-            t.title.toLowerCase().includes(q.toLowerCase()) ||
-            (t.description || "").toLowerCase().includes(q.toLowerCase())
-          )
-          .slice(0, 30);
       }
 
       return results;
@@ -561,10 +478,10 @@ async function handleTool(name: string, args: Record<string, unknown>): Promise<
   }
 }
 
-// ─── MCP HTTP handler ─────────────────────────────────────────────────────────
+// ─── MCP HTTP POST handler ────────────────────────────────────────────────────
 
 router.post("/", async (req: Request, res: Response) => {
-  // ── Auth via API key ──
+  // Auth
   const authHeader = req.headers.authorization;
   const apiKeyHeader = req.headers["x-api-key"] as string | undefined;
   let rawKey: string | undefined;
@@ -577,7 +494,7 @@ router.post("/", async (req: Request, res: Response) => {
       jsonrpc: "2.0",
       id: null,
       error: { code: -32001, message: "Clé API requise (Authorization: Bearer <key>)" },
-    });
+    } satisfies McpResponse);
   }
 
   const authResult = await validateApiKey(rawKey);
@@ -586,7 +503,7 @@ router.post("/", async (req: Request, res: Response) => {
       jsonrpc: "2.0",
       id: null,
       error: { code: -32001, message: "Clé API invalide ou expirée" },
-    });
+    } satisfies McpResponse);
   }
 
   const mcpReq = req.body as McpRequest;
@@ -594,17 +511,15 @@ router.post("/", async (req: Request, res: Response) => {
   if (mcpReq.jsonrpc !== "2.0") {
     return res.status(400).json({
       jsonrpc: "2.0",
-      id: mcpReq.id ?? null,
+      id: mcpReq?.id ?? null,
       error: { code: -32600, message: "jsonrpc doit être '2.0'" },
-    });
+    } satisfies McpResponse);
   }
 
-  // ── Route methods ──
   try {
     let result: unknown;
 
     switch (mcpReq.method) {
-
       case "initialize": {
         result = {
           protocolVersion: "2024-11-05",
@@ -630,7 +545,6 @@ router.post("/", async (req: Request, res: Response) => {
             error: { code: -32602, message: "tools/call requiert 'name'" },
           } satisfies McpResponse);
         }
-
         const toolResult = await handleTool(params.name, params.arguments || {});
         result = {
           content: [{ type: "text", text: JSON.stringify(toolResult, null, 2) }],
@@ -653,8 +567,7 @@ router.post("/", async (req: Request, res: Response) => {
       }
     }
 
-    const response: McpResponse = { jsonrpc: "2.0", id: mcpReq.id, result };
-    return res.json(response);
+    return res.json({ jsonrpc: "2.0", id: mcpReq.id, result } satisfies McpResponse);
 
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erreur interne";
@@ -667,8 +580,9 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-// ── Discovery endpoint (GET /mcp) — returns server info ──
-router.get("/", async (req: Request, res: Response) => {
+// ─── Discovery (GET /mcp) ─────────────────────────────────────────────────────
+
+router.get("/", (_req: Request, res: Response) => {
   res.json({
     name: "comsee-mcp",
     version: "1.0.0",
