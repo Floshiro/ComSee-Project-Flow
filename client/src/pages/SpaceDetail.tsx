@@ -20,6 +20,7 @@ export default function SpaceDetail() {
   const spaceId = params?.spaceId ? parseInt(params.spaceId) : null;
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [activeFilter, setActiveFilter] = useState<"all" | "active" | "completed" | "archived">("all");
 
   // Récupérer les détails de l'espace
   const { data: space, isLoading: spaceLoading } = useQuery<Space>({
@@ -37,6 +38,26 @@ export default function SpaceDetail() {
     select: (data) => data.filter(project => project.spaceId === spaceId),
     enabled: !!spaceId,
   });
+
+  const filteredProjects = activeFilter === "all"
+    ? projects
+    : projects.filter(p => p.status === activeFilter);
+
+  const filterTabs = [
+    { key: "all" as const, label: "Tous", count: projects.length },
+    { key: "active" as const, label: "Actifs", count: projects.filter(p => p.status === "active").length },
+    { key: "completed" as const, label: "Terminés", count: projects.filter(p => p.status === "completed").length },
+    { key: "archived" as const, label: "Archivés", count: projects.filter(p => p.status === "archived").length },
+  ];
+
+  const getEmptyMessage = () => {
+    switch (activeFilter) {
+      case "active": return "Aucun projet actif dans cet espace.";
+      case "completed": return "Aucun projet terminé dans cet espace.";
+      case "archived": return "Aucun projet archivé dans cet espace.";
+      default: return "Cet espace ne contient aucun projet. Créez votre premier projet pour commencer.";
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -155,28 +176,57 @@ export default function SpaceDetail() {
 
       {/* Liste des projets */}
       <div>
-        <h2 className="text-xl font-semibold mb-4">Projets</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold">Projets</h2>
+        </div>
+
+        {/* Onglets de filtre */}
+        <div className="flex gap-1 mb-4 border-b">
+          {filterTabs.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveFilter(tab.key)}
+              className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+                activeFilter === tab.key
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground"
+              }`}
+            >
+              {tab.label}
+              <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full ${
+                activeFilter === tab.key
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground"
+              }`}>
+                {tab.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
         {projectsLoading ? (
           <div className="text-center py-8">
             <div className="text-muted-foreground">Chargement des projets...</div>
           </div>
-        ) : projects.length === 0 ? (
+        ) : filteredProjects.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <FolderOpen className="w-12 h-12 text-muted-foreground mb-4" />
               <h3 className="text-lg font-medium mb-2">Aucun projet</h3>
               <p className="text-muted-foreground text-center mb-4">
-                Cet espace ne contient aucun projet. Créez votre premier projet pour commencer.
+                {getEmptyMessage()}
               </p>
-              <Button onClick={() => setIsProjectModalOpen(true)}>
-                <Plus className="w-4 h-4 mr-2" />
-                Créer un projet
-              </Button>
+              {activeFilter === "all" && (
+                <Button onClick={() => setIsProjectModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Créer un projet
+                </Button>
+              )}
             </CardContent>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projects.map((project) => (
+            {filteredProjects.map((project) => (
               <Card key={project.id} className="hover:shadow-md transition-shadow relative group">
                 <Link href={`/projects/${project.id}`} className="block cursor-pointer">
                   <CardHeader>
